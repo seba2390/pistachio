@@ -99,7 +99,14 @@ Locally hosted model
   the model's files, linked to their pages, with their sizes and licenses) and asks first. While
   it downloads, the card shows the step, how much has arrived, a progress bar and **Cancel**,
   which stops it at once. Without an internet connection the button says **No internet** and
-  nothing is downloaded. Everything is pinned to a version and
+  nothing is downloaded. Everything is pinned to a version and checked against its SHA-256, and
+  kept in `~/.pi/agent/pistachio/local-models`. Once it runs, the model is connected like any
+  other server, set up so that the thinking levels of the message box reach it, and with the
+  parsers its engine needs for that model's thinking and tool calls. It runs for this computer
+  only, is started when a chat sends to it (the message box says so while it loads), and stops
+  when Pistachio quits; one an earlier run left running, after a crash, is stopped at the next
+  start.
+
   ```{image} /_static/screenshots/models-deploy-light.webp
   :class: shot only-light
   :alt: The hardware this device has and the four models suggested for it
@@ -119,11 +126,6 @@ Locally hosted model
   :class: shot only-dark
   :alt: A suggested model opened: its engine, quantization, memory, speed, context and thinking
   ```
-
-  checked against its SHA-256, and kept in `~/.pi/agent/pistachio/local-models`. Once it runs,
-  the model is connected like any other server, set up so that the thinking levels of the
-  message box reach it. It runs for this computer only, is started when
-  a chat sends to it, and stops when Pistachio quits.
 
 API provider model
 : pi's own providers (Anthropic, OpenAI, Google Gemini, OpenRouter and more). Paste an API key

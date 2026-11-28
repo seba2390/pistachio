@@ -63,7 +63,8 @@ SearXNG
 ```
 
 Web search
-: Whether new chats start with web search **Off**, **Search** or **Deep search**.
+: Whether new chats start with web search **Off**, **Search** or **Deep search**. A chat keeps
+  the mode it was first used with, so changing this leaves earlier chats as they are.
 
 Deep search effort
 : The effort new deep searches start with:
