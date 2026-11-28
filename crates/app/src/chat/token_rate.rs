@@ -388,7 +388,7 @@ mod tests {
         let RateView::Done(held) = done(now) else {
             unreachable!()
         };
-        let held = RateView::Done(transcript::rate::Done { held: true, ..held });
+        let held = RateView::Done(Done { held: true, ..held });
         assert_eq!(pill.update(Some(held.clone()), now), None);
         assert_eq!(pill.update(Some(held), now + HOLD * 10), None);
         assert!(pill.shown);
