@@ -1837,15 +1837,41 @@ impl Composer {
             cards.push((order, card.into_any_element()));
         }
         cards.sort_by_key(|(order, _)| *order);
-        h_flex()
-            .id("attachments")
-            .flex_wrap()
-            .gap_2()
-            .px_3()
-            .pt_3()
-            .max_h(px(attachment_card::MAX_HEIGHT))
-            .overflow_y_scroll()
-            .children(cards.into_iter().map(|(_, card)| card))
+        let blind = self.blind_to_pictures(cx).map(|model| {
+            div()
+                .px_3()
+                .pt_1p5()
+                .text_xs()
+                .text_color(cx.theme().muted_foreground)
+                .child(format!(
+                    "{model} can't see pictures: it gets only the text."
+                ))
+        });
+        v_flex()
+            .child(
+                h_flex()
+                    .id("attachments")
+                    .flex_wrap()
+                    .gap_2()
+                    .px_3()
+                    .pt_3()
+                    .max_h(px(attachment_card::MAX_HEIGHT))
+                    .overflow_y_scroll()
+                    .children(cards.into_iter().map(|(_, card)| card)),
+            )
+            .children(blind)
+    }
+
+    /// The model's name, when a picture is attached and the model takes no pictures (pi leaves
+    /// them out for it).
+    fn blind_to_pictures(&self, cx: &App) -> Option<String> {
+        if !self.attachments.iter().any(|a| a.image.is_some()) {
+            return None;
+        }
+        let model = self.session.read(cx).model()?;
+        // No inputs listed: not known.
+        (!model.input.is_empty() && !model.supports_images())
+            .then(|| model.display_name().to_owned())
     }
 
     /// How much text may go along with the next message.
