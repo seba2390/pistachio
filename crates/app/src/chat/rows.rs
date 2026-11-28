@@ -486,8 +486,9 @@ fn user_actions(id: u64, user: &UserItem, cx: &RowContext<'_>, app: &App) -> imp
     let typed = user.typed().to_owned();
     h_flex()
         .gap_0p5()
-        .invisible()
-        .group_hover("user-message", |style| style.visible())
+        // Transparent, not hidden, so screen readers and Voice Control can still press them.
+        .opacity(0.)
+        .group_hover("user-message", |style| style.opacity(1.))
         .when(!typed.is_empty(), |this| {
             this.child(CopyButton::new(("copy-prompt", id), typed).tooltip("Copy"))
         })
@@ -530,11 +531,12 @@ fn turn_actions(id: u64, cx: &RowContext<'_>, app: &App) -> impl IntoElement {
     });
     h_flex()
         .gap_0p5()
-        .invisible()
-        .group_hover("turn-end", |style| style.visible())
+        // Transparent, not hidden, so screen readers and Voice Control can still press them.
+        .opacity(0.)
+        .group_hover("turn-end", |style| style.opacity(1.))
         // The pointer is elsewhere in this turn's answer (see `render_row`).
         .when(cx.chat.hovered_turn() == Some(ItemId(id)), |this| {
-            this.visible()
+            this.opacity(1.)
         })
         .when(!reply.is_empty(), |this| {
             this.child(CopyButton::new(("copy-reply", id), reply).tooltip("Copy reply"))
