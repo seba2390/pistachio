@@ -45,7 +45,7 @@ pub(super) fn page(site_input: Entity<InputState>) -> SettingPage {
                     SettingItem::new(
                         "Sandbox Code sessions",
                         super::view::hover_switch(
-                            "sandbox-enabled",
+                            "sandbox-enabled", "Sandbox Code sessions",
                             |cx| read(cx, |s| s.settings.enabled),
                             |on, cx| change(cx, |settings| settings.enabled = on),
                         ),
@@ -72,7 +72,7 @@ pub(super) fn page(site_input: Entity<InputState>) -> SettingPage {
                     SettingItem::new(
                         "Let tools use their folders",
                         super::view::hover_switch(
-                            "sandbox-tool-folders",
+                            "sandbox-tool-folders", "Let tools use their folders",
                             |cx| read(cx, |s| s.settings.tool_folders),
                             |on, cx| change(cx, |settings| settings.tool_folders = on),
                         ),
