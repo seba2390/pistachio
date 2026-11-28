@@ -13,6 +13,57 @@ use crate::catalog::{Catalog, Format, Install};
 use crate::install::{engine_binary, engine_dir, model_dir, model_installed};
 use crate::setups::Setup;
 
+/// The engine whose parsers are looked up for each model ([`rapid_mlx_parsers`]).
+const RAPID_MLX: &str = "rapid-mlx";
+
+/// Asks Rapid-MLX which tool-call and reasoning parsers the model of `repo` needs, as arguments
+/// that override the launch's `--tool-call-parser auto`.
+///
+/// Rapid-MLX keeps them per model, by its Hugging Face repository; served from a folder of
+/// ours it finds none for most models (Qwen3.5, Qwen3.6, MiniCPM5): their thinking then
+/// arrives as reply text, and their tool calls as text instead of calls.
+fn rapid_mlx_parsers(python: &Path, site: &Path, repo: &str) -> Vec<String> {
+    const LOOKUP: &str = "import sys\n\
+        from rapid_mlx.model_auto_config import detect_model_config\n\
+        c = detect_model_config(sys.argv[1])\n\
+        print((c and c.tool_call_parser) or '', (c and c.reasoning_parser) or '')";
+    let output = platform::command(python)
+        .args(["-c", LOOKUP, repo])
+        .env("PYTHONPATH", site)
+        .env("PYTHONNOUSERSITE", "1")
+        .env("HF_HUB_OFFLINE", "1")
+        .stdin(Stdio::null())
+        .stderr(Stdio::null())
+        .output();
+    let Ok(output) = output else {
+        return Vec::new();
+    };
+    parser_args(&String::from_utf8_lossy(&output.stdout))
+}
+
+/// The arguments for the parsers the lookup printed (`<tool parser> <reasoning parser>`, each
+/// possibly empty).
+fn parser_args(printed: &str) -> Vec<String> {
+    let line = printed.lines().last().unwrap_or_default();
+    let mut words = line.split(' ');
+    let tool = words.next().unwrap_or_default().trim();
+    let reasoning = words.next().unwrap_or_default().trim();
+    let valid = |name: &str| {
+        name.starts_with(|c: char| c.is_ascii_alphanumeric())
+            && name
+                .chars()
+                .all(|c| c.is_ascii_alphanumeric() || c == '_' || c == '-')
+    };
+    let mut args = Vec::new();
+    if valid(tool) {
+        args.extend(["--tool-call-parser".to_owned(), tool.to_owned()]);
+    }
+    if valid(reasoning) {
+        args.extend(["--reasoning-parser".to_owned(), reasoning.to_owned()]);
+    }
+    args
+}
+
 /// Loading a large model from a slow disk takes a while.
 const START_TIMEOUT: Duration = Duration::from_secs(600);
 const LOG_LINES: usize = 30;
@@ -83,7 +134,15 @@ impl Server {
                 .replace("{port}", &setup.port.to_string())
                 .replace("{ctx}", &setup.context.to_string())
         };
-        let args: Vec<String> = engine.launch.iter().map(|arg| fill(arg)).collect();
+        let mut args: Vec<String> = engine.launch.iter().map(|arg| fill(arg)).collect();
+        if engine.id == RAPID_MLX {
+            let python = python_env::python_in(&binary);
+            args.extend(rapid_mlx_parsers(
+                &python,
+                &engine_dir(root, engine).join("site"),
+                &build.repo,
+            ));
+        }
         let (program, rest) = args.split_first().ok_or("the engine has no command")?;
         let mut command = platform::command(program);
         command
@@ -324,6 +383,24 @@ mod tests {
         )
         .unwrap();
         child
+    }
+
+    #[test]
+    fn parsers_the_lookup_found_become_arguments() {
+        assert_eq!(
+            parser_args("minicpm qwen3\n"),
+            [
+                "--tool-call-parser",
+                "minicpm",
+                "--reasoning-parser",
+                "qwen3"
+            ]
+        );
+        assert_eq!(parser_args(" qwen3\n"), ["--reasoning-parser", "qwen3"]);
+        assert!(parser_args(" \n").is_empty());
+        assert!(parser_args("").is_empty());
+        assert_eq!(parser_args("--evil x\n"), ["--reasoning-parser", "x"]);
+        assert_eq!(parser_args("a;rm b\n"), ["--reasoning-parser", "b"]);
     }
 
     #[test]
