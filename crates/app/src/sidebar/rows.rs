@@ -184,10 +184,11 @@ pub fn session_row(
                 .items_center()
                 .pl_2()
                 // Only shown while the row is hovered, and a hovered row is `hover_bg` even
-                // when it is the open one.
+                // when it is the open one. Transparent rather than hidden, so screen readers
+                // and Voice Control can still press its buttons.
                 .bg(hover_bg)
-                .invisible()
-                .group_hover("session-row", |style| style.visible())
+                .opacity(0.)
+                .group_hover("session-row", |style| style.opacity(1.))
                 .child(
                     Button::new(ElementId::Name(format!("rename:{id}").into()))
                         .quiet(cx)
@@ -424,8 +425,8 @@ pub fn folder_row(
                 .items_center()
                 .pl_2()
                 .bg(hover_bg)
-                .invisible()
-                .group_hover("folder-row", |style| style.visible())
+                .opacity(0.)
+                .group_hover("folder-row", |style| style.opacity(1.))
                 .child(
                     Button::new(ElementId::Name(format!("new-in:{id}").into()))
                         .quiet(cx)
@@ -532,8 +533,8 @@ pub fn host_row(
                 .items_center()
                 .pl_2()
                 .bg(hover_bg)
-                .invisible()
-                .group_hover("host-row", |style| style.visible())
+                .opacity(0.)
+                .group_hover("host-row", |style| style.opacity(1.))
                 .when(connected, |this| {
                     this.child(
                         Button::new(ElementId::Name(format!("refresh-host:{key}").into()))
