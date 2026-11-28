@@ -562,6 +562,7 @@ impl ChatView {
                 .child(
                     Button::new("find-previous")
                         .icon(IconName::ChevronUp)
+                        .accessibility_label("Previous match")
                         .ghost()
                         .xsmall()
                         .disabled(!has_matches)
@@ -577,6 +578,7 @@ impl ChatView {
                 .child(
                     Button::new("find-next")
                         .icon(IconName::ChevronDown)
+                        .accessibility_label("Next match")
                         .ghost()
                         .xsmall()
                         .disabled(!has_matches)
@@ -592,6 +594,7 @@ impl ChatView {
                 .child(
                     Button::new("find-close")
                         .icon(IconName::Close)
+                        .accessibility_label("Close find")
                         .ghost()
                         .xsmall()
                         .tooltip("Close (Esc)")

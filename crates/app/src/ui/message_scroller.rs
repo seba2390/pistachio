@@ -374,6 +374,7 @@ impl RenderOnce for MessageScroller {
                             Button::new((root_id, "jump-to-latest"))
                                 .secondary()
                                 .icon(IconName::ArrowDown)
+                                .accessibility_label("Jump to latest")
                                 .tooltip("Jump to latest")
                                 .rounded(cx.theme().radius_full())
                                 .border_1()
