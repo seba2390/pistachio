@@ -26,10 +26,24 @@ All notable changes to PI-gui are listed here. The format follows
 - Shell commands show paths in the session's folder relative to it ("Read calc.py"), like the
   file tools, also when the model wrote them in full.
 - The hardware scan shows memory as it is sold: a 16 GB Mac said "17 GB".
+- **Sessions on SSH hosts that use this computer's models show in the sidebar.** pi writes them
+  straight into the sessions folder there, which the sidebar didn't read ("No sessions on this
+  host yet"); the same held on this computer with a `sessionDir` set in pi's settings.
+- A chat keeps the web search mode it was first used with; changing the default in Settings no
+  longer changes how older chats search.
+- `/export` shows where the file went and opens it (it opened nothing in the installed app); a
+  chat exports to Downloads, named after the chat.
+- Opening a server in Models that one of your models already uses (a provider with models on
+  several ports) opens that provider, instead of offering to add the model a second time.
+- The sandbox no longer offers to "allow changes" in system folders such as `/bin`.
+- Accessibility: a message's Copy, Edit, Retry and Branch, the sidebar's Rename and Move to
+  trash, and the file tree's buttons can be pressed without hovering; the Settings switches, the
+  find bar's buttons, the microphone and Jump to latest have names.
 
 ### Added
 
 - The composer says when the model can't see an attached picture (it gets only the text).
+- While a suggested local model starts for the first message, the composer says so.
 
 ## [0.6.1] - 2026-11-28
 
