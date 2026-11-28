@@ -468,6 +468,7 @@ impl Composer {
             // The toolbar's quiet style: a visible hover and press on the composer surface.
             .when(!active, |button| button.quiet(cx))
             .loading(status == SpeechStatus::Connecting)
+            .accessibility_label(tooltip.clone())
             .tooltip(tooltip)
             .on_click(cx.listener(|this, _, window, cx| this.toggle_dictation(window, cx)))
     }
@@ -1837,15 +1838,41 @@ impl Composer {
             cards.push((order, card.into_any_element()));
         }
         cards.sort_by_key(|(order, _)| *order);
-        h_flex()
-            .id("attachments")
-            .flex_wrap()
-            .gap_2()
-            .px_3()
-            .pt_3()
-            .max_h(px(attachment_card::MAX_HEIGHT))
-            .overflow_y_scroll()
-            .children(cards.into_iter().map(|(_, card)| card))
+        let blind = self.blind_to_pictures(cx).map(|model| {
+            div()
+                .px_3()
+                .pt_1p5()
+                .text_xs()
+                .text_color(cx.theme().muted_foreground)
+                .child(format!(
+                    "{model} can't see pictures: it gets only the text."
+                ))
+        });
+        v_flex()
+            .child(
+                h_flex()
+                    .id("attachments")
+                    .flex_wrap()
+                    .gap_2()
+                    .px_3()
+                    .pt_3()
+                    .max_h(px(attachment_card::MAX_HEIGHT))
+                    .overflow_y_scroll()
+                    .children(cards.into_iter().map(|(_, card)| card)),
+            )
+            .children(blind)
+    }
+
+    /// The model's name, when a picture is attached and the model takes no pictures (pi leaves
+    /// them out for it).
+    fn blind_to_pictures(&self, cx: &App) -> Option<String> {
+        if !self.attachments.iter().any(|a| a.image.is_some()) {
+            return None;
+        }
+        let model = self.session.read(cx).model()?;
+        // No inputs listed: not known.
+        (!model.input.is_empty() && !model.supports_images())
+            .then(|| model.display_name().to_owned())
     }
 
     /// How much text may go along with the next message.
@@ -2286,7 +2313,19 @@ impl Composer {
             return None;
         }
         let muted = cx.theme().muted_foreground;
-        // Typed but not handed to pi yet (it is starting, or busy with the last one).
+        // Typed but not handed to pi yet (it is starting, or busy with the last one); a local
+        // model can take a while to load, so that is said.
+        let waiting: SharedString = if session.starts_local_model() {
+            format!(
+                "↳ Starting {} on this computer:",
+                session
+                    .model()
+                    .map_or("the model", pi_rpc::protocol::Model::display_name)
+            )
+            .into()
+        } else {
+            "↳ Waiting to send:".into()
+        };
         let pending_lines = pending
             .into_iter()
             .enumerate()
@@ -2295,12 +2334,7 @@ impl Composer {
                 h_flex()
                     .gap_2()
                     .text_xs()
-                    .child(
-                        div()
-                            .flex_none()
-                            .text_color(muted)
-                            .child("↳ Waiting to send:"),
-                    )
+                    .child(div().flex_none().text_color(muted).child(waiting.clone()))
                     .child(div().flex_1().min_w_0().truncate().child(text))
                     .child(
                         Button::new(("cancel-pending", index))

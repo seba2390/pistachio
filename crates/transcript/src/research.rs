@@ -74,6 +74,9 @@ impl Transcript {
         let stage = details
             .filter(|_| custom_type == CHECK)
             .and_then(|details| details["stage"].as_str());
+        if stage.is_some() && details.is_some_and(|details| details["recovered"] == true) {
+            self.recover_error();
+        }
         match (stage, details) {
             (Some("plan" | "draft"), Some(details)) => {
                 if stage == Some("draft")
@@ -222,6 +225,23 @@ impl Transcript {
     fn set_standing(&mut self, index: usize, standing: Standing) {
         if let Some(item) = self.assistant_mut(index) {
             item.standing = standing;
+            self.touch(index);
+        }
+    }
+
+    /// The research goes on after the model's last reply failed (a server that won't be made to
+    /// call a tool): that reply's error is not the run's, and its text only a draft.
+    fn recover_error(&mut self) {
+        let failed = self.items.iter().rposition(
+            |item| matches!(&item.kind, ItemKind::Assistant(item) if item.error.is_some()),
+        );
+        if let Some(index) = failed
+            && let Some(item) = self.assistant_mut(index)
+        {
+            item.error = None;
+            if item.standing == Standing::Held {
+                item.standing = Standing::Draft;
+            }
             self.touch(index);
         }
     }

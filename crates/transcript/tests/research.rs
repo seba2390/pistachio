@@ -122,6 +122,9 @@ fn shown(transcript: &Transcript) -> Vec<String> {
                 if assistant.has_tools() {
                     line.push_str(" +tools");
                 }
+                if let Some(error) = &assistant.error {
+                    line = format!("{line} (error: {error})");
+                }
                 (!text.is_empty() || assistant.has_tools()).then(|| format!("{line}: {text}"))
             }
             ItemKind::Notice(notice) => Some(format!("{:?}: {}", notice.kind, notice.text)),
@@ -201,6 +204,41 @@ fn a_report_is_the_answer_once_it_is_final() {
             "draft: Second report",
             "step: Revising",
             "answer: Third report",
+            "checked: The note.",
+        ]
+    );
+}
+
+/// A server that won't be made to call a tool fails the reply; deep search goes on without
+/// making it, so that failure is not shown as the run's.
+#[test]
+fn a_failure_deep_search_recovers_from_is_no_error() {
+    let mut failed = assistant("Early answer", &[], "error");
+    failed["errorMessage"] = json!("Forced tool choice produced no valid tool call.");
+    let messages = [
+        user("q"),
+        assistant("", &["1"], "toolUse"),
+        result("1", true),
+        failed,
+        check(
+            "Go on with your research.",
+            json!({"stage": "plan", "recovered": true,
+                   "steps": [{"title": "Continuing research", "detail": "x", "lines": []}]}),
+        ),
+        assistant("", &["2"], "toolUse"),
+        result("2", true),
+        assistant("Report", &[], "stop"),
+        last(true, 0),
+    ];
+    assert_eq!(
+        at_the_end(&messages),
+        [
+            "user: q",
+            "remark +tools: ",
+            "draft: Early answer",
+            "step: Continuing research",
+            "remark +tools: ",
+            "answer: Report",
             "checked: The note.",
         ]
     );

@@ -149,7 +149,8 @@ Everything Pistachio does, in detail. For installation see the [README](../READM
   Copy reply, Retry (newest turn) and Branch from here. Edit, Retry and branching continue in
   a new session (the original stays in the sidebar), like pi's `/fork`. Slash commands:
   `/fork` (pick a message), `/clone`, `/side` (a side chat, above), `/resume` (pick an earlier
-  session here), `/export [path]` (HTML) and `/share` (a secret GitHub gist via `gh`, like pi's
+  session here), `/export [path]` (HTML, opened when written; a chat's goes
+  to Downloads, named after it) and `/share` (a secret GitHub gist via `gh`, like pi's
   terminal).
 - **SSH** (Code mode): the device button next to the folder ("This computer", with a status
   light) runs pi on another machine. "Add SSH connection…" lists the hosts in your
@@ -265,7 +266,7 @@ Everything Pistachio does, in detail. For installation see the [README](../READM
   → Appearance → Working indicator picks the style, with a live preview.
 - **Tokens per second**: while a reply streams, a pill under the top bar shows a line of the
   model's speed over the last seconds and its speed now ("~31 tok/s"), then the reply's exact
-  average in gray ("avg. 30 tok/s") before it slides away. The live figure is estimated from the
+  average in gray ("avg. 30 tok/s"), which stays until the run ends, then slides away. The live figure is estimated from the
   streamed text and calibrated per model against the provider's exact counts (hover it for how far
   off it has been); models whose thinking doesn't stream get none. Replies that call a tool aren't
   judged (a tool call's markup never streams), and a server that counts no tokens at all is
@@ -391,7 +392,8 @@ Linux; Windows is planned, #47).
 - **In a session:** a shield next to the folder in the message box ("Some sites", "No network" or "No sandbox"
   when that applies); its menu runs the project without a sandbox (or with one again) and opens
   Settings → Sandboxing & Security. A call the sandbox blocked says so under it, with a button that allows
-  reading (or changing) the folder it tried to use.
+  reading (or changing) the folder it tried to use (not for the system's own folders, such as
+  `/bin`).
 - **Asking you for help:** when the sandbox blocks a step the task needs and nothing inside the
   sandbox would do, the model can call `request_user_help` with a short title, its reason and
   maybe a command to suggest. A pill above the message box says "Needs your help: …"; opened, it

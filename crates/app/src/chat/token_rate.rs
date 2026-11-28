@@ -82,7 +82,9 @@ impl Pill {
     /// only time will make it.
     pub fn update(&mut self, view: Option<RateView>, now: Instant) -> Option<Duration> {
         let (visible, leave_in) = match &view {
+            // Live, or a finished reply's figure while its run goes on (it stays between replies).
             Some(RateView::Live { .. }) => (true, None),
+            Some(RateView::Done(done)) if done.held => (true, None),
             Some(RateView::Done(done)) => {
                 let left = HOLD.saturating_sub(now.saturating_duration_since(done.at));
                 (!left.is_zero(), Some(left).filter(|left| !left.is_zero()))
@@ -353,6 +355,7 @@ mod tests {
                 phase: 0.5,
                 latest: Some(41.),
             },
+            held: false,
         })
     }
 
@@ -376,6 +379,20 @@ mod tests {
         assert!(pill.last.is_some(), "kept while it slides out");
         assert_eq!(pill.update(Some(done(now)), now + HOLD * 2), None);
         assert_eq!(pill.appearance, 1);
+    }
+
+    #[test]
+    fn a_held_figure_stays_until_its_run_ends() {
+        let mut pill = Pill::default();
+        let now = Instant::now();
+        let RateView::Done(held) = done(now) else {
+            unreachable!()
+        };
+        let held = RateView::Done(Done { held: true, ..held });
+        assert_eq!(pill.update(Some(held.clone()), now), None);
+        assert_eq!(pill.update(Some(held), now + HOLD * 10), None);
+        assert!(pill.shown);
+        assert_eq!(pill.appearance, 1, "it never left");
     }
 
     #[test]

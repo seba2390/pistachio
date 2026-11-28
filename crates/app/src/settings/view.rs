@@ -448,6 +448,7 @@ impl SettingsView {
                             "Reopen the last session",
                             hover_switch(
                                 "settings-switch-1",
+                                "Reopen the last session",
                                 |cx| cx.global::<AppSettings>().reopen_last_session,
                                 |on, cx| AppSettings::update(cx, |s| s.reopen_last_session = on),
                             ),
@@ -463,6 +464,7 @@ impl SettingsView {
                         "Compute with Python",
                         hover_switch(
                             "settings-switch-python",
+                            "Compute with Python",
                             |cx| python_tool::enabled(&cx.global::<AppConfig>().python_dir),
                             |on, cx| {
                                 let dir = cx.global::<AppConfig>().python_dir.clone();
@@ -492,6 +494,7 @@ impl SettingsView {
                             "Notifications",
                             hover_switch(
                                 "settings-switch-2",
+                                "Notifications",
                                 |cx| cx.global::<AppSettings>().background_notifications,
                                 |on, cx| {
                                     AppSettings::update(cx, |s| s.background_notifications = on);
@@ -511,6 +514,11 @@ impl SettingsView {
                             },
                             hover_switch(
                                 "settings-switch-3",
+                                if cfg!(target_os = "macos") {
+                                    "Bounce the Dock icon"
+                                } else {
+                                    "Flash the window"
+                                },
                                 |cx| cx.global::<AppSettings>().request_attention,
                                 |on, cx| AppSettings::update(cx, |s| s.request_attention = on),
                             ),
@@ -526,6 +534,7 @@ impl SettingsView {
                             "Check for updates when Pistachio opens",
                             hover_switch(
                                 "settings-switch-4",
+                                "Check for updates when Pistachio opens",
                                 |cx| cx.global::<AppSettings>().check_for_updates,
                                 |on, cx| AppSettings::update(cx, |s| s.check_for_updates = on),
                             ),
@@ -786,7 +795,7 @@ impl SettingsView {
                     .item(
                         SettingItem::new(
                             "Allow local network addresses",
-                            hover_switch("settings-switch-5",
+                            hover_switch("settings-switch-5", "Allow local network addresses",
                                 |cx| cx.global::<WebSearchState>().config.fetch.allow_private_networks,
                                 |on, cx| update_web(cx, |c| c.fetch.allow_private_networks = on),
                             ),
@@ -820,6 +829,7 @@ impl SettingsView {
                         "Connect saved connections at start",
                         hover_switch(
                             "settings-switch-hosts",
+                            "Connect saved connections at start",
                             |cx| cx.global::<AppSettings>().connect_hosts_at_start,
                             |on, cx| AppSettings::update(cx, |s| s.connect_hosts_at_start = on),
                         ),
@@ -1024,6 +1034,7 @@ fn naming_page(cx: &App) -> SettingPage {
                         "Name new conversations",
                         hover_switch(
                             "auto-names",
+                            "Name new conversations",
                             |cx| cx.global::<AppSettings>().auto_names,
                             |on, cx| AppSettings::update(cx, |s| s.auto_names = on),
                         ),
@@ -1087,6 +1098,8 @@ fn naming_page(cx: &App) -> SettingPage {
 /// An on/off setting: gpui-kit's switch with a hover ring, so it reads as clickable.
 pub(super) fn hover_switch(
     id: &'static str,
+    // The setting's title: what screen readers call the switch.
+    label: &'static str,
     value: impl Fn(&App) -> bool + 'static,
     set_value: impl Fn(bool, &mut App) + 'static,
 ) -> SettingField<SharedString> {
@@ -1097,7 +1110,7 @@ pub(super) fn hover_switch(
             id,
             value(cx),
             move |checked, _, cx| set_value(checked, cx),
-            None,
+            Some(label.into()),
             cx,
         )
     })

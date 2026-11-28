@@ -381,8 +381,8 @@ async fn esc_cancels_a_compaction(cx: &mut TestAppContext) {
     assert_eq!(
         fake.notices(cx)[1..],
         [(
-            NoticeKind::Error,
-            "Compaction failed: Nothing to compact".to_owned()
+            NoticeKind::Info,
+            "Nothing to compact yet: the conversation is still short".to_owned()
         )]
     );
 }

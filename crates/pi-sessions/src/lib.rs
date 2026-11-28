@@ -198,16 +198,23 @@ pub fn scan_reusing(root: &Path, previous: &[SessionSummary]) -> Vec<SessionSumm
         .iter()
         .map(|summary| (summary.path.as_path(), summary))
         .collect();
-    let Ok(groups) = fs::read_dir(root) else {
+    let Ok(entries) = fs::read_dir(root) else {
         return Vec::new();
     };
-    let mut sessions: Vec<SessionSummary> = groups
-        .filter_map(Result::ok)
-        .filter(|group| group.file_type().is_ok_and(|kind| kind.is_dir()))
-        .filter_map(|group| fs::read_dir(group.path()).ok())
-        .flatten()
-        .filter_map(Result::ok)
-        .map(|entry| entry.path())
+    // pi keeps a folder per working folder; with a session folder set (`sessionDir`,
+    // `PI_CODING_AGENT_SESSION_DIR`) it writes the files straight into it instead.
+    let mut files = Vec::new();
+    for entry in entries.filter_map(Result::ok) {
+        if entry.file_type().is_ok_and(|kind| kind.is_dir()) {
+            if let Ok(group) = fs::read_dir(entry.path()) {
+                files.extend(group.filter_map(Result::ok).map(|entry| entry.path()));
+            }
+        } else {
+            files.push(entry.path());
+        }
+    }
+    let mut sessions: Vec<SessionSummary> = files
+        .into_iter()
         .filter(|path| path.extension().is_some_and(|ext| ext == "jsonl"))
         .filter_map(|path| {
             let modified = fs::metadata(&path).and_then(|meta| meta.modified()).ok();
@@ -474,6 +481,20 @@ mod tests {
         titles.sort_unstable();
         assert_eq!(titles, vec![("a", "Fix Build"), ("b", "hello there")]);
         assert_eq!(sessions[0].folder_name(), "app");
+    }
+
+    /// With a session folder set, pi writes the files straight into it.
+    #[test]
+    fn scans_sessions_written_straight_into_the_folder() {
+        let root = tempfile::tempdir().unwrap();
+        let header = |id: &str| {
+            format!(r#"{{"type":"session","version":3,"id":"{id}","timestamp":"t","cwd":"/w"}}"#)
+        };
+        write_session(root.path(), "", "flat.jsonl", &[&header("flat")]);
+        write_session(root.path(), "--w--", "nested.jsonl", &[&header("nested")]);
+        let mut ids: Vec<_> = scan(root.path()).into_iter().map(|s| s.id).collect();
+        ids.sort_unstable();
+        assert_eq!(ids, ["flat", "nested"]);
     }
 
     #[test]

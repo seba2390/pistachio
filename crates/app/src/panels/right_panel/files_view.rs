@@ -201,8 +201,8 @@ impl FilesView {
                             )
                             .child(
                                 div()
-                                    .invisible()
-                                    .group_hover("file-row", |style| style.visible())
+                                    .opacity(0.)
+                                    .group_hover("file-row", |style| style.opacity(1.))
                                     .child(
                                         Button::new(("file-insert", ix))
                                             .quiet(cx)

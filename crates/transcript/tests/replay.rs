@@ -293,7 +293,7 @@ fn compaction_is_a_status_and_one_notice() {
     assert!(matches!(live.status(), RunStatus::Working { .. }));
     assert_eq!(
         describe(&live, false),
-        "NOTICE Error: Compaction failed: Nothing to compact\n\
+        "NOTICE Info: Nothing to compact yet: the conversation is still short\n\
          NOTICE Warning: Compaction cancelled\n"
     );
 }

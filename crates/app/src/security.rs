@@ -442,6 +442,9 @@ pub fn folders_to_allow(
                 None => continue,
             }
         };
+        if is_system_folder(&folder) {
+            continue;
+        }
         let probe = folder.join(".pistachio-check");
         let write = policy.may_read(&probe);
         let useless = folder.parent().is_none()
@@ -454,6 +457,22 @@ pub fn folders_to_allow(
     }
     offers.truncate(2);
     offers
+}
+
+/// The system's own folders (`/bin`, `/usr`, `/etc`, …): the system protects them, so a command
+/// failing there (running `/bin/ps`, say) is not something allowing the folder would fix.
+fn is_system_folder(folder: &Path) -> bool {
+    const SYSTEM: &[&str] = &[
+        "/bin",
+        "/sbin",
+        "/usr",
+        "/etc",
+        "/private/etc",
+        "/dev",
+        "/System",
+        "/Library/Apple",
+    ];
+    !folder.starts_with("/usr/local") && SYSTEM.iter().any(|system| folder.starts_with(system))
 }
 
 /// Allows `offer`: adds it, or lets an entry for the same folder do what it says.
@@ -545,6 +564,22 @@ mod tests {
         let text = std::fs::read_to_string(dir.path().join("trust.json")).expect("read");
         assert_eq!(text, "{\n  \"/b\": false\n}\n");
         assert!(!dir.path().join("trust.json.lock").exists());
+    }
+
+    #[test]
+    fn system_folders_are_not_offered() {
+        use std::path::Path;
+        for folder in ["/bin", "/usr/bin", "/etc", "/System/Library"] {
+            assert!(super::is_system_folder(Path::new(folder)), "{folder}");
+        }
+        for folder in [
+            "/usr/local/bin",
+            "/opt/homebrew/bin",
+            "/Users/a/x",
+            "/binaries",
+        ] {
+            assert!(!super::is_system_folder(Path::new(folder)), "{folder}");
+        }
     }
 
     #[test]

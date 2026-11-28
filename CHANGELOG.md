@@ -6,6 +6,47 @@ All notable changes to PI-gui are listed here. The format follows
 
 ## [Unreleased]
 
+## [0.6.2] - 2026-11-28
+
+### Fixed
+
+- **The tokens-per-second pill stays put during deep search** and other runs that call tools:
+  between replies it keeps the last reply's average instead of sliding away and back, and it
+  leaves a few seconds after the run ends. A new run no longer brings back the last one's figure.
+- The pill judged every reply as written with thinking off (pi names the thinking setting only
+  when a reply ends), so models were calibrated under the wrong setting.
+- **Local models on Rapid-MLX get their tool-call and reasoning parsers.** Served from Pistachio's
+  folder, Rapid-MLX found none for MiniCPM5 (the Tiny suggestion), Qwen3.5 and Qwen3.6: with
+  thinking on, the reasoning showed as reply text and tool calls showed as text instead of
+  running.
+- **A local model engine no longer outlives a crashed or killed app.** At startup Pistachio stops
+  engines an earlier run left behind (Rapid-MLX kept 1.6 GB), and one that ignores the request to
+  stop is killed, so its port is free again.
+- Deep search no longer shows a red error when a local server refuses to be made to call a tool:
+  it goes on without that, and the chat says "Continuing research".
+- `/compact` on a short conversation says there is nothing to compact yet, instead of an error.
+- Shell commands show paths in the session's folder relative to it ("Read calc.py"), like the
+  file tools, also when the model wrote them in full.
+- The hardware scan shows memory as it is sold: a 16 GB Mac said "17 GB".
+- **Sessions on SSH hosts that use this computer's models show in the sidebar.** pi writes them
+  straight into the sessions folder there, which the sidebar didn't read ("No sessions on this
+  host yet"); the same held on this computer with a `sessionDir` set in pi's settings.
+- A chat keeps the web search mode it was first used with; changing the default in Settings no
+  longer changes how older chats search.
+- `/export` shows where the file went and opens it (it opened nothing in the installed app); a
+  chat exports to Downloads, named after the chat.
+- Opening a server in Models that one of your models already uses (a provider with models on
+  several ports) opens that provider, instead of offering to add the model a second time.
+- The sandbox no longer offers to "allow changes" in system folders such as `/bin`.
+- Accessibility: a message's Copy, Edit, Retry and Branch, the sidebar's Rename and Move to
+  trash, and the file tree's buttons can be pressed without hovering; the Settings switches, the
+  find bar's buttons, the microphone and Jump to latest have names.
+
+### Added
+
+- The composer says when the model can't see an attached picture (it gets only the text).
+- While a suggested local model starts for the first message, the composer says so.
+
 ## [0.6.1] - 2026-11-28
 
 ### Added
@@ -904,7 +945,8 @@ chats, skills and model management. Changes since the last private build:
 - A corrupt `hosts.json` is kept as a backup.
 - A remembered terminal height can no longer squeeze out the chat.
 
-[Unreleased]: https://github.com/seba2390/pistachio/compare/v0.6.1...HEAD
+[Unreleased]: https://github.com/seba2390/pistachio/compare/v0.6.2...HEAD
+[0.6.2]: https://github.com/seba2390/pistachio/compare/v0.6.1...v0.6.2
 [0.6.1]: https://github.com/seba2390/pistachio/compare/v0.6.0...v0.6.1
 [0.6.0]: https://github.com/seba2390/pistachio/compare/v0.5.10...v0.6.0
 [0.5.10]: https://github.com/seba2390/pistachio/compare/v0.5.9...v0.5.10

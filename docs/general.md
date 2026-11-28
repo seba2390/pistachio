@@ -51,7 +51,8 @@ Pistachio is started from the Dock or a desktop launcher.
 - Ctrl+T expands all thinking, Ctrl+O all tool output.
 - **Tokens per second.** While a reply streams, a pill slides down under the top bar: a line of
   the model's speed over the last seconds and its speed now ("~31 tok/s"). When the reply ends it
-  turns gray with the reply's exact average ("avg. 30 tok/s") and slides away after a few seconds.
+  turns gray with the reply's exact average ("avg. 30 tok/s"), which stays while the model works
+  on (between the replies of a deep search, say), and slides away a few seconds after it is done.
   The live figure is an estimate from the streamed text; Pistachio calibrates it for each model
   against the exact token counts of its finished replies, and hovering the pill says how far off
   it has been for that model on average (usually a few percent). A model that thinks without
@@ -71,15 +72,16 @@ The message box works like pi's terminal.
 - `/` completes commands, `@` mentions a file (paths with spaces are quoted), `!command` runs a
   shell command with live output (Esc stops it). ↑ / ↓ in an empty box go through earlier
   prompts.
-- The paperclip attaches files. Each shows as a card with a small picture of it.
+- The paperclip attaches files. Each shows as a card with a small picture of it. When the model
+  can't see pictures, the box says it gets only the text.
   [Documents](settings/document-parsing.md) (PDF, Word, Excel, …) are read as Markdown in
   chats.
 - Below the text: the working folder and machine (Code), the model and thinking level
   (Shift+Tab cycles thinking), and a wheel that shows how much of the context window is used.
   In chats, the globe sets [web search](#web-search). In Code sessions on this computer, a
   shield shows the [sandbox](#sandbox-and-the-git-gate).
-- Messages typed while pi is starting or busy are listed above the box as "Waiting to send",
-  each with a cancel button. A draft you haven't sent stays with its session.
+- Messages typed while pi is starting or busy are listed above the box as "Waiting to send"
+  ("Starting <model> on this computer" while a local model loads), each with a cancel button. A draft you haven't sent stays with its session.
 - The microphone button [dictates](settings/speech-to-text.md).
 
 pi's own commands work: `/new`, `/compact`, `/name`, `/model`, `/thinking`, `/session`,
@@ -93,8 +95,8 @@ pi's own commands work: `/new`, `/compact`, `/name`, `/model`, `/thinking`, `/se
   **Retry** (newest turn) and **Branch from here**. Edit, Retry and branching continue in a new
   session, like pi's `/fork`; the original stays in the sidebar.
 - `/fork` picks a message to branch from, `/clone` copies the session, `/resume` opens an
-  earlier one, `/export [path]` writes HTML, and `/share` makes a secret GitHub gist (with
-  `gh`).
+  earlier one, `/export [path]` writes HTML and opens it (a chat's goes to Downloads, named after
+  the chat), and `/share` makes a secret GitHub gist (with `gh`).
 - **Side chat** (⌘⇧N, `/side`, or the tab on the chat column's right edge) opens a second
   conversation in a column to the right, with everything the conversation has so far, also
   while its agent is working. The original keeps going. The side chat is a session of its own,

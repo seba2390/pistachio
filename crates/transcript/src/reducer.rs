@@ -313,8 +313,16 @@ impl Transcript {
             } => {
                 if let Some(result) = result {
                     self.push_notice(NoticeKind::Compaction, compaction_text(result));
+                } else if let Some(error) = error_message
+                    && error.contains("Nothing to compact")
+                {
+                    // Asked for too early: nothing went wrong.
+                    self.push_notice(
+                        NoticeKind::Info,
+                        "Nothing to compact yet: the conversation is still short",
+                    );
                 } else if let Some(error) = error_message {
-                    // pi's message says what failed ("Compaction failed: Nothing to compact").
+                    // pi's message says what failed ("Compaction failed: <why>").
                     let text = if error.contains("failed") {
                         error.clone()
                     } else {

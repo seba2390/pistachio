@@ -73,7 +73,7 @@ type About = {
   notes: string[];
 };
 type Stage =
-  | { stage: "plan"; steps: Step[] }
+  | { stage: "plan"; steps: Step[]; recovered?: boolean }
   | { stage: "draft"; steps: Step[] }
   // `back`: how many drafts before the last one the answer is.
   | { stage: "final"; checked: boolean; back: number; about?: Partial<About> };
@@ -354,6 +354,8 @@ const done = (run: Run) =>
 export default function (pi: any) {
   let mode: Mode = "off";
   let effort: Effort = "standard";
+  // This chat has its own mode in its session (else it follows the default of the moment).
+  let kept = false;
   let budget: Budget = { max_searches: 3, max_fetches: 3 };
   // What was done for the current message.
   let used = { web_search: 0, web_fetch: 0 };
@@ -453,6 +455,7 @@ export default function (pi: any) {
         return;
       }
       pi.appendEntry(KEY, { mode, effort });
+      kept = true;
       apply(ctx);
     },
   });
@@ -461,8 +464,10 @@ export default function (pi: any) {
     const reply = await helper("config", {});
     mode = MODES.includes(reply.config?.default_mode as Mode) ? (reply.config!.default_mode as Mode) : "off";
     effort = EFFORTS.includes(reply.config?.default_effort as Effort) ? (reply.config!.default_effort as Effort) : "standard";
+    kept = false;
     for (const entry of ctx.sessionManager.getBranch()) {
       if (entry.type !== "custom" || entry.customType !== KEY) continue;
+      kept = true;
       if (MODES.includes(entry.data?.mode)) mode = entry.data.mode;
       // Chats from before the modes existed stored `enabled`.
       else if (typeof entry.data?.enabled === "boolean") mode = entry.data.enabled ? "deep" : "off";
@@ -479,6 +484,12 @@ export default function (pi: any) {
   pi.on("before_agent_start", async (event: any, ctx: any) => {
     used = { web_search: 0, web_fetch: 0 };
     run = undefined;
+    // A chat keeps the mode it was first used with: changing the default later (in Settings)
+    // doesn't change how it searches when it is opened again.
+    if (!kept) {
+      pi.appendEntry(KEY, { mode, effort });
+      kept = true;
+    }
     const sections = event.systemPromptOptions?.sections;
     const set = (text?: string) => {
       if (!sections) return;
@@ -1039,7 +1050,9 @@ Answer with only a JSON array of strings, e.g. ["What does X cost in shops today
       // Some servers know no `tool_choice`: without it.
       run.force = false;
       run.forced = false;
-      return { entries: [...event.entries, message("Go on with your research.", { stage: "plan", steps: [] }, false)], continue: true };
+      // The model's failed reply is no failure of the run: `recovered` tells the app.
+      const steps = [{ title: "Continuing research", detail: "without making it call a tool", lines: [] }];
+      return { entries: [...event.entries, message("Go on with your research.", { stage: "plan", steps, recovered: true }, false)], continue: true };
     }
     if (!run.drafts.length) return;
     const why = event.outcome === "error" ? "the model stopped with an error." : "the model did not finish it.";
