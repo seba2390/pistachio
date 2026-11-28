@@ -278,6 +278,9 @@ pub struct Done {
     pub seconds: f64,
     /// Its rate over its last seconds.
     pub history: History,
+    /// Its run goes on (more replies to come, after the tools it called): it stays until the run
+    /// ends, rather than for a few seconds, so the pill doesn't come and go between replies.
+    pub held: bool,
 }
 
 /// A reply's rate over its last seconds, for a line that scrolls smoothly: the values at whole
@@ -310,11 +313,18 @@ pub enum RateView {
 pub struct RateMeter {
     reply: Option<Reply>,
     done: Option<Done>,
+    /// An agent run goes on (between its start and its end).
+    running: bool,
+    /// Whether the latest finished reply thought: pi says a reply's thinking setting only when
+    /// it ends, so a streaming reply is taken to have the one before's.
+    thinking: Option<bool>,
 }
 
 #[derive(Debug)]
 struct Reply {
     model: String,
+    /// Its thinking setting as far as known: pi names it at the end; thinking that streams says
+    /// it is on.
     thinking: bool,
     /// When its first text, thinking or tool-call piece arrived.
     first_at: Option<Instant>,
@@ -340,10 +350,10 @@ struct Point {
 }
 
 impl Reply {
-    fn new(message: &AssistantMessage) -> Self {
+    fn new(message: &AssistantMessage, thinking: Option<bool>) -> Self {
         Self {
             model: model_key(message),
-            thinking: !matches!(message.thinking_level, None | Some(ThinkingLevel::Off)),
+            thinking: thinks(message).or(thinking).unwrap_or(false),
             first_at: None,
             blocks: BTreeMap::new(),
             points: VecDeque::new(),
@@ -370,7 +380,10 @@ impl Reply {
             AssistantMessageEvent::ThinkingDelta {
                 content_index,
                 delta,
-            } => (*content_index, true, delta),
+            } => {
+                self.thinking = true;
+                (*content_index, true, delta)
+            }
             _ => return,
         };
         let reported = usage.map_or(self.usage, |usage| usage.output);
@@ -478,6 +491,13 @@ impl Reply {
     }
 }
 
+/// Whether `message` was written with thinking on, if it says.
+fn thinks(message: &AssistantMessage) -> Option<bool> {
+    message
+        .thinking_level
+        .map(|level| level != ThinkingLevel::Off)
+}
+
 fn model_key(message: &AssistantMessage) -> String {
     format!("{}/{}", message.provider, message.model)
 }
@@ -496,7 +516,7 @@ impl RateMeter {
                 message: AgentMessage::Assistant(message),
                 parent_tool_call_id: None,
             } => {
-                self.reply = Some(Reply::new(message));
+                self.reply = Some(Reply::new(message, self.thinking));
                 false
             }
             Event::MessageUpdate {
@@ -516,8 +536,18 @@ impl RateMeter {
                 .reply
                 .take()
                 .is_some_and(|reply| self.finish(&reply, message, now, calibration)),
+            Event::AgentStart => {
+                self.running = true;
+                false
+            }
             Event::AgentEnd { .. } | Event::AgentSettled { .. } => {
                 self.reply = None;
+                // The last figure stays for a while from now, when the run ended.
+                if std::mem::take(&mut self.running)
+                    && let Some(done) = &mut self.done
+                {
+                    done.at = now;
+                }
                 false
             }
             _ => false,
@@ -541,6 +571,9 @@ impl RateMeter {
         ) {
             return false;
         }
+        // The setting it was written with: pi names it here, at the end.
+        let thinking = thinks(message).unwrap_or(reply.thinking);
+        self.thinking = Some(thinking);
         let model = calibration.models.entry(reply.model.clone()).or_default();
         let mut changed = false;
         if reply.usage_moves >= 2 && !model.streams_usage {
@@ -549,7 +582,7 @@ impl RateMeter {
         }
         let tokens = message.usage.output;
         let units = reply.units();
-        let key = thinking_key(reply.thinking);
+        let key = thinking_key(thinking);
         let calls_tools = reply.calls_tools
             || message
                 .content
@@ -594,7 +627,7 @@ impl RateMeter {
             tokens.saturating_sub(reply.usage_start)
         };
         let elapsed = now.saturating_duration_since(first_at);
-        if model.shows(reply.thinking) && produced >= MIN_DONE_TOKENS && elapsed >= MIN_DONE_TIME {
+        if model.shows(thinking) && produced >= MIN_DONE_TOKENS && elapsed >= MIN_DONE_TIME {
             let exact = !estimated && reply.counts_live(Some(model));
             self.done = Some(Done {
                 at: now,
@@ -603,6 +636,7 @@ impl RateMeter {
                 tokens: produced,
                 seconds: elapsed.as_secs_f64(),
                 history: reply.history(now, model.scale(), exact),
+                held: false,
             });
         }
         changed
@@ -614,7 +648,12 @@ impl RateMeter {
         if let Some(live) = self.live(now, calibration) {
             return Some(live);
         }
-        self.done.clone().map(RateView::Done)
+        self.done.clone().map(|done| {
+            RateView::Done(Done {
+                held: self.running,
+                ..done
+            })
+        })
     }
 
     fn live(&self, now: Instant, calibration: &RateCalibration) -> Option<RateView> {
@@ -872,6 +911,54 @@ mod tests {
         ));
     }
 
+    /// pi names a reply's thinking setting only at its end (not at its start): that is the
+    /// setting it is judged by.
+    #[test]
+    fn the_thinking_setting_comes_from_the_end() {
+        let mut meter = RateMeter::default();
+        let mut calibration = RateCalibration::default();
+        let at = Instant::now();
+        let start: Event = serde_json::from_value(json!({
+            "type": "message_start",
+            "message": {"role": "assistant", "content": [], "provider": "p", "model": "m",
+                        "usage": {"output": 0}}
+        }))
+        .unwrap();
+        meter.apply(&start, at, &mut calibration);
+        let mut now = at;
+        for _ in 0..30 {
+            now += Duration::from_millis(100);
+            meter.apply(
+                &delta("text_delta", "the quick fox ", 0),
+                now,
+                &mut calibration,
+            );
+        }
+        let end: Event = serde_json::from_value(json!({
+            "type": "message_end",
+            "message": {"role": "assistant", "content": [], "provider": "p", "model": "m",
+                        "thinkingLevel": "high", "stopReason": "stop", "usage": {"output": 81}}
+        }))
+        .unwrap();
+        meter.apply(&end, now, &mut calibration);
+        let model = calibration.model("p/m").unwrap();
+        assert!(model.is_visible(true));
+        assert!(!model.is_visible(false));
+        // The next reply (its start says nothing either) is taken to think too: it is estimated.
+        meter.apply(&start, now, &mut calibration);
+        for step in 1..20 {
+            meter.apply(
+                &delta("text_delta", "the quick fox ", 0),
+                now + Duration::from_millis(100 * step),
+                &mut calibration,
+            );
+        }
+        assert!(matches!(
+            meter.view(now + Duration::from_secs(2), &calibration),
+            Some(RateView::Live { .. })
+        ));
+    }
+
     #[test]
     fn reported_reasoning_that_did_not_stream_hides_the_estimate() {
         let mut meter = RateMeter::default();
@@ -1022,6 +1109,44 @@ mod tests {
         // It counts after all: exact again.
         reply(&mut meter, &mut calibration, at, "m", "off", 30, 90, false);
         assert!(!calibration.model("p/m").unwrap().uncounted);
+    }
+
+    /// In a run that calls tools (a deep search: many replies, a search between each), the last
+    /// figure stays between replies instead of leaving after a few seconds, and starts its few
+    /// seconds when the run ends.
+    #[test]
+    fn the_figure_stays_between_the_replies_of_a_run() {
+        let mut meter = RateMeter::default();
+        let mut calibration = RateCalibration::default();
+        let at = Instant::now();
+        meter.apply(&Event::AgentStart, at, &mut calibration);
+        let at = reply(&mut meter, &mut calibration, at, "m", "off", 30, 90, false);
+        // A long search: the figure is held, however long it takes.
+        let later = at + Duration::from_secs(30);
+        let Some(RateView::Done(done)) = meter.view(later, &calibration) else {
+            panic!("no figure between replies");
+        };
+        assert!(done.held);
+        // The next reply's first moments (too early for a rate) keep showing it.
+        meter.apply(&start("m", "off"), later, &mut calibration);
+        meter.apply(
+            &delta("text_delta", "the quick fox ", 1),
+            later + Duration::from_millis(100),
+            &mut calibration,
+        );
+        assert!(matches!(
+            meter.view(later + Duration::from_millis(200), &calibration),
+            Some(RateView::Done(Done { held: true, .. }))
+        ));
+        let end_at = later + Duration::from_secs(40);
+        let agent_end: Event =
+            serde_json::from_value(json!({"type": "agent_end", "messages": []})).unwrap();
+        meter.apply(&agent_end, end_at, &mut calibration);
+        let Some(RateView::Done(done)) = meter.view(end_at, &calibration) else {
+            panic!("no figure at the end");
+        };
+        assert!(!done.held);
+        assert_eq!(done.at, end_at, "its few seconds start when the run ends");
     }
 
     #[test]
