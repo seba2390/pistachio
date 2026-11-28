@@ -397,8 +397,8 @@ mod tests {
             ]
         );
         assert_eq!(parser_args(" qwen3\n"), ["--reasoning-parser", "qwen3"]);
-        assert!(parser_args(" \n").is_empty());
-        assert!(parser_args("").is_empty());
+        assert_eq!(parser_args(" \n"), Vec::<String>::new());
+        assert_eq!(parser_args(""), Vec::<String>::new());
         assert_eq!(parser_args("--evil x\n"), ["--reasoning-parser", "x"]);
         assert_eq!(parser_args("a;rm b\n"), ["--reasoning-parser", "b"]);
     }
