@@ -997,6 +997,11 @@ impl PiSession {
         self.compaction.sent || self.compaction.running
     }
 
+    /// Whether prompts wait for the session's local model to start.
+    pub fn starts_local_model(&self) -> bool {
+        self.local_model == Some(true)
+    }
+
     /// Whether prompts wait because the session's model is a suggested local model that is
     /// starting; starts it when it does not run, and sends them once it answers.
     fn waits_for_local_model(&mut self, cx: &mut Context<Self>) -> bool {

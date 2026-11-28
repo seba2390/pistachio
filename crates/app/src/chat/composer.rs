@@ -2313,7 +2313,19 @@ impl Composer {
             return None;
         }
         let muted = cx.theme().muted_foreground;
-        // Typed but not handed to pi yet (it is starting, or busy with the last one).
+        // Typed but not handed to pi yet (it is starting, or busy with the last one); a local
+        // model can take a while to load, so that is said.
+        let waiting: SharedString = if session.starts_local_model() {
+            format!(
+                "↳ Starting {} on this computer:",
+                session
+                    .model()
+                    .map_or("the model", pi_rpc::protocol::Model::display_name)
+            )
+            .into()
+        } else {
+            "↳ Waiting to send:".into()
+        };
         let pending_lines = pending
             .into_iter()
             .enumerate()
@@ -2322,12 +2334,7 @@ impl Composer {
                 h_flex()
                     .gap_2()
                     .text_xs()
-                    .child(
-                        div()
-                            .flex_none()
-                            .text_color(muted)
-                            .child("↳ Waiting to send:"),
-                    )
+                    .child(div().flex_none().text_color(muted).child(waiting.clone()))
                     .child(div().flex_1().min_w_0().truncate().child(text))
                     .child(
                         Button::new(("cancel-pending", index))
