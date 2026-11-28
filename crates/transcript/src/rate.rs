@@ -538,6 +538,8 @@ impl RateMeter {
                 .is_some_and(|reply| self.finish(&reply, message, now, calibration)),
             Event::AgentStart => {
                 self.running = true;
+                // An earlier run's figure (maybe another model's) is not held up by this one.
+                self.done = None;
                 false
             }
             Event::AgentEnd { .. } | Event::AgentSettled { .. } => {
@@ -1114,6 +1116,21 @@ mod tests {
     /// In a run that calls tools (a deep search: many replies, a search between each), the last
     /// figure stays between replies instead of leaving after a few seconds, and starts its few
     /// seconds when the run ends.
+    #[test]
+    fn a_new_run_does_not_bring_back_the_last_figure() {
+        let mut meter = RateMeter::default();
+        let mut calibration = RateCalibration::default();
+        let at = Instant::now();
+        meter.apply(&Event::AgentStart, at, &mut calibration);
+        let at = reply(&mut meter, &mut calibration, at, "m", "off", 30, 90, false);
+        let agent_end: Event =
+            serde_json::from_value(json!({"type": "agent_end", "messages": []})).unwrap();
+        meter.apply(&agent_end, at, &mut calibration);
+        let later = at + Duration::from_secs(60);
+        meter.apply(&Event::AgentStart, later, &mut calibration);
+        assert_eq!(meter.view(later, &calibration), None);
+    }
+
     #[test]
     fn the_figure_stays_between_the_replies_of_a_run() {
         let mut meter = RateMeter::default();
