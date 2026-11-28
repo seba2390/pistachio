@@ -13,6 +13,8 @@ use std::time::Duration;
 use platform::NoWindow as _;
 
 const GB: f64 = 1e9;
+/// Memory is sold in binary gigabytes: a "16 GB" Mac has 16 × 2³⁰ bytes, 17.2 × 10⁹.
+const MEMORY_GB: f64 = 1_073_741_824.;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Os {
@@ -182,9 +184,13 @@ impl Hardware {
         } else {
             "memory"
         };
-        parts.push(format!("{:.0} GB {memory}", self.ram as f64 / GB));
+        parts.push(format!("{:.0} GB {memory}", self.ram as f64 / MEMORY_GB));
         if let Some(gpu) = &self.gpu {
-            parts.push(format!("{} ({:.0} GB)", gpu.name, gpu.vram as f64 / GB));
+            parts.push(format!(
+                "{} ({:.0} GB)",
+                gpu.name,
+                gpu.vram as f64 / MEMORY_GB
+            ));
         }
         let os = match self.os {
             Os::Macos => "macOS",
@@ -202,15 +208,16 @@ impl Hardware {
     #[allow(clippy::cast_precision_loss)]
     pub fn facts(&self) -> Vec<(Fact, String)> {
         let gb = |bytes: u64| format!("{:.0} GB", bytes as f64 / GB);
+        let memory_gb = |bytes: u64| format!("{:.0} GB", bytes as f64 / MEMORY_GB);
         let chip = match self.apple {
             Some(chip) => chip.label(),
             None if self.cpu.is_empty() => "Unknown".to_owned(),
             None => self.cpu.clone(),
         };
         let memory = if self.apple.is_some() {
-            format!("{} unified memory", gb(self.ram))
+            format!("{} unified memory", memory_gb(self.ram))
         } else {
-            gb(self.ram)
+            memory_gb(self.ram)
         };
         let graphics = match (self.apple, &self.gpu) {
             (Some(chip), _) if self.os == Os::Macos => format!(
@@ -221,7 +228,7 @@ impl Hardware {
             (_, Some(gpu)) => format!(
                 "{} · {} · ~{:.0} GB/s",
                 gpu.name,
-                gb(gpu.vram),
+                memory_gb(gpu.vram),
                 gpu_bandwidth(gpu)
             ),
             _ => "None that models can use: they run on the processor".to_owned(),
@@ -667,7 +674,7 @@ mod tests {
             os_version: Some((26, 4)),
             cpu: "Apple M3 Pro".into(),
             apple: parse_apple_chip("Apple M3 Pro"),
-            ram: 18_000_000_000,
+            ram: 18 << 30,
             gpu: None,
             avx512: false,
             free_disk: None,
@@ -677,7 +684,7 @@ mod tests {
             mac.platforms(),
             vec![("macos-arm64-metal".to_owned(), Accel::Metal)]
         );
-        assert_eq!(mac.budget(Accel::Metal), 12_600_000_000);
+        assert_eq!(mac.budget(Accel::Metal), 13_529_146_982);
         assert!(mac.macos_at_least("26.4") && !mac.macos_at_least("26.5"));
         assert_eq!(
             mac.summary(),
@@ -698,7 +705,7 @@ mod tests {
                     Fact::Graphics,
                     "Apple M3 Pro GPU with Metal · ~150 GB/s".to_owned()
                 ),
-                (Fact::ForModels, "Up to about 13 GB for a model".to_owned()),
+                (Fact::ForModels, "Up to about 14 GB for a model".to_owned()),
                 (Fact::Disk, "312 GB free".to_owned()),
                 (Fact::System, "macOS 26.4 · arm64".to_owned()),
                 (Fact::Tools, "cmake, swift".to_owned()),
