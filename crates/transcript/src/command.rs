@@ -194,6 +194,38 @@ impl Summary {
         parts.join(", ")
     }
 
+    /// Shows each path it names as `display` does (relative to the working folder, say), as
+    /// file tools' rows show theirs.
+    pub fn show_paths(&mut self, display: impl Fn(&str) -> String) {
+        let all = |paths: &mut Vec<String>| {
+            for path in paths {
+                *path = display(path);
+            }
+        };
+        for action in &mut self.actions {
+            match action {
+                Action::Read(paths)
+                | Action::List(paths)
+                | Action::Find { paths, .. }
+                | Action::Search { paths, .. }
+                | Action::MakeDir(paths)
+                | Action::Create(paths)
+                | Action::Write(paths)
+                | Action::Edit(paths)
+                | Action::Remove(paths)
+                | Action::Chmod(paths)
+                | Action::Compare(paths) => all(paths),
+                Action::Move(from, to) | Action::Copy(from, to) | Action::Link(from, to) => {
+                    *from = display(from);
+                    *to = display(to);
+                }
+                Action::Load(path) => *path = display(path),
+                // Paths on another computer; the rest names no paths.
+                _ => {}
+            }
+        }
+    }
+
     /// The whole sentence: "Listed files, checked cargo, rustc".
     pub fn sentence(&self) -> String {
         format!("{} {}", self.title(), self.detail())

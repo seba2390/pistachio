@@ -84,7 +84,8 @@ pub fn header(tool: &ToolBlock, paths: PathContext<'_>) -> ToolHeader {
             let label = (!tool.args.is_null())
                 .then(|| arg(args, "command").and_then(crate::command::summarize))
                 .flatten();
-            if let Some(summary) = label {
+            if let Some(mut summary) = label {
+                summary.show_paths(|path| paths.display(path));
                 return ToolHeader {
                     title: summary.title(),
                     detail: summary.detail(),
@@ -593,6 +594,17 @@ mod tests {
                 "/fn main/ in . (*.rs)",
             ),
             (tool("ls", json!({})), "Listed", "."),
+            // Shell commands' paths show as file tools' do.
+            (
+                tool("bash", json!({"command":"cat /w/calc.py /w/src/a.rs"})),
+                "Read",
+                "calc.py, src/a.rs",
+            ),
+            (
+                tool("bash", json!({"command":"cp /w/a.txt /h/b.txt"})),
+                "Copied",
+                "a.txt to ~/b.txt",
+            ),
             (
                 tool("web_search", json!({"query":"dgx spark price"})),
                 "Searched",
