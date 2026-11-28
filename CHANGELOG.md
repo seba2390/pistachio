@@ -6,6 +6,8 @@ All notable changes to PI-gui are listed here. The format follows
 
 ## [Unreleased]
 
+## [0.6.2] - 2026-11-28
+
 ### Fixed
 
 - **The tokens-per-second pill stays put during deep search** and other runs that call tools:
@@ -943,7 +945,8 @@ chats, skills and model management. Changes since the last private build:
 - A corrupt `hosts.json` is kept as a backup.
 - A remembered terminal height can no longer squeeze out the chat.
 
-[Unreleased]: https://github.com/seba2390/pistachio/compare/v0.6.1...HEAD
+[Unreleased]: https://github.com/seba2390/pistachio/compare/v0.6.2...HEAD
+[0.6.2]: https://github.com/seba2390/pistachio/compare/v0.6.1...v0.6.2
 [0.6.1]: https://github.com/seba2390/pistachio/compare/v0.6.0...v0.6.1
 [0.6.0]: https://github.com/seba2390/pistachio/compare/v0.5.10...v0.6.0
 [0.5.10]: https://github.com/seba2390/pistachio/compare/v0.5.9...v0.5.10
