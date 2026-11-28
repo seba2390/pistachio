@@ -51,7 +51,8 @@ Pistachio is started from the Dock or a desktop launcher.
 - Ctrl+T expands all thinking, Ctrl+O all tool output.
 - **Tokens per second.** While a reply streams, a pill slides down under the top bar: a line of
   the model's speed over the last seconds and its speed now ("~31 tok/s"). When the reply ends it
-  turns gray with the reply's exact average ("avg. 30 tok/s") and slides away after a few seconds.
+  turns gray with the reply's exact average ("avg. 30 tok/s"), which stays while the model works
+  on (between the replies of a deep search, say), and slides away a few seconds after it is done.
   The live figure is an estimate from the streamed text; Pistachio calibrates it for each model
   against the exact token counts of its finished replies, and hovering the pill says how far off
   it has been for that model on average (usually a few percent). A model that thinks without

@@ -6,6 +6,31 @@ All notable changes to PI-gui are listed here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- **The tokens-per-second pill stays put during deep search** and other runs that call tools:
+  between replies it keeps the last reply's average instead of sliding away and back, and it
+  leaves a few seconds after the run ends. A new run no longer brings back the last one's figure.
+- The pill judged every reply as written with thinking off (pi names the thinking setting only
+  when a reply ends), so models were calibrated under the wrong setting.
+- **Local models on Rapid-MLX get their tool-call and reasoning parsers.** Served from Pistachio's
+  folder, Rapid-MLX found none for MiniCPM5 (the Tiny suggestion), Qwen3.5 and Qwen3.6: with
+  thinking on, the reasoning showed as reply text and tool calls showed as text instead of
+  running.
+- **A local model engine no longer outlives a crashed or killed app.** At startup Pistachio stops
+  engines an earlier run left behind (Rapid-MLX kept 1.6 GB), and one that ignores the request to
+  stop is killed, so its port is free again.
+- Deep search no longer shows a red error when a local server refuses to be made to call a tool:
+  it goes on without that, and the chat says "Continuing research".
+- `/compact` on a short conversation says there is nothing to compact yet, instead of an error.
+- Shell commands show paths in the session's folder relative to it ("Read calc.py"), like the
+  file tools, also when the model wrote them in full.
+- The hardware scan shows memory as it is sold: a 16 GB Mac said "17 GB".
+
+### Added
+
+- The composer says when the model can't see an attached picture (it gets only the text).
+
 ## [0.6.1] - 2026-11-28
 
 ### Added

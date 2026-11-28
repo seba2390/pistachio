@@ -265,7 +265,7 @@ Everything Pistachio does, in detail. For installation see the [README](../READM
   → Appearance → Working indicator picks the style, with a live preview.
 - **Tokens per second**: while a reply streams, a pill under the top bar shows a line of the
   model's speed over the last seconds and its speed now ("~31 tok/s"), then the reply's exact
-  average in gray ("avg. 30 tok/s") before it slides away. The live figure is estimated from the
+  average in gray ("avg. 30 tok/s"), which stays until the run ends, then slides away. The live figure is estimated from the
   streamed text and calibrated per model against the provider's exact counts (hover it for how far
   off it has been); models whose thinking doesn't stream get none. Replies that call a tool aren't
   judged (a tool call's markup never streams), and a server that counts no tokens at all is
