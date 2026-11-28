@@ -28,5 +28,5 @@ pub use catalog::{Catalog, catalog};
 pub use hardware::Hardware;
 pub use install::{InstallError, Progress, Stage};
 pub use recommend::{Choice, Suggestion, Tier, suggest};
-pub use server::Server;
+pub use server::{Server, stop_orphans};
 pub use setups::Setup;

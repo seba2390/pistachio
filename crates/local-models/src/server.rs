@@ -118,7 +118,8 @@ impl Server {
         if let Some(dir) = pid_file.parent() {
             let _ = fs::create_dir_all(dir);
         }
-        let _ = fs::write(&pid_file, child.id().to_string());
+        // The engine's and the app's: an engine whose parent is no longer the app lost it.
+        let _ = fs::write(&pid_file, format!("{} {}", child.id(), std::process::id()));
         let log = Arc::new(Mutex::new(VecDeque::new()));
         let stderr = child.stderr.take().expect("stderr is piped");
         let lines = Arc::clone(&log);
@@ -175,15 +176,74 @@ impl Drop for Server {
 /// Stops an engine an earlier run left behind (the app ended without stopping it), so its port
 /// is free again.
 fn stop_leftover(pid_file: &Path) {
-    let Some(pid) = fs::read_to_string(pid_file)
-        .ok()
-        .and_then(|text| text.trim().parse::<u32>().ok())
-    else {
+    let Some((pid, _)) = read_pid_file(pid_file) else {
         return;
     };
-    stop_group(pid);
-    std::thread::sleep(Duration::from_millis(500));
+    stop_group_for_good(pid);
     let _ = fs::remove_file(pid_file);
+}
+
+/// Stops the engines an earlier run of the app left running (it crashed, or was killed), so they
+/// don't hold their memory until the same model is used again. Only engines that lost their
+/// app (their parent is now `init`/`launchd`) and run a program from `root` are stopped: never
+/// one another instance of the app runs, nor a process that took over an old id.
+pub fn stop_orphans(root: &Path) {
+    stop_orphans_of(root, std::process::id());
+}
+
+fn stop_orphans_of(root: &Path, this_app: u32) {
+    let Ok(entries) = fs::read_dir(root.join("run")) else {
+        return;
+    };
+    for entry in entries.flatten() {
+        let pid_file = entry.path();
+        if pid_file.extension() != Some(OsStr::new("pid")) {
+            continue;
+        }
+        let Some((pid, app)) = read_pid_file(&pid_file) else {
+            let _ = fs::remove_file(&pid_file);
+            continue;
+        };
+        let Some((parent, command)) = process(pid) else {
+            if cfg!(unix) {
+                let _ = fs::remove_file(&pid_file);
+            }
+            continue;
+        };
+        // Its app is gone: it was adopted (by `init`, or a subreaper on Linux).
+        let lost = match app {
+            Some(app) => parent != app && app != this_app,
+            None => parent == 1,
+        };
+        if lost && command.contains(&*root.to_string_lossy()) {
+            stop_group_for_good(pid);
+            let _ = fs::remove_file(&pid_file);
+        }
+    }
+}
+
+/// The engine's process id in `pid_file`, and the app's that started it (missing in files from
+/// before it was kept).
+fn read_pid_file(pid_file: &Path) -> Option<(u32, Option<u32>)> {
+    let text = fs::read_to_string(pid_file).ok()?;
+    let mut ids = text.split_whitespace().map(str::parse::<u32>);
+    let pid = ids.next()?.ok()?;
+    Some((pid, ids.next().and_then(Result::ok)))
+}
+
+/// A running process's parent and command line.
+fn process(pid: u32) -> Option<(u32, String)> {
+    if !cfg!(unix) {
+        return None;
+    }
+    let output = Command::new("ps")
+        .args(["-o", "ppid=,command=", "-p", &pid.to_string()])
+        .stderr(Stdio::null())
+        .output()
+        .ok()?;
+    let text = String::from_utf8_lossy(&output.stdout);
+    let (parent, command) = text.trim().split_once(char::is_whitespace)?;
+    Some((parent.trim().parse().ok()?, command.trim().to_owned()))
 }
 
 /// Asks the process group an engine started (it may have started more processes) to end.
@@ -197,6 +257,39 @@ fn stop_group(pid: u32) {
     }
 }
 
+/// How long an engine left behind gets to end by itself before it is killed.
+const STOP_GRACE: Duration = Duration::from_secs(3);
+
+/// Stops an engine's process group that no app waits for: asks it to end, and kills it if it
+/// hasn't after [`STOP_GRACE`] (Rapid-MLX that lost its app ignores the request).
+fn stop_group_for_good(pid: u32) {
+    if !cfg!(unix) {
+        return;
+    }
+    stop_group(pid);
+    let deadline = Instant::now() + STOP_GRACE;
+    while signal(pid, "-0") && Instant::now() < deadline {
+        std::thread::sleep(Duration::from_millis(100));
+    }
+    if signal(pid, "-0") {
+        let _ = Command::new("kill")
+            .args(["-KILL", &format!("-{pid}")])
+            .stdout(Stdio::null())
+            .stderr(Stdio::null())
+            .status();
+    }
+}
+
+/// Sends `signal` (`-0`: none, only whether it runs) to process `pid`; whether it was sent.
+fn signal(pid: u32, signal: &str) -> bool {
+    Command::new("kill")
+        .args([signal, &pid.to_string()])
+        .stdout(Stdio::null())
+        .stderr(Stdio::null())
+        .status()
+        .is_ok_and(|status| status.success())
+}
+
 /// Whether the engine on `port` answers `health` with success.
 pub fn answers(port: u16, health: &str) -> bool {
     let agent = ureq::Agent::config_builder()
@@ -208,4 +301,55 @@ pub fn answers(port: u16, health: &str) -> bool {
         .get(format!("http://127.0.0.1:{port}{health}"))
         .call()
         .is_ok()
+}
+
+#[cfg(test)]
+#[cfg(unix)]
+mod tests {
+    use super::*;
+
+    /// Starts a stand-in engine from `root` in its own process group, with its pid file.
+    fn engine(root: &Path, port: u16, app: u32) -> Child {
+        let script = root.join("engines").join("engine.sh");
+        fs::create_dir_all(script.parent().unwrap()).unwrap();
+        fs::write(&script, "while :; do sleep 1; done\n").unwrap();
+        let mut command = Command::new("sh");
+        command.arg(&script);
+        std::os::unix::process::CommandExt::process_group(&mut command, 0);
+        let child = command.spawn().unwrap();
+        fs::create_dir_all(root.join("run")).unwrap();
+        fs::write(
+            root.join("run").join(format!("{port}.pid")),
+            format!("{} {app}", child.id()),
+        )
+        .unwrap();
+        child
+    }
+
+    #[test]
+    fn engines_whose_app_is_gone_are_stopped() {
+        let root = tempfile::tempdir().unwrap();
+        let this = std::process::id();
+        // Started by an app that ended: its parent is no longer that app.
+        let mut orphan = engine(root.path(), 1, u32::MAX);
+        // Another instance's (here: this process is that instance).
+        let mut kept = engine(root.path(), 2, this);
+        stop_orphans_of(root.path(), u32::MAX - 1);
+        let deadline = Instant::now() + Duration::from_secs(5);
+        while orphan.try_wait().unwrap().is_none() && Instant::now() < deadline {
+            std::thread::sleep(Duration::from_millis(50));
+        }
+        assert!(
+            orphan.try_wait().unwrap().is_some(),
+            "the orphan was stopped"
+        );
+        assert!(!root.path().join("run/1.pid").exists());
+        assert!(
+            kept.try_wait().unwrap().is_none(),
+            "another app's engine runs on"
+        );
+        assert!(root.path().join("run/2.pid").exists());
+        stop_group(kept.id());
+        let _ = kept.wait();
+    }
 }

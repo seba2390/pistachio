@@ -167,6 +167,12 @@ pub fn ensure_running(provider: &str, cx: &mut App) -> Option<Task<bool>> {
 
 impl LocalModels {
     fn new(root: PathBuf, cx: &mut Context<Self>) -> Self {
+        // Engines an earlier run left behind (it crashed, or was killed) hold their memory.
+        if !cfg!(test) {
+            let root = root.clone();
+            cx.background_spawn(async move { local_models::stop_orphans(&root) })
+                .detach();
+        }
         let quit = cx.on_app_quit(|this, _| {
             // Stops every engine.
             this.running.clear();
