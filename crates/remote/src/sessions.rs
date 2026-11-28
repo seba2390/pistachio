@@ -10,13 +10,15 @@ use pi_sessions::SessionSummary;
 use crate::RemoteError;
 use crate::ssh::{Ssh, sh_quote};
 
-/// Prints `<mtime> <size> <path>` for every `<dir>/*/*.jsonl` (GNU or BSD `stat`).
+/// Prints `<mtime> <size> <path>` for every `<dir>/*/*.jsonl` and `<dir>/*.jsonl` (GNU or BSD
+/// `stat`): pi writes straight into a session folder that is set (`sessionDir`,
+/// `PI_CODING_AGENT_SESSION_DIR`, which the relay sets).
 const STAT_SCRIPT: &str = r#"d=$1
 [ -d "$d" ] || exit 0
 if stat -c %Y / >/dev/null 2>&1; then
-  find "$d" -mindepth 2 -maxdepth 2 -type f -name '*.jsonl' -exec stat -c '%Y %s %n' {} +
+  find "$d" -mindepth 1 -maxdepth 2 -type f -name '*.jsonl' -exec stat -c '%Y %s %n' {} +
 else
-  find "$d" -mindepth 2 -maxdepth 2 -type f -name '*.jsonl' -exec stat -f '%m %z %N' {} +
+  find "$d" -mindepth 1 -maxdepth 2 -type f -name '*.jsonl' -exec stat -f '%m %z %N' {} +
 fi
 exit 0"#;
 
