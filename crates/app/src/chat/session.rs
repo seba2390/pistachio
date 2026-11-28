@@ -1707,18 +1707,31 @@ impl PiSession {
         .detach();
     }
 
-    /// Exports the conversation as HTML (to `path`, or next to the session) and opens it.
+    /// Exports the conversation as HTML (to `path`, or next to the session) and opens it. A
+    /// chat's folder is the app's own, so its export goes to Downloads, named after the chat.
     pub fn export_html(&mut self, path: Option<String>, cx: &mut Context<Self>) {
         let Some(client) = self.client.clone() else {
             return;
         };
+        let home = cx.global::<AppConfig>().home.clone();
+        let path = path.or_else(|| {
+            let downloads = home.as_ref()?.join("Downloads");
+            (self.mode == Mode::Chat && self.host.is_none() && downloads.is_dir()).then(|| {
+                let name = export_name(self.title().as_deref());
+                free_name(&downloads, &name).to_string_lossy().into_owned()
+            })
+        });
+        // pi answers with the path as it wrote it: relative to its folder, unless given whole.
+        let cwd = self.cwd().to_path_buf();
         cx.spawn(async move |this, cx| {
             let result = client.export_html(path).await;
             let _ = this.update(cx, |this, cx| match result {
                 Ok(path) => {
-                    this.push_notice(NoticeKind::Info, format!("Exported to {path}"), cx);
+                    let path = cwd.join(path);
+                    let shown = crate::ui::short_path(&path, home.as_deref());
+                    this.push_notice(NoticeKind::Info, format!("Exported to {shown}"), cx);
                     if this.host.is_none() {
-                        cx.open_with_system(Path::new(&path));
+                        cx.open_with_system(&path);
                     }
                 }
                 Err(error) => this.report(&error, cx),
@@ -2384,6 +2397,42 @@ fn read_preview(
     (messages, Some(selection))
 }
 
+/// A file name for a chat's export: its name, with only characters any file system takes.
+fn export_name(title: Option<&str>) -> String {
+    let name: String = title
+        .unwrap_or_default()
+        .chars()
+        .map(|c| {
+            if c.is_alphanumeric() || matches!(c, ' ' | '-' | '_' | '.') {
+                c
+            } else {
+                '-'
+            }
+        })
+        .take(80)
+        .collect();
+    let name = name.trim_matches(|c: char| c == '.' || c == '-' || c.is_whitespace());
+    if name.is_empty() {
+        "Chat".to_owned()
+    } else {
+        name.to_owned()
+    }
+}
+
+/// `<dir>/<name>.html`, or `<name> 2.html` and on when that is taken.
+fn free_name(dir: &Path, name: &str) -> PathBuf {
+    (1..1000)
+        .map(|n: u32| {
+            dir.join(if n == 1 {
+                format!("{name}.html")
+            } else {
+                format!("{name} {n}.html")
+            })
+        })
+        .find(|path| !path.exists())
+        .unwrap_or_else(|| dir.join(format!("{name}.html")))
+}
+
 /// The web search statuses the extension sets for a chat with these entries of its own, as
 /// it reads them when the chat is resumed, starting from `defaults` (a new chat's).
 fn web_status(
@@ -2733,6 +2782,24 @@ mod tests {
     }
 
     /// A resumed chat's web search mode, read from its file like the extension reads it.
+    #[test]
+    fn exports_are_named_after_the_chat() {
+        assert_eq!(
+            super::export_name(Some("Oppenheimer facts")),
+            "Oppenheimer facts"
+        );
+        assert_eq!(super::export_name(Some("a/b: c?")), "a-b- c");
+        assert_eq!(super::export_name(Some("..")), "Chat");
+        assert_eq!(super::export_name(None), "Chat");
+        let dir = tempfile::tempdir().unwrap();
+        assert_eq!(super::free_name(dir.path(), "x"), dir.path().join("x.html"));
+        std::fs::write(dir.path().join("x.html"), "").unwrap();
+        assert_eq!(
+            super::free_name(dir.path(), "x"),
+            dir.path().join("x 2.html")
+        );
+    }
+
     #[test]
     fn web_status_follows_the_extension() {
         use serde_json::json;
