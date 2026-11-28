@@ -73,7 +73,7 @@ type About = {
   notes: string[];
 };
 type Stage =
-  | { stage: "plan"; steps: Step[] }
+  | { stage: "plan"; steps: Step[]; recovered?: boolean }
   | { stage: "draft"; steps: Step[] }
   // `back`: how many drafts before the last one the answer is.
   | { stage: "final"; checked: boolean; back: number; about?: Partial<About> };
@@ -1039,7 +1039,9 @@ Answer with only a JSON array of strings, e.g. ["What does X cost in shops today
       // Some servers know no `tool_choice`: without it.
       run.force = false;
       run.forced = false;
-      return { entries: [...event.entries, message("Go on with your research.", { stage: "plan", steps: [] }, false)], continue: true };
+      // The model's failed reply is no failure of the run: `recovered` tells the app.
+      const steps = [{ title: "Continuing research", detail: "without making it call a tool", lines: [] }];
+      return { entries: [...event.entries, message("Go on with your research.", { stage: "plan", steps, recovered: true }, false)], continue: true };
     }
     if (!run.drafts.length) return;
     const why = event.outcome === "error" ? "the model stopped with an error." : "the model did not finish it.";
