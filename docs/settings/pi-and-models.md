@@ -101,7 +101,7 @@ Locally hosted model
   which stops it at once. Without an internet connection the button says **No internet** and
   nothing is downloaded. Everything is pinned to a version and checked against its SHA-256, and
   kept in `~/.pi/agent/pistachio/local-models`. Once it runs, the model is connected like any
-  other server, set up so that the thinking levels of the message box reach it, and with the
+  other server, under its name (Ternary Bonsai 2.5 27B, not `ternary-bonsai-2-27b`), set up so that the thinking levels of the message box reach it, and with the
   parsers its engine needs for that model's thinking and tool calls. It runs for this computer
   only, is started when a chat sends to it (the message box says so while it loads), and stops
   when Pistachio quits; one an earlier run left running, after a crash, is stopped at the next

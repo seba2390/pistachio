@@ -6,6 +6,12 @@ All notable changes to PI-gui are listed here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- **Local models show their name in the model picker**, not their catalog id: Ternary Bonsai 2.5
+  27B showed as `ternary-bonsai-2-27b`, which reads as Bonsai 2. Models set up earlier get their
+  name in `models.json` at the next start; a name you gave stays.
+
 ## [0.6.2] - 2026-11-28
 
 ### Fixed

@@ -526,6 +526,7 @@ fn a_local_model_gets_its_thinking(cx: &mut TestAppContext) {
         .unwrap();
     let model = &provider["models"][0];
     assert_eq!(model["id"], "ternary-bonsai-2-27b");
+    assert_eq!(model["name"], "Ternary Bonsai 2.5 27B");
     assert_eq!(model["reasoning"], true);
     assert_eq!(model["contextWindow"], 32_768);
     assert_eq!(model["compat"]["thinkingFormat"], "chat-template");

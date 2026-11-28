@@ -165,6 +165,49 @@ pub fn ensure_running(provider: &str, cx: &mut App) -> Option<Task<bool>> {
     })
 }
 
+/// Names the models of `setups` in pi's `models.json` on this computer where they have no name.
+fn name_saved_models(setups: &[Setup]) {
+    let Some(agent_dir) = pi_sessions::agent_dir() else {
+        return;
+    };
+    let place = crate::pi_place::PiPlace::Local { agent_dir };
+    let path = place.agent_path("models.json");
+    let Ok(Some(text)) = place.read(&path) else {
+        return;
+    };
+    if let Some(named) = with_catalog_names(&text, setups)
+        && let Err(error) = place.write(&path, &named, true)
+    {
+        log::warn!("{error}");
+    }
+}
+
+/// `models.json` with the catalog's name on each model of `setups` that has none, so pi shows
+/// "Ternary Bonsai 2.5 27B" rather than `ternary-bonsai-2-27b`; `None` when nothing changes. A
+/// name someone gave stays.
+fn with_catalog_names(text: &str, setups: &[Setup]) -> Option<String> {
+    let mut file = pi_config::ModelsFile::parse(text).ok()?;
+    let mut changed = false;
+    for provider in file.providers() {
+        for model in &provider.models {
+            let Some(base_url) = model.base_url.as_ref().or(provider.base_url.as_ref()) else {
+                continue;
+            };
+            let Some(entry) = setups::at(setups, base_url)
+                .filter(|setup| setup.model == model.spec.id && model.spec.name.is_empty())
+                .and_then(|setup| catalog().model(&setup.model))
+            else {
+                continue;
+            };
+            let name = Some(entry.name.clone().into());
+            changed |= file
+                .set_model_field(&provider.id, &model.spec.id, "name", name)
+                .is_ok();
+        }
+    }
+    changed.then(|| file.to_text())
+}
+
 impl LocalModels {
     fn new(root: PathBuf, cx: &mut Context<Self>) -> Self {
         // Engines an earlier run left behind (it crashed, or was killed) hold their memory.
@@ -173,13 +216,20 @@ impl LocalModels {
             cx.background_spawn(async move { local_models::stop_orphans(&root) })
                 .detach();
         }
+        let setups = setups::load(&root);
+        // Models set up before the Models dialog named them show as their catalog id in pi.
+        if !cfg!(test) && !setups.is_empty() {
+            let setups = setups.clone();
+            cx.background_spawn(async move { name_saved_models(&setups) })
+                .detach();
+        }
         let quit = cx.on_app_quit(|this, _| {
             // Stops every engine.
             this.running.clear();
             async {}
         });
         Self {
-            setups: setups::load(&root),
+            setups,
             root,
             scan: Scan::NotYet,
             job: None,
@@ -704,7 +754,37 @@ fn details(root: &std::path::Path, choice: &Choice, parts: &[Part]) -> Details {
 mod tests {
     use std::time::Duration;
 
-    use super::{SCAN_TIME, scan_progress};
+    use super::{SCAN_TIME, scan_progress, with_catalog_names};
+
+    /// A model Pistachio runs is named after its catalog entry in pi's `models.json`, unless it
+    /// has a name; other servers' models are left alone.
+    #[test]
+    fn saved_local_models_get_their_catalog_name() {
+        let setup = local_models::Setup {
+            model: "ternary-bonsai-2-27b".into(),
+            build: "gguf-q2_0".into(),
+            engine: "llama-cpp".into(),
+            port: 39_280,
+            context: 32_768,
+        };
+        let text = r#"{"providers": {
+            "here": {"baseUrl": "http://127.0.0.1:39280/v1", "api": "openai-completions",
+                     "models": [{"id": "ternary-bonsai-2-27b", "reasoning": true}]},
+            "named": {"baseUrl": "http://localhost:39280/v1",
+                      "models": [{"id": "ternary-bonsai-2-27b", "name": "Bonsai"}]},
+            "other": {"baseUrl": "http://192.168.1.5:39280/v1",
+                      "models": [{"id": "ternary-bonsai-2-27b"}]}
+        }}"#;
+        let named = with_catalog_names(text, std::slice::from_ref(&setup)).unwrap();
+        let file: serde_json::Value = serde_json::from_str(&named).unwrap();
+        let model = |provider: &str| file["providers"][provider]["models"][0].clone();
+        assert_eq!(model("here")["name"], "Ternary Bonsai 2.5 27B");
+        assert_eq!(model("here")["reasoning"], true);
+        assert_eq!(model("named")["name"], "Bonsai");
+        assert_eq!(model("other")["name"], serde_json::Value::Null);
+        // Once named, there is nothing more to write.
+        assert_eq!(with_catalog_names(&named, &[setup]), None);
+    }
 
     /// The bar fills in the scan's time, from empty, and stands full only once the scan ended.
     #[test]
