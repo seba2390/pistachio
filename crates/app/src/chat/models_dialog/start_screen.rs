@@ -28,15 +28,10 @@ impl ModelsDialog {
         cx.notify();
     }
 
-    /// The provider in the file for the server at `base_url`.
+    /// The provider in the file for the server at `base_url`: its own address, else one of its
+    /// models' (a provider can keep models of several servers, each with its own address).
     pub(super) fn provider_at(&self, base_url: &str) -> Option<&ProviderInfo> {
-        let same = |url: &str| url.trim_end_matches('/').replace("127.0.0.1", "localhost");
-        self.providers.iter().find(|provider| {
-            provider
-                .base_url
-                .as_deref()
-                .is_some_and(|url| same(url) == same(base_url))
-        })
+        provider_at(&self.providers, base_url)
     }
 
     pub(super) fn render_start(&self, cx: &mut Context<Self>) -> AnyElement {
@@ -303,5 +298,62 @@ pub fn describe(
             format!("{} · {models}", server::short_address(url)),
         ),
         None => (AppIcon::Key.into(), models),
+    }
+}
+
+/// See [`ModelsDialog::provider_at`].
+pub(super) fn provider_at<'a>(
+    providers: &'a [ProviderInfo],
+    base_url: &str,
+) -> Option<&'a ProviderInfo> {
+    let same = |url: &str| url.trim_end_matches('/').replace("127.0.0.1", "localhost");
+    let at = |url: Option<&str>| url.is_some_and(|url| same(url) == same(base_url));
+    providers
+        .iter()
+        .find(|provider| at(provider.base_url.as_deref()))
+        .or_else(|| {
+            providers.iter().find(|provider| {
+                provider
+                    .models
+                    .iter()
+                    .any(|model| at(model.base_url.as_deref()))
+            })
+        })
+}
+
+#[cfg(test)]
+mod provider_tests {
+    use pi_config::{ModelSpec, ProviderInfo, SavedModel};
+
+    #[test]
+    fn a_server_of_one_of_a_providers_models_is_that_provider() {
+        let model = |url: Option<&str>| SavedModel {
+            spec: ModelSpec {
+                id: "m".into(),
+                ..ModelSpec::default()
+            },
+            base_url: url.map(str::to_owned),
+        };
+        let provider = |id: &str, url: &str, models| ProviderInfo {
+            id: id.into(),
+            name: None,
+            base_url: Some(url.into()),
+            api: None,
+            api_key: None,
+            models,
+        };
+        let providers = [
+            provider(
+                "spark",
+                "http://h:8888/v1",
+                vec![model(Some("http://h:8891/v1"))],
+            ),
+            provider("local", "http://127.0.0.1:39280/v1", vec![model(None)]),
+        ];
+        let id = |url: &str| super::provider_at(&providers, url).map(|p| p.id.as_str());
+        assert_eq!(id("http://h:8888/v1/"), Some("spark"));
+        assert_eq!(id("http://h:8891/v1"), Some("spark"));
+        assert_eq!(id("http://localhost:39280/v1"), Some("local"));
+        assert_eq!(id("http://h:9999/v1"), None);
     }
 }
