@@ -231,10 +231,14 @@ Everything Pistachio does, in detail. For installation see the [README](../READM
   (OpenAI's, Anthropic's or Gemini's) is found out. On this device (pi running here) it asks
   first whether to **attach to an existing model** (the servers above) or **deploy a new model**:
   **Scan local hardware** lists the processor, memory, graphics, free disk and build tools it
-  found, and **Suggest models** then offers up to four for them (**Tiny**, the most capable model of
-  at most 3B parameters in its lightest build, then **Fast**, **Balanced**, **Most capable**),
-  each showing its inference engine, checkpoint and quantization, memory and speed
-  here: a default engine that installs unattended and,
+  found (NVIDIA cards and DGX Spark, AMD cards and Ryzen AI graphics such as Strix Halo, Apple's
+  graphics cores), and **Suggest models** then offers up to four for them (**Tiny**, the most
+  capable model of at most 3B parameters in its lightest download, then **Fast**, **Balanced**,
+  **Most capable**, each clearly better than Tiny or left out, and fast enough at writing and at
+  reading an agent's first message), each showing its inference engine, checkpoint and
+  quantization, memory and speed here (a model larger than a graphics card's memory keeps the
+  rest in the system's): a default engine that installs unattended (llama.cpp with CUDA on NVIDIA,
+  Vulkan on AMD, and for ARM Linux and Windows on ARM; MLX engines on Macs) and,
   where faster, a specialized engine built on the computer. Download asks first and lists exactly
   what is downloaded, then shows its progress with Cancel; everything is pinned and checked, runs for this computer only, starts when a
   chat sends to it and stops when the app quits. The catalog of models and engines comes from

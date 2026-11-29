@@ -6,6 +6,25 @@ All notable changes to PI-gui are listed here. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- **Local model suggestions fit the computer better.** The hardware scan now knows DGX Spark
+  (whose GB10 graphics share its memory; it was taken for a computer without graphics), AMD cards
+  and Strix Halo's graphics on Linux and Windows, the cut-down M3 Max and M4 Max, and the faster
+  memory of Snapdragon X and Ryzen AI chips. llama.cpp comes with CUDA on NVIDIA graphics, and
+  for ARM Linux and Windows on ARM, which got no suggestion before; Tiny now runs almost
+  anywhere, in its lightest download (llama.cpp rather than a Python engine on Macs).
+- **Bigger computers get bigger models:** Qwen3.8-27B for 32 GB and more, Qwen3.8-Flash-Next
+  for 128 GB. A 128 GB Mac or a 24 GB card no longer gets the same four as a 36 GB laptop.
+- **No tier is weaker than Tiny.** Fast could be a weaker model than Tiny (on a 36 GB Mac, or an
+  8 GB one); a tier with nothing better is now left out.
+- **Speed includes reading the prompt.** An agent's first message is thousands of tokens, which
+  takes minutes for a large model on some computers; each tier now has a limit, and the
+  suggestion says when it takes a while.
+- **A model larger than a graphics card still runs**, with the rest in the system's memory (an
+  MoE's experts first): llama.cpp now fits the model to the card itself, and the suggestion
+  shows how it is split.
+
 ### Fixed
 
 - **Local models show their name in the model picker**, not their catalog id: Ternary Bonsai 2.5

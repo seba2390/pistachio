@@ -1,18 +1,26 @@
 //! Four suggestions for a computer: tiny, fast, balanced and most capable.
 //!
 //! Every way to run a catalog model here is weighed ([`choices`]): an engine that runs on this
-//! platform and loads the build, the memory it takes, and the decoding speed, estimated from the
-//! memory bandwidth (decoding reads every active weight once per token) or, for engines that stream
-//! weights from the disk, measured. Ways under 5 tokens a second are left out.
+//! platform and loads the build, the memory it takes, and two speeds. Decoding is estimated from
+//! the memory bandwidth (it reads every active weight once per token) or, for engines that stream
+//! weights from the disk, measured. Reading the prompt is estimated from the graphics' compute: an
+//! agent's first message is thousands of tokens (instructions and tools), so a model that writes
+//! quickly can still keep you waiting minutes for its first word. A model too large for a graphics
+//! card can still run with llama.cpp, which keeps what does not fit (a mixture of experts' experts first) in the
+//! system's memory: slower, by how much of each token's reading happens there. Ways under 5 tokens
+//! a second are left out.
 //!
-//! Each tier then takes the most capable model (the catalog's curated rank) that reaches its speed,
-//! a different model per tier. Tiny goes by size instead: the most capable model of at most
+//! Each tier then takes the most capable model (the catalog's curated rank) that reaches its
+//! speeds, a different model per tier, each faster tier clearly faster than the one before. Tiny
+//! goes by size instead: the most capable model of at most
 //! [`TINY_PARAMS_B`](crate::catalog::TINY_PARAMS_B) billion parameters, which nearly any computer
-//! runs, picked first so that it is never taken by a faster tier. For that model the default is the best engine that installs
-//! unattended; a specialized engine is offered next to it when it is clearly faster.
+//! runs, picked first so that it is never taken by a faster tier, in its lightest download. A tier
+//! no better than Tiny is left out rather than filled with a weaker model. For each model the
+//! default is the best engine that installs unattended; a specialized engine is offered next to it
+//! when it is clearly faster.
 
-use crate::catalog::{Build, Catalog, Effort, Engine, Format, Install, Model, Speed};
-use crate::hardware::{Accel, Hardware};
+use crate::catalog::{Asset, Build, Catalog, Effort, Engine, Format, Install, Model, Speed};
+use crate::hardware::{Accel, AppleTier, Hardware};
 
 const GB: f64 = 1e9;
 /// Slower than this is not worth suggesting (more than 5 tokens a second, with a margin).
@@ -24,6 +32,9 @@ pub const CONTEXT: u64 = 32_768;
 const SPECIALIZED_GAIN: f64 = 1.15;
 /// A faster tier's model is at least this much faster than the slower tier's.
 const FASTER: f64 = 1.3;
+/// Tokens of an agent's first message: pi's instructions, its tools' descriptions and a
+/// project's `AGENTS.md`. Later messages reuse what the engine already read.
+pub const FIRST_PROMPT: f64 = 8_000.;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Tier {
@@ -55,6 +66,17 @@ impl Tier {
             Self::Capable => MIN_TPS,
         }
     }
+
+    /// Seconds it may take to read an agent's first message ([`FIRST_PROMPT`]) before it starts
+    /// answering. Tiny has no limit: it is there to be tried on any computer.
+    pub fn max_first_reply(self) -> f64 {
+        match self {
+            Self::Tiny => f64::INFINITY,
+            Self::Fast => 20.,
+            Self::Balanced => 60.,
+            Self::Capable => 180.,
+        }
+    }
 }
 
 /// One way to run a model here.
@@ -68,12 +90,16 @@ pub struct Choice {
     pub accel: Accel,
     /// Decoding speed in tokens a second.
     pub tps: f64,
+    /// Estimated speed of reading the prompt, in tokens a second.
+    pub prompt_tps: f64,
     /// Where `tps` comes from when it was measured rather than estimated.
     pub measured: Option<&'static Speed>,
     /// Bytes of memory it takes while running.
     pub memory: u64,
     /// The weights do not fit in memory; the engine reads them from the disk as needed.
     pub streams: bool,
+    /// Bytes kept in the system's memory beside the graphics card, which runs the rest.
+    pub offloaded: u64,
     pub context: u64,
     /// Bytes downloaded: the engine (when not installed) and the model.
     pub download: u64,
@@ -90,6 +116,16 @@ impl Choice {
     pub fn is_easy(&self) -> bool {
         self.engine.effort == Effort::Easy
     }
+
+    /// Seconds before the answer to an agent's first message starts.
+    pub fn first_reply(&self) -> f64 {
+        FIRST_PROMPT / self.prompt_tps.max(0.1)
+    }
+
+    /// Whether it is fast enough for `tier`: writing, and reading an agent's first message.
+    fn serves(&self, tier: Tier, floor: f64) -> bool {
+        self.tps >= floor && self.first_reply() <= tier.max_first_reply()
+    }
 }
 
 #[derive(Debug, Clone)]
@@ -105,7 +141,7 @@ pub struct Suggestion {
 /// Bytes an engine itself takes to download.
 pub fn engine_download(engine: &Engine, platform: &str) -> u64 {
     match &engine.install {
-        Install::Archive { assets, .. } => assets.get(platform).map_or(0, |asset| asset.size),
+        Install::Archive { assets, .. } => assets.get(platform).map_or(0, Asset::download),
         Install::Build { source, .. } => source.size,
         Install::Python { packages_size, .. } => {
             let python = python_env::catalog::platform();
@@ -171,10 +207,24 @@ fn weigh(
         };
         let fits = resident <= budget;
         let streams = !fits && engine.streams_experts && model.is_moe();
-        if !fits && !streams {
+        // On a graphics card of its own, what does not fit stays in the system's memory.
+        let beside = hardware.beside_card() as f64 / GB;
+        let offloads = !fits
+            && !streams
+            && offloads(engine)
+            && matches!(accel, Accel::Cuda | Accel::Vulkan)
+            && beside > 0.
+            && resident <= budget + beside;
+        if !fits && !streams && !offloads {
             // Perhaps on the next platform (the CPU, with the system memory).
             continue;
         }
+        // The share of each token's reading that happens in the system's memory.
+        let away = if offloads {
+            (resident - budget) / resident
+        } else {
+            0.
+        };
         // When weights come from the disk the bandwidth says little: only measured speeds count
         // there. Elsewhere a measurement on other hardware would mislead, so it is estimated.
         let from_disk = streams || build.format == Format::Gturbo;
@@ -194,11 +244,20 @@ fn weigh(
                     } else {
                         share
                     };
-                hardware.bandwidth(*accel) * efficiency / per_token.max(0.1)
+                // Time per token: the card's part at its bandwidth, the rest at the system's.
+                let card = hardware.bandwidth(*accel);
+                let system = hardware.bandwidth(Accel::Cpu);
+                let seconds = per_token.max(0.1) * ((1. - away) / card + away / system);
+                efficiency / seconds
             }
         };
         if tps < MIN_TPS {
             return None;
+        }
+        let mut prompt_tps = prompt_speed(hardware, *accel, model);
+        if offloads || from_disk {
+            // Weights cross to the graphics for each batch, or come from the disk.
+            prompt_tps *= 0.5;
         }
         let download = build.size + engine_download(engine, platform);
         if hardware
@@ -214,9 +273,11 @@ fn weigh(
             platform: platform.clone(),
             accel: *accel,
             tps,
+            prompt_tps,
             measured,
             memory: ((if streams { budget.min(size) } else { resident }) * GB) as u64,
             streams,
+            offloaded: ((away * resident) * GB) as u64,
             context,
             download,
             missing_tools: engine
@@ -229,6 +290,57 @@ fn weigh(
         });
     }
     None
+}
+
+/// Whether the engine fits a model to the graphics card's memory itself, keeping the rest in
+/// the system's: llama.cpp's `--fit` (on by default) when the launch does not fix the layers.
+fn offloads(engine: &Engine) -> bool {
+    engine.formats == [Format::Gguf]
+        && !engine.streams_experts
+        && !engine.launch.iter().any(|arg| arg == "--n-gpu-layers")
+}
+
+/// Estimated tokens a second at reading a prompt with `accel`, which is bound by compute. For a
+/// 7B model at 4 bits: an Apple chip's graphics cores times what each reads (llama.cpp's Apple
+/// Silicon benchmarks), a graphics card by its class (its bandwidth stands in for it), the
+/// processor by its memory. Scaled by the parameters each token goes through.
+fn prompt_speed(hardware: &Hardware, accel: Accel, model: &Model) -> f64 {
+    let seven_b = match (accel, hardware.apple) {
+        (Accel::Metal, Some(chip)) => {
+            let cores = hardware.gpu_cores.map_or_else(
+                || match chip.tier {
+                    AppleTier::Base => 10.,
+                    AppleTier::Pro => 18.,
+                    AppleTier::Max => 36.,
+                    AppleTier::Ultra => 72.,
+                },
+                f64::from,
+            );
+            let per_core = match chip.generation {
+                1 => 14.6,
+                2 => 18.,
+                3 => 19.,
+                4 => 22.,
+                // The M5's graphics have matrix units of their own.
+                _ => 45.,
+            };
+            cores * per_core
+        }
+        (Accel::Cuda, _) => 12. * hardware.bandwidth(accel),
+        (Accel::Vulkan | Accel::Metal, _) => {
+            // Graphics in the processor have fewer units than a card of the same bandwidth.
+            let shared = hardware.gpu.as_ref().is_some_and(|gpu| gpu.unified);
+            (if shared { 4. } else { 6. }) * hardware.bandwidth(accel)
+        }
+        (Accel::Cpu, _) => 0.9 * hardware.bandwidth(accel),
+    };
+    // An MoE's experts make prompt reading less efficient than its active share suggests.
+    let through = if model.is_moe() {
+        (model.active_params_b * 1.5).min(model.total_params_b)
+    } else {
+        model.total_params_b
+    };
+    seven_b * 7. / through.max(0.5)
 }
 
 /// Whether the engine can run here at all (system version, chip, CPU features).
@@ -268,7 +380,7 @@ fn measured(
 }
 
 /// Up to four suggestions in [`Tier::ALL`]'s order (Tiny, then the fastest first); a tier no
-/// model reaches is left out.
+/// model reaches, or none better than Tiny, is left out.
 pub fn suggest(hardware: &Hardware, catalog: &'static Catalog) -> Vec<Suggestion> {
     let all = choices(hardware, catalog);
     let mut taken: Vec<&str> = Vec::new();
@@ -280,7 +392,7 @@ pub fn suggest(hardware: &Hardware, catalog: &'static Catalog) -> Vec<Suggestion
         .filter_map(|model| {
             let ways: Vec<&Choice> = all
                 .iter()
-                .filter(|c| c.model.id == model.id && c.tps >= Tier::Tiny.min_tps())
+                .filter(|c| c.model.id == model.id && c.serves(Tier::Tiny, Tier::Tiny.min_tps()))
                 .collect();
             let shown = pick_for(Tier::Tiny, &ways, Effort::Easy)
                 .or_else(|| pick_for(Tier::Tiny, &ways, Effort::Involved))?;
@@ -291,6 +403,8 @@ pub fn suggest(hardware: &Hardware, catalog: &'static Catalog) -> Vec<Suggestion
             taken.push(&model.id);
             suggestion(Tier::Tiny, model, &all, Tier::Tiny.min_tps())
         });
+    // A larger model that is no better than Tiny is not worth its size.
+    let better_than = tiny.as_ref().map_or(0, |tiny| tiny.model.quality);
     let mut picks = Vec::new();
     // The most capable model first; each faster tier then takes the most capable model that is
     // clearly faster than the tier before. So speed rises and capability falls from tier to tier.
@@ -299,13 +413,13 @@ pub fn suggest(hardware: &Hardware, catalog: &'static Catalog) -> Vec<Suggestion
         let floor = slowest.map_or(0., |tps| tps * FASTER).max(tier.min_tps());
         let ways = |model: &Model| -> Vec<&Choice> {
             all.iter()
-                .filter(|c| c.model.id == model.id && c.tps >= floor)
+                .filter(|c| c.model.id == model.id && c.serves(tier, floor))
                 .collect()
         };
         let best = catalog
             .models
             .iter()
-            .filter(|model| !taken.contains(&model.id.as_str()))
+            .filter(|model| !taken.contains(&model.id.as_str()) && model.quality > better_than)
             .filter_map(|model| {
                 let ways = ways(model);
                 let shown = pick(&ways, Effort::Easy).or_else(|| pick(&ways, Effort::Involved))?;
@@ -326,11 +440,11 @@ pub fn suggest(hardware: &Hardware, catalog: &'static Catalog) -> Vec<Suggestion
     picks
 }
 
-/// `model` for `tier`: the ways that reach `floor` tokens a second.
+/// `model` for `tier`: the ways fast enough for it.
 fn suggestion(tier: Tier, model: &'static Model, all: &[Choice], floor: f64) -> Suggestion {
     let fits: Vec<&Choice> = all
         .iter()
-        .filter(|c| c.model.id == model.id && c.tps >= floor)
+        .filter(|c| c.model.id == model.id && c.serves(tier, floor))
         .collect();
     // A default is always offered when an unattended engine runs the model at all, even
     // when only the specialized one reaches the tier's speed.
@@ -350,34 +464,36 @@ fn suggestion(tier: Tier, model: &'static Model, all: &[Choice], floor: f64) -> 
     }
 }
 
-/// The best way with engines of `effort`: the most precise build (the largest), the faster
-/// engine on a tie.
+/// The best way with engines of `effort`: the most precise build, the faster on a tie. Builds
+/// of about the same bits per weight (a 4-bit GGUF and a 4-bit MLX) are equally precise.
 fn pick(ways: &[&Choice], effort: Effort) -> Option<Choice> {
     ways.iter()
         .filter(|c| c.engine.effort == effort)
         .max_by(|a, b| {
-            a.build
-                .size
-                .cmp(&b.build.size)
+            precision(a)
+                .cmp(&precision(b))
                 .then(a.tps.total_cmp(&b.tps))
         })
         .map(|c| (*c).clone())
 }
 
-/// For [`Tier::Tiny`], whose point is to be light: the smallest build, the faster engine on a
-/// tie. Other tiers [`pick`].
+/// Whole bits per weight of the choice's build.
+#[allow(clippy::cast_possible_truncation, clippy::cast_precision_loss)]
+fn precision(choice: &Choice) -> i64 {
+    let weights = choice.model.total_params_b * GB;
+    (choice.build.size as f64 * 8. / weights.max(1.)).floor() as i64
+}
+
+/// For [`Tier::Tiny`], whose point is to be light: the smallest download (the model and its
+/// engine, so a single-file engine before a Python one), the faster engine on a tie. Other
+/// tiers [`pick`].
 fn pick_for(tier: Tier, ways: &[&Choice], effort: Effort) -> Option<Choice> {
     if tier != Tier::Tiny {
         return pick(ways, effort);
     }
     ways.iter()
         .filter(|c| c.engine.effort == effort)
-        .max_by(|a, b| {
-            b.build
-                .size
-                .cmp(&a.build.size)
-                .then(a.tps.total_cmp(&b.tps))
-        })
+        .max_by(|a, b| b.download.cmp(&a.download).then(a.tps.total_cmp(&b.tps)))
         .map(|c| (*c).clone())
 }
 
@@ -394,6 +510,7 @@ mod tests {
             os_version: Some(version),
             cpu: String::new(),
             apple: Some(AppleChip { generation, tier }),
+            gpu_cores: None,
             ram: gb * 1_000_000_000,
             gpu: None,
             avx512: false,
@@ -409,6 +526,7 @@ mod tests {
             os_version: None,
             cpu: String::new(),
             apple: None,
+            gpu_cores: None,
             ram: gb * 1_000_000_000,
             gpu,
             avx512: false,
@@ -478,6 +596,8 @@ mod tests {
                 name: "NVIDIA GeForce RTX 4060 Laptop GPU".into(),
                 vendor: Vendor::Nvidia,
                 vram: 8_000_000_000,
+                unified: false,
+                driver: Some(580),
             }),
             32,
         );
@@ -547,10 +667,115 @@ mod tests {
                 name: "NVIDIA GeForce RTX 4060 Laptop GPU".into(),
                 vendor: Vendor::Nvidia,
                 vram: 8_000_000_000,
+                unified: false,
+                driver: Some(580),
             }),
             32,
         ));
         print(&pc(None, 16));
+        print(&mac(4, AppleTier::Max, 128, (26, 4)));
+        print(&spark());
+    }
+
+    /// DGX Spark: NVIDIA graphics sharing 128 GB with an ARM processor.
+    fn spark() -> Hardware {
+        Hardware {
+            arm64: true,
+            ..pc(
+                Some(Gpu {
+                    name: "NVIDIA GB10".into(),
+                    vendor: Vendor::Nvidia,
+                    vram: 128 << 30,
+                    unified: true,
+                    driver: Some(580),
+                }),
+                137,
+            )
+        }
+    }
+
+    /// No tier is a model weaker than Tiny's, and larger machines get larger models.
+    #[test]
+    fn tiers_scale_with_the_computer() {
+        let computers = [
+            mac(2, AppleTier::Base, 8, (15, 0)),
+            mac(4, AppleTier::Pro, 36, (26, 4)),
+            mac(4, AppleTier::Max, 128, (26, 4)),
+            pc(None, 8),
+            spark(),
+        ];
+        for hardware in &computers {
+            let suggestions = suggest(hardware, catalog());
+            check(&suggestions);
+            let tiny = suggestions.first().unwrap();
+            assert_eq!(tiny.tier, Tier::Tiny);
+            for s in &suggestions[1..] {
+                assert!(s.model.quality > tiny.model.quality, "{}", s.model.id);
+                let way = s.default.as_ref().or(s.specialized.as_ref()).unwrap();
+                assert!(
+                    way.first_reply() <= s.tier.max_first_reply(),
+                    "{}",
+                    s.model.id
+                );
+            }
+        }
+        let most_capable = |hardware: &Hardware| {
+            suggest(hardware, catalog())
+                .into_iter()
+                .find(|s| s.tier == Tier::Capable)
+                .map(|s| s.model.quality)
+                .unwrap()
+        };
+        let small = most_capable(&mac(4, AppleTier::Base, 16, (26, 4)));
+        let large = most_capable(&mac(4, AppleTier::Max, 128, (26, 4)));
+        assert!(large > small);
+        assert!(most_capable(&spark()) > small);
+    }
+
+    /// A model larger than an 8 GB card runs with the rest in the system's memory, more slowly.
+    #[test]
+    fn keeps_what_does_not_fit_the_card_in_memory() {
+        let laptop = pc(
+            Some(Gpu {
+                name: "NVIDIA GeForce RTX 4060 Laptop GPU".into(),
+                vendor: Vendor::Nvidia,
+                vram: 8_000_000_000,
+                unified: false,
+                driver: Some(580),
+            }),
+            32,
+        );
+        let all = choices(&laptop, catalog());
+        let split = all
+            .iter()
+            .find(|c| c.offloaded > 0 && c.engine.id == "llama-cpp")
+            .expect("an MoE split between the card and the memory");
+        assert!(split.platform.ends_with("-cuda"), "{}", split.platform);
+        assert!(split.memory > laptop.budget(Accel::Cuda));
+        assert!(split.offloaded < split.memory);
+        // Engines that fix the layers on the card do not split.
+        assert!(
+            all.iter()
+                .all(|c| c.offloaded == 0 || c.engine.id == "llama-cpp")
+        );
+    }
+
+    /// Even a small single-board computer can try Tiny.
+    #[test]
+    fn tiny_runs_almost_anywhere() {
+        let pi = Hardware {
+            arm64: true,
+            ..pc(None, 8)
+        };
+        let suggestions = suggest(&pi, catalog());
+        assert_eq!(suggestions.first().map(|s| s.tier), Some(Tier::Tiny));
+        let windows_arm = Hardware {
+            os: Os::Windows,
+            arm64: true,
+            cpu: "Snapdragon(R) X Elite".into(),
+            ..pc(None, 16)
+        };
+        assert!(!suggest(&windows_arm, catalog()).is_empty());
     }
 
     #[test]
@@ -576,15 +801,15 @@ mod tests {
                 .unwrap();
             assert_eq!(first.model.id, best_tiny.id);
             assert!(suggestions[1..].iter().all(|s| s.tier != Tier::Tiny));
-            // Light: the smallest build of it that runs here.
+            // Light: the smallest download of it that runs here, engine included.
             let default = first.default.as_ref().unwrap();
             let smallest = choices(hardware, catalog())
                 .iter()
                 .filter(|c| c.model.id == first.model.id && c.is_easy())
-                .map(|c| c.build.size)
+                .map(|c| c.download)
                 .min()
                 .unwrap();
-            assert_eq!(default.build.size, smallest, "{}", default.build.id);
+            assert_eq!(default.download, smallest, "{}", default.build.id);
         }
     }
 

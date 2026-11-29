@@ -1,6 +1,6 @@
 {
  "schema": 1,
- "edition": "2026-11-27",
+ "edition": "2026-11-29",
  "engines": [
   {
    "id": "llama-cpp",
@@ -23,8 +23,6 @@
     "--ctx-size",
     "{ctx}",
     "--jinja",
-    "--n-gpu-layers",
-    "999",
     "--flash-attn",
     "auto"
    ],
@@ -44,11 +42,16 @@
     "https://github.com/ggml-org/llama.cpp/pull/22673"
    ],
    "platforms": [
+    "linux-arm64-cpu",
+    "linux-arm64-cuda",
     "linux-arm64-vulkan",
     "linux-x64-cpu",
+    "linux-x64-cuda",
     "linux-x64-vulkan",
     "macos-arm64-metal",
+    "windows-arm64-cpu",
     "windows-x64-cpu",
+    "windows-x64-cuda",
     "windows-x64-vulkan"
    ],
    "install": {
@@ -80,6 +83,40 @@
       "size": 30198305,
       "sha256": "f8c483d0035cabd8913fa11ac5fbb6e6e49990519220853e230d899747f53773"
      },
+     "linux-arm64-cpu": {
+      "url": "https://github.com/ggml-org/llama.cpp/releases/download/b12815/llama-b12815-bin-ubuntu-arm64.tar.gz",
+      "name": "llama-b12815-bin-ubuntu-arm64.tar.gz",
+      "size": 19050813,
+      "sha256": "8cc53cbe39dcb150d4b3f6c57c61b4bb523f3b213059162b37a43adf996e0029"
+     },
+     "linux-x64-cuda": {
+      "url": "https://github.com/ggml-org/llama.cpp/releases/download/b12815/llama-b12815-bin-ubuntu-cuda-12.8-x64.tar.gz",
+      "name": "llama-b12815-bin-ubuntu-cuda-12.8-x64.tar.gz",
+      "size": 227322383,
+      "sha256": "b50e663e11b5f91f16c6ef476c5b380ec91c013f2f56174ea9c3726ea6dfa89e",
+      "extras": [
+       {
+        "url": "https://github.com/ggml-org/llama.cpp/releases/download/b12815/cudart-llama-b12815-bin-ubuntu-cuda-12.8-x64.tar.gz",
+        "name": "cudart-llama-b12815-bin-ubuntu-cuda-12.8-x64.tar.gz",
+        "size": 594379770,
+        "sha256": "ad6d99b908421782420552ea9dc76462f3816fe1bc87dcad56a6b752dd5dc15e"
+       }
+      ]
+     },
+     "linux-arm64-cuda": {
+      "url": "https://github.com/ggml-org/llama.cpp/releases/download/b12815/llama-b12815-bin-ubuntu-cuda-13.5-arm64.tar.gz",
+      "name": "llama-b12815-bin-ubuntu-cuda-13.5-arm64.tar.gz",
+      "size": 226452438,
+      "sha256": "c730186fe96e31f570fa66de75bf03204b5f7f0b42e633109ff2b907fed78cb9",
+      "extras": [
+       {
+        "url": "https://github.com/ggml-org/llama.cpp/releases/download/b12815/cudart-llama-b12815-bin-ubuntu-cuda-13.5-arm64.tar.gz",
+        "name": "cudart-llama-b12815-bin-ubuntu-cuda-13.5-arm64.tar.gz",
+        "size": 559873915,
+        "sha256": "b74007438fe91d0e9c6a683ea48a9a343935c864b05d927218569a5dad157cc1"
+       }
+      ]
+     },
      "windows-x64-vulkan": {
       "url": "https://github.com/ggml-org/llama.cpp/releases/download/b12815/llama-b12815-bin-win-vulkan-x64.zip",
       "name": "llama-b12815-bin-win-vulkan-x64.zip",
@@ -91,6 +128,26 @@
       "name": "llama-b12815-bin-win-cpu-x64.zip",
       "size": 25351642,
       "sha256": "8167d30d05420295ade9b9db3e73d0325aca75b72ced25c030d5dd3d7b0fde5a"
+     },
+     "windows-x64-cuda": {
+      "url": "https://github.com/ggml-org/llama.cpp/releases/download/b12815/llama-b12815-bin-win-cuda-12.4-x64.zip",
+      "name": "llama-b12815-bin-win-cuda-12.4-x64.zip",
+      "size": 370231708,
+      "sha256": "f3bcfedcdff52d409a4e5963c1057f4c39e930219009d1c931659bf4d8cead24",
+      "extras": [
+       {
+        "url": "https://github.com/ggml-org/llama.cpp/releases/download/b12815/cudart-llama-bin-win-cuda-12.4-x64.zip",
+        "name": "cudart-llama-bin-win-cuda-12.4-x64.zip",
+        "size": 391443627,
+        "sha256": "8c79a9b226de4b3cacfd1f83d24f962d0773be79f1e7b75c6af4ded7e32ae1d6"
+       }
+      ]
+     },
+     "windows-arm64-cpu": {
+      "url": "https://github.com/ggml-org/llama.cpp/releases/download/b12815/llama-b12815-bin-win-cpu-arm64.zip",
+      "name": "llama-b12815-bin-win-cpu-arm64.zip",
+      "size": 13390437,
+      "sha256": "f6e5c8ae0f5078eedcd1d76eefa557dbd6141e34f768dfb93667c599237fc9c3"
      }
     }
    }
@@ -2337,6 +2394,380 @@
      "source": "https://github.com/incoai/splash"
     }
    ]
+  },
+  {
+   "id": "qwen3.8-flash-next",
+   "name": "Qwen3.8-Flash-Next",
+   "released": "24 Aug 2026",
+   "license": "Qwen Community 1.0",
+   "why": "Hybrid attention (Gated DeltaNet + block-sparse QSA), MTP; 6B active, so fast on 128 GB machines at IQ3 (84 GB). Hosted services need a separate licence",
+   "params": "180B (6B), incl. 51B n-gram embeddings",
+   "total_params_b": 180.0,
+   "active_params_b": 6.0,
+   "context": 262144,
+   "quality": 88,
+   "vision": true,
+   "reasoning": true,
+   "thinking_levels": {
+    "low": "low",
+    "medium": "medium",
+    "high": "xhigh"
+   },
+   "tool_calling": true,
+   "sources": [
+    "https://huggingface.co/Qwen/Qwen3.8-Flash-Next",
+    "https://huggingface.co/unsloth/Qwen3.8-Flash-Next-GGUF"
+   ],
+   "builds": [
+    {
+     "id": "gguf-ud-iq3_xxs",
+     "format": "gguf",
+     "quant": "UD-IQ3_XXS",
+     "repo": "unsloth/Qwen3.8-Flash-Next-GGUF",
+     "revision": "f5d175de2cf7f720d45d6064019a81fcf056e986",
+     "files": [
+      {
+       "name": "UD-IQ3_XXS/Qwen3.8-Flash-Next-UD-IQ3_XXS-00001-of-00004.gguf",
+       "size": 10946618,
+       "sha256": "9d5644b371ffac921427c8021cc7242dab8e3ba37d7b48d1e79fe3770fbf9915",
+       "url": "https://huggingface.co/unsloth/Qwen3.8-Flash-Next-GGUF/resolve/f5d175de2cf7f720d45d6064019a81fcf056e986/UD-IQ3_XXS/Qwen3.8-Flash-Next-UD-IQ3_XXS-00001-of-00004.gguf"
+      },
+      {
+       "name": "UD-IQ3_XXS/Qwen3.8-Flash-Next-UD-IQ3_XXS-00002-of-00004.gguf",
+       "size": 49946027488,
+       "sha256": "aacaff3bdb9032c2c3be428167930809735f65d3cfb204eba07d85e421e7ddf4",
+       "url": "https://huggingface.co/unsloth/Qwen3.8-Flash-Next-GGUF/resolve/f5d175de2cf7f720d45d6064019a81fcf056e986/UD-IQ3_XXS/Qwen3.8-Flash-Next-UD-IQ3_XXS-00002-of-00004.gguf"
+      },
+      {
+       "name": "UD-IQ3_XXS/Qwen3.8-Flash-Next-UD-IQ3_XXS-00003-of-00004.gguf",
+       "size": 4869325888,
+       "sha256": "ef8f14e790ab471b363f146d5e8664eefbaf03e5776f317a1fb96a2bc7707b07",
+       "url": "https://huggingface.co/unsloth/Qwen3.8-Flash-Next-GGUF/resolve/f5d175de2cf7f720d45d6064019a81fcf056e986/UD-IQ3_XXS/Qwen3.8-Flash-Next-UD-IQ3_XXS-00003-of-00004.gguf"
+      },
+      {
+       "name": "UD-IQ3_XXS/Qwen3.8-Flash-Next-UD-IQ3_XXS-00004-of-00004.gguf",
+       "size": 28800138432,
+       "sha256": "5de8b5dbf89409acc39468decafd4a4a95b13c29d88a14b0356107897829ec36",
+       "url": "https://huggingface.co/unsloth/Qwen3.8-Flash-Next-GGUF/resolve/f5d175de2cf7f720d45d6064019a81fcf056e986/UD-IQ3_XXS/Qwen3.8-Flash-Next-UD-IQ3_XXS-00004-of-00004.gguf"
+      }
+     ],
+     "size": 83626438426,
+     "engines": [
+      "llama-cpp"
+     ],
+     "note": null
+    },
+    {
+     "id": "gguf-ud-iq4_xs",
+     "format": "gguf",
+     "quant": "UD-IQ4_XS",
+     "repo": "unsloth/Qwen3.8-Flash-Next-GGUF",
+     "revision": "f5d175de2cf7f720d45d6064019a81fcf056e986",
+     "files": [
+      {
+       "name": "UD-IQ4_XS/Qwen3.8-Flash-Next-UD-IQ4_XS-00001-of-00004.gguf",
+       "size": 10946618,
+       "sha256": "93ff23a08e5cd7501f24fa16f5b415d5807d0175e04edd3ed6a7a41b601a4eef",
+       "url": "https://huggingface.co/unsloth/Qwen3.8-Flash-Next-GGUF/resolve/f5d175de2cf7f720d45d6064019a81fcf056e986/UD-IQ4_XS/Qwen3.8-Flash-Next-UD-IQ4_XS-00001-of-00004.gguf"
+      },
+      {
+       "name": "UD-IQ4_XS/Qwen3.8-Flash-Next-UD-IQ4_XS-00002-of-00004.gguf",
+       "size": 49604491008,
+       "sha256": "13d5dc8b93d039e4cfade5a9af7037f10c97f7ec4e53f75bd2e9ae34aae54aeb",
+       "url": "https://huggingface.co/unsloth/Qwen3.8-Flash-Next-GGUF/resolve/f5d175de2cf7f720d45d6064019a81fcf056e986/UD-IQ4_XS/Qwen3.8-Flash-Next-UD-IQ4_XS-00002-of-00004.gguf"
+      },
+      {
+       "name": "UD-IQ4_XS/Qwen3.8-Flash-Next-UD-IQ4_XS-00003-of-00004.gguf",
+       "size": 15256783680,
+       "sha256": "f6b9b5934908a2043732269dd740155d0f921d0763a1dcdd3452246311651f87",
+       "url": "https://huggingface.co/unsloth/Qwen3.8-Flash-Next-GGUF/resolve/f5d175de2cf7f720d45d6064019a81fcf056e986/UD-IQ4_XS/Qwen3.8-Flash-Next-UD-IQ4_XS-00003-of-00004.gguf"
+      },
+      {
+       "name": "UD-IQ4_XS/Qwen3.8-Flash-Next-UD-IQ4_XS-00004-of-00004.gguf",
+       "size": 28800138432,
+       "sha256": "5de8b5dbf89409acc39468decafd4a4a95b13c29d88a14b0356107897829ec36",
+       "url": "https://huggingface.co/unsloth/Qwen3.8-Flash-Next-GGUF/resolve/f5d175de2cf7f720d45d6064019a81fcf056e986/UD-IQ4_XS/Qwen3.8-Flash-Next-UD-IQ4_XS-00004-of-00004.gguf"
+      }
+     ],
+     "size": 93672359738,
+     "engines": [
+      "llama-cpp"
+     ],
+     "note": null
+    }
+   ],
+   "speeds": []
+  },
+  {
+   "id": "qwen3.8-27b",
+   "name": "Qwen3.8-27B",
+   "released": "5 Aug 2026",
+   "license": "Apache 2.0",
+   "why": "The model Ternary Bonsai 2.5 27B compresses, at full quality; about 17 GB at Q4, so 32 GB machines and up",
+   "params": "27B dense",
+   "total_params_b": 27.8,
+   "active_params_b": 27.8,
+   "context": 262144,
+   "quality": 84,
+   "vision": true,
+   "reasoning": true,
+   "thinking_levels": {
+    "low": "low",
+    "medium": "medium",
+    "high": "xhigh"
+   },
+   "tool_calling": true,
+   "sources": [
+    "https://huggingface.co/Qwen/Qwen3.8-27B",
+    "https://huggingface.co/unsloth/Qwen3.8-27B-GGUF"
+   ],
+   "builds": [
+    {
+     "id": "gguf-ud-q4_k_m",
+     "format": "gguf",
+     "quant": "UD-Q4_K_M",
+     "repo": "unsloth/Qwen3.8-27B-GGUF",
+     "revision": "4af51b3542f775b0a8e4b310bfb3f17e01c306c9",
+     "files": [
+      {
+       "name": "Qwen3.8-27B-UD-Q4_K_M.gguf",
+       "size": 16564259744,
+       "sha256": "1bce504dfecd84153666928a41d8a66706f0158d3a317bc5196b72819d7dc529",
+       "url": "https://huggingface.co/unsloth/Qwen3.8-27B-GGUF/resolve/4af51b3542f775b0a8e4b310bfb3f17e01c306c9/Qwen3.8-27B-UD-Q4_K_M.gguf"
+      }
+     ],
+     "size": 16564259744,
+     "engines": [
+      "llama-cpp",
+      "ik-llama-cpp"
+     ],
+     "note": null
+    },
+    {
+     "id": "gguf-q8_0",
+     "format": "gguf",
+     "quant": "Q8_0",
+     "repo": "unsloth/Qwen3.8-27B-GGUF",
+     "revision": "4af51b3542f775b0a8e4b310bfb3f17e01c306c9",
+     "files": [
+      {
+       "name": "Qwen3.8-27B-Q8_0.gguf",
+       "size": 29047086048,
+       "sha256": "a680f44a06920e5d689774823782006aa3acc8db95750323373b24139b67e348",
+       "url": "https://huggingface.co/unsloth/Qwen3.8-27B-GGUF/resolve/4af51b3542f775b0a8e4b310bfb3f17e01c306c9/Qwen3.8-27B-Q8_0.gguf"
+      }
+     ],
+     "size": 29047086048,
+     "engines": [
+      "llama-cpp",
+      "ik-llama-cpp"
+     ],
+     "note": null
+    },
+    {
+     "id": "mlx-4bit",
+     "format": "mlx",
+     "quant": "4bit",
+     "repo": "lmstudio-community/Qwen3.8-27B-MLX-4bit",
+     "revision": "6067b15cf581666a4aecf6af3afaba4bb5efc20c",
+     "files": [
+      {
+       "name": "chat_template.jinja",
+       "size": 8952,
+       "sha256": "c3cf9e34abf4f9e36c2d72165aa9c132d3e2a725b6c2586aaa3a8af9d7a81041",
+       "url": "https://huggingface.co/lmstudio-community/Qwen3.8-27B-MLX-4bit/resolve/6067b15cf581666a4aecf6af3afaba4bb5efc20c/chat_template.jinja"
+      },
+      {
+       "name": "config.json",
+       "size": 4932,
+       "sha256": "14b65a0ee06517060a6bbd979bb1a8ff54e7b304b1a1f01d54344b88b8285e85",
+       "url": "https://huggingface.co/lmstudio-community/Qwen3.8-27B-MLX-4bit/resolve/6067b15cf581666a4aecf6af3afaba4bb5efc20c/config.json"
+      },
+      {
+       "name": "generation_config.json",
+       "size": 202,
+       "sha256": "e70c136c1b78ddc1fb0905bac8e733a4dc448d4f852a5dd75143fffc70be550e",
+       "url": "https://huggingface.co/lmstudio-community/Qwen3.8-27B-MLX-4bit/resolve/6067b15cf581666a4aecf6af3afaba4bb5efc20c/generation_config.json"
+      },
+      {
+       "name": "model-00001-of-00003.safetensors",
+       "size": 5343268752,
+       "sha256": "471a9a81b54dddbfef43e8a71960ca24ad3c727891c6b0750a9db9a214aab504",
+       "url": "https://huggingface.co/lmstudio-community/Qwen3.8-27B-MLX-4bit/resolve/6067b15cf581666a4aecf6af3afaba4bb5efc20c/model-00001-of-00003.safetensors"
+      },
+      {
+       "name": "model-00002-of-00003.safetensors",
+       "size": 5354185100,
+       "sha256": "e7474b8f968f4078dfd4889925961c5b0da9939219b614dba08eb63c46590de7",
+       "url": "https://huggingface.co/lmstudio-community/Qwen3.8-27B-MLX-4bit/resolve/6067b15cf581666a4aecf6af3afaba4bb5efc20c/model-00002-of-00003.safetensors"
+      },
+      {
+       "name": "model-00003-of-00003.safetensors",
+       "size": 5357087747,
+       "sha256": "1038989bed1346ecdb541a45c078df2aae99a9509f35bfd51e7a04802a5d8402",
+       "url": "https://huggingface.co/lmstudio-community/Qwen3.8-27B-MLX-4bit/resolve/6067b15cf581666a4aecf6af3afaba4bb5efc20c/model-00003-of-00003.safetensors"
+      },
+      {
+       "name": "model.safetensors.index.json",
+       "size": 218281,
+       "sha256": "13b840162b4cb35c66fef7df072f7dbb4717908204364f5e5d9f9655a2758fa8",
+       "url": "https://huggingface.co/lmstudio-community/Qwen3.8-27B-MLX-4bit/resolve/6067b15cf581666a4aecf6af3afaba4bb5efc20c/model.safetensors.index.json"
+      },
+      {
+       "name": "preprocessor_config.json",
+       "size": 390,
+       "sha256": "27225450ac9c6529872ee1924fcb0962ff5634834f817040f444118116f4e516",
+       "url": "https://huggingface.co/lmstudio-community/Qwen3.8-27B-MLX-4bit/resolve/6067b15cf581666a4aecf6af3afaba4bb5efc20c/preprocessor_config.json"
+      },
+      {
+       "name": "processor_config.json",
+       "size": 991,
+       "sha256": "45fc17c8dd2474af6b493b52483c26c0584b0082d368c480f9fa611e73070040",
+       "url": "https://huggingface.co/lmstudio-community/Qwen3.8-27B-MLX-4bit/resolve/6067b15cf581666a4aecf6af3afaba4bb5efc20c/processor_config.json"
+      },
+      {
+       "name": "tokenizer.json",
+       "size": 19989325,
+       "sha256": "06b9509352d2af50381ab2247e083b80d32d5c0aba91c272ca9ff729b6a0e523",
+       "url": "https://huggingface.co/lmstudio-community/Qwen3.8-27B-MLX-4bit/resolve/6067b15cf581666a4aecf6af3afaba4bb5efc20c/tokenizer.json"
+      },
+      {
+       "name": "tokenizer_config.json",
+       "size": 10404,
+       "sha256": "47a7a8371379b07650b22f3c8a78c32fed85c4e35ea88e3da0c4b7a7611e8082",
+       "url": "https://huggingface.co/lmstudio-community/Qwen3.8-27B-MLX-4bit/resolve/6067b15cf581666a4aecf6af3afaba4bb5efc20c/tokenizer_config.json"
+      },
+      {
+       "name": "video_preprocessor_config.json",
+       "size": 385,
+       "sha256": "7768af27c1fafa9cc9011c1dc20067e03f8915e03b63504550e11d5066986d13",
+       "url": "https://huggingface.co/lmstudio-community/Qwen3.8-27B-MLX-4bit/resolve/6067b15cf581666a4aecf6af3afaba4bb5efc20c/video_preprocessor_config.json"
+      },
+      {
+       "name": "vocab.json",
+       "size": 6722759,
+       "sha256": "ce99b4cb2983d118806ce0a8b777a35b093e2000a503ebde25853284c9dfa003",
+       "url": "https://huggingface.co/lmstudio-community/Qwen3.8-27B-MLX-4bit/resolve/6067b15cf581666a4aecf6af3afaba4bb5efc20c/vocab.json"
+      }
+     ],
+     "size": 16081498220,
+     "engines": [
+      "rapid-mlx"
+     ],
+     "note": null
+    },
+    {
+     "id": "mlx-8bit",
+     "format": "mlx",
+     "quant": "8bit",
+     "repo": "lmstudio-community/Qwen3.8-27B-MLX-8bit",
+     "revision": "241ebb5f1d60b122fd653da658836a55feb9e2b0",
+     "files": [
+      {
+       "name": "chat_template.jinja",
+       "size": 8952,
+       "sha256": "c3cf9e34abf4f9e36c2d72165aa9c132d3e2a725b6c2586aaa3a8af9d7a81041",
+       "url": "https://huggingface.co/lmstudio-community/Qwen3.8-27B-MLX-8bit/resolve/241ebb5f1d60b122fd653da658836a55feb9e2b0/chat_template.jinja"
+      },
+      {
+       "name": "config.json",
+       "size": 4932,
+       "sha256": "8f80874ac3ad8fa386d3f6dc0ea85377f703376e009a03dee0360e08e289a25d",
+       "url": "https://huggingface.co/lmstudio-community/Qwen3.8-27B-MLX-8bit/resolve/241ebb5f1d60b122fd653da658836a55feb9e2b0/config.json"
+      },
+      {
+       "name": "generation_config.json",
+       "size": 202,
+       "sha256": "e70c136c1b78ddc1fb0905bac8e733a4dc448d4f852a5dd75143fffc70be550e",
+       "url": "https://huggingface.co/lmstudio-community/Qwen3.8-27B-MLX-8bit/resolve/241ebb5f1d60b122fd653da658836a55feb9e2b0/generation_config.json"
+      },
+      {
+       "name": "model-00001-of-00006.safetensors",
+       "size": 5317707349,
+       "sha256": "3c3d6deff4781c0711214c280e668f0155ba136e8e17f3155b984382a1250877",
+       "url": "https://huggingface.co/lmstudio-community/Qwen3.8-27B-MLX-8bit/resolve/241ebb5f1d60b122fd653da658836a55feb9e2b0/model-00001-of-00006.safetensors"
+      },
+      {
+       "name": "model-00002-of-00006.safetensors",
+       "size": 5354102528,
+       "sha256": "5dd5601bf5dcf0679fcdba304a4467626b210e0057629f2af26a6e19a0ff40a4",
+       "url": "https://huggingface.co/lmstudio-community/Qwen3.8-27B-MLX-8bit/resolve/241ebb5f1d60b122fd653da658836a55feb9e2b0/model-00002-of-00006.safetensors"
+      },
+      {
+       "name": "model-00003-of-00006.safetensors",
+       "size": 5354184654,
+       "sha256": "5aca5f1e57b377e393a3e933ece537e854ddbbdf73f9e158e8785524eb2819cf",
+       "url": "https://huggingface.co/lmstudio-community/Qwen3.8-27B-MLX-8bit/resolve/241ebb5f1d60b122fd653da658836a55feb9e2b0/model-00003-of-00006.safetensors"
+      },
+      {
+       "name": "model-00004-of-00006.safetensors",
+       "size": 5337309675,
+       "sha256": "bb3d3899678584eddcf13a8559b83c2235b64c0c437e7c2abb032b79dd8b427f",
+       "url": "https://huggingface.co/lmstudio-community/Qwen3.8-27B-MLX-8bit/resolve/241ebb5f1d60b122fd653da658836a55feb9e2b0/model-00004-of-00006.safetensors"
+      },
+      {
+       "name": "model-00005-of-00006.safetensors",
+       "size": 5292848520,
+       "sha256": "c23e65a3cedabaa241d67de310a8ca55f114048c098b944f9bd6e3c3d323e7a2",
+       "url": "https://huggingface.co/lmstudio-community/Qwen3.8-27B-MLX-8bit/resolve/241ebb5f1d60b122fd653da658836a55feb9e2b0/model-00005-of-00006.safetensors"
+      },
+      {
+       "name": "model-00006-of-00006.safetensors",
+       "size": 2845065535,
+       "sha256": "63c7535a9e63cb4b830bd62bc0cfe7df683c71f0537bc1156af0a34d60ce2814",
+       "url": "https://huggingface.co/lmstudio-community/Qwen3.8-27B-MLX-8bit/resolve/241ebb5f1d60b122fd653da658836a55feb9e2b0/model-00006-of-00006.safetensors"
+      },
+      {
+       "name": "model.safetensors.index.json",
+       "size": 218281,
+       "sha256": "4301ca600788afb2a45c0aa367140d6144ecf617d0a51a8187fc6755d65301f8",
+       "url": "https://huggingface.co/lmstudio-community/Qwen3.8-27B-MLX-8bit/resolve/241ebb5f1d60b122fd653da658836a55feb9e2b0/model.safetensors.index.json"
+      },
+      {
+       "name": "preprocessor_config.json",
+       "size": 390,
+       "sha256": "27225450ac9c6529872ee1924fcb0962ff5634834f817040f444118116f4e516",
+       "url": "https://huggingface.co/lmstudio-community/Qwen3.8-27B-MLX-8bit/resolve/241ebb5f1d60b122fd653da658836a55feb9e2b0/preprocessor_config.json"
+      },
+      {
+       "name": "processor_config.json",
+       "size": 991,
+       "sha256": "45fc17c8dd2474af6b493b52483c26c0584b0082d368c480f9fa611e73070040",
+       "url": "https://huggingface.co/lmstudio-community/Qwen3.8-27B-MLX-8bit/resolve/241ebb5f1d60b122fd653da658836a55feb9e2b0/processor_config.json"
+      },
+      {
+       "name": "tokenizer.json",
+       "size": 19989325,
+       "sha256": "06b9509352d2af50381ab2247e083b80d32d5c0aba91c272ca9ff729b6a0e523",
+       "url": "https://huggingface.co/lmstudio-community/Qwen3.8-27B-MLX-8bit/resolve/241ebb5f1d60b122fd653da658836a55feb9e2b0/tokenizer.json"
+      },
+      {
+       "name": "tokenizer_config.json",
+       "size": 10404,
+       "sha256": "47a7a8371379b07650b22f3c8a78c32fed85c4e35ea88e3da0c4b7a7611e8082",
+       "url": "https://huggingface.co/lmstudio-community/Qwen3.8-27B-MLX-8bit/resolve/241ebb5f1d60b122fd653da658836a55feb9e2b0/tokenizer_config.json"
+      },
+      {
+       "name": "video_preprocessor_config.json",
+       "size": 385,
+       "sha256": "7768af27c1fafa9cc9011c1dc20067e03f8915e03b63504550e11d5066986d13",
+       "url": "https://huggingface.co/lmstudio-community/Qwen3.8-27B-MLX-8bit/resolve/241ebb5f1d60b122fd653da658836a55feb9e2b0/video_preprocessor_config.json"
+      },
+      {
+       "name": "vocab.json",
+       "size": 6722759,
+       "sha256": "ce99b4cb2983d118806ce0a8b777a35b093e2000a503ebde25853284c9dfa003",
+       "url": "https://huggingface.co/lmstudio-community/Qwen3.8-27B-MLX-8bit/resolve/241ebb5f1d60b122fd653da658836a55feb9e2b0/vocab.json"
+      }
+     ],
+     "size": 29528174882,
+     "engines": [
+      "rapid-mlx"
+     ],
+     "note": null
+    }
+   ],
+   "speeds": []
   }
  ]
 }
