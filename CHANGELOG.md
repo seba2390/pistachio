@@ -6,6 +6,8 @@ All notable changes to PI-gui are listed here. The format follows
 
 ## [Unreleased]
 
+## [0.6.4] - 2026-11-29
+
 ### Added
 
 - **Pictures made on this computer.** A new page, Settings → Image generation, offers four local
@@ -1018,7 +1020,8 @@ chats, skills and model management. Changes since the last private build:
 - A corrupt `hosts.json` is kept as a backup.
 - A remembered terminal height can no longer squeeze out the chat.
 
-[Unreleased]: https://github.com/seba2390/pistachio/compare/v0.6.3...HEAD
+[Unreleased]: https://github.com/seba2390/pistachio/compare/v0.6.4...HEAD
+[0.6.4]: https://github.com/seba2390/pistachio/compare/v0.6.3...v0.6.4
 [0.6.3]: https://github.com/seba2390/pistachio/compare/v0.6.2...v0.6.3
 [0.6.2]: https://github.com/seba2390/pistachio/compare/v0.6.1...v0.6.2
 [0.6.1]: https://github.com/seba2390/pistachio/compare/v0.6.0...v0.6.1
