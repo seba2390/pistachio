@@ -39,6 +39,8 @@ turn more on in [Settings → Tools](https://seba2390.github.io/pistachio/settin
   so nothing you say leaves it.
 - **Document parsing.** Attach PDFs, Word, PowerPoint, Excel and EPUB files, with optional parsers
   for complex layouts, scans and formulas.
+- **Image generation.** The agent can make pictures with a model that runs on your computer,
+  from one that needs no graphics card to larger ones, and you watch each picture take shape.
 - **Web search and deep research** in chats.
 - **Sandboxing and security.** The agent's commands see only the project and the folders you
   allow, never your keys. Pushing, GitHub and signing go through a gate that asks you first,
@@ -94,20 +96,20 @@ Or skip this step: when Pistachio doesn't find pi, it offers **Install pi**, whi
   - Debian, Ubuntu:
 
     ```bash
-    curl -fLO https://github.com/seba2390/pistachio/releases/download/v0.6.3/pistachio_0.6.3-1_$(dpkg --print-architecture).deb && sudo apt install ./pistachio_0.6.3-1_$(dpkg --print-architecture).deb
+    curl -fLO https://github.com/seba2390/pistachio/releases/download/v0.6.4/pistachio_0.6.4-1_$(dpkg --print-architecture).deb && sudo apt install ./pistachio_0.6.4-1_$(dpkg --print-architecture).deb
     ```
 
   - Fedora and other RPM-based systems:
 
     ```bash
-    sudo dnf install https://github.com/seba2390/pistachio/releases/download/v0.6.3/pistachio-0.6.3-1.$(uname -m).rpm
+    sudo dnf install https://github.com/seba2390/pistachio/releases/download/v0.6.4/pistachio-0.6.4-1.$(uname -m).rpm
     ```
 
   - Any other distribution (installs for your user only, no root, and adds "Pistachio" to your
     app launcher):
 
     ```bash
-    curl -fL https://github.com/seba2390/pistachio/releases/download/v0.6.3/pistachio-v0.6.3-linux-$(uname -m).tar.gz | tar xz && pistachio-v0.6.3-linux-$(uname -m)/install.sh
+    curl -fL https://github.com/seba2390/pistachio/releases/download/v0.6.4/pistachio-v0.6.4-linux-$(uname -m).tar.gz | tar xz && pistachio-v0.6.4-linux-$(uname -m)/install.sh
     ```
 
   Or download the files yourself from [Releases](https://github.com/seba2390/pistachio/releases).

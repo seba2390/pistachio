@@ -24,9 +24,14 @@ crates/
   searxng/      a private SearXNG for web search: downloading it on request (pinned and checked), running it,
                 checking one at an address
   python-env/   what both download with: uv, a private Python and locked packages
+  python-tool/  the `python` tool of chats: Monty, a sealed Python interpreter, run in a helper per
+                call, and its pi extension
   local-models/ models suggested for this computer: hardware scan, the pinned catalog (from
                 local-llm-radar), suggestions (tiny, fast, balanced, most capable), downloading
                 engines and models, running them
+  image-gen/    pictures made on this computer: the four image models and stable-diffusion.cpp's builds
+                (pinned and checked), which fit this computer, the engine's server, and the pi
+                extension of `generate_image` that streams each step's preview
   pi-install/   pi on this computer: finding it (PATH, npm and Node.js version managers' folders),
                 checking it, installing it into ~/.pistachio/server (with Node.js if needed)
   platform/     the OS: child processes without console windows on Windows (`no_window()`, for
@@ -36,7 +41,9 @@ crates/
 
 Only `app` depends on the UI toolkit; everything else is plain Rust with its own tests. The app
 keeps a pi process alive only for the visible chat, for chats whose agent is still working and for
-chats whose agent watches a command (`monitor`).
+chats whose agent watches a command (`monitor`). The image engine's server runs only while
+`generate_image` is switched on and a model is downloaded; it drops the model's weights after five
+minutes without a picture.
 
 ## Documents
 

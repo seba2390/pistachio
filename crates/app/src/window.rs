@@ -258,6 +258,11 @@ impl MainWindow {
         let right_panel = cx.new(|cx| RightPanel::new(cwd, window, cx));
         let chat_subscription = cx.subscribe_in(&chat, window, Self::on_chat_event);
         let document_parsers = crate::document_parsers::document_parsers(cx);
+        let (image_models, image_engines) =
+            crate::imaging::try_imaging(cx).map_or((None, None), |imaging| {
+                let imaging = imaging.read(cx);
+                (Some(imaging.models.clone()), Some(imaging.engines.clone()))
+            });
         let subscriptions = vec![
             cx.subscribe_in(&sidebar, window, Self::on_sidebar_event),
             cx.subscribe_in(
@@ -346,6 +351,24 @@ impl MainWindow {
         // control went away), it comes back here for the same reason.
         let focus_handle = cx.focus_handle();
         let mut subscriptions = subscriptions;
+        if let Some(models) = image_models {
+            subscriptions.push(cx.subscribe_in(
+                &models,
+                window,
+                |_, _, event: &crate::model_store::StoreEvent, window, cx| {
+                    crate::imaging::ui::notify_download(event, window, cx);
+                },
+            ));
+        }
+        if let Some(engines) = image_engines {
+            subscriptions.push(cx.subscribe_in(
+                &engines,
+                window,
+                |_, _, event: &crate::model_store::StoreEvent, window, cx| {
+                    crate::imaging::ui::notify_engine(event, window, cx);
+                },
+            ));
+        }
         subscriptions.push(cx.on_focus_lost(window, |this, window, cx| {
             this.focus_handle.focus(window, cx);
         }));
@@ -641,6 +664,28 @@ impl MainWindow {
                     if let Some(settings) = self.settings.as_ref().map(|s| s.0.clone()) {
                         settings.update(cx, |settings, _| settings.start_on(page, group));
                     }
+                }
+                // `settings-later:<page>:<section>`: like `settings-at`, once what the pages ask
+                // for (pi's tools) has arrived, so the section is where the scroll ends.
+                other if other.starts_with("settings-later:") => {
+                    let at = format!("settings-at:{}", &other["settings-later:".len()..]);
+                    cx.spawn_in(window, async move |this, cx| {
+                        cx.background_executor()
+                            .timer(std::time::Duration::from_secs(8))
+                            .await;
+                        let _ = this.update_in(cx, |this, window, cx| {
+                            if this.settings.is_some() {
+                                this.close_settings(cx);
+                            }
+                            this.open_panels(&[at], window, cx);
+                        });
+                    })
+                    .detach();
+                }
+                // `image:<path>`: the picture viewer on that file.
+                other if other.starts_with("image:") => {
+                    let path = PathBuf::from(&other["image:".len()..]);
+                    crate::chat::image_card::open(&path, window, cx);
                 }
                 "speech-download" => crate::stt::ui::open_download_dialog(window, cx),
                 "dictate" => {

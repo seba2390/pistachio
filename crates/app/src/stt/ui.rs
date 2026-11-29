@@ -1,5 +1,7 @@
 //! Speech-to-text UI: the download dialog, the progress banner and the settings rows.
 
+use std::rc::Rc;
+
 use gpui_kit::component::button::{Button, ButtonVariants as _};
 use gpui_kit::component::{
     ActiveTheme as _, Disableable as _, Icon, IconName, Sizable as _, WindowExt as _, h_flex,
@@ -15,7 +17,7 @@ use crate::settings::AppSettings;
 use crate::theme::palette;
 use crate::ui::AppIcon;
 use crate::ui::dialog::open_form_dialog;
-use crate::ui::download::{self, Details, Part, download_button, download_label};
+use crate::ui::download::{self, Details, Part, download_button, download_label, transfer};
 
 /// Asks whether to download a model, showing each one's size, speed and languages.
 pub fn open_download_dialog(window: &mut Window, cx: &mut App) {
@@ -263,10 +265,16 @@ pub fn download_banner(cx: &App) -> Option<AnyElement> {
                     .text_xs()
                     .text_color(theme.foreground)
                     .child(format!(
-                        "Downloading {} for speech to text · {} of {}",
+                        "Downloading {} for speech to text · {} of {}{}",
                         download.model.name,
                         catalog::size_label(download.done),
                         catalog::size_label(download.total),
+                        download::rate_text(
+                            &format!("speech-{}", download.model.id),
+                            download.done,
+                            download.total
+                        )
+                        .map_or_default(|rate| format!(" · {rate}")),
                     )),
             )
             .child(
@@ -293,9 +301,11 @@ pub fn download_banner(cx: &App) -> Option<AnyElement> {
             )
             .child(
                 Button::new("speech-download-banner-cancel")
-                    .label("Cancel")
+                    .icon(IconName::Close)
                     .ghost()
                     .xsmall()
+                    .tooltip("Cancel the download")
+                    .accessibility_label("Cancel the download")
                     .on_click(|_, _, cx| {
                         super::models::models(cx).update(cx, |models, _| models.cancel_download());
                     }),
@@ -310,33 +320,18 @@ pub fn settings_model_rows(cx: &App) -> AnyElement {
     let models = models.read(cx);
     let chosen = &cx.global::<AppSettings>().speech_model;
     let downloading = models.download().map(|download| download.model.id);
-    let theme = cx.theme();
     let rows: Vec<AnyElement> = MODELS
         .iter()
         .map(|model| {
             let installed = models.is_installed(model.id);
             let in_use = installed && *chosen == model.id;
+            let progress = models
+                .download()
+                .filter(|download| download.model.id == model.id)
+                .map(|download| (download.done, download.total));
             let actions: AnyElement = if downloading == Some(model.id) {
-                let percent = models.download().map_or(0., |d| d.fraction() * 100.);
-                h_flex()
-                    .gap_2()
-                    .child(
-                        div()
-                            .text_xs()
-                            .text_color(theme.muted_foreground)
-                            .child(format!("Downloading… {percent:.0}%")),
-                    )
-                    .child(
-                        Button::new(SharedString::from(format!("speech-cancel-{}", model.id)))
-                            .label("Cancel")
-                            .ghost()
-                            .xsmall()
-                            .on_click(|_, _, cx| {
-                                super::models::models(cx)
-                                    .update(cx, |models, _| models.cancel_download());
-                            }),
-                    )
-                    .into_any_element()
+                // The × beside the bar cancels it.
+                div().into_any_element()
             } else if installed {
                 h_flex()
                     .gap_2()
@@ -384,7 +379,26 @@ pub fn settings_model_rows(cx: &App) -> AnyElement {
                 .w_full()
                 .gap_3()
                 .py_2()
-                .child(model_summary(model, cx))
+                .child(
+                    v_flex()
+                        .flex_1()
+                        .min_w_0()
+                        .gap_2()
+                        .child(model_summary(model, cx))
+                        .when_some(progress, |this, (done, total)| {
+                            this.child(transfer(
+                                &format!("speech-{}", model.id),
+                                "Downloading",
+                                done,
+                                total,
+                                Some(Rc::new(|_, cx| {
+                                    super::models::models(cx)
+                                        .update(cx, |models, _| models.cancel_download());
+                                })),
+                                cx,
+                            ))
+                        }),
+                )
                 .child(div().flex_none().child(actions))
                 .into_any_element()
         })

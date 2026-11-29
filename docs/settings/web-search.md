@@ -48,7 +48,8 @@ SearXNG
   (about 80 MB, 190 MB on disk), each part pinned and checked against its checksum. Only this
   computer can reach it. It starts with the first chat that searches and stops when the app
   quits. Its row has a status light and a **⋮** menu to start or stop it, update it, change the
-  address or remove it.
+  address or remove it. While it downloads, the row shows the progress, the speed and the time
+  left; the × beside the bar cancels it.
 
 ## New chats
 

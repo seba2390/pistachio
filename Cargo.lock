@@ -2068,7 +2068,7 @@ checksum = "7eed2c4702fa172d1ce21078faa7c5203e69f5394d48cc436d25928394a867a2"
 
 [[package]]
 name = "deepsearch"
-version = "0.6.3"
+version = "0.6.4"
 dependencies = [
  "documents",
  "html5ever 0.40.1",
@@ -2268,7 +2268,7 @@ dependencies = [
 
 [[package]]
 name = "documents"
-version = "0.6.3"
+version = "0.6.4"
 dependencies = [
  "calamine",
  "chardetng",
@@ -4949,6 +4949,22 @@ dependencies = [
 ]
 
 [[package]]
+name = "image-gen"
+version = "0.6.4"
+dependencies = [
+ "fastrand",
+ "local-models",
+ "log",
+ "platform",
+ "pretty_assertions",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "ureq 3.5.2",
+ "zip",
+]
+
+[[package]]
 name = "image-webp"
 version = "0.2.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -5519,7 +5535,7 @@ checksum = "4744e383959f0db86ede514b809b1c53251889093803c05267acc7d4e7030d70"
 
 [[package]]
 name = "local-models"
-version = "0.6.3"
+version = "0.6.4"
 dependencies = [
  "flate2",
  "platform",
@@ -7274,7 +7290,7 @@ dependencies = [
 
 [[package]]
 name = "pi-config"
-version = "0.6.3"
+version = "0.6.4"
 dependencies = [
  "pretty_assertions",
  "serde_json",
@@ -7283,7 +7299,7 @@ dependencies = [
 
 [[package]]
 name = "pi-install"
-version = "0.6.3"
+version = "0.6.4"
 dependencies = [
  "dirs 7.0.0",
  "log",
@@ -7296,7 +7312,7 @@ dependencies = [
 
 [[package]]
 name = "pi-rpc"
-version = "0.6.3"
+version = "0.6.4"
 dependencies = [
  "async-channel",
  "futures",
@@ -7311,7 +7327,7 @@ dependencies = [
 
 [[package]]
 name = "pi-sessions"
-version = "0.6.3"
+version = "0.6.4"
 dependencies = [
  "dirs 7.0.0",
  "fastrand",
@@ -7377,12 +7393,13 @@ dependencies = [
 
 [[package]]
 name = "pistachio"
-version = "0.6.3"
+version = "0.6.4"
 dependencies = [
  "anyhow",
  "async-channel",
  "base64 0.23.1",
  "deepsearch",
+ "dirs 7.0.0",
  "documents",
  "embed-resource",
  "env_logger",
@@ -7392,6 +7409,8 @@ dependencies = [
  "gpui-pre-macos",
  "gpui-pre-sum-tree",
  "image",
+ "image-gen",
+ "imagesize 0.14.0",
  "katex-native",
  "local-models",
  "log",
@@ -7436,7 +7455,7 @@ checksum = "f6b464fbc74e149a392436b17d523f769e057cb6877f6a5c4618bc6f11800548"
 
 [[package]]
 name = "platform"
-version = "0.6.3"
+version = "0.6.4"
 dependencies = [
  "windows 0.62.2",
 ]
@@ -7817,7 +7836,7 @@ dependencies = [
 
 [[package]]
 name = "python-env"
-version = "0.6.3"
+version = "0.6.4"
 dependencies = [
  "flate2",
  "platform",
@@ -7830,7 +7849,7 @@ dependencies = [
 
 [[package]]
 name = "python-tool"
-version = "0.6.3"
+version = "0.6.4"
 dependencies = [
  "monty",
  "monty-types",
@@ -8338,7 +8357,7 @@ checksum = "d902046e6a28a1e4c3cab97258a0ce11e994903f01c2d97a9447a0b3df85f4f6"
 
 [[package]]
 name = "remote"
-version = "0.6.3"
+version = "0.6.4"
 dependencies = [
  "async-channel",
  "dirs 7.0.0",
@@ -8844,7 +8863,7 @@ dependencies = [
 
 [[package]]
 name = "sandbox"
-version = "0.6.3"
+version = "0.6.4"
 dependencies = [
  "landlock",
  "pretty_assertions",
@@ -8932,7 +8951,7 @@ checksum = "1c107b6f4780854c8b126e228ea8869f4d7b71260f962fefb57b996b8959ba6b"
 
 [[package]]
 name = "searxng"
-version = "0.6.3"
+version = "0.6.4"
 dependencies = [
  "platform",
  "pretty_assertions",
@@ -9789,7 +9808,7 @@ dependencies = [
 
 [[package]]
 name = "term"
-version = "0.6.3"
+version = "0.6.4"
 dependencies = [
  "alacritty_terminal",
  "async-channel",
@@ -9953,7 +9972,7 @@ checksum = "fd3ca314f692efd6c868f8408f53fe444634a845f96c028b97d35f6a1f79f0ee"
 
 [[package]]
 name = "titles"
-version = "0.6.3"
+version = "0.6.4"
 dependencies = [
  "anyhow",
  "candle-core",
@@ -10200,7 +10219,7 @@ dependencies = [
 
 [[package]]
 name = "transcript"
-version = "0.6.3"
+version = "0.6.4"
 dependencies = [
  "insta",
  "pi-rpc",
@@ -12099,7 +12118,7 @@ checksum = "1ebf944e87a7c253233ad6766e082e3cd714b5d03812acc24c318f549614536e"
 
 [[package]]
 name = "workspace"
-version = "0.6.3"
+version = "0.6.4"
 dependencies = [
  "ignore",
  "log",

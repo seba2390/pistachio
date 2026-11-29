@@ -1153,6 +1153,19 @@ fn render_group(group: &Group, cx: &RowContext<'_>) -> AnyElement {
 }
 
 fn render_tool(key: BlockKey, tool: &ToolBlock, cx: &RowContext<'_>) -> AnyElement {
+    if tool.name == image_gen::TOOL {
+        return super::image_card::render(
+            tool,
+            &super::image_card::CardContext {
+                id: element_id("image-card", key),
+                session: cx.session.clone(),
+                palette: cx.palette,
+                muted: cx.muted,
+                border: cx.border,
+                app: cx.app,
+            },
+        );
+    }
     let expanded = cx.chat.is_expanded(key, false);
     // What the sandbox's note tells the model is shown as the row's footer instead.
     let output = sandbox::note::without_note(&tool.output);

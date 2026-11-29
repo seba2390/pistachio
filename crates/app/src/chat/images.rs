@@ -10,12 +10,7 @@ use std::collections::HashMap;
 use std::sync::Arc;
 
 use base64::Engine as _;
-use gpui_kit::component::carousel::{
-    Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious, CarouselState,
-};
-use gpui_kit::component::{
-    ActiveTheme as _, FocusableExt as _, Icon, IconName, Sizable as _, WindowExt as _, h_flex,
-};
+use gpui_kit::component::{ActiveTheme as _, Icon, IconName, Sizable as _, h_flex};
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
 use transcript::Image;
@@ -194,101 +189,21 @@ pub fn all_images(items: &[transcript::TranscriptItem]) -> Vec<Image> {
         .collect()
 }
 
-/// Opens the full-window viewer on `images[start]`; ← / → (or the arrows) browse the others,
-/// Esc or a click outside closes it.
+/// Opens the picture viewer on `images[start]`; ← / → (or the arrows) browse the others, Esc
+/// closes it.
 pub fn open_viewer(images: Arc<[Image]>, start: usize, window: &mut Window, cx: &mut App) {
-    let viewer = cx.new(|cx| ImageViewer::new(&images, start, cx));
-    let width = (window.viewport_size().width * 0.92).min(px(1600.));
-    let focus = viewer.read(cx).carousel.read(cx).focus_handle(cx);
-    window.open_dialog(cx, move |dialog, _, _| {
-        dialog.w(width).child(viewer.clone())
-    });
-    // After the dialog has taken focus, give it to the carousel so the arrow keys work.
-    window.defer(cx, move |window, cx| focus.focus(window, cx));
+    open_named_viewer(images, Vec::new(), start, window, cx);
 }
 
-/// The viewer's content: one slide per picture.
-struct ImageViewer {
-    carousel: Entity<CarouselState>,
-    pictures: Vec<Option<Arc<gpui_kit::Image>>>,
-    _observe: Subscription,
-}
-
-impl ImageViewer {
-    fn new(images: &[Image], start: usize, cx: &mut Context<Self>) -> Self {
-        let count = images.len();
-        let carousel = cx.new(|_| {
-            CarouselState::new(count).with_selected_index(start.min(count.saturating_sub(1)))
-        });
-        let observe = cx.observe(&carousel, |_, _, cx| cx.notify());
-        Self {
-            carousel,
-            pictures: images.iter().map(decoded).collect(),
-            _observe: observe,
-        }
-    }
-}
-
-/// Height of the picture area: most of the window, leaving room for the dialog's chrome.
-const VIEWER_HEIGHT_RATIO: f32 = 0.74;
-
-impl Render for ImageViewer {
-    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let height = window.viewport_size().height * VIEWER_HEIGHT_RATIO;
-        let count = self.pictures.len();
-        let current = self.carousel.read(cx).selected_index().unwrap_or(0);
-        let muted = cx.theme().muted_foreground;
-        let slides = self.pictures.iter().enumerate().map(|(index, picture)| {
-            CarouselItem::new(("viewer-picture", index), index, &self.carousel)
-                .h(height)
-                .child(match picture {
-                    Some(picture) => img(picture.clone())
-                        .size_full()
-                        .object_fit(ObjectFit::Contain)
-                        .into_any_element(),
-                    None => div()
-                        .size_full()
-                        .flex()
-                        .items_center()
-                        .justify_center()
-                        .text_sm()
-                        .text_color(muted)
-                        .child("This picture can't be shown")
-                        .into_any_element(),
-                })
-        });
-        component::v_flex()
-            .w_full()
-            .gap_2()
-            .child(
-                Carousel::new("image-viewer", &self.carousel)
-                    .accessibility_label("Pictures")
-                    // It holds focus only so ← / → work; a ring around the picture would just
-                    // be noise.
-                    .focus_ring(false)
-                    // Room for the previous / next buttons, which sit outside the slides.
-                    .mx(px(56.))
-                    .child(
-                        CarouselContent::new(&self.carousel)
-                            .h(height)
-                            .children(slides),
-                    )
-                    .when(count > 1, |this| {
-                        this.child(CarouselPrevious::new(&self.carousel))
-                            .child(CarouselNext::new(&self.carousel))
-                    }),
-            )
-            .when(count > 1, |this| {
-                this.child(
-                    div()
-                        .w_full()
-                        .text_center()
-                        .text_xs()
-                        .text_color(muted)
-                        .child(format!("{} of {count}", current + 1)),
-                )
-            })
-    }
+/// [`open_viewer`], with the file names Save to… suggests (by picture; others get a default).
+pub fn open_named_viewer(
+    images: Arc<[Image]>,
+    names: Vec<Option<String>>,
+    start: usize,
+    window: &mut Window,
+    cx: &mut App,
+) {
+    super::image_viewer::open(&images, names, start, window, cx);
 }
 
 #[cfg(test)]

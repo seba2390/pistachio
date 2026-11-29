@@ -152,6 +152,8 @@ pub struct AppConfig {
     pub tools_dir: PathBuf,
     /// The sandbox's settings and pi extension (see [`sandbox`]).
     pub sandbox_dir: PathBuf,
+    /// Image generation's models, engine, settings and pi extension (see [`image_gen`]).
+    pub images_dir: PathBuf,
     /// Local models suggested for this computer: engines, models, setups (see [`local_models`]).
     pub local_models_dir: PathBuf,
     /// Where the skills that come with the app are written (see [`crate::builtin_skills`]).
@@ -197,6 +199,7 @@ impl AppConfig {
             python_dir: std::env::temp_dir().join("pistachio-test-python"),
             tools_dir: std::env::temp_dir().join("pistachio-test-tools"),
             sandbox_dir: std::env::temp_dir().join("pistachio-test-sandbox"),
+            images_dir: std::env::temp_dir().join("pistachio-test-images"),
             local_models_dir: std::env::temp_dir().join("pistachio-test-local-models"),
             builtin_skills_dir: std::env::temp_dir().join("pistachio-test-skills"),
             exe: Some(PathBuf::from("/app/pistachio")),
@@ -229,6 +232,7 @@ impl AppConfig {
                 |dir| dir.join("tools"),
             ),
             sandbox_dir: sandbox::default_dir(),
+            images_dir: image_gen::default_dir(pi_sessions::app_dir()),
             local_models_dir: pi_sessions::app_dir().map_or_else(
                 || std::env::temp_dir().join("pistachio-local-models"),
                 |dir| dir.join("local-models"),

@@ -1,7 +1,7 @@
 //! Settings → Document parsing: the parsers, each with its state and what can be done with it,
 //! and the dialogs to download and remove one.
 
-use documents::{Installed, Parser, Progress};
+use documents::{Installed, Parser};
 use gpui_kit::component::button::{Button, ButtonVariants as _};
 use gpui_kit::component::setting::{SettingGroup, SettingItem, SettingPage};
 use gpui_kit::component::{
@@ -98,7 +98,8 @@ struct State {
     facts: String,
     problem: Option<String>,
     /// How far the download is, and what it does.
-    progress: Option<(f32, &'static str)>,
+    /// Bytes so far, in all, and the stage.
+    progress: Option<(u64, u64, &'static str)>,
     in_use: bool,
     actions: Vec<Action>,
 }
@@ -184,7 +185,8 @@ fn state(parsers: &DocumentParsers, parser: Parser) -> State {
         && downloading == parser
     {
         state.progress = Some((
-            progress.map_or(0., Progress::fraction),
+            progress.map_or(0, |progress| progress.done),
+            progress.map_or(0, |progress| progress.total),
             progress.map_or("Downloading", |progress| progress.stage.label()),
         ));
         state.actions.push(Action::Cancel);
@@ -224,33 +226,38 @@ fn rows(cx: &App) -> AnyElement {
 fn row(parser: Parser, state: State, busy: bool, cx: &App) -> Div {
     let theme = cx.theme();
     let accent = palette(cx).accent;
-    let buttons = state.actions.into_iter().map(|action| {
-        let id = SharedString::from(format!("parser-{}-{}", action.id(), parser.id()));
-        let button = match (action, parser.download()) {
-            (Action::Download, Ok(download)) => {
-                download_button(id, parser.label(), download.size(), cx)
-            }
-            (Action::Update, _) => download::offline_aware(
-                Button::new(id)
-                    .label(action.label())
-                    .accessibility_label(format!("{} {}", action.label(), parser.label())),
-                cx,
-            )
-            .xsmall(),
-            _ => Button::new(id)
-                .label(action.label())
-                .accessibility_label(format!("{} {}", action.label(), parser.label()))
+    // While it downloads, the × beside the bar cancels it.
+    let buttons = state
+        .actions
+        .into_iter()
+        .filter(|action| *action != Action::Cancel)
+        .map(|action| {
+            let id = SharedString::from(format!("parser-{}-{}", action.id(), parser.id()));
+            let button = match (action, parser.download()) {
+                (Action::Download, Ok(download)) => {
+                    download_button(id, parser.label(), download.size(), cx)
+                }
+                (Action::Update, _) => download::offline_aware(
+                    Button::new(id)
+                        .label(action.label())
+                        .accessibility_label(format!("{} {}", action.label(), parser.label())),
+                    cx,
+                )
                 .xsmall(),
-        };
-        let button = button
-            // One download at a time.
-            .disabled(busy && matches!(action, Action::Download | Action::Update))
-            .on_click(move |_, window, cx| action.run(parser, window, cx));
-        match action {
-            Action::Download | Action::Use | Action::Update => button.outline(),
-            Action::Cancel | Action::Remove => button.ghost(),
-        }
-    });
+                _ => Button::new(id)
+                    .label(action.label())
+                    .accessibility_label(format!("{} {}", action.label(), parser.label()))
+                    .xsmall(),
+            };
+            let button = button
+                // One download at a time.
+                .disabled(busy && matches!(action, Action::Download | Action::Update))
+                .on_click(move |_, window, cx| action.run(parser, window, cx));
+            match action {
+                Action::Download | Action::Use | Action::Update => button.outline(),
+                Action::Cancel | Action::Remove => button.ghost(),
+            }
+        });
     h_flex()
         .w_full()
         .gap_3()
@@ -288,28 +295,17 @@ fn row(parser: Parser, state: State, busy: bool, cx: &App) -> Div {
                             .child(problem),
                     )
                 })
-                .when_some(state.progress, |this, (fraction, what)| {
-                    this.child(
-                        div()
-                            .text_xs()
-                            .text_color(theme.muted_foreground)
-                            .child(format!("{what}… {:.0}%", fraction * 100.)),
-                    )
-                    .child(
-                        div()
-                            .mt_1()
-                            .w_full()
-                            .h(px(4.))
-                            .rounded_full()
-                            .bg(theme.border)
-                            .child(
-                                div()
-                                    .h_full()
-                                    .rounded_full()
-                                    .bg(accent)
-                                    .w(relative(fraction)),
-                            ),
-                    )
+                .when_some(state.progress, |this, (done, total, what)| {
+                    this.child(div().mt_1().child(download::transfer(
+                        &format!("parser-{}", parser.id()),
+                        format!("{what}…"),
+                        done,
+                        total,
+                        Some(std::rc::Rc::new(move |window, cx| {
+                            Action::Cancel.run(parser, window, cx);
+                        })),
+                        cx,
+                    )))
                 }),
         )
         .child(

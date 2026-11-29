@@ -2,7 +2,7 @@
 //! once a device is chosen, Ollama, LM Studio and the other known servers are looked for on their
 //! usual ports there, and any server can also be connected by its address or port.
 
-use gpui_kit::component::button::{Button, ButtonVariants as _};
+use gpui_kit::component::button::Button;
 use gpui_kit::component::input::Input;
 use gpui_kit::component::{
     ActiveTheme as _, Disableable as _, Icon, IconName, Sizable as _, h_flex, v_flex,
@@ -14,7 +14,6 @@ use pi_config::server::{self, KNOWN_SERVERS, Kind, KnownServer, Lookup, THIS_DEV
 use super::start_screen::{Back, available, grid};
 use super::{ModelsDialog, card, label, probe};
 use crate::local_models::{LocalModels, Scan as Machine, Status};
-use crate::model_store::size_label;
 use crate::pi_place::PiPlace;
 use crate::ui::download::{download_and_run_button, progress_bar};
 use crate::ui::spinner::{FRAME, turning_loader};
@@ -931,44 +930,21 @@ impl ModelsDialog {
             }
             Status::Installing(progress) => {
                 let models = models.clone();
-                let muted = cx.theme().muted_foreground;
-                let accent = crate::theme::palette(cx).accent;
-                let (stage, amount, fraction) = match &progress {
-                    None => ("Starting the download…".to_owned(), String::new(), 0.),
-                    Some(progress) => (
-                        progress.stage.label(),
-                        format!(
-                            "{} of {} · {:.0}%",
-                            size_label(progress.done),
-                            size_label(progress.total),
-                            progress.fraction() * 100.
-                        ),
-                        progress.fraction(),
-                    ),
+                let (stage, done, total) = match &progress {
+                    None => ("Starting the download…".to_owned(), 0, 0),
+                    Some(progress) => (progress.stage.label(), progress.done, progress.total),
                 };
-                v_flex()
-                    .w_full()
-                    .gap_1p5()
-                    .child(
-                        h_flex()
-                            .w_full()
-                            .gap_2()
-                            .text_xs()
-                            .child(turning_loader(accent).small())
-                            .child(div().flex_1().min_w_0().child(FadingText::new(stage)))
-                            .child(div().flex_none().text_color(muted).child(amount))
-                            .child(
-                                Button::new(SharedString::from(format!("{id}-cancel")))
-                                    .label("Cancel")
-                                    .ghost()
-                                    .xsmall()
-                                    .on_click(move |_, _, cx| {
-                                        models.update(cx, LocalModels::cancel);
-                                    }),
-                            ),
-                    )
-                    .child(progress_bar(fraction, cx))
-                    .into_any_element()
+                crate::ui::download::transfer(
+                    &format!("local-{id}"),
+                    stage,
+                    done,
+                    total,
+                    Some(std::rc::Rc::new(move |_, cx| {
+                        models.update(cx, LocalModels::cancel);
+                    })),
+                    cx,
+                )
+                .into_any_element()
             }
             Status::Installed => {
                 let (models, choice) = (models.clone(), choice.clone());

@@ -139,7 +139,8 @@ impl SettingsView {
         let tavily_key = key_input(tavily, "From TAVILY_API_KEY if empty", window, cx);
         let parsers = document_parsers(cx);
         parsers.update(cx, DocumentParsers::refresh);
-        let subscriptions = vec![
+        let imaging = crate::imaging::try_imaging(cx);
+        let mut subscriptions = vec![
             // Speech to text, conversation names and document parsers: download progress and installed models.
             cx.observe(&crate::stt::models::models(cx), |_, _, cx| cx.notify()),
             cx.observe(&crate::naming::models(cx), |_, _, cx| cx.notify()),
@@ -177,6 +178,10 @@ impl SettingsView {
                 SearchServerEvent::Failed(_) => {}
             }),
         ];
+        // Image generation: the downloads' progress, the engine and this computer.
+        if let Some(imaging) = imaging {
+            subscriptions.push(cx.observe(&imaging, |_, _, cx| cx.notify()));
+        }
         check_searxng(true, cx);
         // Settings → Sandboxing & Security: read again what may have changed elsewhere (/trust, the file).
         let security = crate::security::security(cx);
@@ -902,12 +907,19 @@ impl SettingsView {
 
     /// Opens on the Security page (before the first render).
     pub fn start_on_security(&mut self) {
+        self.start_page = 8;
+    }
+
+    /// Opens on the Image generation page (before the first render).
+    #[allow(dead_code)] // for links to the page
+    pub fn start_on_images(&mut self) {
         self.start_page = 7;
+        self.start_group = None;
     }
 
     /// Opens on the Tools page (before the first render).
     pub fn start_on_tools(&mut self) {
-        self.start_page = 8;
+        self.start_page = 9;
     }
 
     /// Opens on page `page`, scrolled to its section `group` (before the first render; for
@@ -919,7 +931,7 @@ impl SettingsView {
 
     /// Opens on the Security page's Git and GitHub section (before the first render).
     pub fn start_on_git(&mut self) {
-        self.start_page = 7;
+        self.start_page = 8;
         self.start_group = Some(3);
     }
 
@@ -1005,6 +1017,7 @@ impl Render for SettingsView {
                     self.speech_page(),
                     naming_page(cx),
                     super::documents::page(),
+                    crate::imaging::ui::page(),
                     super::security::page(self.site_input.clone()),
                     super::tools::page(),
                 ]),

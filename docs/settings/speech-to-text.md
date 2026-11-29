@@ -38,9 +38,10 @@ lists them to download, use or remove:
 | Whisper small (OpenAI) | 375 MB | about 99 languages | fast |
 | Moonshine v2 (Moonshine AI) | 141 MB | English only | fastest |
 
-A download asks first and shows its files and their sizes. It runs in the background with a
-progress bar, from a pinned Hugging Face revision, and every file is checked against its SHA-256
-before the model is used. Models are kept in `~/.pi/agent/pistachio/speech/`.
+A download asks first and shows its files and their sizes. It runs in the background, from a
+pinned Hugging Face revision, and every file is checked against its SHA-256 before the model is
+used. Its progress, speed and time left show here and in a bar at the top of the chat; the ×
+beside either bar cancels it. Models are kept in `~/.pi/agent/pistachio/speech/`.
 
 ## Dictation
 

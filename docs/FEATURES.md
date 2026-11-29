@@ -42,7 +42,8 @@ Everything Pistachio does, in detail. For installation see the [README](../READM
   - **Chat**: plain conversation with **no file or shell tools**: the model cannot read, write
     or run anything on your computer. Chats run pi in a dedicated empty folder
     (`~/.pi/agent/pistachio/chat`) with only deep search's two web tools, which stay off until
-    you turn web search on, and `python` (`--tools web_search,web_fetch,python --no-mcp`). The
+    you turn web search on, `python` and `generate_image`, which is off until its switch is on
+    (`--tools web_search,web_fetch,python,generate_image --no-mcp`). The
     text of attached files goes along with the message instead of a path (of PDF files as Markdown,
     see [Documents](#documents)), and shows as a small page above it; `!` shell commands are
     disabled.
@@ -117,7 +118,8 @@ Everything Pistachio does, in detail. For installation see the [README](../READM
       checks whether one answers at the address. If not, it shows what is missing and asks whether
       to download and run it; Cancel keeps the service from before. Its row has a light (green
       running, amber busy, red stopped or not usable) and a “⋮” menu: start or stop, update, change
-      the address, remove. It does not come with the app: on request SearXNG, a Python of its own
+      the address, remove; while it downloads, the row shows the progress, and the × beside the
+      bar cancels it. It does not come with the app: on request SearXNG, a Python of its own
       and the packages it needs (about 80 MB, 190 MB on disk), each pinned and checked against its
       checksum, go to the `searxng` folder here; your own Python is not touched, and Remove deletes
       all of it. Only this computer can reach it, on a free port. It starts with the first message
@@ -240,7 +242,8 @@ Everything Pistachio does, in detail. For installation see the [README](../READM
   rest in the system's): a default engine that installs unattended (llama.cpp with CUDA on NVIDIA,
   Vulkan on AMD, and for ARM Linux and Windows on ARM; MLX engines on Macs) and,
   where faster, a specialized engine built on the computer. Download asks first and lists exactly
-  what is downloaded, then shows its progress with Cancel; everything is pinned and checked, runs for this computer only, starts when a
+  what is downloaded, then shows its progress (speed and time left), and the × beside the bar
+  cancels it; everything is pinned and checked, runs for this computer only, starts when a
   chat sends to it and stops when the app quits. The catalog of models and engines comes from
   local-llm-radar (`crates/local-models/catalog.json`). **API provider model** lists pi's own
   providers, which need only an API key (checked with the provider first, where it allows that) or
@@ -262,9 +265,14 @@ Everything Pistachio does, in detail. For installation see the [README](../READM
   is running) and selects the new model.
 - **Pictures**: when the agent reads an image, a thumbnail shows next to the call (the first two of
   an "Explored" group, with "+N"); pictures attached to a prompt show above it, with their file
-  extension in a corner. Clicking one opens a full-window viewer: ← / → or the arrows browse all of
-  that call's, group's or prompt's pictures, Esc closes it. pi's notes to the model about pictures
-  it made smaller are not shown.
+  extension in a corner. Clicking one opens the picture viewer: ← / → or the arrows browse all of
+  that call's, group's or prompt's pictures, Esc closes it. Its bar zooms (also ⌘ + / ⌘ − / ⌘ 0, a
+  pinch, or ⌘ with the scroll wheel; drag or two fingers move a zoomed picture), shows actual size,
+  rotates, crops (drag over the part to keep), shows it in black and white, undoes, and saves the
+  picture as shown wherever you choose (Save to…). A double click switches between fitted and
+  actual size, and a picture always shows whole. Edits never change the file it came from. pi's
+  notes to the model about pictures it made smaller are not shown. Pictures made with
+  `generate_image` show in a card of their own ([Image generation](#image-generation)).
 - **Working indicator**: a little green π with orbiting dots shows a working agent in the
   chat ("Working… 12s · esc to interrupt", centred) and before its name in the sidebar. Settings
   → Appearance → Working indicator picks the style, with a live preview.
@@ -510,13 +518,37 @@ press offers the choice:
 | Moonshine v2 (Moonshine AI) | 141 MB | English only | fastest |
 
 In Settings a download asks first and shows the files, what each is for and its size. It runs in
-the background with a progress bar at the top of the chat, from a pinned Hugging Face revision, and every file is checked against its SHA-256 before the model is used.
+the background, from a pinned Hugging Face revision, with its progress in Settings and in a bar
+at the top of the chat (the × beside either cancels it), and every file is checked against its
+SHA-256 before the model is used.
 While you speak, the text appears greyed out and keeps improving; when you stop talking (after
 the silence set in Settings, 2.5 s by default), press Enter or press stop, it becomes normal
 text in the message box, ready to edit or send. Esc discards it. Pauses and the end of speech
 are found by a small voice detector built into the app (Silero VAD), which goes by how speech
 sounds rather than how loud it is, so soft speech counts and a fan or typing does not. Models
 live in `~/.pi/agent/pistachio/speech/`.
+
+## Image generation
+
+- `generate_image` (chats and local Code sessions, off until switched on in Settings → Tools)
+  makes a picture from a prompt and a shape (square, portrait or landscape), with the model
+  chosen in Settings → Image generation: SD-Turbo (Tiny, 512 × 512 in 1 step, runs on the
+  processor alone), FLUX.2 [klein] 4B (Fast), Z-Image-Turbo 6B (Balanced) or Qwen-Image-2512 20B
+  (Most capable), the last three at 1024 × 1024 in 4, 8 and 20 steps. The page suggests the most
+  capable one this computer runs well and marks those that would be slow or too large. None ship
+  with the app; each file is pinned and checked, and the first download also fetches the engine
+  (stable-diffusion.cpp's release build for this computer: Metal on Apple silicon with macOS 26
+  or newer, CUDA 12, Vulkan or the CPU on Windows x64, Vulkan or the CPU on Linux x64 with glibc
+  2.43 or newer). Turning the tool on without a model offers one, the suggested one chosen.
+- The app keeps the engine's `sd-server` running while the tool is on and a model is there, on a
+  free port of 127.0.0.1 with a random key; `server.json` in `~/.pi/agent/pistachio/images/`
+  tells the extension how to reach it. Weights load with the first picture and are dropped after
+  five idle minutes.
+- The extension polls the job and sends each step's preview as a partial result; the chat shows a
+  picture card in the middle of the conversation (the preview breathing while the engine draws
+  and each step's preview sharpening out of large pixels, a progress bar, Stop) and then the PNG,
+  saved to `images/output/` or, in Code sessions, to a path in the project. Clicking the picture
+  opens it in the picture viewer. Models that read images also get the picture they made.
 
 ## Conversation names
 
@@ -576,6 +608,8 @@ the Sandboxing & Security page light up under the pointer and scroll by themselv
   (download, use, remove).
 - **Document parsing:** what reads PDF files, and the parsers that can be downloaded (size, license,
   download, use, update, remove).
+- **Image generation:** what pictures are made on here and whether the engine runs, and the four
+  image models (size, license, download, use, remove).
 - **Sandboxing & Security:** the sandbox (see [Sandbox](#sandbox)): which one this computer has (with the
   command that installs bubblewrap where it is missing), on or off, the tools' folders, the
   allowed folders (read-only or to change), the network (None, All, or Custom with the allowed
@@ -589,13 +623,15 @@ the Sandboxing & Security page light up under the pointer and scroll by themselv
   bar with each tool's share. Each tool has a one-line summary, where it comes from (pi, Pistachio
   or an extension) and its size; "What the model sees" opens, word for word, what pi tells the
   model. In chats it also says when web search's tools are offered (while web search is on).
-  Switches turn Python on or off in chats (on by default; the same as under General), and pi's
-  `grep`, `find`, `ls` and `codemode` and Pistachio's `monitor` in Code sessions on this computer
-  (off by default; passed to pi as `--tools +grep,…`, so the terminal `pi` is not affected). The sandbox checks `grep`,
+  Switches turn Python on or off in chats (on by default; the same as under General),
+  `generate_image` in chats, and pi's `grep`, `find`, `ls` and `codemode` and Pistachio's
+  `monitor` and `generate_image` in Code sessions on this computer (off by default; passed to pi
+  as `--tools +grep,…`, so the terminal `pi` is not affected). `request_user_help` and `monitor`
+  are listed first, switched on or off. The sandbox checks `grep`,
   `find` and `ls` like `read` (what they may see, and no searching into hidden folders), and
   `codemode`'s scripts reach files and commands only through the session's tools, which the
   same checks cover. The text Pistachio's own tools give the model (`python`, `web_search`,
-  `web_fetch`, the sandboxed `bash`, `request_user_help`, `monitor`) can be edited there: **Edit** turns the description and
+  `web_fetch`, the sandboxed `bash`, `request_user_help`, `monitor`, `generate_image`) can be edited there: **Edit** turns the description and
   guidelines into fields, saved as you type to `~/.pi/agent/pistachio/tools/texts.json`, which
   the tools read as pi starts (`PISTACHIO_TOOL_TEXTS`); **Use the original text** undoes it.
   Changes apply to conversations started afterwards. pi is asked for them when the page is shown: a pi that keeps
@@ -612,12 +648,13 @@ new app replaces the old one), the .deb or .rpm on Linux (the system asks for yo
 the binary the tarball installed, and `pistachio.exe` on Windows (also when the installer put it
 there). The download is checked against
 GitHub's checksum; if anything fails, the old version stays and the prompt says what happened.
-A progress bar shows how much is downloaded, also when Homebrew downloads it.
+A progress bar shows how much is downloaded, with the speed and the time left, also when
+Homebrew downloads it.
 **Download instead** opens the download in your browser, and a version can be skipped. Nothing is
 downloaded or installed without a yes, and the automatic check can be turned off in Settings.
 
-**No internet.** Every download (updates, local models, document parsers, speech and naming
-models, SearXNG) first checks that the internet can be reached. When it can't, its button shows a
+**No internet.** Every download (updates, local models, document parsers, speech, naming and
+image models, SearXNG) first checks that the internet can be reached. When it can't, its button shows a
 crossed-out Wi-Fi icon and says **No internet**, and nothing starts; clicking it checks again.
 Nothing watches the network: it is asked when downloads are shown and when one is asked for.
 

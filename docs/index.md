@@ -24,6 +24,8 @@ turn more on in [Settings → Tools](settings/tools.md).
   so nothing you say leaves it.
 - **Document parsing.** Attach PDFs, Word, PowerPoint, Excel and EPUB files, with optional parsers
   for complex layouts, scans and formulas.
+- **Image generation.** The agent can make pictures with a model that runs on your computer,
+  from one that needs no graphics card to larger ones, and you watch each picture take shape.
 - **Web search and deep research** in chats.
 - **Sandboxing and security.** The agent's commands see only the project and the folders you
   allow, never your keys. Pushing, GitHub and signing go through a gate that asks you first,
@@ -128,6 +130,7 @@ settings/ssh-connections
 settings/speech-to-text
 settings/conversation-names
 settings/document-parsing
+settings/image-generation
 settings/sandboxing-and-security
 settings/tools
 ```
