@@ -905,6 +905,13 @@ impl SettingsView {
         self.start_page = 7;
     }
 
+    /// Opens on the Image generation page (before the first render).
+    #[allow(dead_code)] // for links to the page
+    pub fn start_on_images(&mut self) {
+        self.start_page = 9;
+        self.start_group = None;
+    }
+
     /// Opens on the Tools page (before the first render).
     pub fn start_on_tools(&mut self) {
         self.start_page = 8;
@@ -1007,6 +1014,7 @@ impl Render for SettingsView {
                     super::documents::page(),
                     super::security::page(self.site_input.clone()),
                     super::tools::page(),
+                    crate::imaging::ui::page(),
                 ]),
         )
     }

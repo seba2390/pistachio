@@ -19,9 +19,17 @@ pub const TEXTS_ENV: &str = "PISTACHIO_TOOL_TEXTS";
 /// The file of [`Texts`] in the tools folder.
 pub const TEXTS_FILE: &str = "texts.json";
 
-/// The tools Code sessions can add, each off unless turned on (Settings → Tools): pi's, and
-/// Pistachio's `monitor` (from the sandbox's extension, so only where that loads).
-pub const OPTIONAL_CODE_TOOLS: [&str; 5] = ["grep", "find", "ls", "codemode", "monitor"];
+/// The tools Code sessions can add, each off unless turned on (Settings → Tools): pi's,
+/// Pistachio's `monitor` (from the sandbox's extension, so only where that loads) and
+/// `generate_image` (from the image extension).
+pub const OPTIONAL_CODE_TOOLS: [&str; 6] = [
+    "grep",
+    "find",
+    "ls",
+    "codemode",
+    "monitor",
+    "generate_image",
+];
 
 /// What the user wrote, in Settings → Tools, for the model in place of a tool's own text: its
 /// description and its guidelines (Pistachio's own tools read it as they load).

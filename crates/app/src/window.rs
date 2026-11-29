@@ -258,6 +258,11 @@ impl MainWindow {
         let right_panel = cx.new(|cx| RightPanel::new(cwd, window, cx));
         let chat_subscription = cx.subscribe_in(&chat, window, Self::on_chat_event);
         let document_parsers = crate::document_parsers::document_parsers(cx);
+        let (image_models, image_engines) =
+            crate::imaging::try_imaging(cx).map_or((None, None), |imaging| {
+                let imaging = imaging.read(cx);
+                (Some(imaging.models.clone()), Some(imaging.engines.clone()))
+            });
         let subscriptions = vec![
             cx.subscribe_in(&sidebar, window, Self::on_sidebar_event),
             cx.subscribe_in(
@@ -346,6 +351,24 @@ impl MainWindow {
         // control went away), it comes back here for the same reason.
         let focus_handle = cx.focus_handle();
         let mut subscriptions = subscriptions;
+        if let Some(models) = image_models {
+            subscriptions.push(cx.subscribe_in(
+                &models,
+                window,
+                |_, _, event: &crate::model_store::StoreEvent, window, cx| {
+                    crate::imaging::ui::notify_download(event, window, cx);
+                },
+            ));
+        }
+        if let Some(engines) = image_engines {
+            subscriptions.push(cx.subscribe_in(
+                &engines,
+                window,
+                |_, _, event: &crate::model_store::StoreEvent, window, cx| {
+                    crate::imaging::ui::notify_engine(event, window, cx);
+                },
+            ));
+        }
         subscriptions.push(cx.on_focus_lost(window, |this, window, cx| {
             this.focus_handle.focus(window, cx);
         }));

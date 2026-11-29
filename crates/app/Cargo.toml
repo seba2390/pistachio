@@ -18,6 +18,7 @@ gpui-kit.workspace = true
 deepsearch.workspace = true
 python-tool.workspace = true
 documents.workspace = true
+image-gen.workspace = true
 local-models.workspace = true
 sandbox.workspace = true
 pi-config.workspace = true

@@ -152,6 +152,9 @@ pub struct AppSettings {
     /// Offer `request_user_help` in local Code sessions while the sandbox is on (Settings →
     /// Tools; see `sandbox::help`). On by default.
     pub help_tool: bool,
+    /// The image model `generate_image` uses (an `image_gen::catalog` id); empty for any
+    /// downloaded one.
+    pub image_model: String,
     /// Settings this version doesn't know (a newer one wrote them), kept for the next save.
     #[serde(flatten)]
     pub unknown: serde_json::Map<String, serde_json::Value>,
@@ -181,6 +184,7 @@ impl Default for AppSettings {
             naming_model: crate::naming::catalog::DEFAULT_MODEL.to_owned(),
             code_tools: Vec::new(),
             help_tool: true,
+            image_model: String::new(),
             unknown: serde_json::Map::new(),
         }
     }

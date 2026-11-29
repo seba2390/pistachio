@@ -4949,6 +4949,22 @@ dependencies = [
 ]
 
 [[package]]
+name = "image-gen"
+version = "0.6.3"
+dependencies = [
+ "fastrand",
+ "local-models",
+ "log",
+ "platform",
+ "pretty_assertions",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "ureq 3.5.2",
+ "zip",
+]
+
+[[package]]
 name = "image-webp"
 version = "0.2.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -7392,6 +7408,7 @@ dependencies = [
  "gpui-pre-macos",
  "gpui-pre-sum-tree",
  "image",
+ "image-gen",
  "katex-native",
  "local-models",
  "log",
