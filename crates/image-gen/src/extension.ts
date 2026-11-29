@@ -92,8 +92,11 @@ function stageText(stage: string, step: number, total: number): string {
     case "queued":
     case "waiting":
       return "Waiting for the engine…";
-    case "preparing":
+    case "loading":
       return "Loading the model…";
+    case "preparing":
+      // Also between steps: the step reached so far still stands.
+      return total > 0 ? `Step ${step} of ${total}` : "Getting ready…";
     case "conditioning":
       return "Reading the prompt…";
     case "sampling":
@@ -320,7 +323,11 @@ export default function (pi: any) {
           if (state?.status === "cancelled") throw new Error("Cancelled.");
           const progress = state?.progress ?? {};
           details.stage = String(progress.stage ?? state?.status ?? "queued");
-          if (details.stage === "sampling") {
+          if (details.stage === "preparing" && details.total > 0) {
+            // Between steps: still drawing.
+            details.stage = "sampling";
+          }
+          if (details.stage === "sampling" && progress.unit === "steps") {
             details.step = Number(progress.completed ?? 0);
             details.total = Number(progress.total ?? status.model.steps);
           }
