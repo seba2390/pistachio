@@ -286,6 +286,20 @@ Everything Pistachio does, in detail. For installation see the [README](../READM
   Esc closes the bar. It searches prompts and replies as shown, thinking, tool output and the
   agent's edits, including collapsed rows: the row with the current match opens and the
   transcript scrolls to it. Case is ignored.
+- **Watching commands in the background** (the `monitor` tool, Code sessions on macOS and Linux,
+  off until switched on in Settings → Tools): the model starts a command it waits for (a CI run,
+  a long build or test run, a deploy, a server's log) and ends its turn; it is woken by a message
+  when a line of output matches its pattern, when the command exits or when the watcher's time
+  limit (an hour by default) is up. Wake-ups close together come as one message, after the agent
+  finished what it was doing; at most 5 watchers run and 6 wake-ups come an hour. The command
+  runs through the sandbox like `bash`. The conversation shows **Started watching** for each
+  watcher and a line across the chat for each wake-up (which watcher, why, and the output that
+  did it). The side panel's **Watchers** tab opens by itself for a session's first watcher: each
+  running one with its command, what wakes the model, how long it has run, its last lines and a
+  stop button, then the ended ones and the hour's wake-ups; its minimize button closes the
+  panel, and **N watching** in the header opens it again. `/monitor` lists the watchers and
+  `/monitor stop <id>` (or `all`) stops them. A conversation with running watchers keeps its pi
+  when you switch away, until they end.
 - Right panel: git changes and a file tree of the working folder. Clicking a file opens it
   read-only in the panel, with syntax colors and line numbers (← goes back to the tree);
   **Mention** in its header, the **+** on a row, or ⌥-click in the tree puts an `@path`
@@ -575,13 +589,13 @@ the Sandboxing & Security page light up under the pointer and scroll by themselv
   bar with each tool's share. Each tool has a one-line summary, where it comes from (pi, Pistachio
   or an extension) and its size; "What the model sees" opens, word for word, what pi tells the
   model. In chats it also says when web search's tools are offered (while web search is on).
-  Switches turn Python on or off in chats (on by default; the same as under General) and pi's
-  `grep`, `find`, `ls` and `codemode` in Code sessions on this computer (off by default; passed
-  to pi as `--tools +grep,…`, so the terminal `pi` is not affected). The sandbox checks `grep`,
+  Switches turn Python on or off in chats (on by default; the same as under General), and pi's
+  `grep`, `find`, `ls` and `codemode` and Pistachio's `monitor` in Code sessions on this computer
+  (off by default; passed to pi as `--tools +grep,…`, so the terminal `pi` is not affected). The sandbox checks `grep`,
   `find` and `ls` like `read` (what they may see, and no searching into hidden folders), and
   `codemode`'s scripts reach files and commands only through the session's tools, which the
   same checks cover. The text Pistachio's own tools give the model (`python`, `web_search`,
-  `web_fetch`, the sandboxed `bash`) can be edited there: **Edit** turns the description and
+  `web_fetch`, the sandboxed `bash`, `request_user_help`, `monitor`) can be edited there: **Edit** turns the description and
   guidelines into fields, saved as you type to `~/.pi/agent/pistachio/tools/texts.json`, which
   the tools read as pi starts (`PISTACHIO_TOOL_TEXTS`); **Use the original text** undoes it.
   Changes apply to conversations started afterwards. pi is asked for them when the page is shown: a pi that keeps

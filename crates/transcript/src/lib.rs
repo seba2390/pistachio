@@ -11,6 +11,7 @@ mod format;
 mod history;
 mod in_flight;
 mod model;
+pub mod monitor;
 pub mod rate;
 mod reducer;
 pub mod research;
@@ -25,6 +26,6 @@ pub use model::{
     AboutReport, AssistantItem, BashItem, BashStatus, Block, BlockKind, CheckItem, ClaimCounts,
     Image, ItemId, ItemKind, LinkCounts, NestedEntry, Notice, NoticeKind, Problem, ProblemKind,
     Queue, RunStatus, Standing, StepItem, TextBlock, ThinkingBlock, ToolBlock, ToolStatus,
-    TranscriptItem, TurnSummary, UserItem, image_extension,
+    TranscriptItem, TurnSummary, UserItem, WakeItem, image_extension,
 };
 pub use reducer::Transcript;

@@ -17,7 +17,7 @@ use transcript::tool::{self, DiffKind, PathContext, ToolKind};
 use transcript::{
     AssistantItem, BashItem, BashStatus, BlockKind, CheckItem, ItemId, ItemKind, NestedEntry,
     NoticeKind, RunStatus, Standing, StepItem, TextBlock, ThinkingBlock, ToolBlock, ToolStatus,
-    TranscriptItem, UserItem, format_duration,
+    TranscriptItem, UserItem, WakeItem, format_duration,
 };
 
 use super::session::{AfterFork, PiSession};
@@ -350,6 +350,7 @@ fn render_item(item: &TranscriptItem, cx: &RowContext<'_>, bubble: Hsla, app: &A
             .child(super::report::symbol(item.id.0, check, app))
             .into_any_element(),
         ItemKind::Bash(bash) => render_bash(item.id, bash, cx),
+        ItemKind::Wake(wake) => render_wake(wake, cx),
         ItemKind::Notice(notice) => {
             let (icon, color): (Icon, Hsla) = match notice.kind {
                 NoticeKind::Error => (IconName::CircleX.into(), cx.palette.error),
@@ -393,6 +394,52 @@ fn render_item(item: &TranscriptItem, cx: &RowContext<'_>, bubble: Hsla, app: &A
                 .into_any_element()
         }
     }
+}
+
+/// A watcher of the `monitor` tool woke the agent: a line across the chat that says what woke
+/// it, then the output that did.
+fn render_wake(wake: &WakeItem, cx: &RowContext<'_>) -> AnyElement {
+    let rule = || div().flex_1().min_w(px(16.)).h(px(1.)).bg(cx.border);
+    v_flex()
+        .w_full()
+        .gap_1p5()
+        .child(
+            h_flex()
+                .w_full()
+                .gap_2()
+                .text_xs()
+                .text_color(cx.palette.warning)
+                .child(rule())
+                .child(
+                    h_flex()
+                        .flex_none()
+                        .max_w(relative(0.85))
+                        .gap_1()
+                        .child(Icon::from(AppIcon::Zap).xsmall())
+                        .child(div().min_w_0().truncate().child(wake.title.clone())),
+                )
+                .child(rule()),
+        )
+        .when(!wake.lines.is_empty(), |this| {
+            this.child(
+                v_flex()
+                    .w_full()
+                    .px_3()
+                    .py_2()
+                    .rounded_md()
+                    .border_1()
+                    .border_color(cx.border)
+                    .font_family(cx.mono.clone())
+                    .text_xs()
+                    .text_color(cx.muted)
+                    .children(
+                        wake.lines
+                            .iter()
+                            .map(|line| div().min_w_0().truncate().child(line.clone())),
+                    ),
+            )
+        })
+        .into_any_element()
 }
 
 /// A shell command the user ran: the command, its output, and while it runs how long it has

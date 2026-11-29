@@ -68,6 +68,8 @@ pub enum SessionEvent {
     },
     /// [`PiSession::is_busy`] changed.
     BusyChanged,
+    /// The `monitor` tool's watchers changed (see [`PiSession::watchers`]).
+    WatchersChanged,
     /// pi switched to another session file in the same process (fork, clone): the transcript
     /// was replaced, not appended to.
     Reloaded,
@@ -205,6 +207,10 @@ pub struct PiSession {
     extension_status: BTreeMap<String, String>,
     /// `setWidget` blocks from extensions, shown above the composer.
     widgets: BTreeMap<String, Vec<String>>,
+    /// The `monitor` tool's watchers, from its own widget (see [`sandbox::monitor`]).
+    watchers: Option<sandbox::monitor::State>,
+    /// The Watchers tab opened by itself for this session's first watcher.
+    watchers_opened: bool,
     /// Prompts not yet sent: pi gets one at a time, each after the previous was accepted, so a
     /// second message never arrives while pi still thinks it is idle (it would start a second
     /// run or be refused as busy).
@@ -361,6 +367,8 @@ impl PiSession {
             commands: Vec::new(),
             extension_status: BTreeMap::new(),
             widgets: BTreeMap::new(),
+            watchers: None,
+            watchers_opened: false,
             outbox: VecDeque::new(),
             local_model: None,
             sending: None,
@@ -496,6 +504,8 @@ impl PiSession {
             commands: Vec::new(),
             extension_status: BTreeMap::new(),
             widgets: BTreeMap::new(),
+            watchers: None,
+            watchers_opened: false,
             outbox: VecDeque::new(),
             local_model: None,
             sending: None,
@@ -669,6 +679,46 @@ impl PiSession {
 
     pub fn widgets(&self) -> &BTreeMap<String, Vec<String>> {
         &self.widgets
+    }
+
+    /// The `monitor` tool's watchers, running and recently ended; `None` before the first.
+    pub fn watchers(&self) -> Option<&sandbox::monitor::State> {
+        self.watchers.as_ref()
+    }
+
+    /// Whether a watcher runs or a wake-up waits: pi must stay alive for it, also in the
+    /// background.
+    pub fn is_watching(&self) -> bool {
+        matches!(self.lifecycle, Lifecycle::Starting | Lifecycle::Ready)
+            && self
+                .watchers
+                .as_ref()
+                .is_some_and(sandbox::monitor::State::is_active)
+    }
+
+    /// True once, when this session's first watcher started: the Watchers tab opens by itself
+    /// then, and stays as the user leaves it afterwards.
+    pub fn take_watchers_opening(&mut self) -> bool {
+        let first = !self.watchers_opened && self.is_watching();
+        self.watchers_opened |= first;
+        first
+    }
+
+    /// Stops watcher `id` through the extension's command, which runs even mid-turn.
+    pub fn stop_watcher(&mut self, id: &str, cx: &mut Context<Self>) {
+        let Some(client) = self.client.clone() else {
+            return;
+        };
+        let command = sandbox::monitor::stop_command(id);
+        cx.spawn(async move |this, cx| {
+            let result = client
+                .prompt(command, Vec::new(), Some(StreamingBehavior::FollowUp))
+                .await;
+            if let Err(error) = result {
+                let _ = this.update(cx, |this, cx| this.report(&error, cx));
+            }
+        })
+        .detach();
     }
 
     pub fn extension_status(&self) -> &BTreeMap<String, String> {
@@ -2260,6 +2310,10 @@ impl PiSession {
                 }
                 self.lifecycle = Lifecycle::Exited { message };
                 self.client = None;
+                // The watchers ended with pi.
+                if self.watchers.take().is_some() {
+                    cx.emit(SessionEvent::WatchersChanged);
+                }
                 if let Some(sent) = self.sending.take()
                     && self.runs_started == sent.runs_before
                 {
@@ -2304,6 +2358,16 @@ impl PiSession {
                         self.remember(false, cx);
                     }
                 }
+            }
+            ExtensionUiMethod::SetWidget {
+                widget_key,
+                widget_lines,
+                ..
+            } if widget_key == sandbox::monitor::KEY => {
+                self.watchers = widget_lines
+                    .as_deref()
+                    .and_then(sandbox::monitor::State::parse);
+                cx.emit(SessionEvent::WatchersChanged);
             }
             ExtensionUiMethod::SetWidget {
                 widget_key,
@@ -2560,6 +2624,8 @@ pub(crate) fn optional_tool_args(tools: &[String], options: &mut SpawnOptions) {
     let added = tools
         .iter()
         .filter(|tool| pi_config::tools::OPTIONAL_CODE_TOOLS.contains(&tool.as_str()))
+        // `monitor` comes with the sandbox's extension, which loads only where there is one.
+        .filter(|tool| sandbox::SUPPORTED || tool.as_str() != sandbox::monitor::TOOL)
         .map(|tool| format!("+{tool}"))
         .collect::<Vec<_>>();
     if !added.is_empty() {
@@ -2762,13 +2828,18 @@ mod tests {
         let mut options = pi_rpc::SpawnOptions::new("/tmp");
         super::optional_tool_args(&[], &mut options);
         assert!(options.extra_args.is_empty(), "nothing when none are on");
-        let tools = ["grep", "codemode", "rm-rf-tool"].map(str::to_owned);
+        let tools = ["grep", "codemode", "rm-rf-tool", "monitor"].map(str::to_owned);
         super::optional_tool_args(&tools, &mut options);
+        let added = if sandbox::SUPPORTED {
+            "+grep,+codemode,+monitor"
+        } else {
+            "+grep,+codemode"
+        };
         assert_eq!(
             options.extra_args,
             [
                 std::ffi::OsString::from("--tools"),
-                std::ffi::OsString::from("+grep,+codemode")
+                std::ffi::OsString::from(added)
             ]
         );
     }

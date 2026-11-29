@@ -6,6 +6,19 @@ All notable changes to PI-gui are listed here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- **The agent can watch a command in the background and be woken when it needs to act**
+  ([#48](https://github.com/seba2390/pistachio/issues/48)). The new `monitor` tool (Code
+  sessions on macOS and Linux, off until switched on in Settings → Tools) starts a command such
+  as `gh run watch 412 --exit-status`, a long build or a server's log, and wakes the model when a
+  line matches its pattern, when the command exits or when its time limit is up, instead of the
+  model polling or you waiting. Each wake-up shows as a line across the chat that says what woke
+  it. A **Watchers** tab in the side panel, which opens by itself for a session's first watcher,
+  lists the watchers with their last output and a stop button; **N watching** in the header
+  brings it back. Wake-ups close together come as one, at most 6 an hour, and at most 5 watchers
+  run at once.
+
 ### Changed
 
 - **Local model suggestions fit the computer better.** The hardware scan now knows DGX Spark

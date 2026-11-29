@@ -263,16 +263,22 @@ impl MainWindow {
             cx.subscribe_in(
                 &right_panel,
                 window,
-                |this, _, event: &RightPanelEvent, window, cx| {
-                    let RightPanelEvent::InsertPath(path) = event;
-                    let mention = format!(
-                        "{} ",
-                        crate::chat::mention::file_reference(&path.display().to_string())
-                    );
-                    let chat = this.chat.clone();
-                    chat.read(cx).composer().clone().update(cx, |composer, cx| {
-                        composer.insert_text(&mention, window, cx);
-                    });
+                |this, _, event: &RightPanelEvent, window, cx| match event {
+                    RightPanelEvent::InsertPath(path) => {
+                        let mention = format!(
+                            "{} ",
+                            crate::chat::mention::file_reference(&path.display().to_string())
+                        );
+                        let chat = this.chat.clone();
+                        chat.read(cx).composer().clone().update(cx, |composer, cx| {
+                            composer.insert_text(&mention, window, cx);
+                        });
+                    }
+                    RightPanelEvent::StopWatcher(id) => {
+                        let session = this.watchers_session(cx);
+                        session.update(cx, |session, cx| session.stop_watcher(id, cx));
+                    }
+                    RightPanelEvent::Minimize => this.set_right_open(false, cx),
                 },
             ),
             cx.observe_window_appearance(window, |_, window, cx| {
@@ -1081,6 +1087,7 @@ impl MainWindow {
         let location = self.location(cx);
         self.right_panel
             .update(cx, |panel, cx| panel.set_cwd(cwd.clone(), location, cx));
+        self.sync_watchers(cx);
         self.sidebar.update(cx, |sidebar, cx| {
             sidebar.set_active(session_file, host.clone(), cx);
         });
@@ -1247,13 +1254,16 @@ impl MainWindow {
                 }
                 self.update_activity(cx);
             }
+            // A chat kept for its watchers is let go once they ended.
+            ChatEvent::WatchersChanged => self.prune_background(window, cx),
             ChatEvent::BusyChanged | ChatEvent::SessionChanged => {
                 let stopped = matches!(
                     chat.read(cx).session().read(cx).lifecycle(),
                     crate::chat::session::Lifecycle::Exited { .. }
                 );
-                // A pi that stopped is reported by `Stopped`, not as finished work.
-                if stopped || keeps_working(chat, cx) {
+                // A pi that stopped is reported by `Stopped`, not as finished work. A turn that
+                // ended is finished work also while the chat's watchers keep it alive.
+                if stopped || works(chat, cx) {
                     self.update_activity(cx);
                     return;
                 }
@@ -1605,6 +1615,7 @@ impl MainWindow {
             ChatEvent::BusyChanged | ChatEvent::NeedsAttention | ChatEvent::Stopped => {
                 self.update_activity(cx);
             }
+            ChatEvent::WatchersChanged => self.sync_watchers(cx),
             ChatEvent::Composer(event) => match event {
                 // A new session moves: what is typed in it comes along.
                 ComposerEvent::ChangeFolder(folder) => {
@@ -2688,6 +2699,41 @@ impl MainWindow {
         }
     }
 
+    /// Shows the visible chat's watchers in the side panel. The Watchers tab opens by itself
+    /// for a session's first watcher; after that it stays as the user leaves it.
+    pub(super) fn sync_watchers(&mut self, cx: &mut Context<Self>) {
+        let session = self.watchers_session(cx);
+        let watchers = session.read(cx).watchers().cloned();
+        self.right_panel
+            .update(cx, |panel, cx| panel.set_watchers(watchers, cx));
+        if self.folder_tools(cx)
+            && self.settings.is_none()
+            && session.update(cx, |session, _| session.take_watchers_opening())
+        {
+            self.right_panel
+                .update(cx, |panel, cx| panel.set_tab(RightTab::Watchers, cx));
+            self.set_right_open(true, cx);
+        }
+        cx.notify();
+    }
+
+    /// The session whose watchers the side panel shows: the main column's, or the side chat's
+    /// while only that one has watchers.
+    fn watchers_session(&self, cx: &App) -> Entity<PiSession> {
+        let main = self.chat.read(cx).session().clone();
+        if main.read(cx).watchers().is_some() {
+            return main;
+        }
+        self.side_chat()
+            .map(|side| side.read(cx).session().clone())
+            .filter(|side| side.read(cx).watchers().is_some())
+            .unwrap_or(main)
+    }
+
+    fn show_watchers(&mut self, cx: &mut Context<Self>) {
+        self.show_tab(RightTab::Watchers, cx);
+    }
+
     fn show_diff(&mut self, _: &ShowDiff, _: &mut Window, cx: &mut Context<Self>) {
         self.show_tab(RightTab::Diff, cx);
     }
@@ -2978,6 +3024,12 @@ impl MainWindow {
         };
         let show_folder = session.mode() == Mode::Code && !self.welcome;
         let tab = self.right_panel.read(cx).tab();
+        // While the agent watches commands: how many, which opens the Watchers tab.
+        let watching = self
+            .watchers_session(cx)
+            .read(cx)
+            .watchers()
+            .map_or(0, |state| state.running().count());
         let theme = cx.theme();
 
         self.drag.apply(
@@ -3084,6 +3136,21 @@ impl MainWindow {
                         .flex_none()
                         .gap_0p5()
                         .when(!code, |this| this.hidden())
+                        .when(watching > 0, |this| {
+                            let label = format!("{watching} watching");
+                            this.child(
+                                Button::new("show-watchers")
+                                    .quiet(cx)
+                                    .compact()
+                                    .small()
+                                    .icon(component::Icon::from(AppIcon::Radar))
+                                    .label(label.clone())
+                                    .selected(self.right_open && tab == RightTab::Watchers)
+                                    .accessibility_label(format!("Watchers: {label}"))
+                                    .tooltip("Watchers: commands the agent watches")
+                                    .on_click(cx.listener(|this, _, _, cx| this.show_watchers(cx))),
+                            )
+                        })
                         .child(
                             Button::new("toggle-terminal")
                                 .quiet(cx)
@@ -3199,7 +3266,14 @@ fn notify_settings(cx: &App) -> (bool, bool) {
     )
 }
 
+/// Whether `chat` must stay alive when it is not shown: it works, asks something, or the
+/// agent watches a command (whose wake-up would otherwise be lost).
 fn keeps_working(chat: &Entity<ChatView>, cx: &App) -> bool {
+    works(chat, cx) || chat.read(cx).session().read(cx).is_watching()
+}
+
+/// Whether `chat` works or asks something.
+fn works(chat: &Entity<ChatView>, cx: &App) -> bool {
     let chat = chat.read(cx);
     chat.needs_attention() || chat.session().read(cx).is_busy()
 }

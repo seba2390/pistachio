@@ -1,4 +1,5 @@
-//! The right-hand panel with "Diff" and "Files" tabs for the chat's working folder.
+//! The right-hand panel with "Diff" and "Files" tabs for the chat's working folder, and a
+//! "Watchers" tab while the chat's agent watches commands with the `monitor` tool.
 //!
 //! Each tab is its own view ([`DiffView`], [`FilesView`]) that loads on the background
 //! executor. While the panel is visible a debounced filesystem watcher on the folder keeps the
@@ -14,6 +15,7 @@ mod diff_view;
 mod file_tree;
 mod file_viewer;
 mod files_view;
+mod watchers_view;
 
 use std::path::{Component, Path, PathBuf};
 use std::time::Duration;
@@ -35,11 +37,14 @@ use crate::ui::{TOP_BAR_HEIGHT, WindowDrag};
 const WATCH_DEBOUNCE: Duration = Duration::from_millis(300);
 /// How often a visible panel re-reads a folder on an SSH host.
 const REMOTE_POLL: Duration = Duration::from_secs(10);
+/// How often the Watchers tab updates how long its watchers have run, while it is shown.
+const WATCHERS_CLOCK: Duration = Duration::from_secs(30);
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum RightTab {
     Diff,
     Files,
+    Watchers,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -47,6 +52,10 @@ pub enum RightPanelEvent {
     /// Mention this path in the chat composer. Relative to the panel's folder (the chat's
     /// cwd) when inside it, absolute otherwise.
     InsertPath(PathBuf),
+    /// Stop the chat's watcher with this id.
+    StopWatcher(String),
+    /// Close the panel (the Watchers tab's minimize button).
+    Minimize,
 }
 
 pub struct RightPanel {
@@ -63,6 +72,10 @@ pub struct RightPanel {
     /// The tab may be out of date and reloads when it is next shown.
     diff_stale: bool,
     files_stale: bool,
+    /// The chat's watchers (see [`sandbox::monitor`]); the Watchers tab shows while there are.
+    watchers: Option<sandbox::monitor::State>,
+    /// Re-renders the Watchers tab now and then while it shows running watchers.
+    _clock: Task<()>,
     drag: WindowDrag,
     /// Owns the filesystem watcher while visible; dropping the task stops watching.
     _watch: Task<()>,
@@ -99,6 +112,8 @@ impl RightPanel {
             viewer: None,
             diff_stale: true,
             files_stale: true,
+            watchers: None,
+            _clock: Task::ready(()),
             drag: WindowDrag::default(),
             _watch: Task::ready(()),
             _subscriptions: subscriptions,
@@ -167,8 +182,46 @@ impl RightPanel {
         if self.tab != tab {
             self.tab = tab;
             self.refresh_stale(cx);
+            self.tick(cx);
             cx.notify();
         }
+    }
+
+    /// The visible chat's watchers; `None` when it has none (the Watchers tab goes).
+    pub fn set_watchers(
+        &mut self,
+        watchers: Option<sandbox::monitor::State>,
+        cx: &mut Context<Self>,
+    ) {
+        if self.watchers == watchers {
+            return;
+        }
+        self.watchers = watchers;
+        if self.watchers.is_none() && self.tab == RightTab::Watchers {
+            self.set_tab(RightTab::Diff, cx);
+        }
+        self.tick(cx);
+        cx.notify();
+    }
+
+    /// Keeps the Watchers tab's times current while it shows running watchers, and only then.
+    fn tick(&mut self, cx: &mut Context<Self>) {
+        let running = self
+            .watchers
+            .as_ref()
+            .is_some_and(|state| state.running().next().is_some());
+        if !(self.visible && self.tab == RightTab::Watchers && running) {
+            self._clock = Task::ready(());
+            return;
+        }
+        self._clock = cx.spawn(async move |this, cx| {
+            loop {
+                cx.background_executor().timer(WATCHERS_CLOCK).await;
+                if this.update(cx, |_, cx| cx.notify()).is_err() {
+                    break;
+                }
+            }
+        });
     }
 
     pub fn set_cwd(&mut self, cwd: PathBuf, location: workspace::Location, cx: &mut Context<Self>) {
@@ -210,6 +263,7 @@ impl RightPanel {
             return;
         }
         self.visible = visible;
+        self.tick(cx);
         if visible {
             self.watch(cx);
             self.refresh_stale(cx);
@@ -235,7 +289,7 @@ impl RightPanel {
                 self.files_stale = false;
                 self.files.update(cx, |files, cx| files.refresh(cx));
             }
-            RightTab::Diff | RightTab::Files => {}
+            RightTab::Diff | RightTab::Files | RightTab::Watchers => {}
         }
     }
 
@@ -244,6 +298,7 @@ impl RightPanel {
         match self.tab {
             RightTab::Diff => self.diff_stale = true,
             RightTab::Files => self.files_stale = true,
+            RightTab::Watchers => {}
         }
         self.refresh_stale(cx);
     }
@@ -265,6 +320,10 @@ impl RightPanel {
                         RightTab::Files => {
                             this.diff_stale = true;
                             this.files.update(cx, |files, cx| files.refresh(cx));
+                        }
+                        RightTab::Watchers => {
+                            this.diff_stale = true;
+                            this.files_stale = true;
                         }
                     });
                     if alive.is_err() {
@@ -311,7 +370,7 @@ impl RightPanel {
     fn on_fs_change(&mut self, mut paths: Vec<PathBuf>, cx: &mut Context<Self>) {
         match self.tab {
             RightTab::Diff => self.diff.update(cx, |diff, cx| diff.refresh(cx)),
-            RightTab::Files => self.diff_stale = true,
+            RightTab::Files | RightTab::Watchers => self.diff_stale = true,
         }
         // `.git` internals never show in the tree.
         paths.retain(|path| !is_in_git_dir(path));
@@ -327,7 +386,7 @@ impl RightPanel {
             RightTab::Files => self
                 .files
                 .update(cx, |files, cx| files.on_changes(&paths, cx)),
-            RightTab::Diff => self.files_stale = true,
+            RightTab::Diff | RightTab::Watchers => self.files_stale = true,
         }
     }
 
@@ -340,8 +399,18 @@ impl RightPanel {
         let colors = palette(cx);
         let summary = match self.tab {
             RightTab::Diff => self.diff.read(cx).summary().cloned(),
-            RightTab::Files => None,
+            RightTab::Files | RightTab::Watchers => None,
         };
+        // While there are watchers: how many run.
+        let watching = match (&self.watchers, self.tab) {
+            (Some(state), RightTab::Watchers) => match state.running().count() {
+                0 => Some("None running".to_owned()),
+                n => Some(format!("{n} running")),
+            },
+            _ => None,
+        };
+        let has_watchers = self.watchers.is_some();
+        let tab = self.tab;
         let panel = cx.entity().downgrade();
 
         self.drag.apply(
@@ -367,17 +436,21 @@ impl RightPanel {
                                 .selected_index(match self.tab {
                                     RightTab::Diff => 0,
                                     RightTab::Files => 1,
+                                    RightTab::Watchers => 2,
                                 })
                                 .on_click(move |ix: &usize, _, cx| {
-                                    let tab = if *ix == 0 {
-                                        RightTab::Diff
-                                    } else {
-                                        RightTab::Files
+                                    let tab = match *ix {
+                                        0 => RightTab::Diff,
+                                        1 => RightTab::Files,
+                                        _ => RightTab::Watchers,
                                     };
                                     let _ = panel.update(cx, |panel, cx| panel.set_tab(tab, cx));
                                 })
                                 .child(Tab::new().label("Diff"))
-                                .child(Tab::new().label("Files")),
+                                .child(Tab::new().label("Files"))
+                                .when(has_watchers, |this| {
+                                    this.child(Tab::new().label("Watchers"))
+                                }),
                         ),
                 )
                 .child(
@@ -387,6 +460,9 @@ impl RightPanel {
                         .gap_1p5()
                         .text_xs()
                         .text_color(muted)
+                        .when_some(watching, |this, text| {
+                            this.child(div().min_w_0().truncate().child(text))
+                        })
                         .when_some(summary, |this, summary| {
                             this.child(div().min_w_0().truncate().child(summary.label))
                                 .children(summary.additions.map(|text| {
@@ -397,15 +473,31 @@ impl RightPanel {
                                 }))
                         }),
                 )
-                .child(
-                    Button::new("right-panel-refresh")
-                        .quiet(cx)
-                        .small()
-                        .icon(IconName::RefreshCw)
-                        .accessibility_label("Refresh")
-                        .tooltip("Refresh")
-                        .on_click(cx.listener(|this, _, _, cx| this.reload(cx))),
-                ),
+                .map(|this| {
+                    if tab == RightTab::Watchers {
+                        this.child(
+                            Button::new("right-panel-minimize")
+                                .quiet(cx)
+                                .small()
+                                .icon(IconName::Minus)
+                                .accessibility_label("Minimize")
+                                .tooltip("Minimize")
+                                .on_click(
+                                    cx.listener(|_, _, _, cx| cx.emit(RightPanelEvent::Minimize)),
+                                ),
+                        )
+                    } else {
+                        this.child(
+                            Button::new("right-panel-refresh")
+                                .quiet(cx)
+                                .small()
+                                .icon(IconName::RefreshCw)
+                                .accessibility_label("Refresh")
+                                .tooltip("Refresh")
+                                .on_click(cx.listener(|this, _, _, cx| this.reload(cx))),
+                        )
+                    }
+                }),
         )
     }
 }
@@ -425,6 +517,10 @@ impl Render for RightPanel {
         }
         let content = match self.tab {
             RightTab::Diff => self.diff.clone().into_any_element(),
+            RightTab::Watchers => match &self.watchers {
+                Some(state) => watchers_view::render(&state.clone(), cx),
+                None => div().into_any_element(),
+            },
             RightTab::Files => match &self.viewer {
                 Some((viewer, _)) => viewer.clone().into_any_element(),
                 None => self.files.clone().into_any_element(),

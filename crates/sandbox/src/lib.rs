@@ -11,7 +11,8 @@
 //! adds; they can't read hidden paths (keys, logins), don't get secret environment variables
 //! ([`secrets`]) and, when the user says so, have no network. The extension holds pi's file tools
 //! (`read`, `write`, `edit`, `grep`, …) to the same rules ([`Policy`]), and offers the model
-//! [`help::TOOL`] to hand the user a step the sandbox blocks.
+//! [`help::TOOL`] to hand the user a step the sandbox blocks, and [`monitor::TOOL`] to watch a
+//! command in the background.
 
 pub mod backend;
 mod bwrap;
@@ -19,6 +20,7 @@ pub mod cli;
 pub mod gate;
 pub mod help;
 pub mod landlock;
+pub mod monitor;
 pub mod note;
 pub mod paths;
 pub mod policy;
