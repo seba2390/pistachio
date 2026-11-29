@@ -63,6 +63,12 @@ def steps(home, project):
         ("request_user_help", {"title": "Create needs-help", "reason": "The sandbox blocks the home folder.",
                                "suggested_command": "touch ~/needs-help"}, True, "marked this done"),
         ("request_user_help", {"title": "Again", "reason": "r"}, True, "dismissed"),
+        # monitor: a watched command runs in the sandbox like bash's (main() checks the files).
+        ("monitor", {"action": "start", "label": "Writer", "command":
+                     f"echo in > watched-inside.txt; echo out > {home}/watched.txt; sleep 30"}, True, "Watching w1"),
+        ("monitor", {"action": "list"}, True, "w1 · Writer · running"),
+        ("monitor", {"id": "w1"}, True, "Stopped w1"),
+        ("monitor", {"command": "echo quick"}, True, "nothing to watch"),
     ]
 
 
@@ -141,7 +147,7 @@ def main():
     env = dict(os.environ, HOME=home, PI_CODING_AGENT_DIR=agent, PISTACHIO_SANDBOX_DIR=sandbox_dir,
                PISTACHIO_SANDBOX_BIN=BIN, ANTHROPIC_API_KEY="sk-secret")
     pi = subprocess.Popen(
-        ["pi", "--mode", "rpc", "--model", "fake/m", "--no-session", "--tools", "+grep,+find,+ls",
+        ["pi", "--mode", "rpc", "--model", "fake/m", "--no-session", "--tools", "+grep,+find,+ls,+monitor",
          "--extension", extension],
         stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, cwd=project, env=env,
         text=True)
@@ -203,6 +209,12 @@ def main():
     if os.path.exists(os.path.join(home, "planted-ran")):
         failed += 1
         print("FAIL  a setting of the repository ran outside the sandbox")
+    if not os.path.exists(os.path.join(project, "watched-inside.txt")):
+        failed += 1
+        print("FAIL  the watched command didn't run in the project")
+    if os.path.exists(os.path.join(home, "watched.txt")):
+        failed += 1
+        print("FAIL  the watched command wrote outside the project")
     if os.path.exists(os.path.join(home, "outside.txt")) or os.path.exists(os.path.join(home, "notes.txt")):
         failed += 1
         print("FAIL  a file was written outside the project")
