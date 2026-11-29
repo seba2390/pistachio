@@ -6,6 +6,11 @@ All notable changes to PI-gui are listed here. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- **Settings → Tools lists `monitor` right below `request_user_help`**, even while it is
+  switched off (still the default), instead of at the bottom.
+
 ## [0.6.3] - 2026-11-29
 
 ### Added

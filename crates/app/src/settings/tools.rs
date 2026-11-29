@@ -475,6 +475,23 @@ fn offer(mode: Mode, tool: &Tool, switches: &Switches) -> Option<Offer> {
     }
 }
 
+/// Where a tool's row goes: Pistachio's `request_user_help` then `monitor` at the top, switched on
+/// or off; then the ones offered with every message, then the others; within each, the largest
+/// first.
+fn order(tool: &Tool, offer: Offer) -> (u8, bool, bool, std::cmp::Reverse<usize>) {
+    let pinned = match tool.name.as_str() {
+        sandbox::help::TOOL => 0,
+        sandbox::monitor::TOOL => 1,
+        _ => 2,
+    };
+    (
+        pinned,
+        !offer.counted(),
+        offer.off(),
+        std::cmp::Reverse(tool.context_chars()),
+    )
+}
+
 /// Whether the sandbox is on (Settings → Sandboxing & Security), for tools offered only then.
 fn sandbox_on(cx: &mut App) -> bool {
     sandbox::SUPPORTED && crate::security::security(cx).read(cx).settings.enabled
@@ -524,14 +541,7 @@ fn section(mode: Mode, window: &mut Window, cx: &mut App) -> AnyElement {
             None => left_out.push(tool.name.as_str()),
         }
     }
-    // Offered with every message first, then the others; within each, the largest first.
-    shown.sort_by_key(|(tool, offer)| {
-        (
-            !offer.counted(),
-            offer.off(),
-            std::cmp::Reverse(tool.context_chars()),
-        )
-    });
+    shown.sort_by_key(|(tool, offer)| order(tool, *offer));
     let colors = shades(&shown, cx);
     // The fields of the tools being edited.
     let editing = catalog.read(cx).editing.clone();
@@ -1236,7 +1246,7 @@ mod tests {
     use pi_sessions::Mode;
 
     use super::{
-        Offer, Switches, guideline_lines, list, offer, origin, summary, thousands, tokens,
+        Offer, Switches, guideline_lines, list, offer, order, origin, summary, thousands, tokens,
     };
 
     fn tool(name: &str, extension: Option<&str>, active: bool) -> Tool {
@@ -1367,6 +1377,33 @@ mod tests {
         let off = offered(false, true);
         assert!(!off.counted() && off.off() && !off.sometimes());
         assert_eq!(offer(Mode::Chat, &help, &switches(true, &[])), None);
+    }
+
+    /// `monitor` sits right below `request_user_help`, even switched off.
+    #[test]
+    fn monitor_follows_the_help_tool() {
+        let mut read = tool("read", None, true);
+        read.description = "A long description, larger than the others.".into();
+        let help = tool(sandbox::help::TOOL, Some("/x/sandbox/extension.ts"), false);
+        let monitor = tool(
+            sandbox::monitor::TOOL,
+            Some("/x/sandbox/extension.ts"),
+            false,
+        );
+        let mut rows = [
+            (&read, Offer::Always),
+            (&monitor, Offer::Switch(false)),
+            (
+                &help,
+                Offer::WithSandbox {
+                    on: true,
+                    sandbox: true,
+                },
+            ),
+        ];
+        rows.sort_by_key(|(tool, offer)| order(tool, *offer));
+        let names: Vec<&str> = rows.iter().map(|(tool, _)| tool.name.as_str()).collect();
+        assert_eq!(names, [sandbox::help::TOOL, sandbox::monitor::TOOL, "read"]);
     }
 
     #[test]
