@@ -665,6 +665,23 @@ impl MainWindow {
                         settings.update(cx, |settings, _| settings.start_on(page, group));
                     }
                 }
+                // `settings-later:<page>:<section>`: like `settings-at`, once what the pages ask
+                // for (pi's tools) has arrived, so the section is where the scroll ends.
+                other if other.starts_with("settings-later:") => {
+                    let at = format!("settings-at:{}", &other["settings-later:".len()..]);
+                    cx.spawn_in(window, async move |this, cx| {
+                        cx.background_executor()
+                            .timer(std::time::Duration::from_secs(8))
+                            .await;
+                        let _ = this.update_in(cx, |this, window, cx| {
+                            if this.settings.is_some() {
+                                this.close_settings(cx);
+                            }
+                            this.open_panels(&[at], window, cx);
+                        });
+                    })
+                    .detach();
+                }
                 // `image:<path>`: the picture viewer on that file.
                 other if other.starts_with("image:") => {
                     let path = PathBuf::from(&other["image:".len()..]);
