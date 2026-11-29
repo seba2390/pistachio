@@ -197,8 +197,19 @@ pub fn all_images(items: &[transcript::TranscriptItem]) -> Vec<Image> {
 /// Opens the full-window viewer on `images[start]`; ← / → (or the arrows) browse the others,
 /// Esc or a click outside closes it.
 pub fn open_viewer(images: Arc<[Image]>, start: usize, window: &mut Window, cx: &mut App) {
-    let viewer = cx.new(|cx| ImageViewer::new(&images, start, cx));
+    open_named_viewer(images, Vec::new(), start, window, cx);
+}
+
+/// [`open_viewer`], with the file names Save to… suggests (by picture; others get a default).
+pub fn open_named_viewer(
+    images: Arc<[Image]>,
+    names: Vec<Option<String>>,
+    start: usize,
+    window: &mut Window,
+    cx: &mut App,
+) {
     let width = (window.viewport_size().width * 0.92).min(px(1600.));
+    let viewer = cx.new(|cx| ImageViewer::new(&images, names, start, width, cx));
     let focus = viewer.read(cx).carousel.read(cx).focus_handle(cx);
     window.open_dialog(cx, move |dialog, _, _| {
         dialog.w(width).child(viewer.clone())
@@ -211,30 +222,114 @@ pub fn open_viewer(images: Arc<[Image]>, start: usize, window: &mut Window, cx: 
 struct ImageViewer {
     carousel: Entity<CarouselState>,
     pictures: Vec<Option<Arc<gpui_kit::Image>>>,
+    names: Vec<Option<String>>,
+    /// The dialog's width.
+    width: Pixels,
+    /// What the last Save to… did, under the picture.
+    saved: Option<Result<String, String>>,
     _observe: Subscription,
 }
 
 impl ImageViewer {
-    fn new(images: &[Image], start: usize, cx: &mut Context<Self>) -> Self {
+    fn new(
+        images: &[Image],
+        names: Vec<Option<String>>,
+        start: usize,
+        width: Pixels,
+        cx: &mut Context<Self>,
+    ) -> Self {
         let count = images.len();
         let carousel = cx.new(|_| {
             CarouselState::new(count).with_selected_index(start.min(count.saturating_sub(1)))
         });
-        let observe = cx.observe(&carousel, |_, _, cx| cx.notify());
+        let observe = cx.observe(&carousel, |this: &mut Self, _, cx| {
+            this.saved = None;
+            cx.notify();
+        });
         Self {
             carousel,
             pictures: images.iter().map(decoded).collect(),
+            names,
+            width,
+            saved: None,
             _observe: observe,
         }
     }
+
+    /// Asks where to save the picture on show, and writes it there.
+    fn save(&mut self, cx: &mut Context<Self>) {
+        let current = self.carousel.read(cx).selected_index().unwrap_or(0);
+        let Some(Some(picture)) = self.pictures.get(current).cloned() else {
+            return;
+        };
+        let name = self
+            .names
+            .get(current)
+            .cloned()
+            .flatten()
+            .unwrap_or_else(|| format!("Picture.{}", extension(picture.format)));
+        let folder = dirs::picture_dir()
+            .or_else(dirs::download_dir)
+            .or_else(dirs::home_dir)
+            .unwrap_or_else(std::env::temp_dir);
+        let chosen = cx.prompt_for_new_path(&folder, Some(&name));
+        cx.spawn(async move |this, cx| {
+            let Ok(Ok(Some(path))) = chosen.await else {
+                return;
+            };
+            let written = std::fs::write(&path, &picture.bytes)
+                .map(|()| path.display().to_string())
+                .map_err(|error| format!("Could not save it: {error}"));
+            let _ = this.update(cx, |this, cx| {
+                this.saved = Some(written);
+                cx.notify();
+            });
+        })
+        .detach();
+    }
+}
+
+/// A file extension for pictures of `format`.
+fn extension(format: ImageFormat) -> &'static str {
+    match format {
+        ImageFormat::Jpeg => "jpg",
+        ImageFormat::Webp => "webp",
+        ImageFormat::Gif => "gif",
+        ImageFormat::Svg => "svg",
+        ImageFormat::Bmp => "bmp",
+        ImageFormat::Tiff => "tiff",
+        _ => "png",
+    }
+}
+
+/// The size that shows all of a picture `natural` pixels large inside `area`, keeping its
+/// proportions. `None` when its size is unknown.
+fn fit(natural: (f32, f32), area: Size<Pixels>) -> Size<Pixels> {
+    let (width, height) = natural;
+    if width <= 0. || height <= 0. {
+        return area;
+    }
+    let scale = (area.width / px(width)).min(area.height / px(height));
+    size(px(width * scale), px(height * scale))
+}
+
+/// A picture's width and height in pixels, from its header.
+#[allow(clippy::cast_precision_loss)] // pixel counts
+fn natural_size(picture: &gpui_kit::Image) -> Option<(f32, f32)> {
+    let size = imagesize::blob_size(&picture.bytes).ok()?;
+    Some((size.width as f32, size.height as f32))
 }
 
 /// Height of the picture area: most of the window, leaving room for the dialog's chrome.
-const VIEWER_HEIGHT_RATIO: f32 = 0.74;
+const VIEWER_HEIGHT_RATIO: f32 = 0.70;
+/// What the dialog's padding, the carousel's margins for its arrows and a slide's own inset take
+/// of the dialog's width.
+const VIEWER_SIDES: f32 = 2. * 56. + 16. + 48.;
 
 impl Render for ImageViewer {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let height = window.viewport_size().height * VIEWER_HEIGHT_RATIO;
+        let area = size((self.width - px(VIEWER_SIDES)).max(px(100.)), height);
         let count = self.pictures.len();
         let current = self.carousel.read(cx).selected_index().unwrap_or(0);
         let muted = cx.theme().muted_foreground;
@@ -242,13 +337,24 @@ impl Render for ImageViewer {
             CarouselItem::new(("viewer-picture", index), index, &self.carousel)
                 .h(height)
                 .child(match picture {
-                    // An explicit height: a percentage of the slide's left tall pictures at
-                    // their own proportions, cut off at the bottom.
-                    Some(picture) => img(picture.clone())
-                        .w_full()
-                        .h(height)
-                        .object_fit(ObjectFit::Contain)
-                        .into_any_element(),
+                    // Sized exactly to fit: GPUI keeps a picture's own proportions in layout,
+                    // so a box of other proportions would cut it off.
+                    Some(picture) => {
+                        let shown =
+                            natural_size(picture).map_or(area, |natural| fit(natural, area));
+                        div()
+                            .size_full()
+                            .flex()
+                            .items_center()
+                            .justify_center()
+                            .child(
+                                img(picture.clone())
+                                    .w(shown.width)
+                                    .h(shown.height)
+                                    .object_fit(ObjectFit::Contain),
+                            )
+                            .into_any_element()
+                    }
                     None => div()
                         .size_full()
                         .flex()
@@ -260,6 +366,8 @@ impl Render for ImageViewer {
                         .into_any_element(),
                 })
         });
+        let can_save = matches!(self.pictures.get(current), Some(Some(_)));
+        let saved = self.saved.clone();
         component::v_flex()
             .w_full()
             .gap_2()
@@ -281,16 +389,40 @@ impl Render for ImageViewer {
                             .child(CarouselNext::new(&self.carousel))
                     }),
             )
-            .when(count > 1, |this| {
-                this.child(
-                    div()
-                        .w_full()
-                        .text_center()
-                        .text_xs()
-                        .text_color(muted)
-                        .child(format!("{} of {count}", current + 1)),
-                )
-            })
+            .child(
+                h_flex()
+                    .w_full()
+                    .px(px(56.))
+                    .gap_3()
+                    .items_center()
+                    .child(
+                        div()
+                            .flex_1()
+                            .min_w_0()
+                            .truncate()
+                            .text_xs()
+                            .text_color(match &saved {
+                                Some(Err(_)) => palette(cx).error,
+                                _ => muted,
+                            })
+                            .child(match saved {
+                                Some(Ok(path)) => format!("Saved to {path}"),
+                                Some(Err(error)) => error,
+                                None if count > 1 => format!("{} of {count}", current + 1),
+                                None => String::new(),
+                            }),
+                    )
+                    .when(can_save, |this| {
+                        this.child(
+                            component::button::Button::new("viewer-save")
+                                .icon(crate::ui::AppIcon::Download)
+                                .label("Save to…")
+                                .small()
+                                .outline()
+                                .on_click(cx.listener(|this, _, _, cx| this.save(cx))),
+                        )
+                    }),
+            )
     }
 }
 

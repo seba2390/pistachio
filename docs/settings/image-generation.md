@@ -58,5 +58,7 @@ are dropped again after five minutes without one.
 
 The model gives a prompt and a shape (square, portrait or landscape); in Code sessions it can also
 give a path in the project to save the PNG to. Otherwise pictures go to the `output` folder above.
-In the conversation the picture forms step by step, with a progress bar and **Stop**; the finished
-picture opens in the viewer. Models that read images are also shown the picture they made.
+In the conversation the picture forms step by step: it breathes while the engine draws, and each
+step's preview comes in pixelated and sharpens, with a progress bar and **Stop** below. The finished
+picture opens in the viewer (the button in its corner says so), where **Save to…** saves a copy
+wherever you choose. Models that read images are also shown the picture they made.

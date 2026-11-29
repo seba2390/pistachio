@@ -236,6 +236,7 @@ fn picture(
 ) -> Option<AnyElement> {
     let frame = div()
         .id(cx.id.clone())
+        .relative()
         .w(px(width))
         .h(px(height))
         .rounded_lg()
@@ -245,70 +246,295 @@ fn picture(
         .bg(cx.palette.code_bg);
     let done = tool.status == ToolStatus::Done;
     if done && let Some(path) = progress.path.clone() {
-        let file = PathBuf::from(&path);
-        return Some(
-            frame
-                .cursor_pointer()
-                .on_click(move |_, window, cx| open(&file, window, cx))
-                .child(
-                    img(PathBuf::from(path))
-                        .w(px(width))
-                        .h(px(height))
-                        .object_fit(ObjectFit::Contain),
-                )
-                .into_any_element(),
-        );
+        return Some(finished(frame, PathBuf::from(path), width, height, cx));
     }
     if !running && !done {
         return None;
     }
-    let preview = tool.images.last().and_then(images::decoded);
-    // While it draws, the frame glows and the picture breathes, in step with the other
-    // running indicators.
+    // While it draws, the picture itself breathes, in step with the other running indicators.
     let breath = crate::ui::spinner::running_opacity();
-    let frame = if running {
-        frame
-            .border_2()
-            .border_color(cx.palette.accent.opacity(0.25 + 0.6 * breath))
-            .shadow(vec![BoxShadow {
-                color: cx.palette.accent.opacity(0.35 * breath),
-                offset: point(px(0.), px(0.)),
-                blur_radius: px(18.),
-                spread_radius: px(1.),
-                inset: false,
-            }])
-    } else {
-        frame
+    let pulse = 0.62 + 0.38 * breath;
+    let Some(preview) = tool.images.last().and_then(images::decoded) else {
+        return Some(
+            frame
+                .flex()
+                .items_center()
+                .justify_center()
+                .child(
+                    Icon::from(AppIcon::Image)
+                        .large()
+                        .text_color(cx.muted.opacity(0.3 + 0.4 * breath)),
+                )
+                .into_any_element(),
+        );
     };
-    Some(match preview {
-        Some(preview) => frame
-            .child(
-                img(preview)
-                    .w(px(width))
-                    .h(px(height))
-                    .object_fit(ObjectFit::Cover)
-                    .opacity(0.7 + 0.3 * breath),
-            )
+    let layer = |picture: Arc<gpui_kit::Image>, opacity: f32| {
+        img(picture)
+            .absolute()
+            .top_0()
+            .left_0()
+            .w(px(width))
+            .h(px(height))
+            .object_fit(ObjectFit::Cover)
+            .opacity(opacity * pulse)
+    };
+    let shown = transition::frame(&cx.id, &preview);
+    Some(
+        frame
+            .when_some(shown.from, |this, (from, opacity)| {
+                this.child(layer(from, opacity))
+            })
+            .child(layer(shown.to, shown.opacity))
             .into_any_element(),
-        None => frame
-            .flex()
-            .items_center()
-            .justify_center()
-            .child(
-                Icon::from(AppIcon::Image)
-                    .large()
-                    .text_color(cx.muted.opacity(0.3 + 0.4 * breath)),
-            )
-            .into_any_element(),
-    })
+    )
+}
+
+/// The finished picture: it opens in the viewer, which the pointer and a corner button say.
+fn finished(
+    frame: Stateful<Div>,
+    path: PathBuf,
+    width: f32,
+    height: f32,
+    cx: &CardContext<'_>,
+) -> AnyElement {
+    const GROUP: &str = "image-card-picture";
+    let file = path.clone();
+    let hover = cx.palette.accent;
+    frame
+        .group(GROUP)
+        .cursor_pointer()
+        .hover(move |style| style.border_color(hover.opacity(0.8)))
+        .tooltip(|window, cx| {
+            component::tooltip::Tooltip::new("Open in the viewer").build(window, cx)
+        })
+        .on_click(move |_, window, cx| open(&file, window, cx))
+        .child(
+            img(path)
+                .w(px(width))
+                .h(px(height))
+                .object_fit(ObjectFit::Contain),
+        )
+        // A faint veil on hover, so the picture reads as something to press.
+        .child(
+            div()
+                .absolute()
+                .top_0()
+                .left_0()
+                .size_full()
+                .bg(black().opacity(0.))
+                .group_hover(GROUP, |style| style.bg(black().opacity(0.14))),
+        )
+        .child(
+            div()
+                .absolute()
+                .top(px(8.))
+                .right(px(8.))
+                .p(px(6.))
+                .rounded_md()
+                .bg(black().opacity(0.45))
+                .opacity(0.75)
+                .group_hover(GROUP, |style| style.opacity(1.).bg(black().opacity(0.65)))
+                .child(Icon::from(AppIcon::Maximize).small().text_color(white())),
+        )
+        .into_any_element()
+}
+
+/// From one step's preview to the next: the new one comes in coarsely pixelated over the old,
+/// and its pixels get finer until it is sharp.
+mod transition {
+    use std::cell::RefCell;
+    use std::collections::HashMap;
+    use std::io::Cursor;
+    use std::sync::Arc;
+    use std::time::{Duration, Instant};
+
+    use gpui_kit::{ElementId, ImageFormat};
+
+    /// How long a change takes.
+    const LENGTH: Duration = Duration::from_millis(900);
+    /// Pixels across the longer side at each stage, coarse to fine; then the preview itself.
+    const CELLS: [u32; 5] = [6, 12, 24, 48, 96];
+    /// The share of the time the old preview takes to fade out.
+    const FADE: f32 = 0.35;
+
+    struct Transition {
+        from: Option<Arc<gpui_kit::Image>>,
+        to: Arc<gpui_kit::Image>,
+        /// `to` pixelated, coarse to fine.
+        stages: Vec<Arc<gpui_kit::Image>>,
+        started: Instant,
+    }
+
+    thread_local! {
+        static CARDS: RefCell<HashMap<ElementId, Transition>> = RefCell::new(HashMap::new());
+    }
+
+    /// What to draw now: the old preview (fading) and the new one at its stage.
+    pub struct Shown {
+        pub from: Option<(Arc<gpui_kit::Image>, f32)>,
+        pub to: Arc<gpui_kit::Image>,
+        pub opacity: f32,
+    }
+
+    #[allow(
+        clippy::cast_precision_loss,
+        clippy::cast_possible_truncation,
+        clippy::cast_sign_loss
+    )]
+    pub fn frame(card: &ElementId, preview: &Arc<gpui_kit::Image>) -> Shown {
+        CARDS.with(|cards| {
+            let mut cards = cards.borrow_mut();
+            let fresh = cards
+                .get(card)
+                .is_none_or(|transition| transition.to.id != preview.id);
+            if fresh {
+                if cards.len() > 16 {
+                    cards.clear();
+                }
+                let from = cards.remove(card).map(|old| old.to);
+                cards.insert(
+                    card.clone(),
+                    Transition {
+                        from,
+                        to: preview.clone(),
+                        stages: pixelated(preview),
+                        started: Instant::now(),
+                    },
+                );
+            }
+            let transition = &cards[card];
+            let reduce = transition.stages.is_empty();
+            let t = (transition.started.elapsed().as_secs_f32() / LENGTH.as_secs_f32()).min(1.);
+            let appear = (t / FADE).min(1.);
+            let from = transition
+                .from
+                .clone()
+                .filter(|_| appear < 1.)
+                .map(|from| (from, 1. - appear));
+            // The stages share the time before the end; the sharp preview holds the last part.
+            let stage = (t * (CELLS.len() as f32 + 1.)) as usize;
+            let to = if reduce || t >= 1. {
+                transition.to.clone()
+            } else {
+                transition
+                    .stages
+                    .get(stage)
+                    .cloned()
+                    .unwrap_or_else(|| transition.to.clone())
+            };
+            Shown {
+                from,
+                to,
+                opacity: if transition.from.is_some() {
+                    appear
+                } else {
+                    1.
+                },
+            }
+        })
+    }
+
+    /// `picture` with ever finer square pixels; empty when it can't be read.
+    #[allow(
+        clippy::cast_precision_loss,
+        clippy::cast_possible_truncation,
+        clippy::cast_sign_loss
+    )] // pixel counts
+    fn pixelated(picture: &gpui_kit::Image) -> Vec<Arc<gpui_kit::Image>> {
+        let format = match picture.format {
+            ImageFormat::Png => image::ImageFormat::Png,
+            _ => return Vec::new(),
+        };
+        let Ok(decoded) = image::load_from_memory_with_format(&picture.bytes, format) else {
+            return Vec::new();
+        };
+        let (width, height) = (decoded.width().max(1), decoded.height().max(1));
+        let longer = width.max(height);
+        CELLS
+            .iter()
+            .filter(|&&cells| cells < longer)
+            .filter_map(|&cells| {
+                let small = decoded.resize_exact(
+                    (width * cells).div_ceil(longer).max(1),
+                    (height * cells).div_ceil(longer).max(1),
+                    image::imageops::FilterType::Triangle,
+                );
+                // Blown up without smoothing, back to the preview's proportions, large enough
+                // that drawing it keeps the squares.
+                let target = 512. / longer as f32;
+                let blocks = small.resize_exact(
+                    ((width as f32 * target).round() as u32).max(1),
+                    ((height as f32 * target).round() as u32).max(1),
+                    image::imageops::FilterType::Nearest,
+                );
+                let mut bytes = Vec::new();
+                blocks
+                    .write_to(&mut Cursor::new(&mut bytes), image::ImageFormat::Png)
+                    .ok()?;
+                Some(Arc::new(gpui_kit::Image::from_bytes(
+                    ImageFormat::Png,
+                    bytes,
+                )))
+            })
+            .collect()
+    }
 }
 
 /// Opens the saved picture in the viewer.
-fn open(path: &std::path::Path, window: &mut Window, cx: &mut App) {
+pub(crate) fn open(path: &std::path::Path, window: &mut Window, cx: &mut App) {
     let Ok(bytes) = std::fs::read(path) else {
         return;
     };
     let data = base64::engine::general_purpose::STANDARD.encode(bytes);
     let picture: Arc<[Image]> = Arc::from(vec![Image::new(&data, "image/png")]);
-    images::open_viewer(picture, 0, window, cx);
+    let name = path
+        .file_name()
+        .map(|name| name.to_string_lossy().into_owned());
+    images::open_named_viewer(picture, vec![name], 0, window, cx);
+}
+
+#[cfg(test)]
+mod tests {
+    use std::io::Cursor;
+    use std::sync::Arc;
+
+    use gpui_kit::{ElementId, ImageFormat};
+
+    fn png(width: u32, height: u32, shade: u8) -> Arc<gpui_kit::Image> {
+        let picture = image::RgbImage::from_fn(width, height, |x, y| {
+            image::Rgb([
+                u8::try_from(x % 256).unwrap(),
+                u8::try_from(y % 256).unwrap(),
+                shade,
+            ])
+        });
+        let mut bytes = Vec::new();
+        image::DynamicImage::ImageRgb8(picture)
+            .write_to(&mut Cursor::new(&mut bytes), image::ImageFormat::Png)
+            .unwrap();
+        Arc::new(gpui_kit::Image::from_bytes(ImageFormat::Png, bytes))
+    }
+
+    /// A new preview starts coarsely pixelated over the old one, which fades.
+    #[test]
+    fn previews_come_in_pixelated() {
+        let card = ElementId::Name("card".into());
+        let first = png(128, 96, 0);
+        let shown = super::transition::frame(&card, &first);
+        assert!(shown.from.is_none(), "nothing before the first");
+        assert_ne!(shown.to.id, first.id, "a pixelated stage, not the preview");
+        let size = imagesize::blob_size(&shown.to.bytes).unwrap();
+        assert_eq!(
+            (size.width, size.height),
+            (512, 384),
+            "the preview's proportions"
+        );
+
+        let second = png(128, 96, 200);
+        let shown = super::transition::frame(&card, &second);
+        let (from, opacity) = shown.from.expect("the old one fades");
+        assert_eq!(from.id, first.id);
+        assert!(opacity > 0.9);
+        assert!(shown.opacity < 0.1);
+    }
 }

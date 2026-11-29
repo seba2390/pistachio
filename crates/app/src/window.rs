@@ -665,6 +665,11 @@ impl MainWindow {
                         settings.update(cx, |settings, _| settings.start_on(page, group));
                     }
                 }
+                // `image:<path>`: the picture viewer on that file.
+                other if other.starts_with("image:") => {
+                    let path = PathBuf::from(&other["image:".len()..]);
+                    crate::chat::image_card::open(&path, window, cx);
+                }
                 "speech-download" => crate::stt::ui::open_download_dialog(window, cx),
                 "dictate" => {
                     let composer = self.chat.read(cx).composer().clone();

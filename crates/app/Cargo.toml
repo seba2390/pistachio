@@ -38,6 +38,7 @@ env_logger.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 async-channel.workspace = true
+dirs.workspace = true
 base64 = "0.23"
 trash = "5"
 # The vendored GPUI list (src/ui/list.rs); keep it at the version gpui-kit locks.
@@ -65,6 +66,8 @@ tree-sitter-typescript = "0.23.2"
 # The window captured behind the update prompt to blur it (see vendor/README.md); the
 # version gpui-kit locks.
 image = { version = "0.25.10", default-features = false, features = ["bmp", "png", "tiff"] }
+# A picture's width and height from its header, to fit it whole in the viewer.
+imagesize = "0.14.0"
 smallvec = "1.16.6"
 
 [build-dependencies]

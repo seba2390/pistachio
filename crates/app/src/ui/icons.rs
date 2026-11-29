@@ -25,6 +25,7 @@ pub enum AppIcon {
     Laptop,
     Library,
     Link,
+    Maximize,
     MemoryStick,
     MessageSquare,
     Package,
@@ -91,6 +92,7 @@ impl AppIcon {
             Self::ScrollText => "icons/scroll-text.svg",
             Self::WifiOff => "icons/wifi-off.svg",
             Self::Wrench => "icons/wrench.svg",
+            Self::Maximize => "icons/maximize-2.svg",
             Self::Radar => "icons/radar.svg",
             Self::Zap => "icons/zap.svg",
         }

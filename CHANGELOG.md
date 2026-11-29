@@ -14,8 +14,16 @@ All notable changes to PI-gui are listed here. The format follows
   suits this computer suggested. Nothing comes with the app: **Download** shows every file first,
   and the engine (stable-diffusion.cpp) comes with the first model. The new `generate_image`
   tool, off until switched on in Settings → Tools for chats, Code sessions or both, makes the
-  picture; in the conversation it forms step by step with a progress bar and Stop. Turning the
-  tool on without a model offers one.
+  picture; in the conversation it forms step by step, each step's preview sharpening out of
+  large pixels, with a progress bar and Stop. The finished picture opens in the viewer, which
+  can save a copy anywhere. Turning the tool on without a model offers one.
+- **Downloads show their speed and the time left** everywhere: speech and naming models, image
+  models, document parsers, SearXNG, local models and app updates.
+- **The picture viewer has Save to…**, for every picture it shows.
+
+### Fixed
+
+- **The picture viewer shows tall pictures whole**; they were cut off at the bottom.
 
 ### Changed
 
