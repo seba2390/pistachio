@@ -226,33 +226,38 @@ fn rows(cx: &App) -> AnyElement {
 fn row(parser: Parser, state: State, busy: bool, cx: &App) -> Div {
     let theme = cx.theme();
     let accent = palette(cx).accent;
-    let buttons = state.actions.into_iter().map(|action| {
-        let id = SharedString::from(format!("parser-{}-{}", action.id(), parser.id()));
-        let button = match (action, parser.download()) {
-            (Action::Download, Ok(download)) => {
-                download_button(id, parser.label(), download.size(), cx)
-            }
-            (Action::Update, _) => download::offline_aware(
-                Button::new(id)
-                    .label(action.label())
-                    .accessibility_label(format!("{} {}", action.label(), parser.label())),
-                cx,
-            )
-            .xsmall(),
-            _ => Button::new(id)
-                .label(action.label())
-                .accessibility_label(format!("{} {}", action.label(), parser.label()))
+    // While it downloads, the × beside the bar cancels it.
+    let buttons = state
+        .actions
+        .into_iter()
+        .filter(|action| *action != Action::Cancel)
+        .map(|action| {
+            let id = SharedString::from(format!("parser-{}-{}", action.id(), parser.id()));
+            let button = match (action, parser.download()) {
+                (Action::Download, Ok(download)) => {
+                    download_button(id, parser.label(), download.size(), cx)
+                }
+                (Action::Update, _) => download::offline_aware(
+                    Button::new(id)
+                        .label(action.label())
+                        .accessibility_label(format!("{} {}", action.label(), parser.label())),
+                    cx,
+                )
                 .xsmall(),
-        };
-        let button = button
-            // One download at a time.
-            .disabled(busy && matches!(action, Action::Download | Action::Update))
-            .on_click(move |_, window, cx| action.run(parser, window, cx));
-        match action {
-            Action::Download | Action::Use | Action::Update => button.outline(),
-            Action::Cancel | Action::Remove => button.ghost(),
-        }
-    });
+                _ => Button::new(id)
+                    .label(action.label())
+                    .accessibility_label(format!("{} {}", action.label(), parser.label()))
+                    .xsmall(),
+            };
+            let button = button
+                // One download at a time.
+                .disabled(busy && matches!(action, Action::Download | Action::Update))
+                .on_click(move |_, window, cx| action.run(parser, window, cx));
+            match action {
+                Action::Download | Action::Use | Action::Update => button.outline(),
+                Action::Cancel | Action::Remove => button.ghost(),
+            }
+        });
     h_flex()
         .w_full()
         .gap_3()
@@ -296,6 +301,9 @@ fn row(parser: Parser, state: State, busy: bool, cx: &App) -> Div {
                         format!("{what}…"),
                         done,
                         total,
+                        Some(std::rc::Rc::new(move |window, cx| {
+                            Action::Cancel.run(parser, window, cx);
+                        })),
                         cx,
                     )))
                 }),

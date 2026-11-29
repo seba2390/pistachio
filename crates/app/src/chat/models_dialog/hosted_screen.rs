@@ -2,7 +2,7 @@
 //! once a device is chosen, Ollama, LM Studio and the other known servers are looked for on their
 //! usual ports there, and any server can also be connected by its address or port.
 
-use gpui_kit::component::button::{Button, ButtonVariants as _};
+use gpui_kit::component::button::Button;
 use gpui_kit::component::input::Input;
 use gpui_kit::component::{
     ActiveTheme as _, Disableable as _, Icon, IconName, Sizable as _, h_flex, v_flex,
@@ -934,32 +934,17 @@ impl ModelsDialog {
                     None => ("Starting the download…".to_owned(), 0, 0),
                     Some(progress) => (progress.stage.label(), progress.done, progress.total),
                 };
-                h_flex()
-                    .w_full()
-                    .gap_3()
-                    .items_start()
-                    .child(
-                        div()
-                            .flex_1()
-                            .min_w_0()
-                            .child(crate::ui::download::transfer(
-                                &format!("local-{id}"),
-                                stage,
-                                done,
-                                total,
-                                cx,
-                            )),
-                    )
-                    .child(
-                        Button::new(SharedString::from(format!("{id}-cancel")))
-                            .label("Cancel")
-                            .ghost()
-                            .xsmall()
-                            .on_click(move |_, _, cx| {
-                                models.update(cx, LocalModels::cancel);
-                            }),
-                    )
-                    .into_any_element()
+                crate::ui::download::transfer(
+                    &format!("local-{id}"),
+                    stage,
+                    done,
+                    total,
+                    Some(std::rc::Rc::new(move |_, cx| {
+                        models.update(cx, LocalModels::cancel);
+                    })),
+                    cx,
+                )
+                .into_any_element()
             }
             Status::Installed => {
                 let (models, choice) = (models.clone(), choice.clone());

@@ -1,6 +1,8 @@
 //! Conversation names in Settings: the local models (download, use, remove) and a
 //! notification when a download ends.
 
+use std::rc::Rc;
+
 use gpui_kit::component::button::{Button, ButtonVariants as _};
 use gpui_kit::component::{
     ActiveTheme as _, Disableable as _, Sizable as _, WindowExt as _, h_flex, v_flex,
@@ -137,18 +139,8 @@ pub fn settings_model_rows(cx: &App) -> AnyElement {
                 .filter(|download| download.model.id == model.id)
                 .map(|download| (download.done, download.total));
             let actions: AnyElement = if downloading == Some(model.id) {
-                h_flex()
-                    .gap_2()
-                    .child(
-                        Button::new(SharedString::from(format!("naming-cancel-{}", model.id)))
-                            .label("Cancel")
-                            .ghost()
-                            .xsmall()
-                            .on_click(|_, _, cx| {
-                                super::models(cx).update(cx, |models, _| models.cancel_download());
-                            }),
-                    )
-                    .into_any_element()
+                // The × beside the bar cancels it.
+                div().into_any_element()
             } else if installed {
                 h_flex()
                     .gap_2()
@@ -208,6 +200,10 @@ pub fn settings_model_rows(cx: &App) -> AnyElement {
                                 "Downloading",
                                 done,
                                 total,
+                                Some(Rc::new(|_, cx| {
+                                    super::models(cx)
+                                        .update(cx, |models, _| models.cancel_download());
+                                })),
                                 cx,
                             ))
                         }),

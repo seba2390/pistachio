@@ -140,7 +140,8 @@ fn local_state(server: &SearchServer) -> State {
         );
         return State {
             progress: Some(progress.map_or((0, 0), |progress| (progress.done, progress.total))),
-            ..state(Light::Busy, text, &[Action::CancelDownload])
+            // The × beside the bar cancels it.
+            ..state(Light::Busy, text, &[])
         };
     }
     if server.installed() == Installed::No {
@@ -263,7 +264,14 @@ fn row(cx: &App) -> AnyElement {
                 .when_some(state.progress, |this, (done, total)| {
                     // What it downloads is the line above.
                     this.child(div().mt_1().child(crate::ui::download::transfer(
-                        "searxng", "", done, total, cx,
+                        "searxng",
+                        "",
+                        done,
+                        total,
+                        Some(std::rc::Rc::new(|window, cx| {
+                            Action::CancelDownload.run(window, cx);
+                        })),
+                        cx,
                     )))
                 }),
         )

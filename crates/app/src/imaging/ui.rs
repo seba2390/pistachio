@@ -1,6 +1,8 @@
 //! Settings → Image generation, the dialog that offers a model when the tool is turned on without
 //! one, the download's details and its notifications.
 
+use std::rc::Rc;
+
 use gpui_kit::component::button::{Button, ButtonVariants as _};
 use gpui_kit::component::setting::{SettingGroup, SettingItem, SettingPage};
 use gpui_kit::component::{
@@ -228,18 +230,8 @@ fn model_rows(cx: &App) -> AnyElement {
             let installed = imaging.model_installed(model, cx);
             let progress = imaging.progress(model, cx);
             let actions: AnyElement = if downloading == Some(model.id) {
-                h_flex()
-                    .gap_2()
-                    .child(
-                        Button::new(SharedString::from(format!("image-cancel-{}", model.id)))
-                            .label("Cancel")
-                            .ghost()
-                            .xsmall()
-                            .on_click(|_, _, cx| {
-                                super::imaging(cx).update(cx, |imaging, cx| imaging.cancel(cx));
-                            }),
-                    )
-                    .into_any_element()
+                // The × beside the bar cancels it.
+                div().into_any_element()
             } else if installed {
                 h_flex()
                     .gap_2()
@@ -299,6 +291,9 @@ fn model_rows(cx: &App) -> AnyElement {
                                 "Downloading",
                                 done,
                                 total,
+                                Some(Rc::new(|_, cx| {
+                                    super::imaging(cx).update(cx, |imaging, cx| imaging.cancel(cx));
+                                })),
                                 cx,
                             ))
                         }),

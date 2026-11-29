@@ -1,7 +1,9 @@
 //! Downloads that are asked for: the button that says how much it is, and the dialog that says
 //! what exactly is downloaded.
 
-use gpui_kit::component::button::Button;
+use std::rc::Rc;
+
+use gpui_kit::component::button::{Button, ButtonVariants as _};
 use gpui_kit::component::{
     ActiveTheme as _, Icon, IconName, Sizable as _, WindowExt as _, h_flex, v_flex,
 };
@@ -278,10 +280,21 @@ pub fn rate_text(key: &str, done: u64, total: u64) -> Option<String> {
     Some(text)
 }
 
+/// What stops a download, from the × beside its bar.
+pub type Cancel = Rc<dyn Fn(&mut Window, &mut App)>;
+
 /// A download's progress as it goes: what it does and how far (percent), a bar, then how much of
-/// how much, its speed and the time left. `key` names the download, for its speed.
+/// how much, its speed and the time left; with `cancel`, an × beside the bar stops it. `key` names
+/// the download, for its speed (and the ×'s id).
 #[allow(clippy::cast_precision_loss, clippy::cast_possible_truncation)] // display only
-pub fn transfer(key: &str, stage: impl Into<SharedString>, done: u64, total: u64, cx: &App) -> Div {
+pub fn transfer(
+    key: &str,
+    stage: impl Into<SharedString>,
+    done: u64,
+    total: u64,
+    cancel: Option<Cancel>,
+    cx: &App,
+) -> Div {
     let theme = cx.theme();
     let muted = theme.muted_foreground;
     let fraction = if total == 0 {
@@ -297,8 +310,9 @@ pub fn transfer(key: &str, stage: impl Into<SharedString>, done: u64, total: u64
         "Starting…".to_owned()
     };
     let rate = rate_text(key, done, total);
-    v_flex()
-        .w_full()
+    let lines = v_flex()
+        .flex_1()
+        .min_w_0()
         .gap_1()
         .child(
             h_flex()
@@ -331,7 +345,24 @@ pub fn transfer(key: &str, stage: impl Into<SharedString>, done: u64, total: u64
                 .text_color(muted)
                 .child(div().flex_1().min_w_0().truncate().child(amount))
                 .when_some(rate, |this, rate| this.child(div().flex_none().child(rate))),
-        )
+        );
+    // The lines above and below the bar are as tall, so the × in the middle is level with it.
+    h_flex()
+        .w_full()
+        .gap_2()
+        .items_center()
+        .child(lines)
+        .when_some(cancel, |this, cancel| {
+            this.child(
+                Button::new(SharedString::from(format!("{key}-cancel")))
+                    .icon(IconName::Close)
+                    .ghost()
+                    .xsmall()
+                    .tooltip("Cancel the download")
+                    .accessibility_label("Cancel the download")
+                    .on_click(move |_, window, cx| cancel(window, cx)),
+            )
+        })
 }
 
 /// A thin bar `fraction` full.
