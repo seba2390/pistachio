@@ -518,6 +518,21 @@ are found by a small voice detector built into the app (Silero VAD), which goes 
 sounds rather than how loud it is, so soft speech counts and a fan or typing does not. Models
 live in `~/.pi/agent/pistachio/speech/`.
 
+## Image generation
+
+- `generate_image` (chats and local Code sessions, off until switched on in Settings → Tools)
+  makes a picture from a prompt and a shape, with the model chosen in Settings → Image
+  generation: SD-Turbo, FLUX.2 [klein] 4B, Z-Image-Turbo or Qwen-Image-2512. None ship with the
+  app; each file is pinned and checked, and the first download also fetches the engine
+  (stable-diffusion.cpp's release build for this computer: Metal, CUDA 12, Vulkan or the CPU).
+- The app keeps the engine's `sd-server` running while the tool is on and a model is there, on a
+  free port of 127.0.0.1 with a random key; `server.json` in `~/.pi/agent/pistachio/images/`
+  tells the extension how to reach it. Weights load with the first picture and are dropped after
+  five idle minutes.
+- The extension polls the job and sends each step's preview as a partial result; the chat shows a
+  picture card (preview, progress bar, Stop) and then the PNG, saved to `images/output/` or, in
+  Code sessions, to a path in the project.
+
 ## Conversation names
 
 Off by default (Settings → Conversation names). When on, a new conversation gets a short name

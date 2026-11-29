@@ -137,10 +137,10 @@ impl Imaging {
         let engines = cx.new(|_| Engines::new(Some(dir.join("engines")), BUILDS));
         let subscriptions = vec![
             cx.subscribe(&models, |this, _, event: &StoreEvent, cx| {
-                this.on_store(event, cx)
+                this.on_store(event, cx);
             }),
             cx.subscribe(&engines, |this, _, event: &StoreEvent, cx| {
-                this.on_store(event, cx)
+                this.on_store(event, cx);
             }),
             cx.observe(&models, |_, _, cx| cx.notify()),
             cx.observe(&engines, |_, _, cx| cx.notify()),
@@ -259,8 +259,7 @@ impl Imaging {
     pub fn active_model(&self, cx: &App) -> Option<&'static ImageModel> {
         let chosen = cx
             .try_global::<AppSettings>()
-            .map(|settings| settings.image_model.clone())
-            .unwrap_or_default();
+            .map_or_default(|settings| settings.image_model.clone());
         image_gen::catalog::model(&chosen)
             .filter(|model| self.model_installed(model, cx))
             .or_else(|| {

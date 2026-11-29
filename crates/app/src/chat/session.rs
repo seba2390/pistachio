@@ -2592,6 +2592,7 @@ fn spawn_options(
             document_args(config, &mut options);
             sandbox_args(config, &mut options);
         }
+        image_args(config, mode, &mut options);
         return (options, mode);
     };
     let argv: Vec<String> = std::iter::once(host.pi_command().to_owned())
@@ -2717,6 +2718,29 @@ fn sandbox_args(config: &AppConfig, options: &mut SpawnOptions) {
     }
 }
 
+/// The extension of `generate_image` ([`image_gen::EXTENSION_SOURCE`]), in chats and Code sessions
+/// on this computer (it reaches the engine's server here). Chats offer it while its switch is on
+/// (the extension reads it before each message); Code sessions get it with `--tools`, like the
+/// other optional tools.
+fn image_args(config: &AppConfig, mode: Mode, options: &mut SpawnOptions) {
+    match image_gen::install_extension(&config.images_dir) {
+        Ok(extension) => {
+            options
+                .extra_args
+                .extend(["--extension".into(), extension.into()]);
+            options
+                .env
+                .push((image_gen::DIR_ENV.into(), config.images_dir.clone().into()));
+            let mode = if mode == Mode::Chat { "chat" } else { "code" };
+            options.env.push((image_gen::MODE_ENV.into(), mode.into()));
+        }
+        Err(error) => log::warn!(
+            "pictures cannot be made: could not write the image extension to {}: {error}",
+            config.images_dir.display()
+        ),
+    }
+}
+
 /// Where the helper finds the settings of document parsing.
 fn document_dir_env(config: &AppConfig, options: &mut SpawnOptions) {
     options.env.push((
@@ -2762,6 +2786,8 @@ fn chat_args(config: &AppConfig, options: &mut SpawnOptions) {
     let tools = deepsearch::TOOL_NAMES
         .into_iter()
         .chain(python.is_some().then_some(python_tool::TOOL_NAME))
+        // Offered only while its switch is on (its extension decides).
+        .chain([image_gen::TOOL])
         .collect::<Vec<_>>()
         .join(",");
     options.extra_args.extend([
@@ -2925,13 +2951,19 @@ mod tests {
             chat.extra_args,
             [
                 "--tools".into(),
-                "web_search,web_fetch,python".into(),
+                "web_search,web_fetch,python,generate_image".into(),
                 "--no-mcp".into(),
                 "--extension".into(),
                 std::ffi::OsString::from(&extension),
                 "--extension".into(),
                 std::ffi::OsString::from(&python),
+                "--extension".into(),
+                config.images_dir.join("extension.ts").into(),
             ]
+        );
+        assert!(
+            chat.env
+                .contains(&(image_gen::MODE_ENV.into(), "chat".into()))
         );
         assert!(extension.exists());
         assert!(python.exists());
@@ -2967,7 +2999,15 @@ mod tests {
                 std::ffi::OsString::from("/app/pistachio")
             )));
         }
+        expected.extend([
+            "--extension".into(),
+            config.images_dir.join("extension.ts").into(),
+        ]);
         assert_eq!(code.extra_args, expected);
+        assert!(
+            code.env
+                .contains(&(image_gen::MODE_ENV.into(), "code".into()))
+        );
         assert!(config.documents_dir.join("extension.ts").exists());
         for (key, value) in [
             (

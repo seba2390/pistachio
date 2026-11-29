@@ -128,6 +128,7 @@ settings/ssh-connections
 settings/speech-to-text
 settings/conversation-names
 settings/document-parsing
+settings/image-generation
 settings/sandboxing-and-security
 settings/tools
 ```

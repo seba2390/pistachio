@@ -55,6 +55,45 @@ fn live_tool_results_keep_their_images() {
     );
 }
 
+/// `generate_image` shows each step's preview while it draws; a step without a new one keeps
+/// the last, and its progress comes along.
+#[test]
+fn image_previews_stay_until_the_next() {
+    let now = Instant::now();
+    let mut live = Transcript::new();
+    live.apply(&event(r#"{"type":"agent_start"}"#), now);
+    live.apply(
+        &event(r#"{"type":"tool_execution_start","toolCallId":"g1","toolName":"generate_image","args":{"prompt":"a fox"}}"#),
+        now,
+    );
+    live.apply(
+        &event(r#"{"type":"tool_execution_update","toolCallId":"g1","toolName":"generate_image","args":{},"partialResult":{"content":[{"type":"text","text":"Step 1 of 4"},{"type":"image","data":"AAAA","mimeType":"image/png"}],"details":{"stage":"sampling","step":1,"total":4}}}"#),
+        now,
+    );
+    live.apply(
+        &event(r#"{"type":"tool_execution_update","toolCallId":"g1","toolName":"generate_image","args":{},"partialResult":{"content":[{"type":"text","text":"Finishing…"}],"details":{"stage":"vae_decode","step":4,"total":4}}}"#),
+        now,
+    );
+    assert_eq!(
+        tool_images(&live),
+        [("AAAA".to_owned(), "image/png".to_owned())]
+    );
+    let tool = live
+        .items()
+        .iter()
+        .find_map(|item| match &item.kind {
+            ItemKind::Assistant(assistant) => {
+                assistant.blocks.iter().find_map(|block| match &block.kind {
+                    BlockKind::Tool(tool) => Some(tool.clone()),
+                    _ => None,
+                })
+            }
+            _ => None,
+        })
+        .unwrap();
+    assert_eq!(tool.details.unwrap()["stage"], "vae_decode");
+}
+
 /// What pi and the app add to a prompt is not shown as typed.
 #[test]
 fn prompts_show_what_was_typed() {

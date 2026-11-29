@@ -23,6 +23,7 @@ No file or shell tools: chats can't touch your computer.
 | Tool | What it does | Offered |
 |---|---|---|
 | `python` | Runs short Python programs in a sealed sandbox: maths, text, dates, checks | When its switch is on (the default) |
+| `generate_image` | Makes a picture on this computer ([Image generation](image-generation.md)) | When its switch is on (off by default) |
 | `web_search` | Searches the web: titles, links and short snippets | While web search is on in the chat |
 | `web_fetch` | Reads a web page or PDF as text | While web search is on in the chat |
 
@@ -55,6 +56,7 @@ pi's tools and your extensions', in sessions on this computer.
 | `codemode` | Writes a short script that calls several tools at once and keeps only what matters (optional) |
 | `request_user_help` | Asks you to do a step the sandbox blocks, and tells the model your answer (while the sandbox is on) |
 | `monitor` | Watches a command in the background and wakes the model when its output needs it (optional; macOS and Linux) |
+| `generate_image` | Makes a picture on this computer, optionally saved into the project (optional; needs a model from [Image generation](image-generation.md)) |
 
 The optional tools are off until you turn them on with their switch. They are passed to pi as
 `--tools +grep,…`, so the terminal pi isn't affected. The

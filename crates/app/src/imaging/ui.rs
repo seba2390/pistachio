@@ -67,8 +67,7 @@ fn computer_line(cx: &App) -> AnyElement {
     } else if let Some(build) = imaging.build() {
         let memory = imaging
             .hardware()
-            .map(|hardware| format!(" · {} memory", size_label(hardware.ram)))
-            .unwrap_or_default();
+            .map_or_default(|hardware| format!(" · {} memory", size_label(hardware.ram)));
         text(
             format!(
                 "Pictures are made on {}{memory}. The engine is stable-diffusion.cpp (MIT), {} \
@@ -399,7 +398,6 @@ fn part(file: &'static ModelFile) -> Part {
 
 /// Turning the tool on without a model: offers the four, the one suggested for this computer
 /// chosen.
-#[allow(dead_code)] // wired to the Tools switch next
 pub fn offer_models(window: &mut Window, cx: &mut App) {
     let selected = imaging(cx).read(cx).suggested();
     let dialog = cx.new(|_| OfferDialog { selected });

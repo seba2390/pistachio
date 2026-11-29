@@ -356,6 +356,7 @@ pub(super) fn page() -> SettingPage {
                     SettingItem::render(|_, window, cx| section(Mode::Chat, window, cx)).keywords(
                         [
                             "python",
+                            "generate_image",
                             "web_search",
                             "web_fetch",
                             "chat",
@@ -371,7 +372,8 @@ pub(super) fn page() -> SettingPage {
                 .description(
                     "pi's tools and your extensions', in sessions on this computer. The optional \
                      ones are off until you turn them on; the sandbox checks them like read. \
-                     request_user_help is offered only while the sandbox is on.",
+                     request_user_help is offered only while the sandbox is on, and \
+                     generate_image needs a model from Settings → Image generation.",
                 )
                 .item(
                     SettingItem::render(|_, window, cx| section(Mode::Code, window, cx)).keywords(
@@ -386,6 +388,8 @@ pub(super) fn page() -> SettingPage {
                             "codemode",
                             "request_user_help",
                             "help",
+                            "generate_image",
+                            "image",
                             "sandbox",
                             "extension",
                             "code",
@@ -451,11 +455,14 @@ impl Offer {
 }
 
 /// The switches and the sandbox, as they stand, for [`offer`].
+#[allow(clippy::struct_excessive_bools)] // independent switches
 struct Switches<'a> {
     python: bool,
     code_tools: &'a [String],
     help: bool,
     sandbox: bool,
+    /// `generate_image` in chats.
+    images: bool,
 }
 
 /// How `tool` is offered in `mode`; `None` for one pi has but never offers there.
@@ -464,6 +471,7 @@ fn offer(mode: Mode, tool: &Tool, switches: &Switches) -> Option<Offer> {
     match mode {
         Mode::Chat if deepsearch::TOOL_NAMES.contains(&name) => Some(Offer::WithWebSearch),
         Mode::Chat if name == python_tool::TOOL_NAME => Some(Offer::Switch(switches.python)),
+        Mode::Chat if name == image_gen::TOOL => Some(Offer::Switch(switches.images)),
         Mode::Code if OPTIONAL_CODE_TOOLS.contains(&name) => Some(Offer::Switch(
             switches.code_tools.iter().any(|tool| tool == name),
         )),
@@ -514,6 +522,7 @@ fn section(mode: Mode, window: &mut Window, cx: &mut App) -> AnyElement {
         code_tools: &code_tools,
         help: crate::chat::session::help_tool(cx),
         sandbox: sandbox_on(cx),
+        images: image_gen::chat_enabled(&cx.global::<AppConfig>().images_dir),
     };
     let app_dir = pi_sessions::app_dir();
     let listing = match mode {
@@ -804,6 +813,9 @@ fn summary(tool: &Tool) -> String {
         sandbox::monitor::TOOL => {
             "Watches a command in the background (CI, builds, servers) and wakes the model when its output needs it."
         }
+        image_gen::TOOL => {
+            "Makes a picture on this computer with the model from Settings → Image generation."
+        }
         "powershell" => "Runs a PowerShell command.",
         "web_search" => "Searches the web: titles, links and short snippets.",
         "web_fetch" => "Reads a web page or PDF as text.",
@@ -925,7 +937,7 @@ fn row(info: &RowInfo, tool: &Tool, edit: Option<Edit>, cx: &App) -> AnyElement 
             on,
             {
                 let name = name.clone();
-                move |on, _, cx| switch_tool(mode, &name, on, cx)
+                move |on, window, cx| switch_tool(mode, &name, on, window, cx)
             },
             Some(format!("Offer {} to the model", tool.name).into()),
             cx,
@@ -1016,9 +1028,20 @@ fn row(info: &RowInfo, tool: &Tool, edit: Option<Edit>, cx: &App) -> AnyElement 
         .into_any_element()
 }
 
-/// Turns Python (chats), an optional Code tool or `request_user_help` on or off.
-fn switch_tool(mode: Mode, name: &str, on: bool, cx: &mut App) {
+/// Turns Python or `generate_image` (chats), an optional Code tool or `request_user_help` on or
+/// off. `generate_image` turned on without a model offers one.
+fn switch_tool(mode: Mode, name: &str, on: bool, window: &mut Window, cx: &mut App) {
     match mode {
+        Mode::Chat if name == image_gen::TOOL => {
+            let dir = cx.global::<AppConfig>().images_dir.clone();
+            if let Err(error) = image_gen::set_chat_enabled(&dir, on) {
+                log::warn!(
+                    "could not save the image tool setting in {}: {error}",
+                    dir.display()
+                );
+            }
+            tool_catalog(cx).update(cx, |_, cx| cx.notify());
+        }
         Mode::Chat => {
             let dir = cx.global::<AppConfig>().python_dir.clone();
             if let Err(error) = python_tool::set_enabled(&dir, on) {
@@ -1035,6 +1058,14 @@ fn switch_tool(mode: Mode, name: &str, on: bool, cx: &mut App) {
         }
         Mode::Code => {
             tool_catalog(cx).update(cx, |catalog, cx| catalog.set_code_tool(name, on, cx));
+        }
+    }
+    if name == image_gen::TOOL
+        && let Some(imaging) = crate::imaging::try_imaging(cx)
+    {
+        imaging.update(cx, |imaging, cx| imaging.ensure_server(cx));
+        if on && !imaging.read(cx).any_ready(cx) {
+            crate::imaging::ui::offer_models(window, cx);
         }
     }
 }
@@ -1349,6 +1380,7 @@ mod tests {
             code_tools,
             help: true,
             sandbox: true,
+            images: false,
         }
     }
 
@@ -1366,6 +1398,7 @@ mod tests {
                     code_tools: &[],
                     help: help_on,
                     sandbox,
+                    images: false,
                 },
             )
             .expect("offered in Code sessions")

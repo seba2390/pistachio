@@ -237,8 +237,22 @@ impl Transcript {
                 parent_tool_call_id: None,
             } => {
                 let (item, block) = self.tool_slot(tool_call_id, tool_name);
+                // `generate_image` sends each step's preview and its progress as it draws; a
+                // partial result without a new preview keeps the last one.
+                let picture = tool_name == IMAGE_TOOL;
                 self.edit_tool(item, block, |tool| {
                     tool.output = result_text(partial_result);
+                    if picture {
+                        let images = result_images(partial_result);
+                        if !images.is_empty() {
+                            tool.images = images;
+                        }
+                        if let Some(details) =
+                            partial_result.get("details").filter(|d| !d.is_null())
+                        {
+                            tool.details = Some(details.clone());
+                        }
+                    }
                 });
             }
             Event::ToolExecutionEnd {
@@ -1020,6 +1034,9 @@ fn finish_thinking(thinking: &mut ThinkingBlock, content: Option<&String>, now: 
 }
 
 /// Text of a tool result value (`{"content":[{"type":"text","text":...}]}`).
+/// Pistachio's image tool, whose partial results carry previews.
+const IMAGE_TOOL: &str = "generate_image";
+
 fn result_text(result: &Value) -> String {
     result
         .get("content")

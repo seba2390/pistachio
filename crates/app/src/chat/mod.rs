@@ -12,6 +12,7 @@ mod file_picker;
 mod files;
 mod find;
 mod help;
+mod image_card;
 mod images;
 mod math;
 pub(crate) mod mention;

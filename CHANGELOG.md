@@ -6,6 +6,17 @@ All notable changes to PI-gui are listed here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- **Pictures made on this computer.** A new page, Settings → Image generation, offers four local
+  image models, from SD-Turbo, which runs on any computer (even without a graphics card), to
+  FLUX.2 [klein] 4B, Z-Image-Turbo and Qwen-Image-2512 for larger machines, with the one that
+  suits this computer suggested. Nothing comes with the app: **Download** shows every file first,
+  and the engine (stable-diffusion.cpp) comes with the first model. The new `generate_image`
+  tool, off until switched on in Settings → Tools for chats, Code sessions or both, makes the
+  picture; in the conversation it forms step by step with a progress bar and Stop. Turning the
+  tool on without a model offers one.
+
 ### Changed
 
 - **Settings → Tools lists `monitor` right below `request_user_help`**, even while it is
