@@ -19,6 +19,12 @@
 //   shows a pill with the command the sandbox blocked last, its folder and error, the model's
 //   reason and a command to copy; the user marks it done or dismisses it, and the model gets
 //   the answer. It runs nothing and asks for no credentials.
+// - `monitor` (Settings → Tools → Code, off unless switched on): the model starts a command in
+//   the background (through the helper, like `bash`) and is woken by a message when a line of
+//   its output matches, when it exits or when it times out. Wake-ups close together come as one
+//   message, and an hour has at most MONITOR_WAKES_PER_HOUR. The app shows the watchers (from a
+//   `setWidget` whose one line is MONITOR_MARK and their state as JSON) and stops one with the
+//   `/monitor stop <id>` command. They end with pi.
 //
 // The rules are read again whenever the settings change, so changes apply to the next tool call.
 // Pistachio writes this file on start; edits here are overwritten.
@@ -185,6 +191,26 @@ const HELP_ON = process.env.PISTACHIO_HELP_TOOL !== "off";
 // What a pill shows of a blocked command's output, at most (its end, where the error is).
 const HELP_ERROR_CHARS = 2000;
 
+// The monitor tool; see the sandbox crate's `monitor` module for the app's side.
+const MONITOR_TOOL = "monitor";
+const MONITOR_MARK = "pistachio-monitor:";
+// The widget the state goes in, the custom messages that wake the model, and the command that
+// stops a watcher.
+const MONITOR_KEY = "pistachio-monitor";
+const MONITOR_RUNNING_MAX = 5;
+const MONITOR_WAKES_PER_HOUR = 6;
+// Events this close together wake the model once.
+const MONITOR_BATCH_MS = 2000;
+const MONITOR_MINUTES = 60;
+const MONITOR_MINUTES_MAX = 24 * 60;
+// A command that ends this fast had nothing to wait for: its output is the tool's result.
+const MONITOR_QUICK_MS = 1500;
+const MONITOR_LINE_CHARS = 300;
+// Lines a wake-up quotes, lines the app shows of each watcher, ended watchers it keeps.
+const MONITOR_WAKE_LINES = 20;
+const MONITOR_TAIL = 8;
+const MONITOR_ENDED_KEPT = 10;
+
 const ALLOW = "Allow";
 const ALWAYS = "Always for this project";
 const DENY = "Don't allow";
@@ -299,6 +325,453 @@ function startGate(project: () => string, ui: () => any): string | undefined {
   return path;
 }
 
+type WatchStatus = "running" | "exited" | "stopped" | "timed_out" | "failed";
+
+type Watcher = {
+  id: string;
+  label: string;
+  command: string;
+  wakeOn?: RegExp;
+  startedAt: number;
+  endedAt?: number;
+  minutes: number;
+  status: WatchStatus;
+  code?: number | null;
+  wakes: number;
+  tail: string[];
+  // Output since the start, for a command that ends right away.
+  early: string[];
+  partial: string;
+  kill?: () => void;
+  timer?: ReturnType<typeof setTimeout>;
+};
+
+// What happened to a watcher since the model was last woken.
+type Pending = { matched: string[]; count: number; end?: "exited" | "timed_out" | "failed"; error?: string };
+
+const ANSI = /\x1b\[[0-9;?]*[ -\/]*[@-~]|\x1b\][^\x07]*(\x07|\x1b\\)/g;
+
+function clip(line: string): string {
+  return line.length > MONITOR_LINE_CHARS ? `${line.slice(0, MONITOR_LINE_CHARS)}…` : line;
+}
+
+function duration(ms: number): string {
+  const minutes = Math.round(ms / 60000);
+  if (minutes < 1) return `${Math.max(1, Math.round(ms / 1000))}s`;
+  if (minutes < 60) return `${minutes}m`;
+  return minutes % 60 ? `${Math.floor(minutes / 60)}h ${minutes % 60}m` : `${minutes / 60}h`;
+}
+
+function regexText(re: RegExp | undefined): string {
+  return re ? `/${re.source}/` : "";
+}
+
+// The monitor tool: commands watched in the background that wake the model.
+function registerMonitor(pi: any, run: (command: string, cwd: string) => ReturnType<typeof spawn>, ui: () => any) {
+  const watchers: Watcher[] = [];
+  const pending = new Map<string, Pending>();
+  // When the model was woken, for the hourly limit.
+  let woken: number[] = [];
+  let next = 1;
+  let agentRunning = false;
+  let flushTimer: ReturnType<typeof setTimeout> | undefined;
+  let pausedUntil: number | undefined;
+  let publishTimer: ReturnType<typeof setTimeout> | undefined;
+  let shown = false;
+
+  // The state for the app, at most every 300 ms.
+  const publish = () => {
+    if (publishTimer) return;
+    publishTimer = setTimeout(() => {
+      publishTimer = undefined;
+      const dialog = ui();
+      if (!dialog?.setWidget) return;
+      if (!watchers.length) {
+        if (shown) dialog.setWidget(MONITOR_KEY, undefined);
+        shown = false;
+        return;
+      }
+      const state = {
+        watchers: watchers.map((w) => ({
+          id: w.id,
+          label: w.label,
+          command: w.command,
+          wake_on: w.wakeOn?.source ?? null,
+          started_at: w.startedAt,
+          ended_at: w.endedAt ?? null,
+          minutes: w.minutes,
+          status: w.status,
+          code: w.code ?? null,
+          wakes: w.wakes,
+          tail: w.tail,
+        })),
+        pending: pending.size > 0,
+        wakes_used: woken.filter((t) => Date.now() - t < 3600000).length,
+        wakes_limit: MONITOR_WAKES_PER_HOUR,
+        paused_until: pausedUntil ?? null,
+      };
+      dialog.setWidget(MONITOR_KEY, [MONITOR_MARK + JSON.stringify(state)]);
+      shown = true;
+    }, 300);
+  };
+
+  const pendingFor = (id: string) => {
+    let entry = pending.get(id);
+    if (!entry) pending.set(id, (entry = { matched: [], count: 0 }));
+    return entry;
+  };
+
+  const schedule = (delay = MONITOR_BATCH_MS) => {
+    if (flushTimer || !pending.size) return;
+    flushTimer = setTimeout(flush, delay);
+  };
+
+  // Wakes the model with everything pending, once it is idle and the hour allows it.
+  function flush() {
+    flushTimer = undefined;
+    if (!pending.size || agentRunning) return;
+    const now = Date.now();
+    woken = woken.filter((t) => now - t < 3600000);
+    if (woken.length >= MONITOR_WAKES_PER_HOUR) {
+      pausedUntil = woken[0] + 3600000;
+      flushTimer = setTimeout(flush, pausedUntil - now + 1000);
+      publish();
+      return;
+    }
+    pausedUntil = undefined;
+    woken.push(now);
+    const events: any[] = [];
+    const parts: string[] = [];
+    for (const [id, entry] of pending) {
+      const w = watchers.find((x) => x.id === id);
+      if (!w) continue;
+      w.wakes += 1;
+      const name = `[monitor ${w.id} · ${w.label}]`;
+      const matched = entry.matched.slice(-MONITOR_WAKE_LINES);
+      const lines = matched.length ? `\n${matched.join("\n")}` : "";
+      let text: string;
+      if (entry.end === "exited") {
+        const how = w.code === 0 ? "finished (exit code 0)" : w.code == null ? "was ended by a signal" : `exited with code ${w.code}`;
+        const last = w.tail.slice(-MONITOR_WAKE_LINES).join("\n");
+        text = `${name} The command ${how} after ${duration((w.endedAt ?? now) - w.startedAt)}.`;
+        if (entry.count) text += ` ${entry.count} line${entry.count === 1 ? "" : "s"} matched ${regexText(w.wakeOn)} before that:${lines}`;
+        text += last ? `\nLast output:\n${last}` : "\nIt printed nothing.";
+      } else if (entry.end === "timed_out") {
+        text = `${name} Stopped watching after ${duration(w.minutes * 60000)} (its time limit), and stopped the command.`;
+        if (entry.count) text += ` ${entry.count} line${entry.count === 1 ? "" : "s"} matched ${regexText(w.wakeOn)}:${lines}`;
+        text += " Start a new watcher if it still needs watching.";
+      } else if (entry.end === "failed") {
+        text = `${name} The command couldn't run: ${entry.error ?? "unknown error"}.`;
+      } else {
+        const more = entry.count > matched.length ? ` (the last ${matched.length} shown)` : "";
+        text =
+          `${name} ${entry.count} line${entry.count === 1 ? "" : "s"} matched ${regexText(w.wakeOn)}${more}:${lines}\n` +
+          `It is still running: stop it with the monitor tool (action "stop", id "${w.id}") once it's no longer needed.`;
+      }
+      parts.push(text);
+      events.push({
+        id: w.id,
+        label: w.label,
+        reason: entry.end ?? "match",
+        code: entry.end === "exited" ? (w.code ?? null) : null,
+        lines: entry.end === "exited" && !matched.length ? w.tail.slice(-6) : matched.slice(-6),
+      });
+    }
+    pending.clear();
+    publish();
+    if (!events.length) return;
+    pi.sendMessage(
+      { customType: MONITOR_KEY, content: parts.join("\n\n"), display: true, details: { events } },
+      { triggerTurn: true, deliverAs: "followUp" },
+    );
+  }
+
+  const ended = (w: Watcher, status: WatchStatus) => {
+    if (w.status !== "running") return;
+    w.status = status;
+    w.endedAt = Date.now();
+    if (w.timer) clearTimeout(w.timer);
+    w.timer = undefined;
+    // Only the last ones that ended are kept.
+    const done = watchers.filter((x) => x.status !== "running");
+    for (const old of done.slice(0, Math.max(0, done.length - MONITOR_ENDED_KEPT))) {
+      if (!pending.has(old.id)) watchers.splice(watchers.indexOf(old), 1);
+    }
+    publish();
+  };
+
+  const stopAll = () => {
+    for (const w of watchers) {
+      if (w.status === "running") {
+        w.kill?.();
+        ended(w, "stopped");
+      }
+    }
+    pending.clear();
+    if (flushTimer) clearTimeout(flushTimer);
+    flushTimer = undefined;
+  };
+
+  const line = (w: Watcher, raw: string) => {
+    const text = clip(raw.replace(ANSI, "").trimEnd());
+    if (!text.trim()) return;
+    w.tail.push(text);
+    if (w.tail.length > MONITOR_WAKE_LINES) w.tail.shift();
+    if (w.early.length < 200) w.early.push(text);
+    if (w.wakeOn?.test(text)) {
+      const entry = pendingFor(w.id);
+      entry.count += 1;
+      entry.matched.push(text);
+      if (entry.matched.length > MONITOR_WAKE_LINES) entry.matched.shift();
+      schedule();
+    }
+    publish();
+  };
+
+  const start = (params: any, cwd: string): { text: string; details: any } => {
+    const command = String(params.command ?? "").trim();
+    if (!command) return { text: 'Give "command": the shell command to watch.', details: { action: "start", error: "command" } };
+    const running = watchers.filter((w) => w.status === "running");
+    if (running.length >= MONITOR_RUNNING_MAX) {
+      return {
+        text: `${running.length} watchers are already running (${running.map((w) => `${w.id} ${w.label}`).join(", ")}), the most at once. Stop one that's no longer needed first.`,
+        details: { action: "start", error: "limit" },
+      };
+    }
+    let wakeOn: RegExp | undefined;
+    const pattern = typeof params.wake_on === "string" ? params.wake_on.trim() : "";
+    if (pattern) {
+      try {
+        wakeOn = new RegExp(pattern, "i");
+      } catch (error) {
+        return { text: `wake_on isn't a valid regular expression (${error}). Fix it and start again.`, details: { action: "start", error: "wake_on" } };
+      }
+    }
+    const asked = Number(params.timeout_minutes);
+    const minutes = Number.isFinite(asked) && asked > 0 ? Math.min(Math.max(1, Math.round(asked)), MONITOR_MINUTES_MAX) : MONITOR_MINUTES;
+    const label = (typeof params.label === "string" && params.label.trim()) || command.split("\n")[0].slice(0, 40);
+    const w: Watcher = {
+      id: `w${next++}`,
+      label: label.slice(0, 60),
+      command,
+      wakeOn,
+      startedAt: Date.now(),
+      minutes,
+      status: "running",
+      wakes: 0,
+      tail: [],
+      early: [],
+      partial: "",
+    };
+    let child: ReturnType<typeof spawn>;
+    try {
+      child = run(command, cwd);
+    } catch (error) {
+      return { text: `The command couldn't start: ${error}.`, details: { action: "start", error: "spawn" } };
+    }
+    w.kill = () => {
+      try {
+        process.kill(-child.pid!, "SIGTERM");
+      } catch {
+        child.kill("SIGTERM");
+      }
+      setTimeout(() => {
+        try {
+          process.kill(-child.pid!, "SIGKILL");
+        } catch {}
+      }, 3000).unref();
+    };
+    const feed = (chunk: string) => {
+      const parts = (w.partial + chunk).split(/\r\n|\n|\r/);
+      w.partial = parts.pop() ?? "";
+      for (const part of parts) line(w, part);
+    };
+    child.stdout!.setEncoding("utf8").on("data", feed);
+    child.stderr!.setEncoding("utf8").on("data", feed);
+    child.on("error", (error) => {
+      if (w.status !== "running") return;
+      w.code = null;
+      ended(w, "failed");
+      Object.assign(pendingFor(w.id), { end: "failed", error: String(error) });
+      schedule();
+    });
+    child.on("close", (code) => {
+      if (w.partial) line(w, w.partial);
+      w.partial = "";
+      if (w.status !== "running") return;
+      w.code = code;
+      ended(w, "exited");
+      pendingFor(w.id).end = "exited";
+      schedule();
+    });
+    w.timer = setTimeout(() => {
+      if (w.status !== "running") return;
+      w.kill?.();
+      ended(w, "timed_out");
+      pendingFor(w.id).end = "timed_out";
+      schedule(0);
+    }, minutes * 60000);
+    w.timer.unref?.();
+    watchers.push(w);
+    publish();
+    const wakes = wakeOn ? `when a line matches ${regexText(wakeOn)}, when it exits` : "when it exits";
+    return {
+      text:
+        `Watching ${w.id} (${w.label}): ${command}\n` +
+        `You'll be woken ${wakes}, or after ${duration(minutes * 60000)} at the latest. ` +
+        `Tell the user briefly what you're watching, then end your turn; don't wait or poll for it.`,
+      details: { action: "start", id: w.id, label: w.label, command, wake_on: wakeOn?.source ?? null, minutes },
+    };
+  };
+
+  const stop = (id: string, byUser: boolean): { text: string; details: any } => {
+    const w = watchers.find((x) => x.id === id);
+    if (!w) {
+      const known = watchers.map((x) => x.id).join(", ");
+      return { text: `There is no watcher ${id || "with that id"}${known ? ` (there are ${known})` : ""}.`, details: { action: "stop", error: "id" } };
+    }
+    if (w.status !== "running") return { text: `${w.id} (${w.label}) had already ended.`, details: { action: "stop", id: w.id, label: w.label } };
+    w.kill?.();
+    ended(w, "stopped");
+    pending.delete(w.id);
+    if (byUser) {
+      pi.sendMessage(
+        { customType: MONITOR_KEY, content: `[monitor ${w.id} · ${w.label}] The user stopped this watcher.`, display: false, details: { stopped: w.id } },
+        { deliverAs: "nextTurn" },
+      );
+    }
+    return { text: `Stopped ${w.id} (${w.label}).`, details: { action: "stop", id: w.id, label: w.label } };
+  };
+
+  const list = (): string => {
+    if (!watchers.length) return "No watchers.";
+    const now = Date.now();
+    return watchers
+      .map((w) => {
+        const state =
+          w.status === "running"
+            ? `running ${duration(now - w.startedAt)}, wakes ${w.wakeOn ? `on ${regexText(w.wakeOn)} or exit` : "on exit"}`
+            : w.status === "exited"
+              ? `exited with code ${w.code ?? "?"}`
+              : w.status.replace("_", " ");
+        return `${w.id} · ${w.label} · ${state} · ${w.command.split("\n")[0]}`;
+      })
+      .join("\n");
+  };
+
+  const text = edited(MONITOR_TOOL);
+  pi.registerTool({
+    name: MONITOR_TOOL,
+    label: "Monitor",
+    defaultActive: false,
+    description:
+      text.description ??
+      "Watch a command in the background and get woken when its output needs you, instead of waiting or polling. " +
+        "For things that finish or change later: a CI run (`gh run watch 412 --exit-status`), a long build or test run, " +
+        "a deploy, a dev server's log (`tail -f server.log`). The command runs in the project folder, like bash, and the " +
+        "tool returns at once with the watcher's id. You're woken by a message when a line of output matches wake_on, " +
+        "when the command exits (with its exit code and last lines) or when it reaches its time limit. Wake-ups close " +
+        `together come as one message, at most ${MONITOR_WAKES_PER_HOUR} an hour; at most ${MONITOR_RUNNING_MAX} watchers run at once. ` +
+        "The user sees every watcher and can stop it. Actions: start, stop (by id), list.",
+    promptSnippet: "Watch a background command and be woken when its output matches or it exits (CI, builds, servers)",
+    promptGuidelines: text.guidelines ?? [
+      "Use monitor to wait for something that takes minutes or longer (CI, long builds or tests, deploys, server logs) instead of sleep loops or re-running a status command; run commands that finish within a couple of minutes with bash.",
+      "Give monitor a command that keeps running until the event happens or keeps printing (`gh run watch <id> --exit-status`, `tail -f <log>`, `npm run dev`), not one that exits at once.",
+      "Set monitor's wake_on to a narrow regex for lines that need action (e.g. `error|failed|panicked`); leave it out to be woken only when the command exits.",
+      "After starting a monitor, tell the user in a sentence what you're watching and end your turn; you'll be woken.",
+      "When monitor wakes you, act on the event; stop watchers you no longer need (action stop) rather than letting them run to their time limit.",
+    ],
+    parameters: Type.Object({
+      action: Type.Optional(
+        Type.Unsafe<"start" | "stop" | "list">({
+          type: "string",
+          enum: ["start", "stop", "list"],
+          description: "start a watcher, stop one by id, or list this session's watchers (default: start with a command, stop with an id, else list)",
+        }),
+      ),
+      command: Type.Optional(
+        Type.String({ description: 'start: the shell command to watch, run in the project folder, e.g. "gh run watch 412 --exit-status"' }),
+      ),
+      wake_on: Type.Optional(
+        Type.String({
+          description:
+            'start: a regular expression (case-insensitive) tested on each line of output; a match wakes you, e.g. "error|failed". Leave out to be woken only when the command exits',
+        }),
+      ),
+      label: Type.Optional(Type.String({ description: 'start: a few words the user sees for this watcher, e.g. "CI #412"' })),
+      timeout_minutes: Type.Optional(
+        Type.Number({ description: `start: stop watching after this many minutes (default ${MONITOR_MINUTES}, at most ${MONITOR_MINUTES_MAX}); you're woken when it does` }),
+      ),
+      id: Type.Optional(Type.String({ description: 'stop: the watcher\'s id from start or list, e.g. "w1"' })),
+    }),
+    async execute(_id: string, params: any, _signal: AbortSignal | undefined, _onUpdate: unknown, ctx: any) {
+      const reply = (result: { text: string; details: any }) => ({ content: [{ type: "text", text: result.text }], details: result.details });
+      // Without an action, what was given says which one.
+      const action = String(params.action ?? (params.command ? "start" : params.id ? "stop" : "list"));
+      if (action === "list") return reply({ text: list(), details: { action: "list" } });
+      if (action === "stop") return reply(stop(String(params.id ?? "").trim(), false));
+      if (action !== "start") return reply({ text: 'action must be "start", "stop" or "list".', details: { action, error: "action" } });
+      const result = start(params, ctx?.cwd ?? process.cwd());
+      const w = watchers.find((x) => x.id === result.details.id);
+      if (!w) return reply(result);
+      // A command that ends at once had nothing to wait for: its output is the answer.
+      const exited = await new Promise<boolean>((done) => {
+        const check = setInterval(() => w.status !== "running" && finish(true), 50);
+        const timer = setTimeout(() => finish(false), MONITOR_QUICK_MS);
+        function finish(value: boolean) {
+          clearInterval(check);
+          clearTimeout(timer);
+          done(value);
+        }
+      });
+      if (!exited) return reply(result);
+      pending.delete(w.id);
+      watchers.splice(watchers.indexOf(w), 1);
+      publish();
+      const output = w.early.join("\n").trim();
+      const how = w.status === "failed" ? "couldn't run" : `exited at once (code ${w.code ?? "?"})`;
+      return reply({
+        text:
+          `The command ${how}, so there was nothing to watch. ` +
+          `Watch a command that keeps running until the event happens (e.g. \`gh run watch <id> --exit-status\`, \`tail -f\`).` +
+          (output ? `\nIts output:\n${w.early.slice(-MONITOR_WAKE_LINES).join("\n")}` : "\nIt printed nothing."),
+        details: { action: "start", error: "exited", code: w.code ?? null },
+      });
+    },
+  });
+
+  pi.registerCommand(MONITOR_TOOL, {
+    description: "Watchers the agent started: /monitor to list them, /monitor stop <id> (or all) to stop one",
+    handler: async (args: string, ctx: any) => {
+      const [word, id] = String(args ?? "").trim().split(/\s+/);
+      if (word === "stop" && id === "all") {
+        for (const w of watchers.filter((x) => x.status === "running")) stop(w.id, true);
+      } else if (word === "stop" && id) {
+        const result = stop(id, true);
+        if (result.details.error) ctx?.ui?.notify?.(result.text, "warning");
+      } else {
+        ctx?.ui?.notify?.(list(), "info");
+      }
+    },
+  });
+
+  pi.on("agent_start", async () => {
+    agentRunning = true;
+  });
+  pi.on("agent_end", async () => {
+    agentRunning = false;
+    schedule();
+  });
+  pi.on("session_shutdown", async () => {
+    stopAll();
+    watchers.length = 0;
+    publish();
+  });
+  process.on("exit", () => {
+    for (const w of watchers) if (w.status === "running") w.kill?.();
+  });
+}
+
 export default async function (pi: any) {
   if (!BIN || !DIR) return;
   // The latest context, for asking the user and knowing the session's folder.
@@ -333,6 +806,19 @@ export default async function (pi: any) {
     if (text.guidelines !== undefined) bash.promptGuidelines = text.guidelines;
     pi.registerTool(bash);
   }
+
+  // Watched commands start like `bash`'s, through the helper, in a process group of their own.
+  registerMonitor(
+    pi,
+    (command, cwd) =>
+      spawn(BIN!, ["--sandbox-tool", "run", "--cwd", cwd, "--", shell, "-c", command], {
+        cwd,
+        env: { ...process.env, PISTACHIO_SANDBOX_DIR: DIR, ...(gate ? { PISTACHIO_GATE_SOCKET: gate } : {}) },
+        stdio: ["ignore", "pipe", "pipe"],
+        detached: true,
+      }),
+    () => (latest?.hasUI === false ? undefined : latest?.ui),
+  );
 
   // The help tool: offered while it is switched on and the folder's commands run in the sandbox.
   // The command the sandbox blocked last in this run is what its pill shows.

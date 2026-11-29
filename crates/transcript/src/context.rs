@@ -67,6 +67,7 @@ impl ContextEstimate {
                 ItemKind::Notice(notice) if notice.kind == NoticeKind::Compaction => {
                     out.summary += tokens(notice.text.len());
                 }
+                ItemKind::Wake(wake) => out.tool_results += tokens(wake.text.len()),
                 ItemKind::Notice(_)
                 | ItemKind::Step(_)
                 | ItemKind::Check(_)

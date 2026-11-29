@@ -117,6 +117,28 @@ pub fn header(tool: &ToolBlock, paths: PathContext<'_>) -> ToolHeader {
             "Asked for help",
             arg(args, "title").unwrap_or("").to_owned(),
         ),
+        // Pistachio's `monitor`: a command watched in the background.
+        // Without an action, the extension goes by what was given.
+        "monitor" => match arg(args, "action").unwrap_or(if arg(args, "command").is_some() {
+            "start"
+        } else if arg(args, "id").is_some() {
+            "stop"
+        } else {
+            "list"
+        }) {
+            "start" => (
+                "Started watching",
+                arg(args, "label")
+                    .map(str::trim)
+                    .filter(|label| !label.is_empty())
+                    .map_or_else(
+                        || first_line(arg(args, "command").unwrap_or("")),
+                        str::to_owned,
+                    ),
+            ),
+            "stop" => ("Stopped watching", arg(args, "id").unwrap_or("").to_owned()),
+            _ => ("Listed watchers", String::new()),
+        },
         other => {
             return ToolHeader {
                 title: other.to_owned(),
@@ -162,7 +184,7 @@ pub fn kind(tool: &ToolBlock) -> ToolKind {
         "ls" => ToolKind::List,
         "grep" | "find" => ToolKind::Search,
         "web_search" | "web_fetch" => ToolKind::Web,
-        "python" => ToolKind::Shell,
+        "python" | "monitor" => ToolKind::Shell,
         "bash" => arg(&tool.args, "command")
             .and_then(crate::command::summarize)
             .and_then(|summary| summary.actions.first().map(action_kind))
@@ -316,6 +338,22 @@ pub fn result_summary(tool: &ToolBlock) -> Option<String> {
                     format!("= {result}")
                 }
             })
+        }
+        "monitor" => {
+            let details = tool.details.as_ref()?;
+            let text = |key: &str| details.get(key).and_then(Value::as_str);
+            match (text("action")?, text("error")) {
+                ("start", Some("exited")) => Some("It ended at once: nothing to watch".to_owned()),
+                ("start", Some(_)) => Some("Not started".to_owned()),
+                // The command is in the call's arguments and the Watchers tab.
+                ("start", None) => Some(match text("wake_on") {
+                    Some(pattern) => format!("Wakes on /{pattern}/ or when it ends"),
+                    None => "Wakes when it ends".to_owned(),
+                }),
+                ("stop", Some(_)) => Some("No such watcher".to_owned()),
+                ("stop", None) => text("label").map(str::to_owned),
+                _ => None,
+            }
         }
         "request_user_help" => match tool.details.as_ref()?.get("answer")?.as_str()? {
             "done" => Some("Done".to_owned()),
@@ -623,6 +661,37 @@ mod tests {
                 "Asked for help",
                 "Install the Xcode tools",
             ),
+            (
+                tool(
+                    "monitor",
+                    json!({"action":"start","command":"gh run watch 412","label":"CI #412"}),
+                ),
+                "Started watching",
+                "CI #412",
+            ),
+            (
+                tool(
+                    "monitor",
+                    json!({"action":"start","command":"npm run dev\nmore"}),
+                ),
+                "Started watching",
+                "npm run dev …",
+            ),
+            (
+                tool("monitor", json!({"action":"stop","id":"w2"})),
+                "Stopped watching",
+                "w2",
+            ),
+            (
+                tool("monitor", json!({"action":"list"})),
+                "Listed watchers",
+                "",
+            ),
+            (
+                tool("monitor", json!({"command":"./ci.sh","label":"CI"})),
+                "Started watching",
+                "CI",
+            ),
             (tool("mcp__x", json!({"q":"hi"})), "mcp__x", "q: hi"),
         ];
         for (tool, title, detail) in cases {
@@ -657,6 +726,32 @@ mod tests {
             help.details = Some(json!({ "answer": answer }));
             assert_eq!(result_summary(&help).as_deref(), Some(summary));
         }
+    }
+
+    #[test]
+    fn summarizes_a_watcher() {
+        let mut start = tool("monitor", json!({"action":"start"}));
+        start.details =
+            Some(json!({"action":"start","id":"w1","command":"gh run watch 1","wake_on":"failed"}));
+        assert_eq!(
+            result_summary(&start).as_deref(),
+            Some("Wakes on /failed/ or when it ends")
+        );
+        start.details = Some(json!({"action":"start","id":"w1","command":"make","wake_on":null}));
+        assert_eq!(
+            result_summary(&start).as_deref(),
+            Some("Wakes when it ends")
+        );
+        start.details = Some(json!({"action":"start","error":"exited","code":0}));
+        assert_eq!(
+            result_summary(&start).as_deref(),
+            Some("It ended at once: nothing to watch")
+        );
+        let mut stop = tool("monitor", json!({"action":"stop","id":"w1"}));
+        stop.details = Some(json!({"action":"stop","id":"w1","label":"CI #412"}));
+        assert_eq!(result_summary(&stop).as_deref(), Some("CI #412"));
+        stop.details = Some(json!({"action":"stop","error":"id"}));
+        assert_eq!(result_summary(&stop).as_deref(), Some("No such watcher"));
     }
 
     #[test]

@@ -37,6 +37,8 @@ pub enum ItemKind {
     Check(CheckItem),
     /// "Worked for 1m 3s" after the agent settles.
     TurnSummary(TurnSummary),
+    /// A watcher of the `monitor` tool woke the agent.
+    Wake(WakeItem),
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize)]
@@ -207,6 +209,17 @@ impl StepItem {
             _ => ToolKind::Write,
         }
     }
+}
+
+/// What woke the agent: one or more watchers of the `monitor` tool (see [`crate::monitor`]).
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub struct WakeItem {
+    /// "Woken by CI #412: test (ubuntu) failed".
+    pub title: String,
+    /// The lines of output that woke it, or the last ones when the command ended.
+    pub lines: Vec<String>,
+    /// What the model was told, for the context estimate.
+    pub text: String,
 }
 
 /// What deep search says about its report.

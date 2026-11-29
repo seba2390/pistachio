@@ -169,7 +169,11 @@ impl MainWindow {
                 }
             }
             ChatEvent::Reconnect => self.restart_side_chat(window, cx),
-            ChatEvent::BusyChanged | ChatEvent::NeedsAttention | ChatEvent::Stopped => {
+            // The side panel shows the main column's watchers.
+            ChatEvent::BusyChanged
+            | ChatEvent::NeedsAttention
+            | ChatEvent::Stopped
+            | ChatEvent::WatchersChanged => {
                 self.update_activity(cx);
             }
             ChatEvent::Composer(ComposerEvent::Models) => {

@@ -791,6 +791,9 @@ fn summary(tool: &Tool) -> String {
         sandbox::help::TOOL => {
             "Asks you to do a step the sandbox blocks (it runs nothing) and tells the model your answer."
         }
+        sandbox::monitor::TOOL => {
+            "Watches a command in the background (CI, builds, servers) and wakes the model when its output needs it."
+        }
         "powershell" => "Runs a PowerShell command.",
         "web_search" => "Searches the web: titles, links and short snippets.",
         "web_fetch" => "Reads a web page or PDF as text.",

@@ -106,7 +106,9 @@ pi's own commands work: `/new`, `/compact`, `/name`, `/model`, `/thinking`, `/se
 ## Background sessions
 
 Switching away from a conversation that is working keeps it running. Its sidebar row shows a
-spinner, then a green dot when it finishes, and a notification says so. Questions from
+spinner, then a green dot when it finishes, and a notification says so. One whose agent
+[watches a command](settings/tools.md#watching-commands-in-the-background) keeps running too,
+until its watchers have ended. Questions from
 extensions in a background conversation wait until you open it (amber dot), so they are never
 answered in the wrong one. Notifications and the Dock bounce can be turned off under
 [Settings → General](#settings-general).
@@ -117,6 +119,9 @@ Right panel (⌘⌥B)
 : **Diff** (⌘⇧D) shows the working folder's git changes with syntax colors. **Files** (⌘⇧E)
   is a file tree. Click a file to read it in the panel, with line numbers (← goes back).
   **Mention**, the **+** on a row, or ⌥-click puts an `@path` mention in the message box.
+  **Watchers** shows while the agent watches commands in the background (the
+  [`monitor` tool](settings/tools.md#watching-commands-in-the-background)); it opens by itself
+  for a session's first watcher, and **N watching** in the header opens it again.
 
 Terminal (Ctrl+`)
 : An integrated terminal at the bottom, in the session's folder. Drag its top edge to resize

@@ -71,6 +71,12 @@ impl Transcript {
         display: bool,
         details: Option<&Value>,
     ) {
+        if custom_type == crate::monitor::MESSAGE {
+            if let Some(wake) = crate::monitor::wake(text, details) {
+                self.push(ItemKind::Wake(wake));
+            }
+            return;
+        }
         let stage = details
             .filter(|_| custom_type == CHECK)
             .and_then(|details| details["stage"].as_str());

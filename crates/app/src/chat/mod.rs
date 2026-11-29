@@ -102,6 +102,8 @@ pub enum ChatEvent {
     NeedsAttention,
     /// pi stopped (crashed or disconnected) while this chat was in the background.
     Stopped,
+    /// The `monitor` tool's watchers changed ([`PiSession::watchers`]).
+    WatchersChanged,
 }
 
 #[allow(clippy::struct_excessive_bools)] // independent view flags
@@ -596,6 +598,7 @@ impl ChatView {
                 }
                 cx.emit(ChatEvent::BusyChanged);
             }
+            SessionEvent::WatchersChanged => cx.emit(ChatEvent::WatchersChanged),
             SessionEvent::Reloaded => self.reset_rows(cx),
             SessionEvent::SetEditorText(text) => {
                 let text = text.clone();
