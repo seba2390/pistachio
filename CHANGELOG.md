@@ -19,7 +19,10 @@ All notable changes to PI-gui are listed here. The format follows
   can save a copy anywhere. Turning the tool on without a model offers one.
 - **Downloads show their speed and the time left** everywhere: speech and naming models, image
   models, document parsers, SearXNG, local models and app updates.
-- **The picture viewer has Save to…**, for every picture it shows.
+- **A proper picture viewer.** Its bar has zoom (also ⌘ + / ⌘ − / ⌘ 0, a pinch on the
+  trackpad, or ⌘ and the scroll wheel; a zoomed picture moves with a drag or two fingers), actual
+  size, rotate, crop, black and white, undo, and **Save to…**, which saves the picture as shown
+  wherever you choose. ← / → browse the pictures of a message or tool call.
 
 ### Fixed
 

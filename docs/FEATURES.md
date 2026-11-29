@@ -262,8 +262,11 @@ Everything Pistachio does, in detail. For installation see the [README](../READM
   is running) and selects the new model.
 - **Pictures**: when the agent reads an image, a thumbnail shows next to the call (the first two of
   an "Explored" group, with "+N"); pictures attached to a prompt show above it, with their file
-  extension in a corner. Clicking one opens a full-window viewer: ← / → or the arrows browse all of
-  that call's, group's or prompt's pictures, Esc closes it. pi's notes to the model about pictures
+  extension in a corner. Clicking one opens the picture viewer: ← / → or the arrows browse all of
+  that call's, group's or prompt's pictures, Esc closes it. Its bar zooms (also ⌘ + / ⌘ − / ⌘ 0, a
+  pinch, or ⌘ with the scroll wheel; drag or two fingers move a zoomed picture), shows actual size,
+  rotates, crops (drag over the part to keep), shows it in black and white, undoes, and saves the
+  picture as shown wherever you choose (Save to…). Edits never change the file it came from. pi's notes to the model about pictures
   it made smaller are not shown.
 - **Working indicator**: a little green π with orbiting dots shows a working agent in the
   chat ("Working… 12s · esc to interrupt", centred) and before its name in the sidebar. Settings

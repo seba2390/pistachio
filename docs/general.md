@@ -39,8 +39,9 @@ Pistachio is started from the Dock or a desktop launcher.
 - Edits show as inline diffs with syntax colors.
 - LaTeX math is drawn: `$…$` and `\(…\)` inline, `$$…$$` and `\[…\]` as blocks. Prices like
   "$5 and $10" stay text.
-- Pictures the agent reads show as thumbnails; click one for a full-window viewer (← / → to
-  browse, Esc to close).
+- Pictures the agent reads show as thumbnails; click one for the picture viewer (← / → to
+  browse, Esc to close), which zooms (also with a pinch or ⌘ and the scroll wheel), rotates,
+  crops, shows black and white, and saves a copy with **Save to…**.
 - In Code mode, a file of the project that an answer names (`main.rs`, `src/main.rs:12`) is a
   link that opens it in the [Files panel](#side-panels-and-terminal), at the line if one is
   given.

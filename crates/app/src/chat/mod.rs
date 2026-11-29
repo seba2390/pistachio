@@ -13,6 +13,7 @@ mod files;
 mod find;
 mod help;
 pub(crate) mod image_card;
+mod image_viewer;
 mod images;
 mod math;
 pub(crate) mod mention;

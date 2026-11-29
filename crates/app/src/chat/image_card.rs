@@ -20,6 +20,8 @@ use crate::ui::AppIcon;
 
 /// The widest the picture is shown.
 const MAX_WIDTH: f32 = 384.;
+/// The corners of the picture, inside the frame's (which is a pixel larger, for its border).
+const CORNER: f32 = 7.;
 
 /// What the card needs from the chat's row.
 pub struct CardContext<'a> {
@@ -153,7 +155,7 @@ pub fn render(tool: &ToolBlock, cx: &CardContext<'_>) -> AnyElement {
         };
         let session = cx.session.clone();
         v_flex()
-            .w(px(width))
+            .w(px(width + 2.))
             .gap_1()
             .child(crate::ui::download::progress_bar(fraction, cx.app))
             .child(
@@ -189,7 +191,7 @@ pub fn render(tool: &ToolBlock, cx: &CardContext<'_>) -> AnyElement {
             facts.push(format_duration(std::time::Duration::from_millis(ms)));
         }
         v_flex()
-            .w(px(width))
+            .w(px(width + 2.))
             .text_xs()
             .text_color(cx.muted)
             .child(facts.join(" · "))
@@ -199,7 +201,7 @@ pub fn render(tool: &ToolBlock, cx: &CardContext<'_>) -> AnyElement {
             .into_any_element()
     } else {
         div()
-            .w(px(width))
+            .w(px(width + 2.))
             .text_xs()
             .text_color(if tool.status == ToolStatus::Failed {
                 cx.palette.error
@@ -234,11 +236,12 @@ fn picture(
     height: f32,
     cx: &CardContext<'_>,
 ) -> Option<AnyElement> {
+    // The border goes around the picture, so the picture keeps its whole size and corners.
     let frame = div()
         .id(cx.id.clone())
         .relative()
-        .w(px(width))
-        .h(px(height))
+        .w(px(width + 2.))
+        .h(px(height + 2.))
         .rounded_lg()
         .overflow_hidden()
         .border_1()
@@ -276,6 +279,7 @@ fn picture(
             .w(px(width))
             .h(px(height))
             .object_fit(ObjectFit::Cover)
+            .rounded(px(CORNER))
             .opacity(opacity * pulse)
     };
     let shown = transition::frame(&cx.id, &preview);
@@ -312,7 +316,8 @@ fn finished(
             img(path)
                 .w(px(width))
                 .h(px(height))
-                .object_fit(ObjectFit::Contain),
+                .object_fit(ObjectFit::Contain)
+                .rounded(px(CORNER)),
         )
         // A faint veil on hover, so the picture reads as something to press.
         .child(
@@ -321,6 +326,7 @@ fn finished(
                 .top_0()
                 .left_0()
                 .size_full()
+                .rounded(px(CORNER))
                 .bg(black().opacity(0.))
                 .group_hover(GROUP, |style| style.bg(black().opacity(0.14))),
         )

@@ -7,7 +7,9 @@ pub enum AppIcon {
     Brain,
     CheckCheck,
     CodeXml,
+    Contrast,
     CornerDownRight,
+    Crop,
     Download,
     ExternalLink,
     Files,
@@ -93,6 +95,8 @@ impl AppIcon {
             Self::WifiOff => "icons/wifi-off.svg",
             Self::Wrench => "icons/wrench.svg",
             Self::Maximize => "icons/maximize-2.svg",
+            Self::Contrast => "icons/contrast.svg",
+            Self::Crop => "icons/crop.svg",
             Self::Radar => "icons/radar.svg",
             Self::Zap => "icons/zap.svg",
         }
