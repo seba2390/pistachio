@@ -28,7 +28,8 @@ No file or shell tools: chats can't touch your computer.
 | `web_fetch` | Reads a web page or PDF as text | While web search is on in the chat |
 
 The Python switch is the same as **Compute with Python** under
-[Settings → General](../general.md#settings-general).
+[Settings → General](../general.md#settings-general). Switching `generate_image` on, here or
+under Code, without an image model offers one, with the one suggested for this computer chosen.
 
 ## Code
 
@@ -57,6 +58,9 @@ pi's tools and your extensions', in sessions on this computer.
 | `request_user_help` | Asks you to do a step the sandbox blocks, and tells the model your answer (while the sandbox is on) |
 | `monitor` | Watches a command in the background and wakes the model when its output needs it (optional; macOS and Linux) |
 | `generate_image` | Makes a picture on this computer, optionally saved into the project (optional; needs a model from [Image generation](image-generation.md)) |
+
+On the page, `request_user_help` and `monitor` come first, switched on or off, then the tools
+offered with every message, then the others.
 
 The optional tools are off until you turn them on with their switch. They are passed to pi as
 `--tools +grep,…`, so the terminal pi isn't affected. The
@@ -138,7 +142,7 @@ size. **What the model sees** opens, word for word, what pi tells the model: the
 the guidelines in the system prompt and the parameters.
 
 The text of Pistachio's own tools (`python`, `web_search`, `web_fetch`, the sandboxed `bash`,
-`request_user_help` and `monitor`) can be changed:
+`request_user_help`, `monitor` and `generate_image`) can be changed:
 
 - **Edit** turns the description and guidelines into fields. They are saved as you type to
   `~/.pi/agent/pistachio/tools/texts.json` and used by conversations started afterwards.

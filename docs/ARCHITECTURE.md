@@ -24,6 +24,8 @@ crates/
   searxng/      a private SearXNG for web search: downloading it on request (pinned and checked), running it,
                 checking one at an address
   python-env/   what both download with: uv, a private Python and locked packages
+  python-tool/  the `python` tool of chats: Monty, a sealed Python interpreter, run in a helper per
+                call, and its pi extension
   local-models/ models suggested for this computer: hardware scan, the pinned catalog (from
                 local-llm-radar), suggestions (tiny, fast, balanced, most capable), downloading
                 engines and models, running them
@@ -39,7 +41,9 @@ crates/
 
 Only `app` depends on the UI toolkit; everything else is plain Rust with its own tests. The app
 keeps a pi process alive only for the visible chat, for chats whose agent is still working and for
-chats whose agent watches a command (`monitor`).
+chats whose agent watches a command (`monitor`). The image engine's server runs only while
+`generate_image` is switched on and a model is downloaded; it drops the model's weights after five
+minutes without a picture.
 
 ## Documents
 

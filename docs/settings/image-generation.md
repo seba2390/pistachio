@@ -43,8 +43,10 @@ graphics and 17 seconds on four processor cores, loading included. The others wa
 
 **Download** asks first and lists every file, its size and what it is for, with the engine when
 it is missing. The download runs in the background, from pinned Hugging Face revisions and
-GitHub releases, and every file is checked against its SHA-256. A downloaded model can be
-chosen (**Use**) or removed. Everything goes to `~/.pi/agent/pistachio/images/`.
+GitHub releases, and every file is checked against its SHA-256. While it runs, the model's row
+shows the progress (the engine's included), the speed and the time left; the × beside the bar
+cancels it. A downloaded model can be chosen (**Use**) or removed. Everything goes to
+`~/.pi/agent/pistachio/images/`.
 
 ## The tool
 
@@ -57,7 +59,9 @@ only (a free local port and a random key). The model's weights load with the fir
 are dropped again after five minutes without one.
 
 The model gives a prompt and a shape (square, portrait or landscape); in Code sessions it can also
-give a path in the project to save the PNG to. Otherwise pictures go to the `output` folder above.
-In the conversation the picture forms step by step: it breathes while the engine draws, and each
-step's preview comes in pixelated and sharpens, with a progress bar and **Stop** below. The finished
-picture opens in the viewer (the button in its corner says so). Models that read images are also shown the picture they made.
+give a path in the project to save the PNG to. Otherwise pictures go to the `output` folder in
+`~/.pi/agent/pistachio/images/`. In the conversation the picture forms step by step in a card in
+the middle: it breathes while the engine draws, and each step's preview comes in pixelated and
+sharpens, with a progress bar and **Stop** below. Stop drops the picture. Click the finished
+picture to open it in the [picture viewer](../general.md#the-conversation), which can also save a
+copy anywhere. Models that read images are also shown the picture they made.

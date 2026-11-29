@@ -15,8 +15,9 @@ Code
 
 Chat
 : Plain conversation with **no file or shell tools**: the model can't read, write or run
-  anything on your computer. Its only tools are [web search](#web-search) (while it is on) and
-  [Python](#python-in-chats). Attached files go along as text, and `!` commands are off.
+  anything on your computer. Its only tools are [web search](#web-search) (while it is on),
+  [Python](#python-in-chats) and, once you switch it on, [image generation](#image-generation).
+  Attached files go along as text, and `!` commands are off.
 
 Both modes list their conversations in the sidebar, where you can search, rename and move them
 to the trash. Opening one shows its history at once, read from pi's session file, without
@@ -39,9 +40,12 @@ Pistachio is started from the Dock or a desktop launcher.
 - Edits show as inline diffs with syntax colors.
 - LaTeX math is drawn: `$…$` and `\(…\)` inline, `$$…$$` and `\[…\]` as blocks. Prices like
   "$5 and $10" stay text.
-- Pictures the agent reads show as thumbnails; click one for the picture viewer (← / → to
-  browse, Esc to close), which zooms (also with a pinch or ⌘ and the scroll wheel), rotates,
-  crops, shows black and white, and saves a copy with **Save to…**.
+- Pictures the agent reads show as thumbnails; click one for the picture viewer. Its bar zooms
+  (also ⌘ + / ⌘ − / ⌘ 0, a pinch, or ⌘ and the scroll wheel), shows actual size (1:1), rotates,
+  crops (drag over the part to keep), shows black and white and undoes, and **Save to…** saves
+  the picture as shown. Drag or use two fingers to move a zoomed picture; a double click
+  switches between fitted and actual size. ← / → browse, Esc closes it. Edits never change the
+  file the picture came from.
 - In Code mode, a file of the project that an answer names (`main.rs`, `src/main.rs:12`) is a
   link that opens it in the [Files panel](#side-panels-and-terminal), at the line if one is
   given.
@@ -163,6 +167,15 @@ environment or programs, stopped after 5 seconds or 256 MB. The chat shows the c
 Turn it off under [Settings → General](#settings-general) → Chat mode or on
 [Tools](settings/tools.md).
 
+## Image generation
+
+With the `generate_image` tool the model makes pictures on this computer, in chats, Code
+sessions or both. It is off until you switch it on in [Settings → Tools](settings/tools.md) and
+needs a model from [Settings → Image generation](settings/image-generation.md); switching it on
+without one offers one. In the conversation the picture forms in a card in the middle: each
+step's preview sharpens out of large pixels, with a progress bar and **Stop**. Click the finished
+picture to open it in the picture viewer.
+
 ## Sandbox and the git gate
 
 In Code sessions on this computer (macOS and Linux), the agent's commands run in a sandbox
@@ -263,9 +276,12 @@ there is a newer one, a prompt shows what's new:
 
 Nothing is downloaded without a yes. After an update, Pistachio shows what changed.
 
-Every download in Pistachio (updates, local models, document parsers, speech and naming models,
-SearXNG) first checks that the internet can be reached. When it can't, its button shows a
+Every download in Pistachio (updates, local models, document parsers, speech, naming and image
+models, SearXNG) first checks that the internet can be reached. When it can't, its button shows a
 crossed-out Wi-Fi icon and says **No internet**; clicking it checks again.
+
+While a download runs, it shows what it is doing and the percent, a bar, how much of how much has
+arrived, the speed and the time left. The × beside the bar cancels it (an app update has none).
 
 ## Keyboard shortcuts
 
@@ -305,6 +321,7 @@ Pistachio keeps its own files in `~/.pi/agent/pistachio/`:
 | `sandbox/settings.json` | Sandbox settings |
 | `documents/` | Downloaded document parsers |
 | `speech/`, `naming/` | Downloaded speech and naming models |
+| `images/` | Downloaded image models and their engine; `output/` holds the pictures of chats |
 | `tools/texts.json` | Your edits to Pistachio's tool texts |
 
 `PISTACHIO_PI_BIN=/path/to/pi` chooses the pi to run, ahead of the setting.

@@ -46,7 +46,9 @@ Made by
 ```
 
 Used when names are made by a small model on this computer. Downloaded once from a pinned
-Hugging Face revision and checked against its SHA-256; none ship with the app.
+Hugging Face revision and checked against its SHA-256; none ship with the app. While a model
+downloads, its row shows the progress, the speed and the time left; the × beside the bar cancels
+it.
 
 | Model | Download | Languages | |
 |---|---|---|---|

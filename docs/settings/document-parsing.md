@@ -30,8 +30,10 @@ Sizes are for a Mac. On Linux, Docling includes NVIDIA's libraries. Macs with an
 only have PyMuPDF4LLM; parsers need macOS 14 or newer, and Windows has only the built-in reader.
 The page says what isn't available.
 
-Downloading asks first and shows the parts, their sizes and the license. A private Python, the
-packages and the models are each pinned and checked against their checksum, and go to
+Downloading asks first and shows the parts, their sizes and the license. While it runs, the
+parser's row shows the progress, the speed and the time left; the × beside the bar cancels it.
+A private Python, the packages and the models are each pinned and checked against their
+checksum, and go to
 `~/.pi/agent/pistachio/documents/`; your own Python is not touched. Parsers run one process per
 document, without network, for at most 10 minutes (2 for a PDF from the web). If the chosen
 parser is missing, fails or takes too long, the built-in reader is used and the result says so.
@@ -77,6 +79,8 @@ Click an attached file to open it in the app.
   zoom with the buttons, ⌘+ / ⌘- / ⌘0 or a pinch. Another button opens the file in your usual app.
 - **Text viewer**: line numbers and syntax colors, selection, copy and ⌘F; a button wraps long
   lines.
+- **Picture viewer**: zoom, rotate, crop, black and white and **Save to…**; see
+  [The conversation](../general.md#the-conversation).
 
 To try a parser without the app: `pistachio --documents-tool parse paper.pdf` prints the
 Markdown.

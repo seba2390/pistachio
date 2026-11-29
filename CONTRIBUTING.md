@@ -166,7 +166,7 @@ checks scriptable:
 - Dialogs: `add-host`, `manage-hosts`, `pi-missing` (the card that installs or finds pi), `models`, `models-provider:<id>`, `models-server:<address>`,
   `edit-models`.
 - Skills page: `skills`, `new-skill`, `open-skill:<path>`; the Settings page: `settings`
-  (`settings-web`, `settings-speech`, `settings-names`, `settings-documents`, `settings-security` and `settings-tools` open those pages, `settings-git` its Git and GitHub section, `settings-at:<page>:<section>` any page scrolled to a section, 0 being General, as for the documentation's screenshots; after `settings-web`,
+  (`settings-models`, `settings-web`, `settings-ssh`, `settings-speech`, `settings-names`, `settings-documents`, `settings-security` and `settings-tools` open those pages, `settings-git` its Git and GitHub section, `settings-at:<page>:<section>` any page scrolled to a section, 0 being General, as for the documentation's screenshots; after `settings-web`,
   `web-advanced` opens its advanced sections,
   `searxng-setup` asks whether to download SearXNG and `searxng-get` downloads and runs it); `type-name:<text>` plays the
   sidebar's typing animation for the open session 2.5 s after start (nothing is saved).
@@ -239,6 +239,11 @@ parsers (2 GB, into a temporary folder) and reads a PDF with each; add `pymupdf4
 
 `TITLES_PI_MODEL=<provider/model> cargo test -p titles real_pi -- --ignored --nocapture` names
 a few sample first messages with real pi and that model (the conversation-model namer).
+
+`IMAGE_GEN_LIVE_BIN=<folder with sd-server> IMAGE_GEN_LIVE_IMAGES=<images folder with
+models/sd-turbo/> cargo test -p image-gen --test live -- --ignored --nocapture` starts the real
+image engine with SD-Turbo and makes a picture through its API, previews included, as
+`generate_image` does (download SD-Turbo in Settings → Image generation first).
 
 `crates/transcript/tests/fixtures` holds sanitized recordings of real `pi --mode rpc`
 sessions. The replay tests check that streaming and history render the same way.

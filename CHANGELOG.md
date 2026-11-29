@@ -16,13 +16,16 @@ All notable changes to PI-gui are listed here. The format follows
   tool, off until switched on in Settings → Tools for chats, Code sessions or both, makes the
   picture; in the conversation it forms step by step, each step's preview sharpening out of
   large pixels, with a progress bar and Stop. The finished picture opens in the viewer, which
-  can save a copy anywhere. Turning the tool on without a model offers one.
+  can save a copy anywhere. Turning the tool on without a model offers one. The engine's builds
+  need a Mac with Apple silicon and macOS 26, Windows x64, or Linux x64 with glibc 2.43 (Ubuntu
+  26.04).
 - **Downloads show their speed and the time left** everywhere: speech and naming models, image
   models, document parsers, SearXNG, local models and app updates.
 - **A proper picture viewer.** Its bar has zoom (also ⌘ + / ⌘ − / ⌘ 0, a pinch on the
   trackpad, or ⌘ and the scroll wheel; a zoomed picture moves with a drag or two fingers), actual
   size, rotate, crop, black and white, undo, and **Save to…**, which saves the picture as shown
-  wherever you choose. ← / → browse the pictures of a message or tool call.
+  wherever you choose. A double click switches between fitted and actual size, and ← / → browse
+  the pictures of a message or tool call.
 
 ### Fixed
 
@@ -32,6 +35,9 @@ All notable changes to PI-gui are listed here. The format follows
 
 - **Settings → Tools lists `monitor` right below `request_user_help`**, even while it is
   switched off (still the default), instead of at the bottom.
+- **An × beside a download's bar cancels it**, instead of a Cancel button beside the row: speech
+  and naming models (also in the bar above the chat), image models, document parsers, SearXNG
+  (whose menu no longer has **Cancel download**) and local models.
 
 ## [0.6.3] - 2026-11-29
 
