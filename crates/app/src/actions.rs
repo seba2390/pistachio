@@ -29,6 +29,7 @@ actions!(
         CheckForUpdates,
         FindInChat,
         OpenSideChat,
+        InterruptAgent,
     ]
 );
 
@@ -131,6 +132,9 @@ macro_rules! primary {
 pub fn init(cx: &mut App) {
     cx.bind_keys([
         KeyBinding::new(primary!("n"), NewChat, Some(WINDOW_CONTEXT)),
+        // Esc stops the agent wherever the focus is; the message box, dialogs, menus and fields
+        // bind it closer to the focus, for what they close first.
+        KeyBinding::new("escape", InterruptAgent, Some(WINDOW_CONTEXT)),
         KeyBinding::new(primary!("b"), ToggleSidebar, Some(WINDOW_CONTEXT)),
         KeyBinding::new(primary!("alt-b"), ToggleRightPanel, Some(WINDOW_CONTEXT)),
         KeyBinding::new("ctrl-`", ToggleTerminal, Some(WINDOW_CONTEXT)),

@@ -289,7 +289,7 @@ arrived, the speed and the time left. The × beside the bar cancels it (an app u
 |---|---|
 | Enter / Shift+Enter | Send (steers while the agent works) / new line |
 | Alt+Enter | Queue a follow-up |
-| Esc | Interrupt, or stop a `!command` or `/compact` |
+| Esc | Interrupt (wherever the focus is in the window), or stop a `!command` or `/compact` |
 | Alt+↑ | Put queued messages back in the message box |
 | Shift+Tab | Cycle thinking level |
 | Tab / Enter | Complete the highlighted `/` command or `@file` |

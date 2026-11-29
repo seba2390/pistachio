@@ -6,6 +6,18 @@ All notable changes to PI-gui are listed here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- **See the prompt behind a picture.** A click on a picture's line in the conversation shows the
+  prompt the model sent to `generate_image` in full, with the shape and the path it asked for,
+  and a button to copy it.
+
+### Fixed
+
+- **Esc interrupts the agent wherever the focus is** in the window, in Chat and Code: also after
+  clicking in the conversation or closing the picture viewer, when it did nothing before. In a
+  side chat it stops the side chat's agent.
+
 ## [0.6.4] - 2026-11-29
 
 ### Added

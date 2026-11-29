@@ -668,7 +668,7 @@ Composer behaviour mirrors pi's terminal.
 |---|---|
 | Enter / Shift+Enter | Send (steers while the agent works) / newline |
 | Alt+Enter | Queue a follow-up message |
-| Esc | Interrupt (queued messages return to the editor), or stop `!cmd` / `/compact` |
+| Esc | Interrupt (queued messages return to the editor), or stop `!cmd` / `/compact`; works wherever the focus is in the window, and in a side chat stops its agent |
 | Alt+↑ | Restore queued messages to the editor |
 | Shift+Tab | Cycle thinking level |
 | Tab / Enter | Complete the highlighted `/` command or `@file` (↑ / ↓ choose) |
