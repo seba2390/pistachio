@@ -213,10 +213,15 @@ pub fn render(tool: &ToolBlock, cx: &CardContext<'_>) -> AnyElement {
         .w_full()
         .gap_2()
         .child(header)
-        .when_some(picture, |this, picture| {
-            this.child(div().pl(px(21.)).child(picture))
-        })
-        .child(div().pl(px(21.)).child(footer))
+        // The picture and what is under it, in the middle of the conversation.
+        .child(
+            v_flex()
+                .w_full()
+                .items_center()
+                .gap_2()
+                .children(picture)
+                .child(footer),
+        )
         .into_any_element()
 }
 
@@ -247,7 +252,8 @@ fn picture(
                 .on_click(move |_, window, cx| open(&file, window, cx))
                 .child(
                     img(PathBuf::from(path))
-                        .size_full()
+                        .w(px(width))
+                        .h(px(height))
                         .object_fit(ObjectFit::Contain),
                 )
                 .into_any_element(),
@@ -257,9 +263,32 @@ fn picture(
         return None;
     }
     let preview = tool.images.last().and_then(images::decoded);
+    // While it draws, the frame glows and the picture breathes, in step with the other
+    // running indicators.
+    let breath = crate::ui::spinner::running_opacity();
+    let frame = if running {
+        frame
+            .border_2()
+            .border_color(cx.palette.accent.opacity(0.25 + 0.6 * breath))
+            .shadow(vec![BoxShadow {
+                color: cx.palette.accent.opacity(0.35 * breath),
+                offset: point(px(0.), px(0.)),
+                blur_radius: px(18.),
+                spread_radius: px(1.),
+                inset: false,
+            }])
+    } else {
+        frame
+    };
     Some(match preview {
         Some(preview) => frame
-            .child(img(preview).size_full().object_fit(ObjectFit::Cover))
+            .child(
+                img(preview)
+                    .w(px(width))
+                    .h(px(height))
+                    .object_fit(ObjectFit::Cover)
+                    .opacity(0.7 + 0.3 * breath),
+            )
             .into_any_element(),
         None => frame
             .flex()
@@ -268,7 +297,7 @@ fn picture(
             .child(
                 Icon::from(AppIcon::Image)
                     .large()
-                    .text_color(cx.muted.opacity(0.5)),
+                    .text_color(cx.muted.opacity(0.3 + 0.4 * breath)),
             )
             .into_any_element(),
     })

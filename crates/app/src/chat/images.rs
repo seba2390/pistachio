@@ -242,8 +242,11 @@ impl Render for ImageViewer {
             CarouselItem::new(("viewer-picture", index), index, &self.carousel)
                 .h(height)
                 .child(match picture {
+                    // An explicit height: a percentage of the slide's left tall pictures at
+                    // their own proportions, cut off at the bottom.
                     Some(picture) => img(picture.clone())
-                        .size_full()
+                        .w_full()
+                        .h(height)
                         .object_fit(ObjectFit::Contain)
                         .into_any_element(),
                     None => div()

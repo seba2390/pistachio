@@ -97,6 +97,8 @@ pub struct Imaging {
     pub engine: Engine,
     /// What the server was last asked to be (a model id), to start again when it changes.
     wanted: Option<&'static str>,
+    /// The engine build fetched along with the model download, counted in its progress.
+    engine_download: Option<&'static EngineBuild>,
     _start: Option<Task<()>>,
     _subscriptions: Vec<Subscription>,
     _quit: Subscription,
@@ -158,6 +160,7 @@ impl Imaging {
             computer: Computer::Scanning,
             engine: Engine::Off,
             wanted: None,
+            engine_download: None,
             _start: None,
             _subscriptions: subscriptions,
             _quit: quit,
@@ -272,12 +275,15 @@ impl Imaging {
 
     /// Downloads `model`, and the engine if it is missing, and makes it the one in use.
     pub fn download(&mut self, model: &'static ImageModel, cx: &mut Context<Self>) {
+        self.engine_download = None;
         if let Some(build) = self.build()
             && !self.engines.read(cx).is_installed(build.id)
-            && self.engines.read(cx).download().is_none()
         {
-            self.engines
-                .update(cx, |engines, cx| engines.start_download(build, cx));
+            if self.engines.read(cx).download().is_none() {
+                self.engines
+                    .update(cx, |engines, cx| engines.start_download(build, cx));
+            }
+            self.engine_download = Some(build);
         }
         self.models
             .update(cx, |models, cx| models.start_download(model, cx));
@@ -303,23 +309,24 @@ impl Imaging {
         self.ensure_server(cx);
     }
 
-    /// How far the download of `model` is, with the engine's when it comes along.
-    pub fn progress(&self, model: &ImageModel, cx: &App) -> Option<f32> {
+    /// Bytes downloaded of `model` so far, and in all, with the engine's when it comes along.
+    pub fn progress(&self, model: &ImageModel, cx: &App) -> Option<(u64, u64)> {
         let models = self.models.read(cx);
         let download = models
             .download()
             .filter(|download| download.model.id == model.id)?;
         let (mut done, mut total) = (download.done, download.total);
-        if let Some(engine) = self.engines.read(cx).download() {
-            done += engine.done;
-            total += engine.total;
+        // The engine counts until both are there, also once it is done first.
+        if let Some(build) = self.engine_download {
+            let engines = self.engines.read(cx);
+            total += build.size();
+            done += match engines.download() {
+                Some(engine) if engine.model.id == build.id => engine.done,
+                _ if engines.is_installed(build.id) => build.size(),
+                _ => 0,
+            };
         }
-        #[allow(clippy::cast_precision_loss, clippy::cast_possible_truncation)]
-        Some(if total == 0 {
-            0.
-        } else {
-            (done as f64 / total as f64) as f32
-        })
+        Some((done, total))
     }
 
     /// Whether the tool is on in chats or Code sessions.

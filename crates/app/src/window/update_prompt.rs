@@ -615,9 +615,11 @@ fn progress_bar(step: &Step) -> Bar {
 pub(super) fn render_progress(step: &Step, accent: Hsla, track: Hsla, muted: Hsla) -> AnyElement {
     let label = match step {
         Step::Downloading { received, total } if *total > 0 => format!(
-            "Downloading… {} of {}",
+            "Downloading… {} of {}{}",
             crate::model_store::size_label(*received),
-            crate::model_store::size_label(*total)
+            crate::model_store::size_label(*total),
+            crate::ui::download::rate_text("app-update", *received, *total)
+                .map_or_default(|rate| format!(" · {rate}"))
         ),
         Step::Downloading { received, .. } => {
             format!("Downloading… {}", crate::model_store::size_label(*received))

@@ -1,7 +1,7 @@
 //! Settings → Document parsing: the parsers, each with its state and what can be done with it,
 //! and the dialogs to download and remove one.
 
-use documents::{Installed, Parser, Progress};
+use documents::{Installed, Parser};
 use gpui_kit::component::button::{Button, ButtonVariants as _};
 use gpui_kit::component::setting::{SettingGroup, SettingItem, SettingPage};
 use gpui_kit::component::{
@@ -98,7 +98,8 @@ struct State {
     facts: String,
     problem: Option<String>,
     /// How far the download is, and what it does.
-    progress: Option<(f32, &'static str)>,
+    /// Bytes so far, in all, and the stage.
+    progress: Option<(u64, u64, &'static str)>,
     in_use: bool,
     actions: Vec<Action>,
 }
@@ -184,7 +185,8 @@ fn state(parsers: &DocumentParsers, parser: Parser) -> State {
         && downloading == parser
     {
         state.progress = Some((
-            progress.map_or(0., Progress::fraction),
+            progress.map_or(0, |progress| progress.done),
+            progress.map_or(0, |progress| progress.total),
             progress.map_or("Downloading", |progress| progress.stage.label()),
         ));
         state.actions.push(Action::Cancel);
@@ -288,28 +290,14 @@ fn row(parser: Parser, state: State, busy: bool, cx: &App) -> Div {
                             .child(problem),
                     )
                 })
-                .when_some(state.progress, |this, (fraction, what)| {
-                    this.child(
-                        div()
-                            .text_xs()
-                            .text_color(theme.muted_foreground)
-                            .child(format!("{what}… {:.0}%", fraction * 100.)),
-                    )
-                    .child(
-                        div()
-                            .mt_1()
-                            .w_full()
-                            .h(px(4.))
-                            .rounded_full()
-                            .bg(theme.border)
-                            .child(
-                                div()
-                                    .h_full()
-                                    .rounded_full()
-                                    .bg(accent)
-                                    .w(relative(fraction)),
-                            ),
-                    )
+                .when_some(state.progress, |this, (done, total, what)| {
+                    this.child(div().mt_1().child(download::transfer(
+                        &format!("parser-{}", parser.id()),
+                        format!("{what}…"),
+                        done,
+                        total,
+                        cx,
+                    )))
                 }),
         )
         .child(

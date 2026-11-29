@@ -139,7 +139,8 @@ impl SettingsView {
         let tavily_key = key_input(tavily, "From TAVILY_API_KEY if empty", window, cx);
         let parsers = document_parsers(cx);
         parsers.update(cx, DocumentParsers::refresh);
-        let subscriptions = vec![
+        let imaging = crate::imaging::try_imaging(cx);
+        let mut subscriptions = vec![
             // Speech to text, conversation names and document parsers: download progress and installed models.
             cx.observe(&crate::stt::models::models(cx), |_, _, cx| cx.notify()),
             cx.observe(&crate::naming::models(cx), |_, _, cx| cx.notify()),
@@ -177,6 +178,10 @@ impl SettingsView {
                 SearchServerEvent::Failed(_) => {}
             }),
         ];
+        // Image generation: the downloads' progress, the engine and this computer.
+        if let Some(imaging) = imaging {
+            subscriptions.push(cx.observe(&imaging, |_, _, cx| cx.notify()));
+        }
         check_searxng(true, cx);
         // Settings → Sandboxing & Security: read again what may have changed elsewhere (/trust, the file).
         let security = crate::security::security(cx);

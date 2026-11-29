@@ -191,9 +191,14 @@ fn summary(model: &'static ImageModel, imaging: &Imaging, cx: &App) -> Div {
                 }),
         )
         .child(div().text_xs().text_color(theme.foreground).child(format!(
-            "{} · {} steps · {}",
+            "{} · {} {} · {}",
             size_label(model.size()),
             model.recipe.steps,
+            if model.recipe.steps == 1 {
+                "step"
+            } else {
+                "steps"
+            },
             model.license
         )))
         .child(
@@ -210,7 +215,6 @@ fn model_rows(cx: &App) -> AnyElement {
         return div().into_any_element();
     };
     let imaging = handle.read(cx);
-    let theme = cx.theme();
     let downloading = imaging
         .models
         .read(cx)
@@ -222,16 +226,10 @@ fn model_rows(cx: &App) -> AnyElement {
         .iter()
         .map(|model| {
             let installed = imaging.model_installed(model, cx);
+            let progress = imaging.progress(model, cx);
             let actions: AnyElement = if downloading == Some(model.id) {
-                let percent = imaging.progress(model, cx).unwrap_or(0.) * 100.;
                 h_flex()
                     .gap_2()
-                    .child(
-                        div()
-                            .text_xs()
-                            .text_color(theme.muted_foreground)
-                            .child(format!("Downloading… {percent:.0}%")),
-                    )
                     .child(
                         Button::new(SharedString::from(format!("image-cancel-{}", model.id)))
                             .label("Cancel")
@@ -289,7 +287,22 @@ fn model_rows(cx: &App) -> AnyElement {
                 .w_full()
                 .gap_3()
                 .py_2()
-                .child(summary(model, imaging, cx))
+                .child(
+                    v_flex()
+                        .flex_1()
+                        .min_w_0()
+                        .gap_2()
+                        .child(summary(model, imaging, cx))
+                        .when_some(progress, |this, (done, total)| {
+                            this.child(download::transfer(
+                                &format!("image-{}", model.id),
+                                "Downloading",
+                                done,
+                                total,
+                                cx,
+                            ))
+                        }),
+                )
                 .child(div().flex_none().child(actions))
                 .into_any_element()
         })

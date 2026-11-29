@@ -14,7 +14,7 @@ use crate::model_store::Downloadable as _;
 use crate::settings::AppSettings;
 use crate::theme::palette;
 use crate::ui::AppIcon;
-use crate::ui::download::{self, Details, Part, download_button};
+use crate::ui::download::{self, Details, Part, download_button, transfer};
 
 /// Asks whether to download `model`, showing what that is.
 pub fn ask_to_download(model: &'static Model, window: &mut Window, cx: &mut App) {
@@ -127,22 +127,18 @@ pub fn settings_model_rows(cx: &App) -> AnyElement {
     let models = models.read(cx);
     let chosen = &cx.global::<AppSettings>().naming_model;
     let downloading = models.download().map(|download| download.model.id);
-    let theme = cx.theme();
     let rows: Vec<AnyElement> = MODELS
         .iter()
         .map(|model| {
             let installed = models.is_installed(model.id);
             let in_use = installed && *chosen == model.id;
+            let progress = models
+                .download()
+                .filter(|download| download.model.id == model.id)
+                .map(|download| (download.done, download.total));
             let actions: AnyElement = if downloading == Some(model.id) {
-                let percent = models.download().map_or(0., |d| d.fraction() * 100.);
                 h_flex()
                     .gap_2()
-                    .child(
-                        div()
-                            .text_xs()
-                            .text_color(theme.muted_foreground)
-                            .child(format!("Downloading… {percent:.0}%")),
-                    )
                     .child(
                         Button::new(SharedString::from(format!("naming-cancel-{}", model.id)))
                             .label("Cancel")
@@ -200,7 +196,22 @@ pub fn settings_model_rows(cx: &App) -> AnyElement {
                 .w_full()
                 .gap_3()
                 .py_2()
-                .child(model_summary(model, cx))
+                .child(
+                    v_flex()
+                        .flex_1()
+                        .min_w_0()
+                        .gap_2()
+                        .child(model_summary(model, cx))
+                        .when_some(progress, |this, (done, total)| {
+                            this.child(transfer(
+                                &format!("naming-{}", model.id),
+                                "Downloading",
+                                done,
+                                total,
+                                cx,
+                            ))
+                        }),
+                )
                 .child(div().flex_none().child(actions))
                 .into_any_element()
         })

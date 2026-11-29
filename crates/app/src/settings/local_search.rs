@@ -45,7 +45,8 @@ struct State {
     title: String,
     text: String,
     /// How far the download is.
-    progress: Option<f32>,
+    /// Bytes so far and in all.
+    progress: Option<(u64, u64)>,
     actions: Vec<Action>,
 }
 
@@ -135,16 +136,10 @@ fn local_state(server: &SearchServer) -> State {
         let progress = server.progress();
         let text = progress.map_or_else(
             || "Downloading…".into(),
-            |progress| {
-                format!(
-                    "Downloading {}… {:.0}%",
-                    progress.stage.label(),
-                    progress.fraction() * 100.
-                )
-            },
+            |progress| format!("Downloading {}…", progress.stage.label()),
         );
         return State {
-            progress: Some(progress.map_or(0., searxng::Progress::fraction)),
+            progress: Some(progress.map_or((0, 0), |progress| (progress.done, progress.total))),
             ..state(Light::Busy, text, &[Action::CancelDownload])
         };
     }
@@ -265,22 +260,11 @@ fn row(cx: &App) -> AnyElement {
                         .text_color(theme.muted_foreground)
                         .child(state.text),
                 )
-                .when_some(state.progress, |this, fraction| {
-                    this.child(
-                        div()
-                            .mt_1()
-                            .w_full()
-                            .h(px(4.))
-                            .rounded_full()
-                            .bg(theme.border)
-                            .child(
-                                div()
-                                    .h_full()
-                                    .rounded_full()
-                                    .bg(colors.accent)
-                                    .w(relative(fraction)),
-                            ),
-                    )
+                .when_some(state.progress, |this, (done, total)| {
+                    // What it downloads is the line above.
+                    this.child(div().mt_1().child(crate::ui::download::transfer(
+                        "searxng", "", done, total, cx,
+                    )))
                 }),
         )
         .when(!actions.is_empty(), |this| {

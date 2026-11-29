@@ -5,6 +5,7 @@ use gpui_kit::component::button::Button;
 use gpui_kit::component::{
     ActiveTheme as _, Icon, IconName, Sizable as _, WindowExt as _, h_flex, v_flex,
 };
+use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::{
     App, Div, IntoElement as _, ParentElement as _, SharedString, Styled as _, Window, div, px,
 };
@@ -179,6 +180,160 @@ pub fn offline_aware(button: Button, cx: &App) -> Button {
     }
 }
 
+/// How fast a download goes: samples of its bytes, taken as its progress is drawn, by a key
+/// that names the download.
+mod meter {
+    use std::cell::RefCell;
+    use std::collections::{HashMap, VecDeque};
+    use std::time::{Duration, Instant};
+
+    /// The speed is averaged over this long, so it reads steadily.
+    const WINDOW: Duration = Duration::from_secs(5);
+    /// A speed is shown once this much is measured.
+    const SHORTEST: Duration = Duration::from_millis(1200);
+    /// Downloads not drawn for this long are forgotten.
+    const FORGET: Duration = Duration::from_secs(120);
+
+    thread_local! {
+        static SAMPLES: RefCell<HashMap<String, VecDeque<(Instant, u64)>>> =
+            RefCell::new(HashMap::new());
+    }
+
+    /// Bytes per second of the download `key`, now at `done` bytes; `None` until enough is
+    /// measured.
+    pub fn rate(key: &str, done: u64) -> Option<f64> {
+        rate_at(key, done, Instant::now())
+    }
+
+    #[allow(clippy::cast_precision_loss)] // display only
+    pub(super) fn rate_at(key: &str, done: u64, now: Instant) -> Option<f64> {
+        SAMPLES.with(|samples| {
+            let mut samples = samples.borrow_mut();
+            samples.retain(|_, points| {
+                points
+                    .back()
+                    .is_some_and(|(at, _)| now.duration_since(*at) < FORGET)
+            });
+            let points = samples.entry(key.to_owned()).or_default();
+            // Started again, or another stage that counts from zero.
+            if points.back().is_some_and(|(_, bytes)| done < *bytes) {
+                points.clear();
+            }
+            points.push_back((now, done));
+            while points.len() > 2
+                && points
+                    .get(1)
+                    .is_some_and(|(at, _)| now.duration_since(*at) >= WINDOW)
+            {
+                points.pop_front();
+            }
+            let (first_at, first) = *points.front()?;
+            let span = now.duration_since(first_at);
+            (span >= SHORTEST).then(|| (done - first) as f64 / span.as_secs_f64())
+        })
+    }
+}
+
+/// `24 MB/s`.
+#[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)] // display only
+pub fn speed_label(bytes_per_second: f64) -> String {
+    format!("{}/s", size_label(bytes_per_second as u64))
+}
+
+/// `about 3 min left`.
+#[allow(
+    clippy::cast_possible_truncation,
+    clippy::cast_sign_loss,
+    clippy::cast_precision_loss
+)] // display only
+pub fn time_left(left: u64, bytes_per_second: f64) -> Option<String> {
+    if bytes_per_second < 1_000. {
+        return None;
+    }
+    let seconds = (left as f64 / bytes_per_second).ceil() as u64;
+    Some(match seconds {
+        0..10 => "a few seconds left".to_owned(),
+        10..60 => format!("about {} s left", seconds.div_ceil(5) * 5),
+        60..3600 => format!("about {} min left", seconds.div_ceil(60)),
+        _ => format!(
+            "about {} h {} min left",
+            seconds / 3600,
+            (seconds % 3600) / 60
+        ),
+    })
+}
+
+/// Speed and time left of the download `key` at `done` of `total` bytes, like
+/// `24 MB/s · about 3 min left`, once it is measured.
+pub fn rate_text(key: &str, done: u64, total: u64) -> Option<String> {
+    let rate = meter::rate(key, done)?;
+    let mut text = speed_label(rate);
+    if let Some(left) = (total > done)
+        .then(|| time_left(total - done, rate))
+        .flatten()
+    {
+        text.push_str(" · ");
+        text.push_str(&left);
+    }
+    Some(text)
+}
+
+/// A download's progress as it goes: what it does and how far (percent), a bar, then how much of
+/// how much, its speed and the time left. `key` names the download, for its speed.
+#[allow(clippy::cast_precision_loss, clippy::cast_possible_truncation)] // display only
+pub fn transfer(key: &str, stage: impl Into<SharedString>, done: u64, total: u64, cx: &App) -> Div {
+    let theme = cx.theme();
+    let muted = theme.muted_foreground;
+    let fraction = if total == 0 {
+        0.
+    } else {
+        (done as f64 / total as f64).clamp(0., 1.) as f32
+    };
+    let amount = if total > 0 {
+        format!("{} of {}", size_label(done), size_label(total))
+    } else if done > 0 {
+        size_label(done)
+    } else {
+        "Starting…".to_owned()
+    };
+    let rate = rate_text(key, done, total);
+    v_flex()
+        .w_full()
+        .gap_1()
+        .child(
+            h_flex()
+                .w_full()
+                .gap_2()
+                .text_xs()
+                .child(
+                    div()
+                        .flex_1()
+                        .min_w_0()
+                        .truncate()
+                        .text_color(theme.foreground)
+                        .child(stage.into()),
+                )
+                .when(total > 0, |this| {
+                    this.child(
+                        div()
+                            .flex_none()
+                            .text_color(muted)
+                            .child(format!("{:.0}%", fraction * 100.)),
+                    )
+                }),
+        )
+        .child(progress_bar(fraction, cx))
+        .child(
+            h_flex()
+                .w_full()
+                .gap_2()
+                .text_xs()
+                .text_color(muted)
+                .child(div().flex_1().min_w_0().truncate().child(amount))
+                .when_some(rate, |this, rate| this.child(div().flex_none().child(rate))),
+        )
+}
+
 /// A thin bar `fraction` full.
 pub fn progress_bar(fraction: f32, cx: &App) -> Div {
     div()
@@ -305,6 +460,41 @@ mod tests {
     use super::{Details, Part, ask_to_download, download_label};
     use crate::ui::AppIcon;
     use crate::ui::dialog::testing::{click, draw, is_open, press, window};
+
+    #[test]
+    fn speed_and_time_left() {
+        use std::time::{Duration, Instant};
+        let start = Instant::now();
+        let at = |ms| start + Duration::from_millis(ms);
+        assert_eq!(super::meter::rate_at("t", 0, at(0)), None);
+        assert_eq!(
+            super::meter::rate_at("t", 1_000_000, at(500)),
+            None,
+            "too soon"
+        );
+        let rate = super::meter::rate_at("t", 4_000_000, at(2_000)).unwrap();
+        assert!((rate - 2_000_000.).abs() < 1., "{rate}");
+        // Counting from zero again starts over.
+        assert_eq!(super::meter::rate_at("t", 10, at(2_100)), None);
+        assert_eq!(super::speed_label(24_300_000.), "24 MB/s");
+        assert_eq!(super::time_left(100, 1.), None, "stalled");
+        assert_eq!(
+            super::time_left(5_000_000, 1_000_000.).as_deref(),
+            Some("a few seconds left")
+        );
+        assert_eq!(
+            super::time_left(42_000_000, 1_000_000.).as_deref(),
+            Some("about 45 s left")
+        );
+        assert_eq!(
+            super::time_left(170_000_000, 1_000_000.).as_deref(),
+            Some("about 3 min left")
+        );
+        assert_eq!(
+            super::time_left(4_000_000_000, 1_000_000.).as_deref(),
+            Some("about 1 h 6 min left")
+        );
+    }
 
     #[test]
     fn labels_say_how_much() {
