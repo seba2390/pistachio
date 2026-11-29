@@ -137,6 +137,7 @@ impl MainWindow {
         }
         self.sync_side_active(cx);
         self.update_activity(cx);
+        self.sync_watchers(cx);
         cx.notify();
     }
 
@@ -169,13 +170,11 @@ impl MainWindow {
                 }
             }
             ChatEvent::Reconnect => self.restart_side_chat(window, cx),
-            // The side panel shows the main column's watchers.
-            ChatEvent::BusyChanged
-            | ChatEvent::NeedsAttention
-            | ChatEvent::Stopped
-            | ChatEvent::WatchersChanged => {
+            ChatEvent::BusyChanged | ChatEvent::NeedsAttention | ChatEvent::Stopped => {
                 self.update_activity(cx);
             }
+            // The side panel shows them while the main column's conversation has none.
+            ChatEvent::WatchersChanged => self.sync_watchers(cx),
             ChatEvent::Composer(ComposerEvent::Models) => {
                 // Where the side chat's pi takes its models from, as for the main chat.
                 let host = chat

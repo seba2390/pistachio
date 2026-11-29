@@ -275,7 +275,7 @@ impl MainWindow {
                         });
                     }
                     RightPanelEvent::StopWatcher(id) => {
-                        let session = this.chat.read(cx).session().clone();
+                        let session = this.watchers_session(cx);
                         session.update(cx, |session, cx| session.stop_watcher(id, cx));
                     }
                     RightPanelEvent::Minimize => this.set_right_open(false, cx),
@@ -2701,8 +2701,8 @@ impl MainWindow {
 
     /// Shows the visible chat's watchers in the side panel. The Watchers tab opens by itself
     /// for a session's first watcher; after that it stays as the user leaves it.
-    fn sync_watchers(&mut self, cx: &mut Context<Self>) {
-        let session = self.chat.read(cx).session().clone();
+    pub(super) fn sync_watchers(&mut self, cx: &mut Context<Self>) {
+        let session = self.watchers_session(cx);
         let watchers = session.read(cx).watchers().cloned();
         self.right_panel
             .update(cx, |panel, cx| panel.set_watchers(watchers, cx));
@@ -2715,6 +2715,19 @@ impl MainWindow {
             self.set_right_open(true, cx);
         }
         cx.notify();
+    }
+
+    /// The session whose watchers the side panel shows: the main column's, or the side chat's
+    /// while only that one has watchers.
+    fn watchers_session(&self, cx: &App) -> Entity<PiSession> {
+        let main = self.chat.read(cx).session().clone();
+        if main.read(cx).watchers().is_some() {
+            return main;
+        }
+        self.side_chat()
+            .map(|side| side.read(cx).session().clone())
+            .filter(|side| side.read(cx).watchers().is_some())
+            .unwrap_or(main)
     }
 
     fn show_watchers(&mut self, cx: &mut Context<Self>) {
@@ -3012,7 +3025,9 @@ impl MainWindow {
         let show_folder = session.mode() == Mode::Code && !self.welcome;
         let tab = self.right_panel.read(cx).tab();
         // While the agent watches commands: how many, which opens the Watchers tab.
-        let watching = session
+        let watching = self
+            .watchers_session(cx)
+            .read(cx)
             .watchers()
             .map_or(0, |state| state.running().count());
         let theme = cx.theme();

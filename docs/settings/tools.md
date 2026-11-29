@@ -99,8 +99,8 @@ What you see:
 A watcher you stop isn't reported as a wake-up: the model learns that you stopped it with your
 next message. You can also type `/monitor` to list the watchers and `/monitor stop <id>` (or
 `all`) to stop them. Watchers end with the session's pi: a conversation that watches something
-keeps its pi when you switch to another, until its watchers have ended. Watchers in a side chat
-run too, but the panel shows those of the conversation in the main column.
+keeps its pi when you switch to another, until its watchers have ended. The panel shows the
+watchers of the conversation in the main column, or a side chat's while only it has some.
 
 ## The context meter
 

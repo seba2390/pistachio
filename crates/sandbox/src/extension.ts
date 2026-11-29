@@ -344,6 +344,9 @@ type Watcher = {
   partial: string;
   kill?: () => void;
   timer?: ReturnType<typeof setTimeout>;
+  // Settles when it stops running.
+  done: Promise<void>;
+  finish: () => void;
 };
 
 // What happened to a watcher since the model was last woken.
@@ -490,6 +493,7 @@ function registerMonitor(pi: any, run: (command: string, cwd: string) => ReturnT
     if (w.status !== "running") return;
     w.status = status;
     w.endedAt = Date.now();
+    w.finish();
     if (w.timer) clearTimeout(w.timer);
     w.timer = undefined;
     // Only the last ones that ended are kept.
@@ -550,7 +554,11 @@ function registerMonitor(pi: any, run: (command: string, cwd: string) => ReturnT
     const asked = Number(params.timeout_minutes);
     const minutes = Number.isFinite(asked) && asked > 0 ? Math.min(Math.max(1, Math.round(asked)), MONITOR_MINUTES_MAX) : MONITOR_MINUTES;
     const label = (typeof params.label === "string" && params.label.trim()) || command.split("\n")[0].slice(0, 40);
+    let finish = () => {};
+    const done = new Promise<void>((resolve) => (finish = resolve));
     const w: Watcher = {
+      done,
+      finish,
       id: `w${next++}`,
       label: label.slice(0, 60),
       command,
@@ -666,20 +674,17 @@ function registerMonitor(pi: any, run: (command: string, cwd: string) => ReturnT
     defaultActive: false,
     description:
       text.description ??
-      "Watch a command in the background and get woken when its output needs you, instead of waiting or polling. " +
-        "For things that finish or change later: a CI run (`gh run watch 412 --exit-status`), a long build or test run, " +
-        "a deploy, a dev server's log (`tail -f server.log`). The command runs in the project folder, like bash, and the " +
-        "tool returns at once with the watcher's id. You're woken by a message when a line of output matches wake_on, " +
-        "when the command exits (with its exit code and last lines) or when it reaches its time limit. Wake-ups close " +
-        `together come as one message, at most ${MONITOR_WAKES_PER_HOUR} an hour; at most ${MONITOR_RUNNING_MAX} watchers run at once. ` +
-        "The user sees every watcher and can stop it. Actions: start, stop (by id), list.",
+      "Watch a command in the background and be woken when its output needs you, instead of waiting or polling: " +
+        "CI (`gh run watch 412 --exit-status`), long builds or tests, deploys, server logs (`tail -f app.log`). " +
+        "It runs in the project folder like bash and returns at once with the watcher's id. You're woken by a message " +
+        "when an output line matches wake_on, when the command exits (with its exit code and last lines) or at its time " +
+        `limit. Wake-ups close together come as one; at most ${MONITOR_WAKES_PER_HOUR} an hour and ${MONITOR_RUNNING_MAX} watchers at once. ` +
+        "The user sees each watcher and can stop it.",
     promptSnippet: "Watch a background command and be woken when its output matches or it exits (CI, builds, servers)",
     promptGuidelines: text.guidelines ?? [
-      "Use monitor to wait for something that takes minutes or longer (CI, long builds or tests, deploys, server logs) instead of sleep loops or re-running a status command; run commands that finish within a couple of minutes with bash.",
-      "Give monitor a command that keeps running until the event happens or keeps printing (`gh run watch <id> --exit-status`, `tail -f <log>`, `npm run dev`), not one that exits at once.",
-      "Set monitor's wake_on to a narrow regex for lines that need action (e.g. `error|failed|panicked`); leave it out to be woken only when the command exits.",
-      "After starting a monitor, tell the user in a sentence what you're watching and end your turn; you'll be woken.",
-      "When monitor wakes you, act on the event; stop watchers you no longer need (action stop) rather than letting them run to their time limit.",
+      "Use monitor for waits of minutes or longer (CI, long builds or tests, deploys, server logs) instead of sleep loops or re-running status commands; run quicker commands with bash. Give it a command that keeps running until the event (`gh run watch <id> --exit-status`, `tail -f <log>`) and a narrow wake_on regex for lines that need action (e.g. `error|failed`), or no wake_on to be woken only when it exits.",
+      "After starting a monitor, tell the user in a sentence what you're watching and end your turn.",
+      "When monitor wakes you, act on the event, and stop watchers you no longer need (action stop).",
     ],
     parameters: Type.Object({
       action: Type.Optional(
@@ -715,15 +720,12 @@ function registerMonitor(pi: any, run: (command: string, cwd: string) => ReturnT
       const w = watchers.find((x) => x.id === result.details.id);
       if (!w) return reply(result);
       // A command that ends at once had nothing to wait for: its output is the answer.
-      const exited = await new Promise<boolean>((done) => {
-        const check = setInterval(() => w.status !== "running" && finish(true), 50);
-        const timer = setTimeout(() => finish(false), MONITOR_QUICK_MS);
-        function finish(value: boolean) {
-          clearInterval(check);
-          clearTimeout(timer);
-          done(value);
-        }
-      });
+      let timer: ReturnType<typeof setTimeout> | undefined;
+      const exited = await Promise.race([
+        w.done.then(() => true),
+        new Promise<boolean>((resolve) => (timer = setTimeout(() => resolve(false), MONITOR_QUICK_MS))),
+      ]);
+      clearTimeout(timer);
       if (!exited) return reply(result);
       pending.delete(w.id);
       watchers.splice(watchers.indexOf(w), 1);

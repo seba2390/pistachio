@@ -27,13 +27,13 @@ pub(super) fn now_ms() -> u64 {
         })
 }
 
-/// "45s", "12m", "2h 5m".
+/// "<1m", "12m", "2h 5m": minutes, which the tab's clock keeps current.
 pub(super) fn elapsed(ms: u64) -> String {
-    let seconds = ms / 1000;
-    match seconds {
-        0..60 => format!("{}s", seconds.max(1)),
-        60..3600 => format!("{}m", seconds / 60),
-        _ => format!("{}h {}m", seconds / 3600, seconds / 60 % 60),
+    let minutes = ms / 60_000;
+    match minutes {
+        0 => "<1m".to_owned(),
+        1..60 => format!("{minutes}m"),
+        _ => format!("{}h {}m", minutes / 60, minutes % 60),
     }
 }
 
@@ -239,8 +239,8 @@ mod tests {
 
     #[test]
     fn elapsed_reads_at_a_glance() {
-        assert_eq!(elapsed(0), "1s");
-        assert_eq!(elapsed(45_000), "45s");
+        assert_eq!(elapsed(0), "<1m");
+        assert_eq!(elapsed(45_000), "<1m");
         assert_eq!(elapsed(12 * 60_000 + 5_000), "12m");
         assert_eq!(elapsed(2 * 3_600_000 + 5 * 60_000), "2h 5m");
     }
