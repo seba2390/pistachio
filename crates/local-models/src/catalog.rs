@@ -181,6 +181,25 @@ pub struct Asset {
     pub name: String,
     pub size: u64,
     pub sha256: String,
+    /// Runtime libraries the binary needs, unpacked next to it (CUDA's cudart archives).
+    #[serde(default)]
+    pub extras: Vec<Extra>,
+}
+
+impl Asset {
+    /// Bytes downloaded: the archive and its extras.
+    pub fn download(&self) -> u64 {
+        self.size + self.extras.iter().map(|extra| extra.size).sum::<u64>()
+    }
+}
+
+/// An archive of runtime libraries that goes with an [`Asset`].
+#[derive(Debug, Clone, Deserialize)]
+pub struct Extra {
+    pub url: String,
+    pub name: String,
+    pub size: u64,
+    pub sha256: String,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -329,6 +348,10 @@ mod tests {
                     for asset in assets.values() {
                         assert!(hex64(&asset.sha256), "{} {}", engine.id, asset.name);
                         assert!(asset.size > 0 && asset.url.starts_with("https://github.com/"));
+                        for extra in &asset.extras {
+                            assert!(hex64(&extra.sha256), "{} {}", engine.id, extra.name);
+                            assert!(extra.size > 0 && extra.url.starts_with("https://github.com/"));
+                        }
                     }
                 }
                 Install::Build { source, .. } => {

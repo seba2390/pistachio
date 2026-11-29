@@ -122,6 +122,7 @@ fn describe(transcript: &Transcript, with_timing: bool) -> String {
                 writeln!(out, "NOTICE {:?}: {}", notice.kind, notice.text).unwrap();
             }
             ItemKind::Check(check) => writeln!(out, "CHECK {}", check.text).unwrap(),
+            ItemKind::Wake(wake) => writeln!(out, "WAKE {}", wake.title).unwrap(),
             ItemKind::Step(step) => writeln!(out, "STEP {} {}", step.title, step.detail).unwrap(),
             ItemKind::TurnSummary(summary) => {
                 let timing = if with_timing {

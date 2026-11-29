@@ -19,7 +19,7 @@ use crate::pi_place::PiPlace;
 use crate::ui::download::{download_and_run_button, progress_bar};
 use crate::ui::spinner::{FRAME, turning_loader};
 use crate::ui::{AppIcon, FadingText, QuietButton as _, web_link};
-use local_models::hardware::Fact;
+use local_models::hardware::{Accel, Fact};
 use local_models::{Choice, Suggestion};
 
 /// How far deploying a new model on this device got.
@@ -760,6 +760,15 @@ impl ModelsDialog {
         if choice.streams {
             notes.push("Reads the model from the disk as it goes".to_owned());
         }
+        if choice.offloaded > 0 {
+            notes.push("Part of it stays in the system's memory, which is slower".to_owned());
+        }
+        if choice.first_reply() >= 30. {
+            notes.push(format!(
+                "Takes about {} to read an agent's first message; later ones are quicker",
+                duration(choice.first_reply())
+            ));
+        }
         if specialized {
             notes.push(if choice.missing_tools.is_empty() {
                 "Faster engine, built on this computer".to_owned()
@@ -787,7 +796,18 @@ impl ModelsDialog {
         })
         .into_any_element();
         let quant = format!("{} {}", choice.build.quant, choice.build.format_label());
-        let memory = format!("~{:.1} GB of RAM", choice.memory as f64 / 1e9);
+        let gb = |bytes: u64| bytes as f64 / 1e9;
+        let memory = match choice.accel {
+            _ if choice.offloaded > 0 => format!(
+                "~{:.1} GB on the graphics card, ~{:.1} GB of RAM",
+                gb(choice.memory.saturating_sub(choice.offloaded)),
+                gb(choice.offloaded)
+            ),
+            Accel::Cuda | Accel::Vulkan => {
+                format!("~{:.1} GB of graphics memory", gb(choice.memory))
+            }
+            Accel::Metal | Accel::Cpu => format!("~{:.1} GB of RAM", gb(choice.memory)),
+        };
         let tps = format!("~{:.0} tokens/s ({speed})", choice.tps);
         let tokens = |n: u64| format!("{}K", n / 1024);
         let context = if choice.context < choice.model.context {
@@ -1093,6 +1113,18 @@ impl ModelsDialog {
 
 /// A bar that fills while the hardware is scanned (scanning `since`; `found` once it ended),
 /// saying what is looked at, beside a turning loader.
+/// `72` → "about a minute", for how long something takes.
+#[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
+fn duration(seconds: f64) -> String {
+    if seconds < 50. {
+        format!("{} seconds", (seconds / 10.).round() as u64 * 10)
+    } else if seconds < 90. {
+        "a minute".to_owned()
+    } else {
+        format!("{} minutes", (seconds / 60.).round() as u64)
+    }
+}
+
 fn render_scanning(since: std::time::Instant, found: bool, cx: &App) -> AnyElement {
     const STEPS: [&str; 5] = [
         "Reading the processor…",

@@ -62,6 +62,8 @@ static EMBEDDED: &[(&str, &[u8])] = embedded![
     "icons/shield-check.svg",
     "icons/shield-off.svg",
     "icons/trash.svg",
+    "icons/radar.svg",
+    "icons/zap.svg",
     "themes/pi.json",
 ];
 

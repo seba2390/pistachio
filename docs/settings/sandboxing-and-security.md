@@ -25,7 +25,8 @@ Ubuntu's AppArmor, or containers). Where bubblewrap is missing, it shows the com
 installs it. Windows has no sandbox yet ([#47](https://github.com/seba2390/pistachio/issues/47)).
 
 Sandbox Code sessions
-: On by default. Every `bash` command the agent runs goes through the sandbox, and pi's file
+: On by default. Every `bash` command the agent runs, and every command it
+  [watches](tools.md#watching-commands-in-the-background), goes through the sandbox, and pi's file
   tools (`read`, `write`, `edit`, and `grep`, `find`, `ls` when turned on) keep to the same
   rules. Not sandboxed: pi itself, its logins and model requests, MCP servers, other extensions,
   and the commands you run yourself with `!`.

@@ -6,6 +6,46 @@ All notable changes to PI-gui are listed here. The format follows
 
 ## [Unreleased]
 
+## [0.6.3] - 2026-11-29
+
+### Added
+
+- **The agent can watch a command in the background and be woken when it needs to act**
+  ([#48](https://github.com/seba2390/pistachio/issues/48)). The new `monitor` tool (Code
+  sessions on macOS and Linux, off until switched on in Settings → Tools) starts a command such
+  as `gh run watch 412 --exit-status`, a long build or a server's log, and wakes the model when a
+  line matches its pattern, when the command exits or when its time limit is up, instead of the
+  model polling or you waiting. Each wake-up shows as a line across the chat that says what woke
+  it. A **Watchers** tab in the side panel, which opens by itself for a session's first watcher,
+  lists the watchers with their last output and a stop button; **N watching** in the header
+  brings it back. Wake-ups close together come as one, at most 6 an hour, and at most 5 watchers
+  run at once.
+
+### Changed
+
+- **Local model suggestions fit the computer better.** The hardware scan now knows DGX Spark
+  (whose GB10 graphics share its memory; it was taken for a computer without graphics), AMD cards
+  and Strix Halo's graphics on Linux and Windows, the cut-down M3 Max and M4 Max, and the faster
+  memory of Snapdragon X and Ryzen AI chips. llama.cpp comes with CUDA on NVIDIA graphics, and
+  for ARM Linux and Windows on ARM, which got no suggestion before; Tiny now runs almost
+  anywhere, in its lightest download (llama.cpp rather than a Python engine on Macs).
+- **Bigger computers get bigger models:** Qwen3.8-27B for 32 GB and more, Qwen3.8-Flash-Next
+  for 128 GB. A 128 GB Mac or a 24 GB card no longer gets the same four as a 36 GB laptop.
+- **No tier is weaker than Tiny.** Fast could be a weaker model than Tiny (on a 36 GB Mac, or an
+  8 GB one); a tier with nothing better is now left out.
+- **Speed includes reading the prompt.** An agent's first message is thousands of tokens, which
+  takes minutes for a large model on some computers; each tier now has a limit, and the
+  suggestion says when it takes a while.
+- **A model larger than a graphics card still runs**, with the rest in the system's memory (an
+  MoE's experts first): llama.cpp now fits the model to the card itself, and the suggestion
+  shows how it is split.
+
+### Fixed
+
+- **Local models show their name in the model picker**, not their catalog id: Ternary Bonsai 2.5
+  27B showed as `ternary-bonsai-2-27b`, which reads as Bonsai 2. Models set up earlier get their
+  name in `models.json` at the next start; a name you gave stays.
+
 ## [0.6.2] - 2026-11-28
 
 ### Fixed
@@ -945,7 +985,8 @@ chats, skills and model management. Changes since the last private build:
 - A corrupt `hosts.json` is kept as a backup.
 - A remembered terminal height can no longer squeeze out the chat.
 
-[Unreleased]: https://github.com/seba2390/pistachio/compare/v0.6.2...HEAD
+[Unreleased]: https://github.com/seba2390/pistachio/compare/v0.6.3...HEAD
+[0.6.3]: https://github.com/seba2390/pistachio/compare/v0.6.2...v0.6.3
 [0.6.2]: https://github.com/seba2390/pistachio/compare/v0.6.1...v0.6.2
 [0.6.1]: https://github.com/seba2390/pistachio/compare/v0.6.0...v0.6.1
 [0.6.0]: https://github.com/seba2390/pistachio/compare/v0.5.10...v0.6.0

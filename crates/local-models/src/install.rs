@@ -229,6 +229,27 @@ fn install_engine(
                 InstallError::Failed(format!("{binary} is not in {}", asset.name))
             })?;
             make_executable(&found).map_err(io("Preparing", &found))?;
+            // Runtime libraries go next to the binary, which finds them there (`$ORIGIN`, or
+            // Windows' own folder first).
+            let next_to = found.parent().unwrap_or(&files).to_path_buf();
+            let mut before = asset.size;
+            for (index, extra) in asset.extras.iter().enumerate() {
+                let archive = partial.join(&extra.name);
+                let pinned = Pinned {
+                    url: &extra.url,
+                    size: extra.size,
+                    sha256: &extra.sha256,
+                };
+                download_file(pinned, &archive, cancel, &mut |bytes| {
+                    progress(Stage::Engine, before + bytes);
+                })?;
+                let unpacked = partial.join(format!("extra-{index}"));
+                unpack_archive(&archive, &unpacked).map_err(io("Unpacking", &archive))?;
+                let _ = fs::remove_file(&archive);
+                move_files(&unpacked, &next_to).map_err(io("Placing", &unpacked))?;
+                let _ = fs::remove_dir_all(&unpacked);
+                before += extra.size;
+            }
             found
                 .strip_prefix(&partial)
                 .map_or_else(|_| found.clone(), Path::to_path_buf)
@@ -503,6 +524,20 @@ fn normalize(path: &Path) -> PathBuf {
     out
 }
 
+/// Moves every file below `dir` (links too, folders flattened) into `into`.
+fn move_files(dir: &Path, into: &Path) -> std::io::Result<()> {
+    for entry in fs::read_dir(dir)? {
+        let entry = entry?;
+        let kind = entry.file_type()?;
+        if kind.is_dir() {
+            move_files(&entry.path(), into)?;
+        } else {
+            fs::rename(entry.path(), into.join(entry.file_name()))?;
+        }
+    }
+    Ok(())
+}
+
 /// The first file called `name` (its last part, for a path like `build/bin/llama-server`) below
 /// `dir`, the shallowest first.
 fn find_file(dir: &Path, name: &str) -> Option<PathBuf> {
@@ -542,6 +577,21 @@ fn make_executable(path: &Path) -> std::io::Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// A cudart archive's libraries, in a folder of their own, land next to the binary.
+    #[test]
+    fn extras_go_next_to_the_binary() {
+        let dir = tempfile::tempdir().unwrap();
+        let unpacked = dir.path().join("extra-0/cudart-llama-bin/lib");
+        fs::create_dir_all(&unpacked).unwrap();
+        fs::write(unpacked.join("libcudart.so.12"), b"x").unwrap();
+        fs::write(dir.path().join("extra-0/cublas64_12.dll"), b"y").unwrap();
+        let bin = dir.path().join("files/llama-b1");
+        fs::create_dir_all(&bin).unwrap();
+        move_files(&dir.path().join("extra-0"), &bin).unwrap();
+        assert!(bin.join("libcudart.so.12").is_file());
+        assert!(bin.join("cublas64_12.dll").is_file());
+    }
 
     fn tar_gz(entries: &[(&str, Option<&str>, &[u8])]) -> Vec<u8> {
         let mut builder = tar::Builder::new(flate2::write::GzEncoder::new(

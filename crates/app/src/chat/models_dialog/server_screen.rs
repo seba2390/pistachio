@@ -177,8 +177,8 @@ impl Row {
     }
 }
 
-/// What the catalog knows of the model a server Pistachio runs here offers: whether it thinks
-/// here and the context it was started with, which the server may not say.
+/// What the catalog knows of the model a server Pistachio runs here offers: its name, whether it
+/// thinks here and the context it was started with, which the server may not say.
 fn local_facts(base_url: &str, offer: &mut Offer, cx: &App) {
     let Some(models) = crate::local_models::local_models(cx) else {
         return;
@@ -191,6 +191,8 @@ fn local_facts(base_url: &str, offer: &mut Offer, cx: &App) {
         .iter_mut()
         .filter(|offered| offered.id == model.id)
     {
+        // The catalog's id is not a name: "ternary-bonsai-2-27b" is Ternary Bonsai 2.5 27B.
+        offered.name = Some(model.name.clone());
         offered.reasoning = Some(local_models::thinking::thinks(model, engine));
         offered.context_window = offered.context_window.or(Some(context));
     }

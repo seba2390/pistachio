@@ -215,8 +215,8 @@ These tests are all `#[ignore]`d. Run them with `PISTACHIO_SSH_TEST_HOST=<alias>
 from the file matches pi's (use copies: pi may migrate files it opens).
 
 `script/test-sandbox.py` runs the sandbox's extension in real pi with a scripted model, in a
-made-up home folder: commands and file tools that should be allowed or blocked (`cargo build`
-first).
+made-up home folder: commands, file tools and watched commands (`monitor`) that should be
+allowed or blocked (`cargo build` first).
 
 `script/test-deepsearch.py` runs deep search's extension in real pi, with a scripted model, search
 service and pages on this computer (`cargo build` first). It covers what no unit test can: sending

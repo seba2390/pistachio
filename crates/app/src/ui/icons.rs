@@ -33,6 +33,7 @@ pub enum AppIcon {
     PiLogo,
     Play,
     Plug,
+    Radar,
     RotateCcw,
     ScrollText,
     Server,
@@ -44,6 +45,7 @@ pub enum AppIcon {
     Trash,
     WifiOff,
     Wrench,
+    Zap,
 }
 
 impl AppIcon {
@@ -89,6 +91,8 @@ impl AppIcon {
             Self::ScrollText => "icons/scroll-text.svg",
             Self::WifiOff => "icons/wifi-off.svg",
             Self::Wrench => "icons/wrench.svg",
+            Self::Radar => "icons/radar.svg",
+            Self::Zap => "icons/zap.svg",
         }
     }
 }

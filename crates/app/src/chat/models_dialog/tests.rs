@@ -375,12 +375,13 @@ fn suggests_local_models(cx: &mut TestAppContext) {
                     os: Os::Macos,
                     arm64: true,
                     os_version: Some((26, 4)),
-                    cpu: "Apple M4".into(),
+                    cpu: "Apple M4 Pro".into(),
                     apple: Some(AppleChip {
                         generation: 4,
-                        tier: AppleTier::Base,
+                        tier: AppleTier::Pro,
                     }),
-                    ram: 16_000_000_000,
+                    gpu_cores: Some(20),
+                    ram: 36_000_000_000,
                     gpu: None,
                     avx512: false,
                     free_disk: Some(500_000_000_000),
@@ -526,6 +527,7 @@ fn a_local_model_gets_its_thinking(cx: &mut TestAppContext) {
         .unwrap();
     let model = &provider["models"][0];
     assert_eq!(model["id"], "ternary-bonsai-2-27b");
+    assert_eq!(model["name"], "Ternary Bonsai 2.5 27B");
     assert_eq!(model["reasoning"], true);
     assert_eq!(model["contextWindow"], 32_768);
     assert_eq!(model["compat"]["thinkingFormat"], "chat-template");

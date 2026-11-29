@@ -6,7 +6,7 @@
 //! more.
 
 use std::ffi::OsStr;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 use std::time::Duration;
 
@@ -45,12 +45,19 @@ pub enum Vendor {
     Intel,
 }
 
-/// A graphics card with memory of its own.
+/// Graphics that models can run on: a card with memory of its own, or graphics that share the
+/// system's memory and are fast enough to be worth it (DGX Spark's GB10, AMD's Ryzen AI chips).
 #[derive(Debug, Clone, PartialEq)]
 pub struct Gpu {
     pub name: String,
     pub vendor: Vendor,
+    /// Bytes of memory the graphics may use: the card's own, or for shared memory what the
+    /// system lets the graphics have.
     pub vram: u64,
+    /// The memory is the system's (`vram` is the share the graphics may use).
+    pub unified: bool,
+    /// The NVIDIA driver's major version, like 580: which CUDA builds run.
+    pub driver: Option<u32>,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -61,6 +68,8 @@ pub struct Hardware {
     pub os_version: Option<(u32, u32)>,
     pub cpu: String,
     pub apple: Option<AppleChip>,
+    /// Graphics cores of an Apple chip: the cut-down variants of a Max have less bandwidth.
+    pub gpu_cores: Option<u32>,
     /// Bytes of memory.
     pub ram: u64,
     pub gpu: Option<Gpu>,
@@ -132,7 +141,9 @@ impl Hardware {
         let arch = if self.arm64 { "arm64" } else { "x64" };
         let accels: &[Accel] = match (self.os, &self.gpu) {
             (Os::Macos, _) if self.arm64 => &[Accel::Metal],
-            (_, Some(gpu)) if gpu.vendor == Vendor::Nvidia => {
+            // Intel Macs are not supported.
+            (Os::Macos, _) => &[],
+            (_, Some(gpu)) if gpu.vendor == Vendor::Nvidia && self.cuda_runs(gpu) => {
                 &[Accel::Cuda, Accel::Vulkan, Accel::Cpu]
             }
             (_, Some(_)) => &[Accel::Vulkan, Accel::Cpu],
@@ -142,6 +153,13 @@ impl Hardware {
             .iter()
             .map(|accel| (format!("{os}-{arch}-{}", accel.key()), *accel))
             .collect()
+    }
+
+    /// Whether the CUDA builds run on this NVIDIA driver: CUDA 12 builds (x64) from driver 525,
+    /// CUDA 13 builds (ARM) from 580. An unknown driver gets Vulkan, which any driver runs.
+    fn cuda_runs(&self, gpu: &Gpu) -> bool {
+        let needs = if self.arm64 { 580 } else { 525 };
+        gpu.driver.is_some_and(|driver| driver >= needs)
     }
 
     /// Bytes a model may take while running with `accel`, leaving room for the system and apps.
@@ -155,6 +173,10 @@ impl Hardware {
         match (accel, &self.gpu) {
             // macOS lets the graphics side use about three quarters of the memory.
             (Accel::Metal, _) => share(self.ram, 0.70),
+            // Shared memory: what the graphics may have, and room for the system.
+            (Accel::Cuda | Accel::Vulkan, Some(gpu)) if gpu.unified => {
+                share(gpu.vram.min(self.ram), 0.90).min(share(self.ram, 0.75))
+            }
             (Accel::Cuda | Accel::Vulkan, Some(gpu)) => share(gpu.vram, 0.90),
             _ => share(self.ram, 0.60),
         }
@@ -164,10 +186,23 @@ impl Hardware {
     /// mostly depends on. Typical values for the chip or card, else a conservative guess.
     pub fn bandwidth(&self, accel: Accel) -> f64 {
         match (accel, &self.gpu, self.apple) {
-            (Accel::Metal, _, Some(chip)) => apple_bandwidth(chip),
+            (Accel::Metal, _, Some(chip)) => apple_bandwidth_with(chip, self.gpu_cores),
             (Accel::Cuda | Accel::Vulkan, Some(gpu), _) => gpu_bandwidth(gpu),
-            // Two channels of DDR5 in practice; Apple chips without Metal do not happen.
-            _ => 70.,
+            _ => cpu_bandwidth(&self.cpu, self.os, self.arm64),
+        }
+    }
+
+    /// Bytes of the system's memory a model may take beside a graphics card, for the part of
+    /// it that does not fit on the card (llama.cpp keeps it there, a mixture of experts' experts first).
+    #[allow(
+        clippy::cast_precision_loss,
+        clippy::cast_possible_truncation,
+        clippy::cast_sign_loss
+    )]
+    pub fn beside_card(&self) -> u64 {
+        match &self.gpu {
+            Some(gpu) if !gpu.unified => (self.ram as f64 * 0.50) as u64,
+            _ => 0,
         }
     }
 
@@ -311,6 +346,39 @@ pub fn apple_bandwidth(chip: AppleChip) -> f64 {
     }
 }
 
+/// [`apple_bandwidth`], knowing the graphics cores: the cut-down M3 Max (30 cores) and M4 Max
+/// (32 cores) have narrower memory.
+pub fn apple_bandwidth_with(chip: AppleChip, gpu_cores: Option<u32>) -> f64 {
+    match (chip.generation, chip.tier, gpu_cores) {
+        (3, AppleTier::Max, Some(cores)) if cores <= 30 => 300.,
+        (4, AppleTier::Max, Some(cores)) if cores <= 32 => 410.,
+        _ => apple_bandwidth(chip),
+    }
+}
+
+/// Typical memory bandwidth of the processor's memory in GB/s, from its name: chips with wide
+/// LPDDR5X memory are much faster than two channels of DDR5.
+pub fn cpu_bandwidth(cpu: &str, os: Os, arm64: bool) -> f64 {
+    let name = cpu.to_lowercase();
+    if name.contains("ryzen ai max") {
+        256.
+    } else if name.contains("snapdragon") || name.contains("x elite") || name.contains("x plus") {
+        135.
+    } else if name.contains("ryzen ai")
+        || (name.contains("ultra") && name.trim_end().ends_with('v'))
+    {
+        // Strix Point and Lunar Lake: LPDDR5X on a 128-bit bus.
+        120.
+    } else if arm64 && os == Os::Linux {
+        // Single-board computers (a Raspberry Pi 5 has about 17 GB/s); servers are faster but
+        // rarely run this.
+        25.
+    } else {
+        // Two channels of DDR5 in practice.
+        70.
+    }
+}
+
 /// Typical memory bandwidth of a graphics card in GB/s, from its name, else from its memory.
 #[allow(clippy::cast_precision_loss)]
 pub fn gpu_bandwidth(gpu: &Gpu) -> f64 {
@@ -318,6 +386,29 @@ pub fn gpu_bandwidth(gpu: &Gpu) -> f64 {
     let laptop = name.contains("laptop") || name.contains("mobile") || name.contains("max-q");
     let known: &[(&str, f64, f64)] = &[
         // (model, desktop, laptop)
+        // Shared memory: DGX Spark, AMD Strix Halo and Strix Point, Phoenix.
+        ("gb10", 273., 273.),
+        ("8060s", 256., 256.),
+        ("8050s", 256., 256.),
+        ("8040s", 256., 256.),
+        ("890m", 120., 120.),
+        ("880m", 120., 120.),
+        ("780m", 90., 90.),
+        ("760m", 90., 90.),
+        ("rx 9070", 640., 640.),
+        ("rx 9060 xt", 320., 320.),
+        ("7900 xtx", 960., 960.),
+        ("7900 xt", 800., 800.),
+        ("7900 gre", 576., 576.),
+        ("7800 xt", 624., 624.),
+        ("7700 xt", 432., 432.),
+        ("7600", 288., 288.),
+        ("6900 xt", 512., 512.),
+        ("6800", 512., 512.),
+        ("b580", 456., 456.),
+        ("b570", 380., 380.),
+        ("a770", 560., 560.),
+        ("a750", 512., 512.),
         ("5090", 1792., 896.),
         ("5080", 960., 896.),
         ("5070 ti", 896., 448.),
@@ -335,6 +426,10 @@ pub fn gpu_bandwidth(gpu: &Gpu) -> f64 {
         ("3080", 760., 448.),
         ("3070", 448., 448.),
         ("3060", 360., 336.),
+        ("2080 ti", 616., 616.),
+        ("2080", 448., 448.),
+        ("2070", 448., 448.),
+        ("2060", 336., 336.),
     ];
     if let Some((_, desktop, mobile)) = known.iter().find(|(model, ..)| name.contains(model)) {
         return if laptop { *mobile } else { *desktop };
@@ -364,6 +459,7 @@ pub fn scan(models_dir: &Path, path: Option<&OsStr>) -> Hardware {
         os_version: None,
         cpu: String::new(),
         apple: None,
+        gpu_cores: None,
         ram: 0,
         gpu: None,
         avx512: false,
@@ -385,6 +481,9 @@ pub fn scan(models_dir: &Path, path: Option<&OsStr>) -> Hardware {
             hardware.os_version = output("sw_vers", &["-productVersion"])
                 .as_deref()
                 .and_then(parse_version);
+            hardware.gpu_cores = output("ioreg", &["-rc", "AGXAccelerator", "-d1"])
+                .as_deref()
+                .and_then(parse_gpu_cores);
         }
         Os::Linux => {
             let cpuinfo = std::fs::read_to_string("/proc/cpuinfo").unwrap_or_default();
@@ -394,7 +493,8 @@ pub fn scan(models_dir: &Path, path: Option<&OsStr>) -> Hardware {
                 .ok()
                 .and_then(|text| parse_meminfo(&text))
                 .unwrap_or_default();
-            hardware.gpu = nvidia_gpu();
+            hardware.gpu = nvidia_gpu(hardware.ram)
+                .or_else(|| linux_gpu(Path::new("/sys/class/drm"), &hardware.cpu, hardware.ram));
         }
         Os::Windows => {
             #[cfg(windows)]
@@ -407,7 +507,7 @@ pub fn scan(models_dir: &Path, path: Option<&OsStr>) -> Hardware {
                     .map(|a| (a.name, a.vendor_id, a.dedicated_memory))
                     .collect();
                 // nvidia-smi knows an NVIDIA card's memory best; DirectX lists every card.
-                hardware.gpu = nvidia_gpu().or_else(|| pick_adapter(&adapters));
+                hardware.gpu = nvidia_gpu(hardware.ram).or_else(|| pick_adapter(&adapters));
             }
         }
     }
@@ -428,7 +528,9 @@ const MIN_VRAM: u64 = 2_000_000_000;
 pub fn pick_adapter(adapters: &[(String, u32, u64)]) -> Option<Gpu> {
     adapters
         .iter()
-        .filter(|(name, _, vram)| *vram >= MIN_VRAM && !is_integrated(name))
+        .filter(|(name, _, vram)| {
+            *vram >= MIN_VRAM && (!is_integrated(name) || fast_integrated(name))
+        })
         .filter_map(|(name, vendor, vram)| {
             let vendor = match vendor {
                 0x10DE => Vendor::Nvidia,
@@ -440,6 +542,8 @@ pub fn pick_adapter(adapters: &[(String, u32, u64)]) -> Option<Gpu> {
                 name: name.clone(),
                 vendor,
                 vram: *vram,
+                unified: is_integrated(name),
+                driver: None,
             })
         })
         .max_by_key(|gpu| gpu.vram)
@@ -465,16 +569,87 @@ pub fn is_integrated(name: &str) -> bool {
     !discrete && (name.contains("graphics") || name.contains("uhd") || name.contains("iris"))
 }
 
-fn nvidia_gpu() -> Option<Gpu> {
-    output(
-        "nvidia-smi",
-        &[
-            "--query-gpu=name,memory.total",
-            "--format=csv,noheader,nounits",
-        ],
-    )
-    .as_deref()
-    .and_then(parse_nvidia_smi)
+/// Graphics built into AMD's Ryzen AI chips, fast enough to run models on (the memory set aside
+/// for them is what they may use).
+pub fn fast_integrated(name: &str) -> bool {
+    let name = name.to_lowercase();
+    ["8060s", "8050s", "8040s", "890m", "880m"]
+        .iter()
+        .any(|model| name.contains(model))
+}
+
+/// The NVIDIA card, from `nvidia-smi` (on WSL it is not on the `PATH`). `ram` is the system's
+/// memory, which graphics that share it (GB10) may use.
+fn nvidia_gpu(ram: u64) -> Option<Gpu> {
+    let args = [
+        "--query-gpu=name,memory.total,driver_version",
+        "--format=csv,noheader,nounits",
+    ];
+    let text = output("nvidia-smi", &args).or_else(|| {
+        cfg!(target_os = "linux")
+            .then(|| output("/usr/lib/wsl/lib/nvidia-smi", &args))
+            .flatten()
+    })?;
+    let mut gpu = parse_nvidia_smi(&text)?;
+    if gpu.unified {
+        gpu.vram = ram;
+    }
+    Some(gpu)
+}
+
+/// AMD graphics on Linux, from the kernel's `drm` folder: a card's own memory
+/// (`mem_info_vram_total`), or for graphics in the processor the larger of the memory set aside
+/// and what the driver may map from the system (`mem_info_gtt_total`). Intel's are left out: the
+/// processor runs models about as fast.
+pub fn linux_gpu(drm: &Path, cpu: &str, ram: u64) -> Option<Gpu> {
+    let read = |path: PathBuf| std::fs::read_to_string(path).ok();
+    let number = |path: PathBuf| read(path).and_then(|text| text.trim().parse::<u64>().ok());
+    let mut found: Vec<Gpu> = Vec::new();
+    for entry in std::fs::read_dir(drm).ok()?.flatten() {
+        let name = entry.file_name().to_string_lossy().into_owned();
+        if !name.starts_with("card") || name.contains('-') {
+            continue;
+        }
+        let device = entry.path().join("device");
+        if read(device.join("vendor")).as_deref().map(str::trim) != Some("0x1002") {
+            continue;
+        }
+        let vram = number(device.join("mem_info_vram_total")).unwrap_or(0);
+        let gtt = number(device.join("mem_info_gtt_total")).unwrap_or(0);
+        let label = read(device.join("product_name"))
+            .map(|text| text.trim().to_owned())
+            .filter(|text| !text.is_empty());
+        // Graphics in the processor: the processor's name says which ("w/ Radeon 8060S").
+        let built_in = cpu.to_lowercase().contains("radeon") && vram < ram / 2;
+        let gpu = if built_in {
+            let graphics = cpu
+                .split_once(" w/ ")
+                .map_or("AMD Radeon graphics", |(_, graphics)| graphics.trim());
+            if !fast_integrated(graphics) {
+                continue;
+            }
+            Gpu {
+                name: format!("AMD {graphics}"),
+                vendor: Vendor::Amd,
+                vram: vram.max(gtt).min(ram),
+                unified: true,
+                driver: None,
+            }
+        } else {
+            if vram < MIN_VRAM {
+                continue;
+            }
+            Gpu {
+                name: label.unwrap_or_else(|| "AMD Radeon graphics card".to_owned()),
+                vendor: Vendor::Amd,
+                vram,
+                unified: false,
+                driver: None,
+            }
+        };
+        found.push(gpu);
+    }
+    found.into_iter().max_by_key(|gpu| gpu.vram)
 }
 
 /// Free bytes on the disk `dir` is on (or would be on).
@@ -567,15 +742,37 @@ pub fn parse_cpuinfo_name(text: &str) -> String {
         .map_or_else(String::new, |(_, name)| name.trim().to_owned())
 }
 
-/// The first card of `nvidia-smi --query-gpu=name,memory.total --format=csv,noheader,nounits`.
+/// The first card of `nvidia-smi --query-gpu=name,memory.total,driver_version
+/// --format=csv,noheader,nounits`. Graphics that share the system's memory (DGX Spark's GB10)
+/// report no memory of their own (`[N/A]`): they come back `unified`, with `vram` 0 for the
+/// caller to fill in.
 pub fn parse_nvidia_smi(text: &str) -> Option<Gpu> {
-    let (name, mib) = text.lines().next()?.rsplit_once(',')?;
-    let mib: u64 = mib.trim().parse().ok()?;
+    let mut fields = text.lines().next()?.split(',').map(str::trim);
+    let name = fields.next().filter(|name| !name.is_empty())?;
+    let memory = fields.next()?;
+    let driver = fields
+        .next()
+        .and_then(|version| version.split('.').next()?.parse().ok());
+    let mib = memory.parse::<u64>().ok();
+    let shared = memory.contains("N/A") || memory.contains("Not Supported");
+    if mib.is_none() && !shared {
+        return None;
+    }
     Some(Gpu {
-        name: name.trim().to_owned(),
+        name: name.to_owned(),
         vendor: Vendor::Nvidia,
-        vram: mib * 1024 * 1024,
+        vram: mib.unwrap_or(0) * 1024 * 1024,
+        unified: shared,
+        driver,
     })
+}
+
+/// `"gpu-core-count" = 40` in `ioreg -rc AGXAccelerator -d1`.
+pub fn parse_gpu_cores(text: &str) -> Option<u32> {
+    let line = text
+        .lines()
+        .find(|line| line.contains("\"gpu-core-count\""))?;
+    line.rsplit('=').next()?.trim().parse().ok()
 }
 
 /// Free bytes from `df -k`'s second line.
@@ -631,9 +828,24 @@ mod tests {
             parse_cpuinfo_name("processor\t: 0\nmodel name\t: AMD Ryzen 7 7840U\n"),
             "AMD Ryzen 7 7840U"
         );
-        let gpu = parse_nvidia_smi("NVIDIA GeForce RTX 4060 Laptop GPU, 8188\n").unwrap();
-        assert_eq!(gpu.vram, 8188 * 1024 * 1024);
+        let gpu = parse_nvidia_smi("NVIDIA GeForce RTX 4060 Laptop GPU, 8188, 581.42\n").unwrap();
+        assert_eq!(
+            (gpu.vram, gpu.driver, gpu.unified),
+            (8188 * 1024 * 1024, Some(581), false)
+        );
         assert_eq!(gpu_bandwidth(&gpu), 256.);
+        // DGX Spark: memory shared with the system.
+        let spark = parse_nvidia_smi("NVIDIA GB10, [N/A], 580.95.05\n").unwrap();
+        assert_eq!(
+            (spark.vram, spark.driver, spark.unified),
+            (0, Some(580), true)
+        );
+        assert_eq!(gpu_bandwidth(&spark), 273.);
+        assert_eq!(parse_nvidia_smi("NVIDIA X, [Unknown Error]"), None);
+        assert_eq!(
+            parse_gpu_cores("+-o AGXAcceleratorG14X\n    \"gpu-core-count\" = 16\n"),
+            Some(16)
+        );
         let df = "Filesystem 1024-blocks Used Available Capacity Mounted on\n/dev/disk3s5 971350180 500000000 400000000 56% /";
         assert_eq!(parse_df(df), Some(409_600_000_000));
     }
@@ -664,6 +876,43 @@ mod tests {
             ("Microsoft Basic Render Driver", 0x1414, 0),
         ]);
         assert_eq!(pick_adapter(&thin), None);
+        // Strix Halo's graphics, with memory set aside for them, are worth running on.
+        let halo = adapters(&[("AMD Radeon(TM) 8060S Graphics", 0x1002, 64 * gb)]);
+        let gpu = pick_adapter(&halo).unwrap();
+        assert!(gpu.unified && gpu.vram == 64 * gb);
+        assert!((gpu_bandwidth(&gpu) - 256.).abs() < 1e-9);
+    }
+
+    /// AMD graphics on Linux: a card, and Strix Halo's graphics sharing the memory.
+    #[test]
+    fn finds_amd_graphics_on_linux() {
+        let gb: u64 = 1 << 30;
+        let drm = tempfile::tempdir().unwrap();
+        let card = |name: &str, vendor: &str, vram: u64, gtt: u64| {
+            let device = drm.path().join(name).join("device");
+            std::fs::create_dir_all(&device).unwrap();
+            std::fs::write(device.join("vendor"), format!("{vendor}\n")).unwrap();
+            std::fs::write(device.join("mem_info_vram_total"), vram.to_string()).unwrap();
+            std::fs::write(device.join("mem_info_gtt_total"), gtt.to_string()).unwrap();
+        };
+        card("card0", "0x8086", 0, 0);
+        card("card1", "0x1002", gb / 2, 96 * gb);
+        let halo_cpu = "AMD RYZEN AI MAX+ 395 w/ Radeon 8060S";
+        let gpu = linux_gpu(drm.path(), halo_cpu, 128 * gb).unwrap();
+        assert_eq!(gpu.name, "AMD Radeon 8060S");
+        assert!(gpu.unified && gpu.vram == 96 * gb);
+        // A slow built-in one is left to the processor.
+        assert_eq!(
+            linux_gpu(
+                drm.path(),
+                "AMD Ryzen 7 7735U with Radeon Graphics",
+                16 * gb
+            ),
+            None
+        );
+        card("card2", "0x1002", 16 * gb, 8 * gb);
+        let gpu = linux_gpu(drm.path(), "AMD Ryzen 9 7950X", 64 * gb).unwrap();
+        assert!(!gpu.unified && gpu.vram == 16 * gb);
     }
 
     #[test]
@@ -674,6 +923,7 @@ mod tests {
             os_version: Some((26, 4)),
             cpu: "Apple M3 Pro".into(),
             apple: parse_apple_chip("Apple M3 Pro"),
+            gpu_cores: None,
             ram: 18 << 30,
             gpu: None,
             avx512: false,
@@ -714,14 +964,63 @@ mod tests {
         let pc = Hardware {
             os: Os::Linux,
             arm64: false,
-            gpu: parse_nvidia_smi("NVIDIA GeForce RTX 4060 Laptop GPU, 8188"),
+            gpu: parse_nvidia_smi("NVIDIA GeForce RTX 4060 Laptop GPU, 8188, 560.35"),
             apple: None,
-            ..mac
+            ..mac.clone()
         };
-        let keys: Vec<_> = pc.platforms().into_iter().map(|(key, _)| key).collect();
+        let keys = |hardware: &Hardware| -> Vec<String> {
+            hardware
+                .platforms()
+                .into_iter()
+                .map(|(key, _)| key)
+                .collect()
+        };
         assert_eq!(
-            keys,
+            keys(&pc),
             ["linux-x64-cuda", "linux-x64-vulkan", "linux-x64-cpu"]
         );
+        // A driver too old for CUDA 12, or none known: Vulkan.
+        let old = Hardware {
+            gpu: parse_nvidia_smi("NVIDIA GeForce GTX 1080, 8192, 470.10"),
+            ..pc.clone()
+        };
+        assert_eq!(keys(&old), ["linux-x64-vulkan", "linux-x64-cpu"]);
+        // DGX Spark: CUDA 13 on ARM, with most of the shared memory for the model.
+        let mut gb10 = parse_nvidia_smi("NVIDIA GB10, [N/A], 580.95.05").unwrap();
+        gb10.vram = 128 << 30;
+        let spark = Hardware {
+            arm64: true,
+            ram: 128 << 30,
+            gpu: Some(gb10),
+            ..pc.clone()
+        };
+        assert_eq!(
+            keys(&spark),
+            ["linux-arm64-cuda", "linux-arm64-vulkan", "linux-arm64-cpu"]
+        );
+        assert_eq!(spark.budget(Accel::Cuda), (128u64 << 30) * 3 / 4);
+        assert_eq!(spark.beside_card(), 0);
+        // Intel Macs run nothing; Windows on ARM runs on the processor.
+        let intel_mac = Hardware {
+            arm64: false,
+            apple: None,
+            ..mac.clone()
+        };
+        assert_eq!(intel_mac.platforms(), vec![]);
+        let snapdragon = Hardware {
+            os: Os::Windows,
+            cpu: "Snapdragon(R) X Elite - X1E78100 - Qualcomm(R) Oryon(TM) CPU".into(),
+            apple: None,
+            ..mac.clone()
+        };
+        assert_eq!(keys(&snapdragon), ["windows-arm64-cpu"]);
+        assert!((snapdragon.bandwidth(Accel::Cpu) - 135.).abs() < 1e-9);
+        // A cut-down M4 Max has narrower memory.
+        let binned = Hardware {
+            apple: parse_apple_chip("Apple M4 Max"),
+            gpu_cores: Some(32),
+            ..mac
+        };
+        assert!((binned.bandwidth(Accel::Metal) - 410.).abs() < 1e-9);
     }
 }

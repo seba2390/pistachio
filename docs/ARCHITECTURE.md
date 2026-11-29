@@ -20,6 +20,7 @@ crates/
                 (pinned and checked), running one per document, and the pi extension for `read` in Code
   sandbox/      the sandbox for the agent's tools in local Code sessions: settings, rules per project,
                 Seatbelt (macOS), bubblewrap and Landlock (Linux), the helper and its pi extension
+                (which also has `monitor`: commands watched in the background that wake the agent)
   searxng/      a private SearXNG for web search: downloading it on request (pinned and checked), running it,
                 checking one at an address
   python-env/   what both download with: uv, a private Python and locked packages
@@ -34,7 +35,8 @@ crates/
 ```
 
 Only `app` depends on the UI toolkit; everything else is plain Rust with its own tests. The app
-keeps a pi process alive only for the visible chat and for chats whose agent is still working.
+keeps a pi process alive only for the visible chat, for chats whose agent is still working and for
+chats whose agent watches a command (`monitor`).
 
 ## Documents
 

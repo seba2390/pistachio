@@ -82,17 +82,26 @@ Locally hosted model
 
   **Deploy new model** suggests models for this computer. **Scan local hardware** looks at the
   processor, the memory, the graphics, the free disk and the build tools, with a progress bar
-  that says what it is looking at, and lists what it found; nothing leaves the computer.
+  that says what it is looking at, and lists what it found; nothing leaves the computer. It
+  knows NVIDIA cards (and DGX Spark, whose graphics share its memory), AMD cards and the graphics
+  of AMD's Ryzen AI chips (Strix Halo), and how many graphics cores an Apple chip has; Macs
+  need Apple silicon.
   **Suggest models** then offers up to four: **Tiny**, the most capable small model (3B
-  parameters or fewer, in its lightest build) that nearly any computer runs, then **Fast**,
-  **Balanced** and **Most capable**, each faster and less capable than the next. Each starts collapsed
+  parameters or fewer, in its lightest download) that nearly any computer runs, then **Fast**,
+  **Balanced** and **Most capable**, each faster and less capable than the next. A tier needs a
+  model clearly better than Tiny, fast enough at writing and at reading an agent's first message
+  (thousands of tokens of instructions and tools): one that isn't there is left out rather than
+  filled with a weaker model. A model larger than a graphics card's memory can still be
+  suggested: llama.cpp keeps the rest (an MoE's experts first) in the system's memory, and the
+  card says how it is split and that it is slower. Each starts collapsed
   to its name and its **Download and run** button; the arrow along its bottom opens it. Opened,
   it says why it fits, its context, whether it takes images and whether it thinks (with the
   thinking levels pi offers for it), and shows the
   inference engine that runs it best here, the checkpoint and its quantization, the memory it
   takes and its speed here (measured or estimated); the engine and the checkpoint link to their
   pages. Each comes with a
-  default engine that installs without any steps (llama.cpp, Rapid-MLX on Macs, Splash on newer
+  default engine that installs without any steps (llama.cpp, with CUDA on NVIDIA graphics and
+  Vulkan on AMD's, also for ARM Linux and Windows on ARM; Rapid-MLX on Macs, Splash on newer
   Macs, BigMoeOnEdge for models larger than the memory) and, where one is clearly faster, a
   specialized engine that is built on this computer (ik_llama.cpp, TurboFieldfare). The **Download and
   run** button says how much it is; pressing it shows exactly what is downloaded (the engine and
@@ -101,7 +110,7 @@ Locally hosted model
   which stops it at once. Without an internet connection the button says **No internet** and
   nothing is downloaded. Everything is pinned to a version and checked against its SHA-256, and
   kept in `~/.pi/agent/pistachio/local-models`. Once it runs, the model is connected like any
-  other server, set up so that the thinking levels of the message box reach it, and with the
+  other server, under its name (Ternary Bonsai 2.5 27B, not `ternary-bonsai-2-27b`), set up so that the thinking levels of the message box reach it, and with the
   parsers its engine needs for that model's thinking and tool calls. It runs for this computer
   only, is started when a chat sends to it (the message box says so while it loads), and stops
   when Pistachio quits; one an earlier run left running, after a crash, is stopped at the next

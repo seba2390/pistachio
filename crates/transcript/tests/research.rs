@@ -137,6 +137,7 @@ fn shown(transcript: &Transcript) -> Vec<String> {
                 Some(format!("{kind}: {}", check.text))
             }
             ItemKind::Step(step) => Some(format!("step: {}", step.title)),
+            ItemKind::Wake(wake) => Some(format!("wake: {}", wake.title)),
             ItemKind::Bash(_) | ItemKind::TurnSummary(_) => None,
         })
         .collect()
@@ -423,4 +424,33 @@ fn other_chats_do_not_change() {
     );
     let no_research = [user("hi"), assistant("Hello", &[], "stop")];
     assert_eq!(at_the_end(&no_research), ["user: hi", "answer: Hello"]);
+}
+
+/// A watcher of the `monitor` tool that woke the agent shows as what woke it, live and when the
+/// chat is opened again; one that the user stopped (told to the model only) shows nothing.
+#[test]
+fn a_wake_up_shows_what_woke_the_agent() {
+    let wake = json!({"role": "custom", "customType": transcript::monitor::MESSAGE,
+        "content": "[monitor w1 · CI #412] 1 line matched /failed/:\nFAILED a::b", "display": true,
+        "details": {"events": [{"id": "w1", "label": "CI #412", "reason": "match", "lines": ["FAILED a::b"]}]},
+        "timestamp": 1});
+    let stopped = json!({"role": "custom", "customType": transcript::monitor::MESSAGE,
+        "content": "[monitor w1 · CI #412] The user stopped this watcher.", "display": false,
+        "details": {"stopped": "w1"}, "timestamp": 1});
+    let chat = [
+        user("watch CI"),
+        assistant("Watching.", &[], "stop"),
+        wake,
+        assistant("Fixed it.", &[], "stop"),
+        stopped,
+    ];
+    assert_eq!(
+        at_the_end(&chat),
+        [
+            "user: watch CI",
+            "answer: Watching.",
+            "wake: Woken by CI #412: FAILED a::b",
+            "answer: Fixed it.",
+        ]
+    );
 }
