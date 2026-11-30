@@ -1105,7 +1105,8 @@ impl PiSession {
             crate::search_server::start_if_used(cx);
         }
         let (text, images) = (prompt.text.clone(), prompt.images.clone());
-        self.queued.sending(&text, prompt.follow_up);
+        self.queued
+            .sending(&text, prompt.images.clone(), prompt.follow_up);
         self.sending = Some(Sending {
             prompt,
             runs_before: self.runs_started,
@@ -1142,7 +1143,7 @@ impl PiSession {
             // Joins the active run, which the transcript tracks.
             Ok(Disposition::Queued) => {
                 self.consider_naming(&sent, cx);
-                self.queued.accepted(sent.prompt.images);
+                self.queued.accepted();
             }
             // A command: nothing was said.
             Ok(Disposition::Handled) => {}
