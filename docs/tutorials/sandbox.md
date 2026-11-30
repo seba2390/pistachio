@@ -51,7 +51,7 @@ Ask the agent: "Fetch https://example.com with curl and tell me the page title."
 command connects, a question appears in the conversation:
 
 - **Allow**: for this conversation.
-- **Always for this project**: remembered for this project.
+- **Always**: remembered for this project.
 - **Don't allow**: the command gets an error (HTTP 403).
 
 To let package registries through without asking, choose **Custom** under
@@ -66,7 +66,7 @@ commits) goes through the gate.
 
 Ask the agent to push a branch. A card above the message box says exactly what will happen: the
 commits, the branch, the remote's real address, and whether it's a force push or a push to the
-default branch. Answer **Allow**, **Always for this project** or **Don't allow**. Allowed commands
+default branch. Answer **Allow**, **Always** (for this project) or **Don't allow**. Allowed commands
 run outside the sandbox, and the agent gets only their output, never your keys.
 
 ```{image} /_static/screenshots/security-git-light.webp
@@ -79,7 +79,7 @@ run outside the sandbox, and the agent gets only their output, never your keys.
 :alt: The Git and GitHub section of Sandboxing & Security
 ```
 
-What you allowed with "Always for this project" is listed under
+What you allowed with "Always" is listed under
 [Git and GitHub](../settings/sandboxing-and-security.md#git-and-github), where you can take it
 back.
 

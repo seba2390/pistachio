@@ -41,7 +41,8 @@ it, with a button that allows reading (or changing) the folder it tried to use.
 
 When the sandbox blocks something the task needs and there is no reasonable way to do it inside
 the sandbox (installing a system tool, say), the model can hand that step to you with
-`request_user_help`. A pill slides up above the message box: **Needs your help:** and what to do.
+`request_user_help`. A pill slides up above the message box: **Needs your help:** and what to do,
+with the command the sandbox blocked and how long it has waited below.
 The button on its edge (or a click on the title) opens the details:
 
 - **What the model says:** why it needs this, and a command it suggests, if it has one.
@@ -107,7 +108,7 @@ Environment variables that hold keys and tokens (names ending in `_API_KEY`, `_T
 Allowed websites
 : **None** (the default): a command reaches a website only once you allow it. The first time a
   conversation's commands use a site, you're asked in the conversation: **Allow** (for that
-  conversation), **Always for this project**, or **Don't allow** (the command gets an HTTP 403).
+  conversation), **Always** (for this project), or **Don't allow** (the command gets an HTTP 403).
   Connections made at once share one question.
 
   **All**: commands can reach every website.
@@ -120,7 +121,7 @@ A website is allowed as a whole, since HTTPS doesn't show pages: `github.com`, o
 `github.com/*` with its subdomains. The field checks an address as you type it and looks the
 name up.
 
-**Allowed when asked** lists the sites you allowed with "Always for this project", per project,
+**Allowed when asked** lists the sites you allowed with "Always", per project,
 each removable.
 
 None and Custom work through a proxy in Pistachio. Commands find it through `HTTPS_PROXY` and
@@ -151,8 +152,10 @@ done outside the sandbox; the agent sees only what it prints. That covers:
 
 The question is a card above the message box that says exactly what will happen: the commits,
 the branch, the remote's real address, and whether it is a force push or a push to the default
-branch. Answer **Allow**, **Always for this project** (for that project, that remote and that
-kind of action) or **Don't allow**. With several GitHub accounts, the card offers each, and the
+branch. Its second line shows the first detail and how long it has waited. Answer **Allow**
+(green), **Always** (blue; for that project, that remote and that kind of action) or **Don't
+allow** (red). Its icon is violet for git and GitHub, blue for a website, and amber when something
+needs care. With several GitHub accounts, the card offers each, and the
 command runs with that account only.
 
 The gate accepts only these commands and a list of their options, and only for remote servers.
@@ -162,7 +165,7 @@ through that copy, and pushes go out from it, with hooks off. So nothing the age
 repository's settings can run a program with your keys. If the repository changes while you're
 asked, the command doesn't run. `gh pr create` needs `--title` and `--body` (or `--body-file`).
 
-**Allowed with your keys** lists what you allowed with "Always for this project", per project,
+**Allowed with your keys** lists what you allowed with "Always", per project,
 each removable.
 
 ## Project files

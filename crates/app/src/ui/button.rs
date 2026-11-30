@@ -2,7 +2,7 @@
 
 use gpui_kit::component::button::{Button, ButtonCustomVariant, ButtonVariants as _};
 use gpui_kit::component::{ActiveTheme as _, Icon, h_flex};
-use gpui_kit::{App, Div, Styled as _, black, px, white};
+use gpui_kit::{App, Div, Hsla, Styled as _, black, px, white};
 
 /// The buttons of a form or a group of settings, centered below it.
 pub fn buttons() -> Div {
@@ -32,6 +32,10 @@ pub trait QuietButton {
     /// outline with the accent on `icon` only. Filled like the window, so the welcome screen's
     /// drifting signs do not show through.
     fn quiet_outline(self, icon: impl Into<Icon>, cx: &App) -> Self;
+
+    /// An answer to a question docked above the composer, in its color: a light fill of it, an
+    /// edge and its text, so allowing, declining and "always" tell apart at a glance.
+    fn tinted(self, color: Hsla, cx: &App) -> Self;
 }
 
 impl QuietButton for Button {
@@ -129,6 +133,16 @@ impl QuietButton for Button {
         .icon(
             icon.into()
                 .text_color(crate::theme::palette(cx).accent_icon),
+        )
+    }
+
+    fn tinted(self, color: Hsla, cx: &App) -> Self {
+        self.outline().custom(
+            ButtonCustomVariant::new(cx)
+                .color(color)
+                .foreground(color)
+                .hover(color.opacity(0.26))
+                .active(color.opacity(0.34)),
         )
     }
 }

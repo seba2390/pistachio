@@ -15,10 +15,10 @@ use super::start_screen::{Back, available, grid};
 use super::{ModelsDialog, card, label, probe};
 use crate::local_models::{LocalModels, Scan as Machine, Status};
 use crate::pi_place::PiPlace;
-use crate::ui::download::{download_and_run_button, progress_bar};
-use crate::ui::spinner::{FRAME, turning_loader};
+use crate::ui::download::download_and_run_button;
+use crate::ui::spinner::FRAME;
 use crate::ui::{AppIcon, FadingText, QuietButton as _, web_link};
-use local_models::hardware::{Accel, Fact};
+use local_models::hardware::Accel;
 use local_models::{Choice, Suggestion};
 
 /// How far deploying a new model on this device got.
@@ -479,7 +479,7 @@ impl ModelsDialog {
             );
         let facts_found = facts.is_some();
         let hardware: AnyElement = match (scanning, facts) {
-            (Some((since, found)), _) => render_scanning(since, found, cx),
+            (Some((since, found)), _) => crate::ui::hardware::render_scanning(since, found, cx),
             (None, None) => v_flex()
                 .gap_3()
                 .child(label(
@@ -497,7 +497,7 @@ impl ModelsDialog {
                         .child(label("Found on this device", cx))
                         .child(scan_button),
                 )
-                .child(render_facts(&facts, cx))
+                .child(crate::ui::hardware::render_facts(&facts, cx))
                 .into_any_element(),
         };
         let suggest = facts_found.then(|| -> AnyElement {
@@ -1087,8 +1087,6 @@ impl ModelsDialog {
     }
 }
 
-/// A bar that fills while the hardware is scanned (scanning `since`; `found` once it ended),
-/// saying what is looked at, beside a turning loader.
 /// `72` → "about a minute", for how long something takes.
 #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
 fn duration(seconds: f64) -> String {
@@ -1099,89 +1097,6 @@ fn duration(seconds: f64) -> String {
     } else {
         format!("{} minutes", (seconds / 60.).round() as u64)
     }
-}
-
-fn render_scanning(since: std::time::Instant, found: bool, cx: &App) -> AnyElement {
-    const STEPS: [&str; 5] = [
-        "Reading the processor…",
-        "Measuring the memory…",
-        "Looking for graphics…",
-        "Checking the free disk…",
-        "Looking for build tools…",
-    ];
-    let theme = cx.theme();
-    let (border, muted) = (theme.border, theme.muted_foreground);
-    let fill = crate::theme::palette(cx).accent;
-    let progress = crate::local_models::scan_progress(since.elapsed(), found);
-    #[allow(
-        clippy::cast_possible_truncation,
-        clippy::cast_sign_loss,
-        clippy::cast_precision_loss
-    )]
-    let step = ((progress * STEPS.len() as f32) as usize).min(STEPS.len() - 1);
-    v_flex()
-        .debug_selector(|| "scanning-hardware".into())
-        .w_full()
-        .gap_2()
-        .px_3()
-        .py_3()
-        .rounded_lg()
-        .border_1()
-        .border_color(border)
-        .child(
-            h_flex()
-                .w_full()
-                .gap_2()
-                .text_xs()
-                .child(turning_loader(fill).small())
-                .child(div().flex_1().child(STEPS[step]))
-                .child(
-                    div()
-                        .text_color(muted)
-                        .child(format!("{:.0}%", progress * 100.)),
-                ),
-        )
-        .child(progress_bar(progress, cx))
-        .into_any_element()
-}
-
-/// What the hardware scan found, a line each.
-fn render_facts(facts: &[(Fact, String)], cx: &App) -> Div {
-    let theme = cx.theme();
-    let (border, muted) = (theme.border, theme.muted_foreground);
-    v_flex()
-        .w_full()
-        .gap_1p5()
-        .px_3()
-        .py_2()
-        .rounded_lg()
-        .border_1()
-        .border_color(border)
-        .children(facts.iter().map(|(fact, value)| {
-            let icon: Icon = match fact {
-                Fact::Chip => IconName::Cpu.into(),
-                Fact::Memory => AppIcon::MemoryStick.into(),
-                Fact::Graphics => AppIcon::Gpu.into(),
-                Fact::ForModels => AppIcon::Brain.into(),
-                Fact::Disk => AppIcon::HardDrive.into(),
-                Fact::System => AppIcon::Laptop.into(),
-                Fact::Tools => AppIcon::Wrench.into(),
-            };
-            let name = fact.label();
-            h_flex()
-                .debug_selector(move || format!("hardware:{name}"))
-                .w_full()
-                .gap_2()
-                .text_xs()
-                .child(icon.small().text_color(muted))
-                .child(div().w(px(84.)).flex_none().text_color(muted).child(name))
-                .child(
-                    div()
-                        .flex_1()
-                        .min_w_0()
-                        .child(FadingText::new(value.clone())),
-                )
-        }))
 }
 
 /// A Connect button next to a field.

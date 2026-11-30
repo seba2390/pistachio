@@ -498,6 +498,7 @@ impl MainWindow {
                         | "context"
                         | "question"
                         | "question-plain"
+                        | "question-web"
                 )
                 && let Ok(folder) = std::env::current_dir()
             {
@@ -593,7 +594,7 @@ impl MainWindow {
                 }
                 // The sandbox gate's question, docked above the composer: with a warning (open
                 // at first) or without (one line).
-                "question" | "question-plain" => {
+                "question" | "question-plain" | "question-web" => {
                     let warning = if panel == "question" {
                         "\n⚠ main is the remote's default branch"
                     } else {
@@ -602,10 +603,18 @@ impl MainWindow {
                     let request = pi_rpc::protocol::ExtensionUiRequest {
                         id: "layout-check".into(),
                         method: pi_rpc::protocol::ExtensionUiMethod::Select {
-                            title: format!(
-                                "Push 1 commit on feature to github.com/acme/fibonacci as ana\n\
-                                 · 1e6145f Initial commit: Fibonacci sequence printer{warning}"
-                            ),
+                            title: if panel == "question-web" {
+                                "pistachio-gate:web\nLet commands reach pypi.org\n\
+                                 · For this conversation: downloads, installs and requests to \
+                                 this site.\n· Other sites are asked about separately."
+                                    .to_owned()
+                            } else {
+                                format!(
+                                    "pistachio-gate:push\n\
+                                     Push 1 commit on feature to github.com/acme/fibonacci as ana\n\
+                                     · 1e6145f Initial commit: Fibonacci sequence printer{warning}"
+                                )
+                            },
                             options: ["Allow", "Always for this project", "Don't allow"]
                                 .map(str::to_owned)
                                 .to_vec(),

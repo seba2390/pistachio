@@ -130,6 +130,10 @@ pub struct Palette {
     pub success: Hsla,
     pub error: Hsla,
     pub warning: Hsla,
+    /// Blue: websites, and "always" in a question.
+    pub info: Hsla,
+    /// Violet: git and GitHub.
+    pub git: Hsla,
     /// A switch that is on: its track and outline.
     pub switch_on: Hsla,
     pub switch_on_edge: Hsla,
@@ -154,6 +158,8 @@ pub fn palette(cx: &App) -> Palette {
             success: rgb(0x007F_B069).into(),
             error: rgb(0x00E5_675B).into(),
             warning: rgb(0x00D9_A63C).into(),
+            info: rgb(0x006A_A2E8).into(),
+            git: rgb(0x00A6_8CEB).into(),
             switch_on: rgb(0x001F_7A3C).into(),
             switch_on_edge: rgb(0x005C_C45E).into(),
             switch_edge: rgb(0x008B_877E).into(),
@@ -174,6 +180,8 @@ pub fn palette(cx: &App) -> Palette {
             success: rgb(0x004E_8A3A).into(),
             error: rgb(0x00C2_463A).into(),
             warning: rgb(0x00A8_7A16).into(),
+            info: rgb(0x0028_67B8).into(),
+            git: rgb(0x006A_4BC2).into(),
             switch_on: rgb(0x001B_7A3A).into(),
             switch_on_edge: rgb(0x000F_5225).into(),
             switch_edge: rgb(0x008F_8B80).into(),

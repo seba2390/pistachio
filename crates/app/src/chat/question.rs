@@ -9,13 +9,14 @@
 use std::rc::Rc;
 use std::time::Duration;
 
-use gpui_kit::component::button::{Button, ButtonRounded, ButtonVariants as _};
+use gpui_kit::component::button::{Button, ButtonRounded};
 use gpui_kit::component::{ActiveTheme as _, Icon, IconName, Sizable as _, h_flex, v_flex};
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
 use pi_rpc::protocol::{ExtensionUiAnswer, ExtensionUiMethod, ExtensionUiRequest};
 
 use crate::ui::AppIcon;
+use crate::ui::QuietButton as _;
 
 /// What an answer does, for its icon and weight.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -41,6 +42,48 @@ impl Kind {
         } else {
             Self::Other
         }
+    }
+}
+
+/// What a sandbox gate's question is about (its first line says, see [`GATE_MARK`]), for the
+/// card's icon and color.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Topic {
+    /// git: fetch, push, force push, signing.
+    Git,
+    /// GitHub, through `gh`.
+    GitHub,
+    /// A website a command wants to reach.
+    Web,
+    /// Another extension's question.
+    Other,
+}
+
+/// The gate's first line: `pistachio-gate:<kind>` (keep in step with `extension.ts`).
+const GATE_MARK: &str = "pistachio-gate:";
+
+impl Topic {
+    /// The topic `title` names in its first line, and the rest of it.
+    fn of(title: &str) -> (Self, &str) {
+        let Some(rest) = title.strip_prefix(GATE_MARK) else {
+            return (Self::Other, title);
+        };
+        let (class, text) = rest.split_once('\n').unwrap_or((rest, ""));
+        let topic = match class.trim() {
+            "web" => Self::Web,
+            "gh-read" | "gh-write" => Self::GitHub,
+            _ => Self::Git,
+        };
+        (topic, text)
+    }
+}
+
+/// How long a question has waited, as its second line says it: "8s", "2m 05s".
+pub(super) fn waited(seconds: u64) -> String {
+    if seconds < 60 {
+        format!("{seconds}s")
+    } else {
+        format!("{}m {:02}s", seconds / 60, seconds % 60)
     }
 }
 
@@ -122,7 +165,12 @@ impl Docked {
 
 pub struct Question {
     id: SharedString,
+    topic: Topic,
     heading: SharedString,
+    /// When it was asked: the second line says how long it has waited, since a command's own
+    /// timeout may run out meanwhile.
+    asked: std::time::Instant,
+    _tick: Task<()>,
     lines: Vec<Line>,
     choices: Vec<Choice>,
     focus: FocusHandle,
@@ -165,6 +213,7 @@ impl Question {
         };
         // The first line is the question; the rest what it is about (the gate writes "· …" for
         // the commits and addresses, "⚠ …" for what needs care).
+        let (topic, title) = Topic::of(&title);
         let mut text = title.lines();
         let heading = text.next().unwrap_or_default().to_owned().into();
         let lines: Vec<Line> = text
@@ -187,8 +236,20 @@ impl Question {
             })
             .collect();
         let expanded = lines.iter().any(|line| matches!(line, Line::Warning(_)));
+        // Once a second, for how long it has waited; only while the card is there.
+        let tick = cx.spawn(async move |this, cx| {
+            loop {
+                cx.background_executor().timer(Duration::from_secs(1)).await;
+                if this.update(cx, |_, cx| cx.notify()).is_err() {
+                    break;
+                }
+            }
+        });
         Self {
             id: request.id.clone().into(),
+            topic,
+            asked: std::time::Instant::now(),
+            _tick: tick,
             heading,
             expanded,
             lines,
@@ -269,12 +330,13 @@ impl Question {
         let choice = &self.choices[index];
         let answer = choice.answer.clone();
         let label = choice.label.clone();
+        let palette = crate::theme::palette(cx);
         let button = Button::new(("question-answer", index))
             .small()
             .track_focus(&choice.focus)
             .on_click(cx.listener(move |this, _, window, cx| this.answer(&answer, window, cx)));
-        // Declining and "always" are icons (named in their tooltips) when there is one of each;
-        // with an answer per account, they keep their words.
+        // Each answer has its icon and color. "Always for this project" is "Always" when there
+        // is one (its tooltip says the rest); with an answer per account, all keep their words.
         let alone = |kind: Kind| {
             self.choices
                 .iter()
@@ -283,25 +345,24 @@ impl Question {
                 == 1
         };
         match choice.kind {
-            Kind::Allow if Some(index) == self.main_allow() => {
-                button.primary().icon(IconName::Check).label(label)
-            }
-            Kind::Allow => button.outline().icon(IconName::Check).label(label),
-            Kind::Always if alone(Kind::Always) => button
-                .outline()
-                .icon(Icon::from(AppIcon::CheckCheck))
-                .tooltip(label.clone())
-                .accessibility_label(label),
-            Kind::Always => button
-                .outline()
-                .icon(Icon::from(AppIcon::CheckCheck))
+            Kind::Allow => button
+                .tinted(palette.accent_icon, cx)
+                .icon(IconName::Check)
                 .label(label),
-            Kind::Decline if alone(Kind::Decline) => button
-                .ghost()
-                .icon(IconName::Close)
+            Kind::Always if alone(Kind::Always) => button
+                .tinted(palette.info, cx)
+                .icon(Icon::from(AppIcon::Pin))
+                .label("Always")
+                .tooltip(label),
+            Kind::Always => button
+                .tinted(palette.info, cx)
+                .icon(Icon::from(AppIcon::Pin))
+                .label(label),
+            Kind::Decline => button
+                .tinted(palette.error, cx)
+                .icon(Icon::from(AppIcon::Ban))
                 .tooltip(format!("{label} (Esc)"))
-                .accessibility_label(label),
-            Kind::Decline => button.ghost().icon(IconName::Close).label(label),
+                .label(label),
             Kind::Other => button.outline().label(label),
         }
     }
@@ -360,12 +421,40 @@ impl Render for Question {
             .any(|choice| matches!(choice.kind, Kind::Allow | Kind::Always));
         let icon = if careful {
             Icon::new(IconName::TriangleAlert).text_color(warning)
-        } else if permission {
-            Icon::from(AppIcon::ShieldCheck).text_color(palette.accent)
         } else {
-            Icon::new(IconName::Info).text_color(muted)
+            match self.topic {
+                Topic::Git | Topic::GitHub => {
+                    Icon::from(AppIcon::GitBranch).text_color(palette.git)
+                }
+                Topic::Web => Icon::from(AppIcon::Globe).text_color(palette.info),
+                Topic::Other if permission => {
+                    Icon::from(AppIcon::ShieldCheck).text_color(palette.accent)
+                }
+                Topic::Other => Icon::new(IconName::Info).text_color(muted),
+            }
         };
         let expanded = self.expanded && !self.lines.is_empty();
+        // The second line: what it is about (the first detail, when they are folded away), and
+        // how long it has waited.
+        let about = self
+            .lines
+            .first()
+            .filter(|_| !expanded)
+            .and_then(|line| match line {
+                Line::About(text) => Some(text.clone()),
+                Line::Warning(_) => None,
+            });
+        let waiting = format!("waiting {}", waited(self.asked.elapsed().as_secs()));
+        let second = h_flex()
+            .min_w_0()
+            .gap_1()
+            .text_xs()
+            .text_color(muted)
+            .when_some(about, |this, about| {
+                this.child(div().min_w_0().truncate().child(about))
+                    .child(div().flex_none().child("·"))
+            })
+            .child(div().flex_none().child(waiting));
         let lines = self.lines.iter().map(|line| match line {
             Line::About(text) => h_flex()
                 .items_start()
@@ -406,23 +495,47 @@ impl Render for Question {
             })
             // See-through: the conversation shows behind it.
             .bg(palette.surface.opacity(0.72))
-            .when(expanded, |this| {
-                this.child(v_flex().pl_6().pr_2().gap_0p5().text_xs().children(lines))
-            })
+            // The answers beside all of it, centered top to bottom, also with the details open.
             .child(
                 h_flex()
                     .items_center()
                     .gap_2()
-                    .child(div().flex_none().child(icon.small()))
                     .child(
-                        div()
+                        v_flex()
                             .flex_1()
                             .min_w_0()
-                            .text_sm()
-                            .when(!expanded, |this| this.truncate())
-                            .child(self.heading.clone()),
+                            .gap_1p5()
+                            .when(expanded, |this| {
+                                this.child(
+                                    v_flex().pl_6().pr_2().gap_0p5().text_xs().children(lines),
+                                )
+                            })
+                            .child(
+                                h_flex()
+                                    .items_center()
+                                    .gap_2()
+                                    .child(div().flex_none().child(icon.small()))
+                                    .child(
+                                        v_flex()
+                                            .flex_1()
+                                            .min_w_0()
+                                            .child(
+                                                div()
+                                                    .text_sm()
+                                                    .when(!expanded, |this| this.truncate())
+                                                    .child(self.heading.clone()),
+                                            )
+                                            .child(second),
+                                    ),
+                            ),
                     )
-                    .child(h_flex().flex_none().gap_1().children(buttons)),
+                    .child(
+                        h_flex()
+                            .flex_none()
+                            .items_center()
+                            .gap_1()
+                            .children(buttons),
+                    ),
             )
             .when(!self.lines.is_empty(), |this| {
                 this.child(self.render_expand(cx))
@@ -450,7 +563,7 @@ mod tests {
     use pi_rpc::protocol::{ExtensionUiAnswer, ExtensionUiMethod, ExtensionUiRequest};
     use pretty_assertions::assert_eq;
 
-    use super::{Card, Docked, Kind, OnAnswer};
+    use super::{Card, Docked, Kind, OnAnswer, Topic, waited};
     use crate::ui::dialog::testing::{draw, press};
 
     /// Holds a docked question the way the chat does, and like the chat looks at it again when
@@ -521,6 +634,39 @@ mod tests {
         });
         draw(cx);
         (cx, answers)
+    }
+
+    #[test]
+    fn the_gate_names_its_topic_in_a_first_line_that_is_left_out() {
+        assert_eq!(
+            Topic::of("pistachio-gate:push\nPush 1 commit\n· abc"),
+            (Topic::Git, "Push 1 commit\n· abc")
+        );
+        assert_eq!(
+            Topic::of("pistachio-gate:web\nLet commands reach pypi.org").0,
+            Topic::Web
+        );
+        assert_eq!(
+            Topic::of("pistachio-gate:gh-write\nMerge #3").0,
+            Topic::GitHub
+        );
+        assert_eq!(
+            Topic::of("pistachio-gate:rewrite\nForce push").0,
+            Topic::Git
+        );
+        // Another extension's question stays as it is.
+        assert_eq!(
+            Topic::of("Delete the file?"),
+            (Topic::Other, "Delete the file?")
+        );
+    }
+
+    #[test]
+    fn waiting_reads_in_seconds_then_minutes() {
+        assert_eq!(waited(0), "0s");
+        assert_eq!(waited(59), "59s");
+        assert_eq!(waited(60), "1m 00s");
+        assert_eq!(waited(125), "2m 05s");
     }
 
     #[gpui_kit::test]

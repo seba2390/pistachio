@@ -9,7 +9,7 @@
 
 use std::time::Duration;
 
-use gpui_kit::component::button::{Button, ButtonRounded, ButtonVariants as _};
+use gpui_kit::component::button::{Button, ButtonRounded};
 use gpui_kit::component::{ActiveTheme as _, Icon, IconName, Sizable as _, h_flex, v_flex};
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
@@ -18,6 +18,7 @@ use sandbox::help::{DISMISS, DONE, Request};
 
 use super::question::OnAnswer;
 use crate::ui::AppIcon;
+use crate::ui::QuietButton as _;
 
 /// How long "Copied" shows after copying.
 const COPIED_FOR: Duration = Duration::from_secs(2);
@@ -39,6 +40,9 @@ pub struct Help {
     expanded: bool,
     copied: bool,
     on_answer: OnAnswer,
+    /// When it was asked, for how long it has waited.
+    asked: std::time::Instant,
+    _tick: Task<()>,
 }
 
 impl Help {
@@ -56,7 +60,18 @@ impl Help {
             .filter(|action| *action != Action::Copy || request.command_to_copy().is_some())
             .map(|action| (action, cx.focus_handle().tab_stop(true)))
             .collect();
+        // Once a second, for how long it has waited; only while the pill is there.
+        let tick = cx.spawn(async move |this, cx| {
+            loop {
+                cx.background_executor().timer(Duration::from_secs(1)).await;
+                if this.update(cx, |_, cx| cx.notify()).is_err() {
+                    break;
+                }
+            }
+        });
         Self {
+            asked: std::time::Instant::now(),
+            _tick: tick,
             id: id.to_owned().into(),
             request,
             focus: cx.focus_handle(),
@@ -141,28 +156,28 @@ impl Help {
             .small()
             .track_focus(focus)
             .on_click(cx.listener(move |this, _, window, cx| this.act(action, window, cx)));
+        let palette = crate::theme::palette(cx);
         match action {
-            Action::Done => button.primary().icon(IconName::Check).label("Done"),
+            Action::Done => button
+                .tinted(palette.accent_icon, cx)
+                .icon(IconName::Check)
+                .label("Done"),
             Action::Dismiss => button
-                .ghost()
+                .tinted(palette.error, cx)
                 .icon(IconName::Close)
                 .label("Dismiss")
                 .tooltip("Dismiss (Esc)"),
             Action::Copy if self.copied => button
-                .outline()
-                .icon(Icon::new(IconName::Check).text_color(crate::theme::palette(cx).success))
+                .tinted(palette.info, cx)
+                .icon(IconName::Check)
                 .label("Copied"),
             Action::Copy => {
                 let command = self.request.command_to_copy().unwrap_or_default();
-                let button = button
-                    .outline()
+                button
+                    .tinted(palette.info, cx)
                     .icon(IconName::Copy)
-                    .tooltip(format!("Copy command: {command}"));
-                if self.expanded {
-                    button.label("Copy command")
-                } else {
-                    button.accessibility_label("Copy command")
-                }
+                    .label("Copy command")
+                    .tooltip(format!("Copy command: {command}"))
             }
         }
     }
@@ -326,6 +341,28 @@ impl Render for Help {
                     .when(!expanded, |this| this.truncate())
                     .child(self.request.title.clone()),
             );
+        // The second line: what the sandbox blocked (folded away), and how long it has waited.
+        let blocked = self
+            .request
+            .blocked
+            .as_ref()
+            .filter(|_| !expanded)
+            .and_then(|blocked| blocked.command.lines().next())
+            .map(|command| format!("The sandbox blocked {command}"));
+        let waiting = format!(
+            "waiting {}",
+            super::question::waited(self.asked.elapsed().as_secs())
+        );
+        let second = h_flex()
+            .min_w_0()
+            .gap_1()
+            .text_xs()
+            .text_color(theme.muted_foreground)
+            .when_some(blocked, |this, blocked| {
+                this.child(div().min_w_0().truncate().child(blocked))
+                    .child(div().flex_none().child("·"))
+            })
+            .child(div().flex_none().child(waiting));
         v_flex()
             .id(ElementId::Name(format!("help-{}", self.id).into()))
             .track_focus(&self.focus)
@@ -340,7 +377,7 @@ impl Render for Help {
             .when(expanded, |this| this.pt_4())
             .rounded(px(if expanded { 16. } else { 22. }))
             .border_1()
-            .border_color(palette.accent.opacity(0.5))
+            .border_color(palette.warning.opacity(0.5))
             .bg(palette.surface.opacity(0.72))
             .when(expanded, |this| this.child(self.render_details(cx)))
             .child(
@@ -350,11 +387,11 @@ impl Render for Help {
                     .child(
                         div().flex_none().child(
                             Icon::from(AppIcon::HandHelping)
-                                .text_color(palette.accent)
+                                .text_color(palette.warning)
                                 .small(),
                         ),
                     )
-                    .child(heading)
+                    .child(v_flex().flex_1().min_w_0().child(heading).child(second))
                     .child(h_flex().flex_none().gap_1().children(buttons)),
             )
             .child(self.render_expand(cx))

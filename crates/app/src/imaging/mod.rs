@@ -9,6 +9,7 @@
 pub mod ui;
 
 use std::path::PathBuf;
+use std::time::Instant;
 
 use gpui_kit::{App, AppContext as _, Context, Entity, Global, Subscription, Task};
 use image_gen::catalog::{ImageModel, MODELS};
@@ -79,6 +80,23 @@ pub enum Computer {
     },
 }
 
+/// The scan the user asked for on Settings → Image generation, as the page shows it. The app
+/// looks at this computer by itself at startup (for the engine); the page shows what it found,
+/// and how each model fits, once asked.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Look {
+    /// Not asked for in this run (it may have been in an earlier one, see
+    /// [`crate::ui_state::UiState::image_scan_shown`]).
+    NotYet,
+    /// Since when; `found` once the scan ended, which still shows until
+    /// [`crate::local_models::SCAN_TIME`] passed.
+    Scanning {
+        since: Instant,
+        found: bool,
+    },
+    Done,
+}
+
 /// The engine's server.
 #[derive(Debug)]
 pub enum Engine {
@@ -94,12 +112,15 @@ pub struct Imaging {
     pub models: Entity<ImageModels>,
     pub engines: Entity<Engines>,
     pub computer: Computer,
+    pub look: Look,
     pub engine: Engine,
     /// What the server was last asked to be (a model id), to start again when it changes.
     wanted: Option<&'static str>,
     /// The engine build fetched along with the model download, counted in its progress.
     engine_download: Option<&'static EngineBuild>,
     _start: Option<Task<()>>,
+    /// Repaints while the scan's bar fills.
+    _ticking: Option<Task<()>>,
     _subscriptions: Vec<Subscription>,
     _quit: Subscription,
 }
@@ -115,7 +136,7 @@ pub fn init(cx: &mut App) {
     );
     let imaging = cx.new(|cx| Imaging::new(dir, cx));
     cx.set_global(ImagingHandle(imaging.clone()));
-    imaging.update(cx, |imaging, cx| imaging.scan(cx));
+    imaging.update(cx, |imaging, cx| imaging.scan(cx).detach());
 }
 
 pub fn imaging(cx: &App) -> Entity<Imaging> {
@@ -158,10 +179,12 @@ impl Imaging {
             models,
             engines,
             computer: Computer::Scanning,
+            look: Look::NotYet,
             engine: Engine::Off,
             wanted: None,
             engine_download: None,
             _start: None,
+            _ticking: None,
             _subscriptions: subscriptions,
             _quit: quit,
         }
@@ -175,7 +198,7 @@ impl Imaging {
     }
 
     /// Looks at this computer in the background: which engine build and models fit.
-    fn scan(&mut self, cx: &mut Context<Self>) {
+    fn scan(&mut self, cx: &mut Context<Self>) -> Task<()> {
         let root = self.dir.clone();
         let env = cx
             .try_global::<AppConfig>()
@@ -206,7 +229,64 @@ impl Imaging {
                 cx.notify();
             });
         })
+    }
+
+    /// Scans this computer (again) because the user asked, on Settings → Image generation, and
+    /// remembers that they did.
+    pub fn look_now(&mut self, cx: &mut Context<Self>) {
+        if matches!(self.look, Look::Scanning { .. }) {
+            return;
+        }
+        self.look = Look::Scanning {
+            since: Instant::now(),
+            found: false,
+        };
+        crate::ui_state::UiState::update(cx, |state| state.image_scan_shown = true);
+        let scanned = self.scan(cx);
+        // Long enough to see that it looked; a scan is often quicker.
+        let shown = cx
+            .background_executor()
+            .timer(crate::local_models::SCAN_TIME);
+        cx.spawn(async move |this, cx| {
+            scanned.await;
+            let _ = this.update(cx, |this, cx| {
+                if let Look::Scanning { found, .. } = &mut this.look {
+                    *found = true;
+                    cx.notify();
+                }
+            });
+            shown.await;
+            let _ = this.update(cx, |this, cx| {
+                this.look = Look::Done;
+                this._ticking = None;
+                cx.notify();
+            });
+        })
         .detach();
+        // The bar fills by the clock: repaint while it does.
+        self._ticking = Some(cx.spawn(async move |this, cx| {
+            loop {
+                cx.background_executor()
+                    .timer(crate::ui::spinner::FRAME)
+                    .await;
+                if this.update(cx, |_, cx| cx.notify()).is_err() {
+                    break;
+                }
+            }
+        }));
+        cx.notify();
+    }
+
+    /// Whether the page shows what the scan found and how each model fits: once asked for,
+    /// in this run or an earlier one, and not while it scans.
+    pub fn shows_fit(&self, cx: &App) -> bool {
+        match self.look {
+            Look::Done => true,
+            Look::Scanning { .. } => false,
+            Look::NotYet => cx
+                .try_global::<crate::ui_state::UiState>()
+                .is_some_and(|state| state.image_scan_shown),
+        }
     }
 
     pub fn hardware(&self) -> Option<&Hardware> {

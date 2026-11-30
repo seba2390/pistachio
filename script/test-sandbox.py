@@ -180,7 +180,8 @@ def main():
             elif event["type"] == "extension_ui_request" and event.get("method") == "select":
                 answer = ANSWERS[asked] if asked < len(ANSWERS) else "Don't allow"
                 asked += 1
-                print(f"      asked: {event['title'].splitlines()[0]} → {answer}")
+                lines = [line for line in event["title"].splitlines() if not line.startswith("pistachio-gate:")]
+                print(f"      asked: {lines[0]} → {answer}")
                 pi.stdin.write(json.dumps({"type": "extension_ui_response", "id": event["id"], "value": answer}) + "\n")
                 pi.stdin.flush()
             if event["type"] == "tool_execution_end":

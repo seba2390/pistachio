@@ -6,6 +6,28 @@ All notable changes to PI-gui are listed here. The format follows
 
 ## [Unreleased]
 
+## [0.6.6] - 2026-11-30
+
+### Changed
+
+- **Clearer questions above the message box.** The git, GitHub and website questions, and the
+  "Needs your help" pill, now have two lines: the question, then its first detail (or the command
+  the sandbox blocked) and how long it has waited. Their icon says what is asked: violet for git
+  and GitHub, blue for a website, amber for help or when something needs care. The answers each
+  have an icon, a color and a word: **Don't allow** (red), **Always** (blue) and **Allow**
+  (green), or **Dismiss**, **Copy command** and **Done**. A question's answers sit in the middle
+  of its card, also with its details open.
+- **Settings → Image generation scans this computer when you ask**, as in Add models → Deploy a
+  new model: **Scan local hardware** pulses until you press it, then shows what this computer has.
+  From then on, also after a restart, the models are marked as suggested, slow or too large for
+  it.
+
+### Fixed
+
+- **A session whose folder is gone says so.** Opening or restarting a Code session after its
+  folder was moved or deleted said pi could not be found ("Is pi installed and on your PATH?").
+  It now names the missing folder.
+
 ## [0.6.5] - 2026-11-30
 
 ### Added
@@ -1053,7 +1075,8 @@ chats, skills and model management. Changes since the last private build:
 - A corrupt `hosts.json` is kept as a backup.
 - A remembered terminal height can no longer squeeze out the chat.
 
-[Unreleased]: https://github.com/seba2390/pistachio/compare/v0.6.5...HEAD
+[Unreleased]: https://github.com/seba2390/pistachio/compare/v0.6.6...HEAD
+[0.6.6]: https://github.com/seba2390/pistachio/compare/v0.6.5...v0.6.6
 [0.6.5]: https://github.com/seba2390/pistachio/compare/v0.6.4...v0.6.5
 [0.6.4]: https://github.com/seba2390/pistachio/compare/v0.6.3...v0.6.4
 [0.6.3]: https://github.com/seba2390/pistachio/compare/v0.6.2...v0.6.3
