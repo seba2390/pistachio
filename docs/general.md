@@ -174,7 +174,7 @@ sessions or both. It is off until you switch it on in [Settings → Tools](setti
 needs a model from [Settings → Image generation](settings/image-generation.md); switching it on
 without one offers one. In the conversation the picture forms in a card in the middle: each
 step's preview sharpens out of large pixels, with a progress bar and **Stop**. Click the finished
-picture to open it in the picture viewer.
+picture to open it in the picture viewer, or the card's line to see the prompt the model sent.
 
 ## Sandbox and the git gate
 

@@ -548,7 +548,9 @@ live in `~/.pi/agent/pistachio/speech/`.
   picture card in the middle of the conversation (the preview breathing while the engine draws
   and each step's preview sharpening out of large pixels, a progress bar, Stop) and then the PNG,
   saved to `images/output/` or, in Code sessions, to a path in the project. Clicking the picture
-  opens it in the picture viewer. Models that read images also get the picture they made.
+  opens it in the picture viewer; clicking the card's line shows the prompt the model sent in
+  full, with the shape and path it asked for and a button to copy it. Models that read images
+  also get the picture they made.
 
 ## Conversation names
 
