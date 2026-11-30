@@ -51,11 +51,6 @@ turn more on in [Settings → Tools](https://seba2390.github.io/pistachio/settin
 The [documentation](https://seba2390.github.io/pistachio/) explains each feature and Settings
 page. See [docs/FEATURES.md](docs/FEATURES.md) for the full list and keyboard shortcuts.
 
-<!-- docs/media/demo.mp4, uploaded through GitHub (it only plays videos hosted there). After
-re-recording it, upload the new file the same way and replace this link. -->
-https://github.com/user-attachments/assets/45a10dcc-881a-451d-a78e-cefb881ec8d0
-
-
 ## Install
 
 **1. Install pi** (needs Node.js 22.19+), then set it up as usual:
