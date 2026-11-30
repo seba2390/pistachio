@@ -6,6 +6,8 @@ All notable changes to PI-gui are listed here. The format follows
 
 ## [Unreleased]
 
+## [0.6.6] - 2026-11-30
+
 ### Changed
 
 - **Clearer questions above the message box.** The git, GitHub and website questions, and the
@@ -1073,7 +1075,8 @@ chats, skills and model management. Changes since the last private build:
 - A corrupt `hosts.json` is kept as a backup.
 - A remembered terminal height can no longer squeeze out the chat.
 
-[Unreleased]: https://github.com/seba2390/pistachio/compare/v0.6.5...HEAD
+[Unreleased]: https://github.com/seba2390/pistachio/compare/v0.6.6...HEAD
+[0.6.6]: https://github.com/seba2390/pistachio/compare/v0.6.5...v0.6.6
 [0.6.5]: https://github.com/seba2390/pistachio/compare/v0.6.4...v0.6.5
 [0.6.4]: https://github.com/seba2390/pistachio/compare/v0.6.3...v0.6.4
 [0.6.3]: https://github.com/seba2390/pistachio/compare/v0.6.2...v0.6.3
