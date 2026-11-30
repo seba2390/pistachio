@@ -13,11 +13,14 @@ pub struct QueuedPrompts {
 struct Queued {
     /// As it was sent. pi's queue may say something else: it expands skills and templates.
     text: String,
-    /// `None` until pi answers that it queued the prompt.
-    images: Option<Vec<ImageContent>>,
+    /// Kept from the start: Esc can empty pi's queue before pi's answer to the prompt is
+    /// handled, and the images go back with it then too.
+    images: Vec<ImageContent>,
+    /// pi answered that it queued the prompt.
+    answered: bool,
     follow_up: bool,
     listed: Listed,
-    /// It left the queue before pi's answer was handled.
+    /// It left the queue (delivered or taken back) before pi's answer was handled.
     gone: bool,
 }
 
@@ -32,27 +35,28 @@ enum Listed {
 
 impl QueuedPrompts {
     /// A prompt is being sent; [`Self::accepted`] or [`Self::not_queued`] follows.
-    pub fn sending(&mut self, text: &str, follow_up: bool) {
+    pub fn sending(&mut self, text: &str, images: Vec<ImageContent>, follow_up: bool) {
         self.prompts.push(Queued {
             text: text.to_owned(),
-            images: None,
+            images,
+            answered: false,
             follow_up,
             listed: Listed::NotYet,
             gone: false,
         });
     }
 
-    /// pi queued the prompt being sent, with `images`.
-    pub fn accepted(&mut self, images: Vec<ImageContent>) {
-        if let Some(prompt) = self.prompts.iter_mut().find(|p| p.images.is_none()) {
-            prompt.images = Some(images);
+    /// pi queued the prompt being sent.
+    pub fn accepted(&mut self) {
+        if let Some(prompt) = self.prompts.iter_mut().find(|p| !p.answered) {
+            prompt.answered = true;
         }
         self.prompts.retain(|prompt| !prompt.gone);
     }
 
     /// pi did not queue the prompt being sent.
     pub fn not_queued(&mut self) {
-        self.prompts.retain(|prompt| prompt.images.is_some());
+        self.prompts.retain(|prompt| prompt.answered);
     }
 
     /// pi's queue changed: prompts that left it were delivered.
@@ -77,7 +81,7 @@ impl QueuedPrompts {
             }
         }
         self.prompts
-            .retain(|prompt| !prompt.gone || prompt.images.is_none());
+            .retain(|prompt| !prompt.gone || !prompt.answered);
     }
 
     /// pi's queue was emptied and gave back these texts: the images that belong to them.
@@ -85,7 +89,14 @@ impl QueuedPrompts {
         let mut images = Vec::new();
         for (texts, is_follow_up) in [(steering, false), (follow_up, true)] {
             for at in self.find(texts, is_follow_up).into_iter().flatten() {
-                images.extend(self.prompts[at].images.iter_mut().flat_map(std::mem::take));
+                let prompt = &mut self.prompts[at];
+                // One neither answered nor listed may not be in pi's queue at all (pi may
+                // start a run with it), so only its order matched.
+                if prompt.answered || prompt.listed != Listed::NotYet {
+                    images.append(&mut prompt.images);
+                    // Its answer may still come; it must not be found again then.
+                    prompt.gone = true;
+                }
             }
         }
         self.clear();
@@ -94,7 +105,7 @@ impl QueuedPrompts {
 
     /// Nothing waits in pi's queue any more.
     pub fn clear(&mut self) {
-        self.prompts.retain(|prompt| prompt.images.is_none());
+        self.prompts.retain(|prompt| !prompt.answered);
     }
 
     /// For each of `texts` (one of pi's queues), which prompt it is. The newest match first:
@@ -139,9 +150,9 @@ mod tests {
 
     /// pi queues `text` with an image: the queue's new content, then the answer.
     fn queue(prompts: &mut QueuedPrompts, text: &str, data: &str, steering: &[&str]) {
-        prompts.sending(text, false);
+        prompts.sending(text, vec![image(data)], false);
         prompts.update(&texts(steering), &[]);
-        prompts.accepted(vec![image(data)]);
+        prompts.accepted();
     }
 
     #[test]
@@ -178,9 +189,9 @@ mod tests {
     #[test]
     fn another_queues_prompts_are_not_mixed_in() {
         let mut prompts = QueuedPrompts::default();
-        prompts.sending("later", true);
+        prompts.sending("later", vec![image("L")], true);
         prompts.update(&[], &texts(&["later"]));
-        prompts.accepted(vec![image("L")]);
+        prompts.accepted();
         queue(&mut prompts, "now", "N", &["now"]);
         // pi reports both queues each time; "later" was delivered.
         assert_eq!(prompts.take(&texts(&["now"]), &[]), [image("N")]);
@@ -190,19 +201,34 @@ mod tests {
     fn answers_and_queue_updates_come_in_any_order() {
         let mut prompts = QueuedPrompts::default();
         // The answer before the update that lists it, with an unrelated one between.
-        prompts.sending("a", false);
-        prompts.accepted(vec![image("A")]);
+        prompts.sending("a", vec![image("A")], false);
+        prompts.accepted();
         prompts.update(&[], &[]);
         prompts.update(&texts(&["a"]), &[]);
         // Delivered before its answer was handled.
-        prompts.sending("b", false);
+        prompts.sending("b", vec![image("B")], false);
         prompts.update(&texts(&["a", "b"]), &[]);
         prompts.update(&[], &[]);
-        prompts.accepted(vec![image("B")]);
+        prompts.accepted();
         assert_eq!(prompts.take(&texts(&["b"]), &[]), []);
         // Started a run instead of joining the queue.
-        prompts.sending("c", false);
+        prompts.sending("c", vec![image("C")], false);
         prompts.not_queued();
         assert_eq!(prompts.take(&texts(&["c"]), &[]), []);
+    }
+
+    /// Esc empties pi's queue before pi's answer to the prompt is handled: its images go back
+    /// with it, and the late answer doesn't bring them back again.
+    #[test]
+    fn taken_back_before_its_answer() {
+        let mut prompts = QueuedPrompts::default();
+        prompts.sending("again", vec![image("C")], false);
+        prompts.update(&texts(&["again"]), &[]);
+        assert_eq!(prompts.take(&texts(&["again"]), &[]), [image("C")]);
+        prompts.accepted();
+        assert_eq!(prompts.take(&texts(&["again"]), &[]), []);
+        // A later prompt with the same text gets its own images.
+        queue(&mut prompts, "again", "D", &["again"]);
+        assert_eq!(prompts.take(&texts(&["again"]), &[]), [image("D")]);
     }
 }

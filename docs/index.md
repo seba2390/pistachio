@@ -1,5 +1,9 @@
 # Pistachio
 
+*A fast, native desktop app for the [pi coding agent](https://pi.dev), written in Rust, with an
+opinionated feature set that makes deploying locally hosted LLMs, image generation,
+speech-to-text and high-quality document parsing one click away.*
+
 **Pistachio is an open-source, native desktop app for the [pi coding agent](https://pi.dev).**
 It is written in Rust and drawn on the GPU with [GPUI](https://gpui.rs), so it starts quickly,
 stays smooth in long sessions and uses about 90 MB of memory when idle. It runs on macOS, Linux
@@ -35,16 +39,10 @@ turn more on in [Settings → Tools](settings/tools.md).
 
 ## Install
 
-**1. Install pi** (needs Node.js 22.19 or newer), then set it up as usual:
-
-```bash
-npm i -g @earendil-works/pi-coding-agent
-```
-
-Or skip this step: when Pistachio doesn't find pi, it offers **Install pi** (see
-[Finding pi](general.md#finding-pi)).
-
-**2. Install Pistachio.**
+**You only need to install Pistachio.** You don't have to install Node.js, npm or pi first: if
+Pistachio doesn't find pi when it opens, it offers **Install pi** and does it for you (with its
+own Node.js if needed), without administrator rights (see [Finding pi](general.md#finding-pi)).
+If you already use pi, Pistachio finds it and uses your setup.
 
 macOS (Apple Silicon)
 : With [Homebrew](https://brew.sh):
@@ -92,10 +90,16 @@ From source
   cargo install --locked --git https://github.com/seba2390/pistachio pistachio
   ```
 
-Then launch **Pistachio** (or run `pistachio`). It looks for pi and, if it finds none, offers to
-install it or to find it ([Finding pi](general.md#finding-pi)). You can also set it in
+Then launch **Pistachio** (or run `pistachio`). It looks for pi and, if it finds none, offers
+**Install pi** or **Find pi…** ([Finding pi](general.md#finding-pi)). You can also set it in
 [Settings → pi & models](settings/pi-and-models.md), or start the app with
 `PISTACHIO_PI_BIN=/path/to/pi`.
+
+To install pi yourself instead (it needs Node.js 22.19 or newer):
+
+```bash
+npm i -g @earendil-works/pi-coding-agent
+```
 
 Pistachio offers new versions itself: when one is out, **Update** installs it the way you
 installed the app (see [Updates](general.md#updates)).
@@ -108,8 +112,9 @@ installed the app (see [Updates](general.md#updates)).
 3. Type and press Enter. The message box works like pi's terminal: `/` for commands, `@` to
    mention a file, `!` to run a shell command.
 
-[General](general.md) walks through each part of the app. The Settings pages (⌘,) each have a
-page here.
+New to Pistachio? The [tutorials](tutorials/getting-started.md) start with connecting a model and
+walk through the main tasks step by step. [General](general.md) walks through each part of the
+app. The Settings pages (⌘,) each have a page here.
 
 On Linux and Windows, use Ctrl where these pages say ⌘.
 
@@ -118,6 +123,20 @@ On Linux and Windows, use Ctrl where these pages say ⌘.
 
 Home <self>
 general
+```
+
+```{toctree}
+:caption: Tutorials
+:hidden:
+
+tutorials/getting-started
+tutorials/chat-vs-code
+tutorials/first-code-session
+tutorials/sandbox
+tutorials/documents
+tutorials/parallel-work
+tutorials/ssh
+tutorials/dictation
 ```
 
 ```{toctree}

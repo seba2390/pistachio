@@ -45,7 +45,7 @@ cargo test --workspace
 - Keep commits focused, with messages that say *why*.
 - Update [docs/FEATURES.md](docs/FEATURES.md) and [CHANGELOG.md](CHANGELOG.md) for
   user-visible changes, and the documentation site's page for it (`docs/general.md` or
-  `docs/settings/`).
+  `docs/settings/`), and any tutorial in `docs/tutorials/` that walks through it.
 
 **The documentation site** (https://seba2390.github.io/pistachio/) is built with Sphinx, Furo and
 MyST from `docs/`, and `docs.yml` publishes it when `docs/` changes on `main`. To build it
@@ -76,8 +76,9 @@ when no documentation file changed:
    question open.
 2. **Go through all the documentation**, not only pages changed in that range: `README.md` and
    `docs/index.md` (overview, installation, prerequisites, platforms); `docs/FEATURES.md`,
-   `docs/general.md` and every page in `docs/settings/` (features, workflows, defaults, setting
-   names, shortcuts, limitations); `docs/ARCHITECTURE.md`, `CONTRIBUTING.md`, `AGENTS.md` and the
+   `docs/general.md`, every page in `docs/settings/` (features, workflows, defaults, setting
+   names, shortcuts, limitations) and every tutorial in `docs/tutorials/` (steps, button names,
+   what you see); `docs/ARCHITECTURE.md`, `CONTRIBUTING.md`, `AGENTS.md` and the
    other guides where the changes touch what they say; and screenshots and examples where changed
    UI or behaviour could make them misleading.
 3. **Fix what is missing, changed or obsolete** before releasing, and check that the README, the

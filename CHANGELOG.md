@@ -11,12 +11,26 @@ All notable changes to PI-gui are listed here. The format follows
 - **See the prompt behind a picture.** A click on a picture's line in the conversation shows the
   prompt the model sent to `generate_image` in full, with the shape and the path it asked for,
   and a button to copy it.
+- **Tutorials** in the [documentation](https://seba2390.github.io/pistachio/): step-by-step
+  pages from connecting a model (an API provider, another device, or a model Pistachio picks for
+  this computer and deploys) to a first Code session, the sandbox, documents, running several
+  sessions at once, SSH and dictation.
+
+### Changed
+
+- **Installing starts with Pistachio alone.** The README, the documentation and the release notes
+  now say up front that Node.js, npm and pi don't need to be installed first: when Pistachio
+  doesn't find pi, it offers **Install pi** and sets it up.
 
 ### Fixed
 
 - **Esc interrupts the agent wherever the focus is** in the window, in Chat and Code: also after
   clicking in the conversation or closing the picture viewer, when it did nothing before. In a
   side chat it stops the side chat's agent.
+- **Pictures of a queued message come back with it.** Esc (or Alt+↑) right after sending a
+  message while the agent works could give its text back to the message box without its
+  pictures, when pi's queue was emptied before pi had confirmed the message. The pictures are now
+  kept from the moment the message is sent.
 
 ## [0.6.4] - 2026-11-29
 
