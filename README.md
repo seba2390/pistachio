@@ -5,7 +5,9 @@
 <h1 align="center">Pistachio</h1>
 
 <p align="center">
-  A fast, native desktop app for the <a href="https://pi.dev">pi coding agent</a> written in Rust.
+  A fast, native desktop app for the <a href="https://pi.dev">pi coding agent</a>, written in Rust,
+  with an opinionated feature set that makes deploying locally hosted LLMs, image generation,
+  speech-to-text and high-quality document parsing one click away.
 </p>
 
 <p align="center">
