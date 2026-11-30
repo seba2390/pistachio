@@ -62,6 +62,7 @@ The model gives a prompt and a shape (square, portrait or landscape); in Code se
 give a path in the project to save the PNG to. Otherwise pictures go to the `output` folder in
 `~/.pi/agent/pistachio/images/`. In the conversation the picture forms step by step in a card in
 the middle: it breathes while the engine draws, and each step's preview comes in pixelated and
-sharpens, with a progress bar and **Stop** below. Stop drops the picture. Click the finished
+sharpens, with a progress bar and **Stop** below. Stop drops the picture. A click on the card's line shows the prompt the model sent, in full,
+with the shape and path it asked for. Click the finished
 picture to open it in the [picture viewer](../general.md#the-conversation), which can also save a
 copy anywhere. Models that read images are also shown the picture they made.

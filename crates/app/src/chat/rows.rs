@@ -1159,6 +1159,8 @@ fn render_tool(key: BlockKey, tool: &ToolBlock, cx: &RowContext<'_>) -> AnyEleme
             &super::image_card::CardContext {
                 id: element_id("image-card", key),
                 session: cx.session.clone(),
+                expanded: cx.chat.is_expanded(key, false),
+                toggle: Rc::new(toggle_handler(cx, key)),
                 palette: cx.palette,
                 muted: cx.muted,
                 border: cx.border,

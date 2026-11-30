@@ -174,7 +174,7 @@ sessions or both. It is off until you switch it on in [Settings → Tools](setti
 needs a model from [Settings → Image generation](settings/image-generation.md); switching it on
 without one offers one. In the conversation the picture forms in a card in the middle: each
 step's preview sharpens out of large pixels, with a progress bar and **Stop**. Click the finished
-picture to open it in the picture viewer.
+picture to open it in the picture viewer, or the card's line to see the prompt the model sent.
 
 ## Sandbox and the git gate
 
@@ -283,13 +283,27 @@ crossed-out Wi-Fi icon and says **No internet**; clicking it checks again.
 While a download runs, it shows what it is doing and the percent, a bar, how much of how much has
 arrived, the speed and the time left. The × beside the bar cancels it (an app update has none).
 
+## Crash reports
+
+If Pistachio crashes, it keeps a report in `~/.pi/agent/pistachio/crashes/`, and the next time it
+opens a card says so:
+
+- **Report…** opens a new issue on GitHub in your browser, with the report filled in. You see
+  it first and decide whether to post it.
+- **Show report** shows the whole report, and **Copy** copies it.
+- **Dismiss** closes the card. Either way, a report is offered only once.
+
+Nothing is sent by the app. The report holds the version, the system, where the crash happened,
+its message and the steps that led there, with your home folder written as `~`; nothing from your
+conversations is in it. Crashes in native code (a graphics driver, say) can't be caught this way.
+
 ## Keyboard shortcuts
 
 | Key | Action |
 |---|---|
 | Enter / Shift+Enter | Send (steers while the agent works) / new line |
 | Alt+Enter | Queue a follow-up |
-| Esc | Interrupt, or stop a `!command` or `/compact` |
+| Esc | Interrupt (wherever the focus is in the window), or stop a `!command` or `/compact` |
 | Alt+↑ | Put queued messages back in the message box |
 | Shift+Tab | Cycle thinking level |
 | Tab / Enter | Complete the highlighted `/` command or `@file` |
@@ -323,5 +337,6 @@ Pistachio keeps its own files in `~/.pi/agent/pistachio/`:
 | `speech/`, `naming/` | Downloaded speech and naming models |
 | `images/` | Downloaded image models and their engine; `output/` holds the pictures of chats |
 | `tools/texts.json` | Your edits to Pistachio's tool texts |
+| `crashes/` | [Crash reports](#crash-reports), the last 10 |
 
 `PISTACHIO_PI_BIN=/path/to/pi` chooses the pi to run, ahead of the setting.

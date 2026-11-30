@@ -389,6 +389,7 @@ impl MainWindow {
                 this.open_panels(&open_at_startup, window, cx);
                 if !scripted {
                     this.show_whats_new_if_updated(window, cx);
+                    this.show_crash_report_if_any(window, cx);
                     this.look_for_pi(window, cx);
                     cx.background_executor()
                         .spawn(async { crate::updater::clean_up() })
@@ -530,6 +531,8 @@ impl MainWindow {
                     .detach(),
                 "add-host" => self.open_add_host(window, cx),
                 "pi-missing" => self.show_pi_missing(window, cx),
+                "crash" => crate::crash::crash_on_purpose(),
+                "crash-report" => self.show_crash_report_if_any(window, cx),
                 "manage-hosts" => self.open_manage_hosts(window, cx),
                 "skills" => self.toggle_skills(window, cx),
                 "settings" => self.open_settings(&OpenSettings, window, cx),
@@ -2039,6 +2042,27 @@ impl MainWindow {
         if self.settings.take().is_some() {
             self.sidebar
                 .update(cx, |sidebar, cx| sidebar.set_settings_active(false, cx));
+        }
+    }
+
+    /// Esc with the focus outside the message box (in the conversation, after a dialog closed):
+    /// stops the visible chat's agent while it works, in Chat and Code alike.
+    fn interrupt_agent(
+        &mut self,
+        _: &crate::actions::InterruptAgent,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        // The side chat's agent when the focus is in the side chat.
+        let chat = self
+            .side_chat()
+            .filter(|side| side.focus_handle(cx).contains_focused(window, cx))
+            .unwrap_or(&self.chat);
+        let session = chat.read(cx).session().clone();
+        if session.read(cx).is_busy() {
+            session.update(cx, |session, cx| session.interrupt(cx));
+        } else {
+            cx.propagate();
         }
     }
 
@@ -3669,6 +3693,7 @@ impl Render for MainWindow {
             .on_action(cx.listener(Self::show_files))
             .on_action(cx.listener(Self::open_file_link))
             .on_action(cx.listener(Self::focus_composer))
+            .on_action(cx.listener(Self::interrupt_agent))
             .on_action(cx.listener(Self::find_in_chat))
             .on_action(cx.listener(Self::show_chat_mode))
             .on_action(cx.listener(Self::show_code_mode))

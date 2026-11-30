@@ -548,7 +548,9 @@ live in `~/.pi/agent/pistachio/speech/`.
   picture card in the middle of the conversation (the preview breathing while the engine draws
   and each step's preview sharpening out of large pixels, a progress bar, Stop) and then the PNG,
   saved to `images/output/` or, in Code sessions, to a path in the project. Clicking the picture
-  opens it in the picture viewer. Models that read images also get the picture they made.
+  opens it in the picture viewer; clicking the card's line shows the prompt the model sent in
+  full, with the shape and path it asked for and a button to copy it. Models that read images
+  also get the picture they made.
 
 ## Conversation names
 
@@ -660,6 +662,14 @@ Nothing watches the network: it is asked when downloads are shown and when one i
 
 **What's new.** After an update, Pistachio shows what changed since the version you had.
 
+**Crash reports.** When the app panics, it writes a report to `~/.pi/agent/pistachio/crashes/`
+(the version, system, thread, where it panicked, the message and a backtrace, with the home folder
+shown as `~`; the last 10 are kept). The next start shows a card: **Show report** and **Copy**,
+**Dismiss**, or **Report…**, which opens a new GitHub issue in the browser with the report filled
+in (the backtrace cut to fit the address, plus the system's version and how Pistachio was
+installed), for you to post or not. Nothing is sent by the app. A report is offered once. Only Rust
+panics are caught: a crash in native code (a graphics driver, a C library) skips the report.
+
 ## Keyboard shortcuts
 
 Composer behaviour mirrors pi's terminal.
@@ -668,7 +678,7 @@ Composer behaviour mirrors pi's terminal.
 |---|---|
 | Enter / Shift+Enter | Send (steers while the agent works) / newline |
 | Alt+Enter | Queue a follow-up message |
-| Esc | Interrupt (queued messages return to the editor), or stop `!cmd` / `/compact` |
+| Esc | Interrupt (queued messages return to the editor), or stop `!cmd` / `/compact`; works wherever the focus is in the window, and in a side chat stops its agent |
 | Alt+↑ | Restore queued messages to the editor |
 | Shift+Tab | Cycle thinking level |
 | Tab / Enter | Complete the highlighted `/` command or `@file` (↑ / ↓ choose) |

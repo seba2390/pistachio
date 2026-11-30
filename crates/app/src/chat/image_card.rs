@@ -3,11 +3,12 @@
 //! finished picture, which opens in the viewer.
 
 use std::path::PathBuf;
+use std::rc::Rc;
 use std::sync::Arc;
 
 use base64::Engine as _;
 use gpui_kit::component::button::{Button, ButtonVariants as _};
-use gpui_kit::component::{Icon, Sizable as _, h_flex, v_flex};
+use gpui_kit::component::{ActiveTheme as _, Icon, IconName, Sizable as _, h_flex, v_flex};
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
 use serde_json::Value;
@@ -23,10 +24,17 @@ const MAX_WIDTH: f32 = 384.;
 /// The corners of the picture, inside the frame's (which is a pixel larger, for its border).
 const CORNER: f32 = 7.;
 
+/// What a click on the card's line does.
+pub type Toggle = Rc<dyn Fn(&ClickEvent, &mut Window, &mut App)>;
+
 /// What the card needs from the chat's row.
 pub struct CardContext<'a> {
     pub id: ElementId,
     pub session: Entity<PiSession>,
+    /// Whether the request (the prompt as the model wrote it) is shown in full.
+    pub expanded: bool,
+    /// Shows or hides it: a click on the card's line.
+    pub toggle: Toggle,
     pub palette: Palette,
     pub muted: Hsla,
     pub border: Hsla,
@@ -110,10 +118,18 @@ pub fn render(tool: &ToolBlock, cx: &CardContext<'_>) -> AnyElement {
         1.
     };
     let (width, height) = (MAX_WIDTH, MAX_WIDTH * aspect);
+    let toggle = cx.toggle.clone();
+    let foreground = cx.app.theme().foreground;
     let header = h_flex()
+        .id(ElementId::Name(format!("{:?}-line", cx.id).into()))
+        .role(Role::Button)
+        .aria_label(SharedString::from(format!("{title}: {prompt}")))
+        .aria_expanded(cx.expanded)
         .gap_2()
         .items_start()
         .text_sm()
+        .cursor_pointer()
+        .on_click(move |event, window, cx| toggle(event, window, cx))
         .child(
             Icon::from(AppIcon::Image)
                 .small()
@@ -141,8 +157,20 @@ pub fn render(tool: &ToolBlock, cx: &CardContext<'_>) -> AnyElement {
                 .flex_1()
                 .truncate()
                 .text_color(cx.palette.subtle)
-                .child(prompt),
+                .hover(move |style| style.text_color(foreground))
+                .child(prompt.clone()),
+        )
+        .child(
+            Icon::new(if cx.expanded {
+                IconName::ChevronDown
+            } else {
+                IconName::ChevronRight
+            })
+            .xsmall()
+            .mt(px(4.))
+            .text_color(cx.palette.subtle),
         );
+    let request = cx.expanded.then(|| request(tool, &prompt, cx));
 
     let picture = picture(tool, &progress, running, width, height, cx);
     let footer: AnyElement = if running {
@@ -215,6 +243,7 @@ pub fn render(tool: &ToolBlock, cx: &CardContext<'_>) -> AnyElement {
         .w_full()
         .gap_2()
         .child(header)
+        .children(request)
         // The picture and what is under it, in the middle of the conversation.
         .child(
             v_flex()
@@ -224,6 +253,63 @@ pub fn render(tool: &ToolBlock, cx: &CardContext<'_>) -> AnyElement {
                 .children(picture)
                 .child(footer),
         )
+        .into_any_element()
+}
+
+/// What the model asked for, as it wrote it: the prompt in full, with the shape and where to save
+/// the picture when it gave them.
+fn request(tool: &ToolBlock, prompt: &str, cx: &CardContext<'_>) -> AnyElement {
+    let arg = |key: &str| {
+        tool.args
+            .get(key)
+            .and_then(Value::as_str)
+            .filter(|value| !value.trim().is_empty())
+    };
+    let mut facts = Vec::new();
+    if let Some(shape) = arg("shape") {
+        facts.push(format!("Shape: {shape}"));
+    }
+    if let Some(path) = arg("path") {
+        facts.push(format!("Save to: {path}"));
+    }
+    let theme = cx.app.theme();
+    v_flex()
+        .ml(px(21.))
+        .gap_1p5()
+        .px_3()
+        .py_2p5()
+        .rounded_md()
+        .border_l_2()
+        .border_color(cx.palette.accent.opacity(0.7))
+        .bg(theme.muted)
+        .child(
+            h_flex()
+                .gap_2()
+                .text_xs()
+                .text_color(cx.muted)
+                .child(div().flex_1().child("The prompt the model sent"))
+                .child(
+                    crate::ui::CopyButton::new(
+                        ElementId::Name(format!("{:?}-copy-prompt", cx.id).into()),
+                        prompt.to_owned(),
+                    )
+                    .tooltip("Copy the prompt"),
+                ),
+        )
+        .child(
+            div()
+                .text_sm()
+                .text_color(theme.foreground)
+                .child(prompt.to_owned()),
+        )
+        .when(!facts.is_empty(), |this| {
+            this.child(
+                div()
+                    .text_xs()
+                    .text_color(cx.muted)
+                    .child(facts.join(" · ")),
+            )
+        })
         .into_any_element()
 }
 
