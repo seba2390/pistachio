@@ -6,7 +6,8 @@ use std::rc::Rc;
 use gpui_kit::component::button::{Button, ButtonVariants as _};
 use gpui_kit::component::setting::{SettingGroup, SettingItem, SettingPage};
 use gpui_kit::component::{
-    ActiveTheme as _, Disableable as _, Icon, Sizable as _, WindowExt as _, h_flex, v_flex,
+    ActiveTheme as _, Disableable as _, Icon, IconName, Sizable as _, WindowExt as _, h_flex,
+    v_flex,
 };
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
@@ -14,13 +15,13 @@ use image_gen::catalog::{ImageModel, MODELS, ModelFile, Role};
 use image_gen::engine::EngineBuild;
 use image_gen::fit::Fit;
 
-use super::{Engine, Imaging, imaging};
+use super::{Engine, Imaging, Look, imaging};
 use crate::model_store::{StoreEvent, size_label};
 use crate::settings::AppSettings;
 use crate::theme::palette;
-use crate::ui::AppIcon;
 use crate::ui::dialog::open_form_dialog;
 use crate::ui::download::{self, Details, Part, download_button, download_label};
+use crate::ui::{AppIcon, QuietButton as _};
 
 pub fn page() -> SettingPage {
     SettingPage::new("Image generation")
@@ -67,12 +68,9 @@ fn computer_line(cx: &App) -> AnyElement {
     let first = if let Some(why) = imaging.unavailable() {
         text(why.to_owned(), palette(cx).warning)
     } else if let Some(build) = imaging.build() {
-        let memory = imaging
-            .hardware()
-            .map_or_default(|hardware| format!(" · {} memory", size_label(hardware.ram)));
         text(
             format!(
-                "Pictures are made on {}{memory}. The engine is stable-diffusion.cpp (MIT), {} \
+                "Pictures are made on {}. The engine is stable-diffusion.cpp (MIT), {} \
                  with the first model.",
                 build.runs_on,
                 if imaging.engine_installed(cx) {
@@ -141,11 +139,87 @@ fn computer_line(cx: &App) -> AnyElement {
         .gap_1()
         .child(first)
         .children(state)
+        .child(div().pt_2().child(scan_block(imaging, cx)))
         .into_any_element()
 }
 
+/// The hardware scan, as in Add models → This device → Deploy a new model: what it is for and a
+/// button that pulses until it is pressed, then the scan's bar, then what it found.
+fn scan_block(imaging: &Imaging, cx: &App) -> AnyElement {
+    let accent = palette(cx).accent_icon;
+    let found = imaging.hardware().filter(|_| imaging.shows_fit(cx));
+    let scan_button = Button::new("image-scan-hardware")
+        .icon(Icon::new(IconName::Cpu).text_color(accent))
+        .label(if found.is_some() {
+            "Scan again"
+        } else {
+            "Scan local hardware"
+        })
+        .when(found.is_some(), |button| button.outline().xsmall())
+        .when(found.is_none(), |button| button.form_other(cx))
+        .on_click(|_, _, cx| {
+            super::imaging(cx).update(cx, |imaging, cx| imaging.look_now(cx));
+        });
+    match (imaging.look, found) {
+        (Look::Scanning { since, found }, _) => {
+            crate::ui::hardware::render_scanning(since, found, cx)
+        }
+        (_, Some(hardware)) => v_flex()
+            .w_full()
+            .gap_1p5()
+            .child(
+                h_flex()
+                    .justify_between()
+                    .child(
+                        div()
+                            .text_xs()
+                            .text_color(cx.theme().muted_foreground)
+                            .child("Found on this computer"),
+                    )
+                    .child(scan_button),
+            )
+            .child(crate::ui::hardware::render_facts(&hardware.facts(), cx))
+            .into_any_element(),
+        (_, None) => v_flex()
+            .w_full()
+            .gap_3()
+            .child(
+                div()
+                    .text_xs()
+                    .text_color(cx.theme().muted_foreground)
+                    .child(
+                        "Pistachio looks at this computer's processor, memory, graphics and free \
+                         disk to show which models run well here. Nothing leaves this computer.",
+                    ),
+            )
+            .child(
+                h_flex().w_full().justify_center().child(
+                    // A ring that pulses around the button until it is pressed once.
+                    div()
+                        .p(px(2.))
+                        .rounded(px(10.))
+                        .border_2()
+                        .border_color(accent)
+                        .child(scan_button)
+                        .with_animation(
+                            "image-scan-pulse",
+                            Animation::new(std::time::Duration::from_millis(1400))
+                                .repeat()
+                                .with_easing(pulsating_between(0.1, 0.9)),
+                            move |this, delta| this.border_color(accent.opacity(delta)),
+                        ),
+                ),
+            )
+            .into_any_element(),
+    }
+}
+
 /// A note on how `model` fits this computer.
-fn fit_note(imaging: &Imaging, model: &ImageModel) -> Option<(&'static str, bool)> {
+fn fit_note(imaging: &Imaging, model: &ImageModel, cx: &App) -> Option<(&'static str, bool)> {
+    // Shown once the user scanned this computer on the page.
+    if !imaging.shows_fit(cx) {
+        return None;
+    }
     match imaging.fit(model)? {
         Fit::Good if imaging.suggested().id == model.id => Some(("Suggested", true)),
         Fit::Good => None,
@@ -158,7 +232,7 @@ fn fit_note(imaging: &Imaging, model: &ImageModel) -> Option<(&'static str, bool
 fn summary(model: &'static ImageModel, imaging: &Imaging, cx: &App) -> Div {
     let theme = cx.theme();
     let accent = palette(cx).accent;
-    let fit = fit_note(imaging, model);
+    let fit = fit_note(imaging, model, cx);
     v_flex()
         .flex_1()
         .min_w_0()

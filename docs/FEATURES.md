@@ -389,12 +389,15 @@ Linux; Windows is planned, #47).
   session's folder, only from remote servers (no local folders or helper programs as addresses), and
   only in repositories whose `.git/config` starts no program (`core.sshCommand`,
   `credential.helper`, filters, `url.*.insteadOf`, …; those it names and refuses). It runs git with
-  hooks off. You are asked in a see-through card that slides up above the message box (one line; a
-  button on its edge shows the details, open at first when something needs care) and says exactly
-  what will happen (the commits, the branch, the remote's real address, a force push or the default
-  branch): **Allow**, **Always for this project** (that project, that remote, that kind of thing:
-  fetch, push, push to the default branch, force push, sign, read or change on GitHub) or **Don't
-  allow**. Your keys never enter the sandbox; the command's output comes back to the agent. What you
+  hooks off. You are asked in a see-through card that slides up above the message box and says
+  exactly what will happen (the commits, the branch, the remote's real address, a force push or
+  the default branch). It has two lines: the question, then its first detail and how long it has
+  waited (a command's own timeout may run out meanwhile); a button on its edge shows all the
+  details, open at first when something needs care. Its icon says what is asked: violet for git
+  and GitHub, blue for a website, amber when something needs care. The answers have an icon and a
+  color each: **Allow** (green), **Always** (blue; for that project, that remote, that kind of
+  thing: fetch, push, push to the default branch, force push, sign, read or change on GitHub) and
+  **Don't allow** (red). Your keys never enter the sandbox; the command's output comes back to the agent. What you
   allowed is listed in Settings → Sandboxing & Security → Git and GitHub, each removable. git's own
   settings (`~/.gitconfig`, `~/.config/git`) are always readable in the sandbox, so commits are made
   as you. Sandboxed sessions tell the model how this works before it starts, and `gh auth status` is
@@ -422,10 +425,11 @@ Linux; Windows is planned, #47).
   `/bin`).
 - **Asking you for help:** when the sandbox blocks a step the task needs and nothing inside the
   sandbox would do, the model can call `request_user_help` with a short title, its reason and
-  maybe a command to suggest. A pill above the message box says "Needs your help: …"; opened, it
+  maybe a command to suggest. A pill above the message box says "Needs your help: …", with what
+  the sandbox blocked and how long it has waited on its second line; opened, it
   shows the command the sandbox blocked last, its folder and its error (recorded by the
-  extension) apart from the model's reason and suggestion. **Copy command**, **Done** and
-  **Dismiss** (Esc); the model gets the answer. It runs nothing and asks for no credentials. It is
+  extension) apart from the model's reason and suggestion. **Copy command** (blue), **Done**
+  (green) and **Dismiss** (red, Esc); the model gets the answer. It runs nothing and asks for no credentials. It is
   offered only while the sandbox is on for the folder and its switch in Settings → Tools → Code is
   on (the default), and a pill goes when the agent stops.
 - Settings are `~/.pi/agent/pistachio/sandbox/settings.json`, read by every command, so changes
@@ -534,8 +538,10 @@ live in `~/.pi/agent/pistachio/speech/`.
   makes a picture from a prompt and a shape (square, portrait or landscape), with the model
   chosen in Settings → Image generation: SD-Turbo (Tiny, 512 × 512 in 1 step, runs on the
   processor alone), FLUX.2 [klein] 4B (Fast), Z-Image-Turbo 6B (Balanced) or Qwen-Image-2512 20B
-  (Most capable), the last three at 1024 × 1024 in 4, 8 and 20 steps. The page suggests the most
-  capable one this computer runs well and marks those that would be slow or too large. None ship
+  (Most capable), the last three at 1024 × 1024 in 4, 8 and 20 steps. Under This computer,
+  **Scan local hardware** (pulsing until it is pressed, like in Add models → Deploy a new model)
+  shows what this computer has; from then on (also after a restart) the page suggests the most
+  capable model this computer runs well and marks those that would be slow or too large. None ship
   with the app; each file is pinned and checked, and the first download also fetches the engine
   (stable-diffusion.cpp's release build for this computer: Metal on Apple silicon with macOS 26
   or newer, CUDA 12, Vulkan or the CPU on Windows x64, Vulkan or the CPU on Linux x64 with glibc

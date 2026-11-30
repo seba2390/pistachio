@@ -181,6 +181,10 @@ const GATE_NOTE = [
 const SITES_NOTE =
   "- Websites: commands (curl, pip, npm, cargo, git over HTTPS, …) reach the network through Pistachio's proxy. The first time a site is used, Pistachio asks the user; just run the command and wait. A site the user declined answers 403: don't try other sites or ways around it, ask the user.";
 
+// The first line of the gate's questions: what kind of thing is asked ([`Class`] in kebab-case:
+// push, web, gh-read, …), which Pistachio shows by color and leaves out of the text.
+const GATE_MARK = "pistachio-gate:";
+
 // The help tool's request: a `select` whose title is HELP_MARK and the request as JSON, which
 // Pistachio shows as a pill (see the sandbox crate's `help` module).
 const HELP_TOOL = "request_user_help";
@@ -267,7 +271,7 @@ function startGate(project: () => string, ui: () => any): string | undefined {
         if (!dialog?.select) {
           return finish(1, `[Pistachio] This needs the user's OK, and no one can be asked: ${plan.title}.`);
         }
-        const text = [plan.title, ...plan.details.map((line: string) => `· ${line}`), ...plan.warnings.map((line: string) => `⚠ ${line}`)].join("\n");
+        const text = [GATE_MARK + plan.class, plan.title, ...plan.details.map((line: string) => `· ${line}`), ...plan.warnings.map((line: string) => `⚠ ${line}`)].join("\n");
         // With several GitHub accounts, each answer says which one it acts as.
         const accounts: string[] = plan.accounts ?? [];
         const several = accounts.length > 1;

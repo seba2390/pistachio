@@ -4,6 +4,7 @@ use gpui_kit::component::Icon;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum AppIcon {
+    Ban,
     Brain,
     Bug,
     CheckCheck,
@@ -34,6 +35,7 @@ pub enum AppIcon {
     Package,
     Paperclip,
     Pencil,
+    Pin,
     PiLogo,
     Play,
     Plug,
@@ -55,6 +57,7 @@ pub enum AppIcon {
 impl AppIcon {
     pub fn path(self) -> &'static str {
         match self {
+            Self::Ban => "icons/ban.svg",
             Self::Brain => "icons/brain.svg",
             Self::Bug => "icons/bug.svg",
             Self::CheckCheck => "icons/check-check.svg",
@@ -76,6 +79,7 @@ impl AppIcon {
             Self::Package => "icons/package.svg",
             Self::Paperclip => "icons/paperclip.svg",
             Self::Pencil => "icons/pencil.svg",
+            Self::Pin => "icons/pin.svg",
             Self::PiLogo => "icons/pi-logo.svg",
             Self::Play => "icons/play.svg",
             Self::RotateCcw => "icons/rotate-ccw.svg",

@@ -6,6 +6,20 @@ All notable changes to PI-gui are listed here. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- **Clearer questions above the message box.** The git, GitHub and website questions, and the
+  "Needs your help" pill, now have two lines: the question, then its first detail (or the command
+  the sandbox blocked) and how long it has waited. Their icon says what is asked: violet for git
+  and GitHub, blue for a website, amber for help or when something needs care. The answers each
+  have an icon, a color and a word: **Don't allow** (red), **Always** (blue) and **Allow**
+  (green), or **Dismiss**, **Copy command** and **Done**. A question's answers sit in the middle
+  of its card, also with its details open.
+- **Settings → Image generation scans this computer when you ask**, as in Add models → Deploy a
+  new model: **Scan local hardware** pulses until you press it, then shows what this computer has.
+  From then on, also after a restart, the models are marked as suggested, slow or too large for
+  it.
+
 ### Fixed
 
 - **A session whose folder is gone says so.** Opening or restarting a Code session after its

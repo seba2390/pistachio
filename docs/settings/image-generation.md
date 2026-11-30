@@ -11,6 +11,11 @@ another graphics card with Vulkan, or the processor), and whether the engine is 
 engine is [stable-diffusion.cpp](https://github.com/leejet/stable-diffusion.cpp) (MIT), from its
 own release builds; it is downloaded with the first model.
 
+**Scan local hardware** looks at this computer's processor, memory, graphics and free disk, as in
+Add models → This device → Deploy a new model; the button pulses until you press it once. The page
+then lists what it found (**Scan again** looks once more) and marks how each model fits. It
+remembers that you scanned, also after a restart. Nothing leaves this computer.
+
 The builds need a recent system:
 
 | Computer | Engine |
@@ -26,8 +31,9 @@ the page says so.
 
 ## Models
 
-Four models, from one that runs on any computer to one that needs a large one. The page marks the
-one suggested for this computer, and those that would be slow or too large here.
+Four models, from one that runs on any computer to one that needs a large one. Once you scanned
+this computer, the page marks the one suggested for it, and those that would be slow or too large
+here.
 
 | Tier | Model | Download | Picture | License |
 |---|---|---|---|---|

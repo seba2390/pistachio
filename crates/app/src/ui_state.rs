@@ -23,6 +23,9 @@ pub struct UiState {
     pub terminal_height: Option<u16>,
     /// Whether PDF files are shown with dark pages, as last chosen; like the app before that.
     pub pdf_dark: Option<bool>,
+    /// Whether this computer was scanned on Settings → Image generation: how each model fits it
+    /// shows from then on.
+    pub image_scan_shown: bool,
     /// State this version doesn't know (a newer one wrote it), kept for the next save.
     #[serde(flatten)]
     pub unknown: serde_json::Map<String, serde_json::Value>,
