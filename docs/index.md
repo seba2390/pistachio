@@ -108,8 +108,9 @@ installed the app (see [Updates](general.md#updates)).
 3. Type and press Enter. The message box works like pi's terminal: `/` for commands, `@` to
    mention a file, `!` to run a shell command.
 
-[General](general.md) walks through each part of the app. The Settings pages (⌘,) each have a
-page here.
+New to Pistachio? The [tutorials](tutorials/getting-started.md) start with connecting a model and
+walk through the main tasks step by step. [General](general.md) walks through each part of the
+app. The Settings pages (⌘,) each have a page here.
 
 On Linux and Windows, use Ctrl where these pages say ⌘.
 
@@ -118,6 +119,20 @@ On Linux and Windows, use Ctrl where these pages say ⌘.
 
 Home <self>
 general
+```
+
+```{toctree}
+:caption: Tutorials
+:hidden:
+
+tutorials/getting-started
+tutorials/chat-vs-code
+tutorials/first-code-session
+tutorials/sandbox
+tutorials/documents
+tutorials/parallel-work
+tutorials/ssh
+tutorials/dictation
 ```
 
 ```{toctree}
