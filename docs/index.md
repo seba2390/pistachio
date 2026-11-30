@@ -1,5 +1,9 @@
 # Pistachio
 
+*A fast, native desktop app for the [pi coding agent](https://pi.dev), written in Rust, with an
+opinionated feature set that makes deploying locally hosted LLMs, image generation,
+speech-to-text and high-quality document parsing one click away.*
+
 **Pistachio is an open-source, native desktop app for the [pi coding agent](https://pi.dev).**
 It is written in Rust and drawn on the GPU with [GPUI](https://gpui.rs), so it starts quickly,
 stays smooth in long sessions and uses about 90 MB of memory when idle. It runs on macOS, Linux
