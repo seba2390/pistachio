@@ -4,8 +4,9 @@ Connect a model and send your first message. Pistachio runs [pi](https://pi.dev)
 a model to talk to: one from an API provider, or one you host yourself. This page helps you
 choose and connect one.
 
-You need Pistachio installed (see [Install](../index.md#install)). If pi isn't installed yet,
-Pistachio offers **Install pi** when it opens (see [Finding pi](../general.md#finding-pi)).
+You need only Pistachio installed (see [Install](../index.md#install)). You don't have to install
+Node.js or pi first: if pi isn't on your computer, Pistachio offers **Install pi** when it opens
+and sets it up for you (see [Finding pi](../general.md#finding-pi)).
 
 ## Which way is for you?
 

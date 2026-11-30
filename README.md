@@ -53,16 +53,10 @@ page. See [docs/FEATURES.md](docs/FEATURES.md) for the full list and keyboard sh
 
 ## Install
 
-**1. Install pi** (needs Node.js 22.19+), then set it up as usual:
-
-```bash
-npm i -g @earendil-works/pi-coding-agent
-```
-
-Or skip this step: when Pistachio doesn't find pi, it offers **Install pi**, which installs it
-(with its own Node.js if needed) into `~/.pistachio/server`, without administrator rights.
-
-**2. Install Pistachio**
+**You only need to install Pistachio.** You don't have to install Node.js, npm or pi first: if
+Pistachio doesn't find pi when it opens, it offers **Install pi** and does it for you (with its
+own Node.js if needed) into `~/.pistachio/server`, without administrator rights. If you already
+use pi, Pistachio finds it and uses your setup.
 
 - **macOS (Apple Silicon)** with [Homebrew](https://brew.sh):
 
@@ -126,6 +120,17 @@ Or skip this step: when Pistachio doesn't find pi, it offers **Install pi**, whi
 Then launch **Pistachio** (or run `pistachio`). It looks for pi on your `PATH` and where npm
 and Node.js version managers (nvm, fnm, Volta, …) put it; if it finds none, it offers **Install
 pi** or **Find pi…**. `PISTACHIO_PI_BIN=/path/to/pi` chooses one yourself.
+
+<details>
+<summary>Installing pi yourself instead</summary>
+
+pi needs Node.js 22.19 or newer:
+
+```bash
+npm i -g @earendil-works/pi-coding-agent
+```
+
+</details>
 
 ## Usage
 
