@@ -184,8 +184,8 @@ rules. Commands see the project and the folders you allow, never your keys, and 
 websites you allow.
 
 When the agent needs your logins (`git push` and `pull`, `gh`, signing a commit), a card above
-the message box says exactly what will happen and asks: **Allow**, **Always for this
-project** or **Don't allow**. Allowed commands run outside the sandbox, and the agent gets only
+the message box says exactly what will happen and asks: **Allow**, **Always** (for this
+project) or **Don't allow**. Allowed commands run outside the sandbox, and the agent gets only
 their output.
 
 The shield next to the folder shows the session's sandbox; its menu runs the project without
