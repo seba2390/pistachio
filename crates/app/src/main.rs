@@ -13,6 +13,7 @@ mod chat;
 mod code_colors;
 mod code_highlight;
 mod config;
+mod crash;
 mod demo;
 mod document_parsers;
 mod hosts;
@@ -68,6 +69,9 @@ fn main() {
     if let Some(code) = remote::askpass::run_client_if_requested() {
         std::process::exit(code);
     }
+    // A panic in the app leaves a report that the next start offers to send (helper modes
+    // above have hooks of their own).
+    crash::install_hook();
     // After the helper modes above: those runs are child processes of the app and must not
     // touch its PISTACHIO_PERF file.
     perf::init();

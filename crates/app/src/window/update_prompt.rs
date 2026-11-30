@@ -28,6 +28,12 @@ pub(super) enum Prompt {
         from: SharedString,
         notes: SharedString,
     },
+    /// The last run ended in a panic: offer to report it (see [`crate::crash`]).
+    Crash {
+        report: crate::crash::Report,
+        /// The whole report is shown.
+        details: bool,
+    },
 }
 
 /// What is drawn behind the card.
@@ -112,6 +118,37 @@ impl MainWindow {
         );
     }
 
+    /// When the last run ended in a panic and nothing else is shown: offers to report it.
+    /// The report counts as answered once the card closes, however it closes.
+    pub(super) fn show_crash_report_if_any(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        if self.update_prompt.is_some() {
+            return;
+        }
+        let Some(report) = crate::crash::dir().and_then(|dir| crate::crash::unreported(&dir))
+        else {
+            return;
+        };
+        self.show_prompt(
+            Prompt::Crash {
+                report,
+                details: false,
+            },
+            window,
+            cx,
+        );
+    }
+
+    /// Opens a new GitHub issue with the crash report filled in, in the browser.
+    fn report_crash(&mut self, cx: &mut Context<Self>) {
+        let Some(Prompt::Crash { report, .. }) = &self.update_prompt else {
+            return;
+        };
+        let os = crate::crash::os_version();
+        let url = report.issue_url(os.as_deref(), &crate::crash::installed());
+        cx.open_url(&url);
+        self.dismiss_update_prompt(cx);
+    }
+
     /// Shows `prompt` over the window, once a blurred picture of the window is ready to go
     /// behind it.
     pub(super) fn show_prompt(
@@ -187,7 +224,13 @@ impl MainWindow {
                 }
             )
         );
-        if !working && self.update_prompt.take().is_some() {
+        if working {
+            return;
+        }
+        if let Some(Prompt::Crash { report, .. }) = &self.update_prompt {
+            crate::crash::mark_handled(report);
+        }
+        if self.update_prompt.take().is_some() {
             if let Backdrop::Blurred(image) =
                 std::mem::replace(&mut self.update_backdrop, Backdrop::None)
             {
@@ -315,6 +358,7 @@ impl MainWindow {
                 from,
                 notes,
             } => render_whats_new(version, from, notes, cx),
+            Prompt::Crash { report, details } => render_crash(report, *details, cx),
         };
         let card = v_flex()
             .id("update-card")
@@ -547,6 +591,102 @@ fn render_whats_new(
                         .primary()
                         .label("Continue")
                         .on_click(cx.listener(|this, _, _, cx| this.dismiss_update_prompt(cx))),
+                ),
+        )
+        .into_any_element()
+}
+
+/// The last run ended in a panic: what happened, the report on request, and Report, which
+/// opens a GitHub issue with it filled in for the user to post.
+fn render_crash(
+    report: &crate::crash::Report,
+    details: bool,
+    cx: &mut Context<MainWindow>,
+) -> AnyElement {
+    let theme = cx.theme();
+    let (muted, border, foreground) = (theme.muted_foreground, theme.border, theme.foreground);
+    let mono = theme.mono_font_family.clone();
+    let text = report.to_text();
+    let shown: SharedString = if details {
+        text.clone().into()
+    } else {
+        format!("{}\n{}", report.summary(), report.location).into()
+    };
+    v_flex()
+        .gap_4()
+        .child(header(
+            AppIcon::Bug,
+            "Pistachio quit unexpectedly last time".into(),
+            format!("Version {}. Sorry about that.", report.version),
+            cx,
+        ))
+        .child(div().text_sm().text_color(muted).child(
+            "Reporting it helps fix it. Report opens a new issue on GitHub with the \
+                     report filled in; you see it, and decide whether to post it. Your home \
+                     folder is shown as ~, and nothing from your conversations is in it.",
+        ))
+        .child(
+            div()
+                .id("crash-report")
+                .max_h(px(if details { 300. } else { 90. }))
+                .overflow_y_scroll()
+                .p_3()
+                .rounded_lg()
+                .border_1()
+                .border_color(border)
+                .font_family(mono)
+                .text_xs()
+                .text_color(foreground)
+                .whitespace_normal()
+                .child(shown),
+        )
+        .child(
+            h_flex()
+                .w_full()
+                .justify_between()
+                .gap_2()
+                .child(
+                    h_flex()
+                        .gap_2()
+                        .child(
+                            Button::new("crash-details")
+                                .quiet(cx)
+                                .label(if details {
+                                    "Hide report"
+                                } else {
+                                    "Show report"
+                                })
+                                .on_click(cx.listener(|this, _, _, cx| {
+                                    if let Some(Prompt::Crash { details, .. }) =
+                                        this.update_prompt.as_mut()
+                                    {
+                                        *details = !*details;
+                                        cx.notify();
+                                    }
+                                })),
+                        )
+                        .child(Button::new("crash-copy").quiet(cx).label("Copy").on_click(
+                            move |_, _, cx| {
+                                cx.write_to_clipboard(ClipboardItem::new_string(text.clone()));
+                            },
+                        )),
+                )
+                .child(
+                    h_flex()
+                        .gap_2()
+                        .child(
+                            Button::new("crash-dismiss")
+                                .label("Dismiss")
+                                .on_click(cx.listener(|this, _, _, cx| {
+                                    this.dismiss_update_prompt(cx);
+                                })),
+                        )
+                        .child(
+                            Button::new("crash-report-issue")
+                                .primary()
+                                .label("Report…")
+                                .on_click(cx.listener(|this, _, _, cx| this.report_crash(cx))),
+                        ),
                 ),
         )
         .into_any_element()

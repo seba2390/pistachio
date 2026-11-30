@@ -10,6 +10,11 @@ All notable changes to PI-gui are listed here. The format follows
 
 ### Added
 
+- **Crash reports** ([#69](https://github.com/seba2390/pistachio/issues/69)). When Pistachio
+  crashes, it keeps a report, and the next start offers to report it: **Report…** opens a new
+  GitHub issue with the report filled in, for you to post or not. Nothing is sent by the app, the
+  home folder shows as `~`, and nothing from conversations is in it. **Show report**, **Copy** and
+  **Dismiss** are there too.
 - **See the prompt behind a picture.** A click on a picture's line in the conversation shows the
   prompt the model sent to `generate_image` in full, with the shape and the path it asked for,
   and a button to copy it.

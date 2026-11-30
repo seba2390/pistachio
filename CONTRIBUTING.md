@@ -166,6 +166,8 @@ checks scriptable:
   `<n>`th picture; `side-chat` opens a side chat of it 2 s after start; `report-check` opens how the session's last deep search report was checked.
 - Dialogs: `add-host`, `manage-hosts`, `pi-missing` (the card that installs or finds pi), `models`, `models-provider:<id>`, `models-server:<address>`,
   `edit-models`.
+- Crash reports: `crash` panics on purpose in debug builds (the next start then offers the
+  report); `crash-report` shows the card for the newest unanswered report.
 - Skills page: `skills`, `new-skill`, `open-skill:<path>`; the Settings page: `settings`
   (`settings-models`, `settings-web`, `settings-ssh`, `settings-speech`, `settings-names`, `settings-documents`, `settings-security` and `settings-tools` open those pages, `settings-git` its Git and GitHub section, `settings-at:<page>:<section>` any page scrolled to a section, 0 being General, as for the documentation's screenshots (`settings-later:<page>:<section>` does the same 8 seconds later, once a page's lists have loaded, for a section further down); after `settings-web`,
   `web-advanced` opens its advanced sections,

@@ -389,6 +389,7 @@ impl MainWindow {
                 this.open_panels(&open_at_startup, window, cx);
                 if !scripted {
                     this.show_whats_new_if_updated(window, cx);
+                    this.show_crash_report_if_any(window, cx);
                     this.look_for_pi(window, cx);
                     cx.background_executor()
                         .spawn(async { crate::updater::clean_up() })
@@ -530,6 +531,8 @@ impl MainWindow {
                     .detach(),
                 "add-host" => self.open_add_host(window, cx),
                 "pi-missing" => self.show_pi_missing(window, cx),
+                "crash" => crate::crash::crash_on_purpose(),
+                "crash-report" => self.show_crash_report_if_any(window, cx),
                 "manage-hosts" => self.open_manage_hosts(window, cx),
                 "skills" => self.toggle_skills(window, cx),
                 "settings" => self.open_settings(&OpenSettings, window, cx),
