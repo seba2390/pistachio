@@ -6,6 +6,12 @@ All notable changes to PI-gui are listed here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- **A session whose folder is gone says so.** Opening or restarting a Code session after its
+  folder was moved or deleted said pi could not be found ("Is pi installed and on your PATH?").
+  It now names the missing folder.
+
 ## [0.6.5] - 2026-11-30
 
 ### Added

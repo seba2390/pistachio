@@ -466,11 +466,7 @@ impl PiSession {
                 this.initialize(cx);
             }
             Err(error) => {
-                let message = format!(
-                    "Could not start `{}`: {error}. Is pi installed and on your PATH? \
-                     (Set PISTACHIO_PI_BIN to override.)",
-                    options.program.display()
-                );
+                let message = start_error(options, &error);
                 // An empty chat shows the message itself; a preview shown meanwhile hides it.
                 this._preview_task = Task::ready(());
                 if !this.transcript.items().is_empty() {
@@ -2415,6 +2411,24 @@ fn restore(texts: &[String], images: Vec<ImageContent>, cx: &mut Context<PiSessi
 }
 
 /// The saved SSH host `host` with the `pi` to run there.
+/// Why pi didn't start. A folder that is gone fails like a missing program (both are "No such
+/// file or directory"), so it is looked at first: a session whose folder was moved or deleted
+/// shouldn't send the user looking for pi.
+fn start_error(options: &SpawnOptions, error: &std::io::Error) -> String {
+    if !options.cwd.is_dir() {
+        return format!(
+            "This session's folder, {}, no longer exists: it was moved or deleted. Start a new \
+             session in another folder, or put the folder back and restart pi.",
+            options.cwd.display()
+        );
+    }
+    format!(
+        "Could not start `{}`: {error}. Is pi installed and on your PATH? \
+         (Set PISTACHIO_PI_BIN to override.)",
+        options.program.display()
+    )
+}
+
 fn saved_host(host: Option<&HostId>, cx: &gpui_kit::App) -> Option<remote::SavedHost> {
     let id = host?;
     let hosts = cx.try_global::<crate::hosts::HostsHandle>()?.0.read(cx);
@@ -2823,6 +2837,19 @@ fn chat_args(config: &AppConfig, options: &mut SpawnOptions) {
 #[cfg(test)]
 mod tests {
     use std::path::PathBuf;
+
+    #[test]
+    fn a_missing_folder_is_named_instead_of_pi() {
+        let missing = std::io::Error::from(std::io::ErrorKind::NotFound);
+        let gone = pi_rpc::SpawnOptions::new("/no/such/pistachio/folder");
+        let message = super::start_error(&gone, &missing);
+        assert!(message.contains("/no/such/pistachio/folder"), "{message}");
+        assert!(message.contains("no longer exists"), "{message}");
+        assert!(!message.contains("PATH"), "{message}");
+
+        let here = pi_rpc::SpawnOptions::new(std::env::temp_dir());
+        assert!(super::start_error(&here, &missing).contains("Is pi installed"));
+    }
 
     #[test]
     fn fork_entries_match_from_the_end() {
