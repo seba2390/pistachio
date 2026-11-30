@@ -12,7 +12,7 @@ changes="$(awk -v heading="## [$version]" '
 cat <<NOTES
 ## Install
 
-You need [pi](https://pi.dev) (\`npm i -g @earendil-works/pi-coding-agent\`, Node.js 22.19+).
+Pistachio runs [pi](https://pi.dev). You don't need to install it first: if Pistachio doesn't find pi, it offers **Install pi** and sets it up for you (with its own Node.js if needed). If you already use pi, Pistachio uses your setup.
 
 Already using Pistachio? Use **Update** in the update prompt (or **Check for Updates…**).
 
