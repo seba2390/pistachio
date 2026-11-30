@@ -6,6 +6,13 @@ All notable changes to PI-gui are listed here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- **Pictures of a queued message come back with it.** Esc (or Alt+↑) right after sending a
+  message while the agent works could give its text back to the message box without its
+  pictures, when pi's queue was emptied before pi had confirmed the message. The pictures are now
+  kept from the moment the message is sent.
+
 ## [0.6.4] - 2026-11-29
 
 ### Added
