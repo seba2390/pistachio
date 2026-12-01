@@ -431,8 +431,18 @@ fn quote(path: &Path) -> String {
 }
 
 fn file_sha256(path: &Path) -> std::io::Result<String> {
+    use std::io::Read as _;
+    // sha2 0.11 no longer takes bytes as an `io::Write`: read in blocks.
+    let mut file = fs::File::open(path)?;
     let mut hasher = Sha256::new();
-    std::io::copy(&mut fs::File::open(path)?, &mut hasher)?;
+    let mut block = vec![0; 1 << 20];
+    loop {
+        let read = file.read(&mut block)?;
+        if read == 0 {
+            break;
+        }
+        hasher.update(&block[..read]);
+    }
     Ok(python_env::fetch::hex(&hasher.finalize()))
 }
 

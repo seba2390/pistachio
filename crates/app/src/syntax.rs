@@ -124,6 +124,11 @@ mod tests {
                 &["keyword", "function", "string", "comment"],
             ),
             (
+                "csharp",
+                "class A { string F() { return \"x\"; } } // c\n",
+                &["keyword", "string", "comment"],
+            ),
+            (
                 "ts",
                 "function f(a: number): string { return 'x'; }\n",
                 &["keyword", "function", "string", "type"],
