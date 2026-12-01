@@ -32,7 +32,7 @@ pub(super) struct ServerScreen {
     service: Option<&'static Service>,
     /// The addresses to try, the likeliest first.
     urls: Vec<String>,
-    base_url: Entity<InputState>,
+    pub(super) base_url: Entity<InputState>,
     pub(super) key: Entity<InputState>,
     name: Entity<InputState>,
     id: Entity<InputState>,
@@ -85,6 +85,17 @@ pub(super) struct Row {
     /// anything could be.
     thinking_checked: bool,
     thinking: Option<probe::ThinkingCheck>,
+}
+
+#[cfg(test)]
+impl Row {
+    pub(super) fn worked(&self) -> bool {
+        matches!(self.trial, Trial::Worked(_))
+    }
+
+    pub(super) fn trial_text(&self) -> String {
+        format!("{:?}", self.trial)
+    }
 }
 
 /// The fields of a row that was opened.
@@ -233,6 +244,12 @@ fn merge(rows: &mut Vec<Row>, offer: Offer) {
     rows.extend(new);
 }
 
+/// The address pi is given for what was typed, as saving writes it; as typed when it can't be
+/// read, for the request to say what is wrong.
+fn pi_base_url(typed: &str, api: &str) -> String {
+    server::api_base_url(typed, api).unwrap_or_else(|_| typed.to_owned())
+}
+
 fn text(input: &Entity<InputState>, cx: &App) -> String {
     input.read(cx).value().trim().to_owned()
 }
@@ -337,6 +354,10 @@ impl ModelsDialog {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
+        if let Some(service) = urls.iter().find_map(|url| providers::service_at(url)) {
+            self.open_service(service, window, cx);
+            return;
+        }
         let saved = urls
             .iter()
             .find_map(|url| {
@@ -361,7 +382,15 @@ impl ModelsDialog {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        if let Some(saved) = self.provider_at(service.base_url).cloned() {
+        let root = service
+            .base_url
+            .strip_suffix("/v1")
+            .unwrap_or(service.base_url);
+        if let Some(saved) = self
+            .provider_at(service.base_url)
+            .or_else(|| self.provider_at(root))
+            .cloned()
+        {
             self.open_saved_server(saved, window, cx);
             return;
         }
@@ -406,6 +435,13 @@ impl ModelsDialog {
         }
         screen.api = saved.api.clone().unwrap_or_default();
         screen.service = saved.base_url.as_deref().and_then(providers::service_at);
+        // Saved at its host's root, where it has no API: saving puts it where it is.
+        if let Some(service) = screen.service
+            && saved.base_url.as_deref() != Some(service.base_url)
+        {
+            set(&screen.base_url, service.base_url, window, cx);
+            "openai-completions".clone_into(&mut screen.api);
+        }
         screen.rows = saved.models.iter().map(Row::saved).collect();
         screen.existing = Some(saved);
         screen
@@ -499,6 +535,8 @@ impl ModelsDialog {
                 if !new {
                     return;
                 }
+                // A service is where it says, whichever of its addresses answered.
+                let base_url = screen.service.map_or(base_url, |service| service.base_url);
                 set(&screen.base_url, base_url, window, cx);
                 // A service is named after its host, whatever its list looks like.
                 let kind = if screen.service.is_some() {
@@ -518,7 +556,8 @@ impl ModelsDialog {
                 screen.kind = offer.kind;
                 screen.state = State::Online;
                 if new {
-                    offer.api.clone_into(&mut screen.api);
+                    let api = screen.service.map_or(offer.api, |_| "openai-completions");
+                    api.clone_into(&mut screen.api);
                 }
                 set_up(screen, &base_url, window, cx);
                 merge(&mut screen.rows, offer);
@@ -645,7 +684,7 @@ impl ModelsDialog {
         } else {
             screen.api.clone()
         };
-        let base_url = text(&screen.base_url, cx);
+        let base_url = pi_base_url(&text(&screen.base_url, cx), &api);
         let key = place.key(screen.key.read(cx).value().as_ref());
         let models: Vec<(String, String)> = screen
             .rows
@@ -707,6 +746,8 @@ impl ModelsDialog {
         let local = local_thinking(&base_url, cx).map(|(id, _)| id);
         let key = place.key(screen.key.read(cx).value().as_ref());
         let kind = screen.kind;
+        // Online services take pi's levels as they are: the check is for the servers people run
+        // themselves, and would cost requests there.
         let jobs: Vec<(String, String)> = screen
             .rows
             .iter()
@@ -721,6 +762,7 @@ impl ModelsDialog {
                 let url = row.base_url.clone().unwrap_or_else(|| base_url.clone());
                 (row.spec.id.clone(), url)
             })
+            .filter(|(_, url)| server::location(url) != server::Location::Online)
             .collect();
         if jobs.is_empty() {
             return false;
@@ -770,9 +812,15 @@ impl ModelsDialog {
         };
         let mut file = file.clone();
         let result = (|| {
+            let typed = text(&screen.base_url, cx);
+            let base_url = if typed.is_empty() {
+                typed
+            } else {
+                server::api_base_url(&typed, &screen.api).map_err(|error| error.to_string())?
+            };
             let mut spec = ProviderSpec {
                 name: text(&screen.name, cx),
-                base_url: text(&screen.base_url, cx),
+                base_url,
                 api: screen.api.clone(),
                 api_key: text(&screen.key, cx),
             };

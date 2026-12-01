@@ -148,8 +148,9 @@ size, longest answer, and whether they think or see pictures are filled in as fa
 says, and can be changed. A model can be tested with a short message before it is added, and
 added by its ID when the server has no list.
 
-When a thinking model is added, Pistachio checks how its server takes thinking levels, in a few
-seconds: servers differ (and so do their versions) in how they are asked to think, and a model's
+When a thinking model is added from a server on this device or your network, Pistachio checks
+how its server takes thinking levels, in a few seconds (an online service keeps pi's own
+levels): servers differ (and so do their versions) in how they are asked to think, and a model's
 template decides which efforts change anything. vLLM shows the prompt it builds for each way of
 asking, llama.cpp lists the efforts its template knows, and one short reply with thinking off
 shows whether off really stops it. The levels of the message box are set up from what it finds;

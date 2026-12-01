@@ -189,6 +189,126 @@ fn a_server_that_wants_a_key(cx: &mut TestAppContext) {
     );
 }
 
+/// Puts `key` in the key field of the server screen and connects with it.
+fn use_key(dialog: &Entity<ModelsDialog>, key: &str, cx: &mut VisualTestContext) {
+    cx.update(|window, cx| {
+        dialog.update(cx, |dialog, cx| {
+            let Screen::Server(screen) = &dialog.screen else {
+                panic!("no server");
+            };
+            screen
+                .key
+                .update(cx, |input, cx| input.set_value(key, window, cx));
+        });
+    });
+    click("use-key", cx);
+    settle(dialog, cx);
+}
+
+/// What the server screen's field `field` says.
+fn field_text(
+    dialog: &Entity<ModelsDialog>,
+    field: fn(
+        &super::server_screen::ServerScreen,
+    ) -> &Entity<gpui_kit::component::input::InputState>,
+    cx: &mut VisualTestContext,
+) -> String {
+    cx.update(|_, cx| {
+        let Screen::Server(screen) = &dialog.read(cx).screen else {
+            panic!("no server");
+        };
+        field(screen).read(cx).value().to_string()
+    })
+}
+
+/// A gateway like `TokenRouter` answers every API's headers at `/v1/models` with `OpenAI`'s list,
+/// and 200 with an empty page where there is no API. When the list comes from the request with
+/// Anthropic's headers, pi still gets `/v1` and `OpenAI`'s API, and Test says the model answers.
+#[gpui_kit::test]
+fn a_gateway_is_saved_where_its_api_is(cx: &mut TestAppContext) {
+    let dir = tempfile::tempdir().unwrap();
+    let address = serve(|method, path, headers, _| {
+        let keyed = headers.contains("authorization: bearer k") || headers.contains("x-api-key: k");
+        match (method, path, keyed) {
+            (_, _, false) if path.starts_with("/v1") => (401, r#"{"error":{"message":"no"}}"#.into()),
+            ("GET", "/v1/models", true) if headers.contains("x-api-key") => (
+                200,
+                r#"{"data":[{"id":"deepseek/v4","object":"model","owned_by":"custom"}],"object":"list","success":true}"#.into(),
+            ),
+            ("GET", "/v1/models", true) => (503, r#"{"error":{"message":"busy"}}"#.into()),
+            ("POST", "/v1/chat/completions", true) => (
+                200,
+                r#"{"choices":[{"message":{"role":"assistant","content":"Hi"}}]}"#.into(),
+            ),
+            _ => (200, String::new()),
+        }
+    });
+    let (dialog, cx) = open(dir.path(), "", cx);
+    connect(&dialog, &format!("http://{address}/v1"), cx);
+    assert!(cx.debug_bounds("use-key").is_some());
+    use_key(&dialog, "k", cx);
+    assert!(cx.debug_bounds("use-key").is_none());
+    assert_eq!(
+        field_text(&dialog, |screen| &screen.base_url, cx),
+        format!("http://{address}/v1")
+    );
+    click("try-models", cx);
+    settle(&dialog, cx);
+    cx.update(|_, cx| {
+        let Screen::Server(screen) = &dialog.read(cx).screen else {
+            panic!("no server");
+        };
+        assert!(screen.rows[0].worked(), "{:?}", screen.rows[0].trial_text());
+    });
+    click("save-server", cx);
+    let provider = &saved(dir.path()).providers()[0];
+    assert_eq!(
+        provider.base_url.as_deref(),
+        Some(format!("http://{address}/v1").as_str())
+    );
+    assert_eq!(provider.api.as_deref(), Some("openai-completions"));
+    assert_eq!(provider.models[0].spec.id, "deepseek/v4");
+}
+
+/// An Anthropic server is saved without `/v1`, which its client adds itself, also when it was
+/// typed.
+#[gpui_kit::test]
+fn an_anthropic_server_is_saved_without_v1(cx: &mut TestAppContext) {
+    let dir = tempfile::tempdir().unwrap();
+    let address = serve(|_, path, headers, _| match path {
+        "/v1/models" if headers.contains("anthropic-version") => (
+            200,
+            r#"{"data":[{"type":"model","id":"claude","display_name":"Claude"}],"has_more":false}"#
+                .into(),
+        ),
+        _ => (404, String::new()),
+    });
+    let (dialog, cx) = open(dir.path(), "", cx);
+    connect(&dialog, &address, cx);
+    assert_eq!(
+        field_text(&dialog, |screen| &screen.base_url, cx),
+        format!("http://{address}")
+    );
+    cx.update(|window, cx| {
+        dialog.update(cx, |dialog, cx| {
+            let Screen::Server(screen) = &dialog.screen else {
+                panic!("no server");
+            };
+            let typed = format!("http://{address}/v1/");
+            screen
+                .base_url
+                .update(cx, |input, cx| input.set_value(typed, window, cx));
+        });
+    });
+    click("save-server", cx);
+    let provider = &saved(dir.path()).providers()[0];
+    assert_eq!(provider.api.as_deref(), Some("anthropic-messages"));
+    assert_eq!(
+        provider.base_url.as_deref(),
+        Some(format!("http://{address}").as_str())
+    );
+}
+
 /// What the form does not know of a model stays; a model that is not ticked any more goes.
 #[gpui_kit::test]
 fn changes_what_is_connected(cx: &mut TestAppContext) {
