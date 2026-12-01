@@ -63,7 +63,7 @@ pub const BEST_KNOWN: usize = 4;
 /// The providers that need no more than a key.
 pub const BUILT_IN: &[BuiltIn] = &[
     provider("anthropic", "Anthropic", "ANTHROPIC_API_KEY")
-        .keys("https://console.anthropic.com/settings/keys")
+        .keys("https://platform.claude.com/settings/keys")
         .check_as("anthropic-messages", "https://api.anthropic.com/v1/models")
         .sign_in("Claude Pro or Max"),
     provider("openai", "OpenAI", "OPENAI_API_KEY")
@@ -95,7 +95,7 @@ pub const BUILT_IN: &[BuiltIn] = &[
     provider("huggingface", "Hugging Face", "HF_TOKEN")
         .keys("https://huggingface.co/settings/tokens"),
     provider("kimi-coding", "Kimi For Coding", "KIMI_API_KEY").sign_in("Kimi Code"),
-    provider("meta", "Meta", "META_API_KEY"),
+    provider("meta", "Meta", "META_API_KEY").sign_in("Meta"),
     provider("minimax", "MiniMax", "MINIMAX_API_KEY"),
     provider("mistral", "Mistral", "MISTRAL_API_KEY")
         .keys("https://console.mistral.ai/api-keys")
@@ -114,7 +114,7 @@ pub const BUILT_IN: &[BuiltIn] = &[
     provider("xai", "xAI", "XAI_API_KEY")
         .keys("https://console.x.ai")
         .check("https://api.x.ai/v1/models")
-        .sign_in("Grok"),
+        .sign_in("SuperGrok or X Premium"),
     provider("xiaomi", "Xiaomi MiMo", "XIAOMI_API_KEY"),
     provider("zai", "Z.AI coding plan", "ZAI_API_KEY"),
 ];
