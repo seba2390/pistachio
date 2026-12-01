@@ -124,6 +124,39 @@ pub fn built_in(id: &str) -> Option<&'static BuiltIn> {
     BUILT_IN.iter().find(|provider| provider.id == id)
 }
 
+/// An online service pi does not know, with an `OpenAI`-compatible API: it is connected like a
+/// server at a known address, with a key, and its models are chosen from its list.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Service {
+    /// The provider ID it gets in `models.json`.
+    pub id: &'static str,
+    pub label: &'static str,
+    pub base_url: &'static str,
+    /// Where to get a key.
+    pub keys_url: &'static str,
+}
+
+/// The services that are offered with pi's own providers.
+pub const SERVICES: &[Service] = &[Service {
+    id: "tokenrouter",
+    label: "TokenRouter",
+    base_url: "https://api.tokenrouter.com/v1",
+    keys_url: "https://tokenrouter.com/console/token",
+}];
+
+/// The service called `id`.
+pub fn service(id: &str) -> Option<&'static Service> {
+    SERVICES.iter().find(|service| service.id == id)
+}
+
+/// The service at `base_url`.
+pub fn service_at(base_url: &str) -> Option<&'static Service> {
+    let base_url = base_url.trim().trim_end_matches('/');
+    SERVICES
+        .iter()
+        .find(|service| service.base_url.eq_ignore_ascii_case(base_url))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -147,5 +180,25 @@ mod tests {
                 assert!(url.is_none_or(|url| url.starts_with("https://")));
             }
         }
+    }
+
+    #[test]
+    fn services_are_found_by_id_and_address() {
+        for service in SERVICES {
+            assert_eq!(built_in(service.id), None, "{} is pi's own", service.id);
+            assert!(service.base_url.starts_with("https://"));
+            assert!(service.keys_url.starts_with("https://"));
+            // The ID a new server at its address gets.
+            assert_eq!(
+                crate::server::provider_id(crate::server::Kind::Other, service.base_url, &[]),
+                service.id
+            );
+        }
+        assert_eq!(service("tokenrouter").unwrap().label, "TokenRouter");
+        assert_eq!(
+            service_at("https://api.tokenrouter.com/v1/").map(|service| service.id),
+            Some("tokenrouter")
+        );
+        assert_eq!(service_at("https://openrouter.ai/api/v1"), None);
     }
 }

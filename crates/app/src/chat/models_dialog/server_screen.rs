@@ -11,6 +11,7 @@ use gpui_kit::component::{
 };
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
+use pi_config::providers::{self, Service};
 use pi_config::server::{self, Kind, Offer, OfferedModel};
 use pi_config::{ModelSpec, ProviderInfo, ProviderSpec, SavedModel};
 
@@ -27,6 +28,8 @@ const NO_KEY: &str = "none";
 pub(super) struct ServerScreen {
     /// The provider in the file, when it is not a new one.
     existing: Option<ProviderInfo>,
+    /// The online service it is, when it is one Pistachio knows.
+    service: Option<&'static Service>,
     /// The addresses to try, the likeliest first.
     urls: Vec<String>,
     base_url: Entity<InputState>,
@@ -287,6 +290,7 @@ impl ServerScreen {
         ));
         Self {
             existing: None,
+            service: None,
             urls: Vec::new(),
             base_url,
             key,
@@ -308,6 +312,9 @@ impl ServerScreen {
     fn title(&self, cx: &App) -> SharedString {
         if let Some(existing) = &self.existing {
             return existing.label().to_owned().into();
+        }
+        if let Some(service) = self.service {
+            return service.label.into();
         }
         let url = text(&self.base_url, cx);
         server::short_address(&url).to_owned().into()
@@ -347,6 +354,26 @@ impl ModelsDialog {
         self.connect_to(urls, cx);
     }
 
+    /// Connects to an online service Pistachio knows, or opens it when it is in the file.
+    pub(super) fn open_service(
+        &mut self,
+        service: &'static Service,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        if let Some(saved) = self.provider_at(service.base_url).cloned() {
+            self.open_saved_server(saved, window, cx);
+            return;
+        }
+        self.stop_asking();
+        let mut screen = ServerScreen::new(window, cx);
+        screen.service = Some(service);
+        set(&screen.base_url, service.base_url, window, cx);
+        set(&screen.name, service.label, window, cx);
+        self.screen = Screen::Server(Box::new(screen));
+        self.connect_to(vec![service.base_url.to_owned()], cx);
+    }
+
     pub(super) fn open_saved_server(
         &mut self,
         saved: ProviderInfo,
@@ -378,6 +405,7 @@ impl ModelsDialog {
             set(input, value.unwrap_or_default(), window, cx);
         }
         screen.api = saved.api.clone().unwrap_or_default();
+        screen.service = saved.base_url.as_deref().and_then(providers::service_at);
         screen.rows = saved.models.iter().map(Row::saved).collect();
         screen.existing = Some(saved);
         screen
@@ -472,7 +500,13 @@ impl ModelsDialog {
                     return;
                 }
                 set(&screen.base_url, base_url, window, cx);
-                let id = server::provider_id(screen.kind, base_url, &taken);
+                // A service is named after its host, whatever its list looks like.
+                let kind = if screen.service.is_some() {
+                    Kind::Other
+                } else {
+                    screen.kind
+                };
+                let id = server::provider_id(kind, base_url, &taken);
                 set(&screen.id, &id, window, cx);
             };
         match connection {
@@ -909,6 +943,19 @@ impl ModelsDialog {
                     h_flex()
                         .gap_2()
                         .child(Input::new(&screen.key).mask_toggle().aria_label("API key"))
+                        .when_some(screen.service, |this, service| {
+                            let url = service.keys_url;
+                            this.child(
+                                div().flex_none().child(
+                                    Button::new("get-key")
+                                        .quiet(cx)
+                                        .icon(IconName::ExternalLink)
+                                        .label("Get a key")
+                                        .tooltip(url)
+                                        .on_click(move |_, _, cx| cx.open_url(url)),
+                                ),
+                            )
+                        })
                         .child(
                             div().flex_none().debug_selector(|| "use-key".into()).child(
                                 Button::new("use-key")

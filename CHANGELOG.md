@@ -6,6 +6,12 @@ All notable changes to PI-gui are listed here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- **TokenRouter in Add models.** API provider model → More providers → **TokenRouter** connects
+  to `https://api.tokenrouter.com/v1`: paste a key (**Get a key** opens TokenRouter's API keys
+  page), then tick the models to add from its list.
+
 ## [0.6.6] - 2026-11-30
 
 ### Changed

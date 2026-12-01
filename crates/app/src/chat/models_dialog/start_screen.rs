@@ -6,7 +6,7 @@ use gpui_kit::component::menu::{DropdownMenu as _, PopupMenuItem};
 use gpui_kit::component::{ActiveTheme as _, Icon, IconName, Sizable as _, h_flex, v_flex};
 use gpui_kit::*;
 use pi_config::ProviderInfo;
-use pi_config::providers::{BEST_KNOWN, BUILT_IN, BuiltIn};
+use pi_config::providers::{BEST_KNOWN, BUILT_IN, SERVICES};
 use pi_config::server;
 
 use super::{ModelsDialog, Screen, card, count, label};
@@ -242,22 +242,27 @@ pub(super) fn grid(cards: Vec<Div>) -> Div {
         .children(cards)
 }
 
+/// pi's other providers and the services Pistachio knows, in the order of their names.
 fn more_providers(
     menu: component::menu::PopupMenu,
     weak: &WeakEntity<ModelsDialog>,
 ) -> component::menu::PopupMenu {
-    BUILT_IN[BEST_KNOWN..].iter().fold(
+    let mut items: Vec<(&'static str, &'static str)> = BUILT_IN[BEST_KNOWN..]
+        .iter()
+        .map(|provider| (provider.label, provider.id))
+        .chain(SERVICES.iter().map(|service| (service.label, service.id)))
+        .collect();
+    items.sort_by_key(|(label, _)| label.to_lowercase());
+    items.into_iter().fold(
         menu.scrollable(true).max_h(px(300.)),
-        |menu, provider: &'static BuiltIn| {
+        |menu, (label, id)| {
             let weak = weak.clone();
-            menu.item(
-                PopupMenuItem::new(provider.label).on_click(move |_, window, cx| {
-                    let _ = weak.update(cx, |this, cx| {
-                        this.back_to = Back::Providers;
-                        this.open_provider(provider.id, window, cx);
-                    });
-                }),
-            )
+            menu.item(PopupMenuItem::new(label).on_click(move |_, window, cx| {
+                let _ = weak.update(cx, |this, cx| {
+                    this.back_to = Back::Providers;
+                    this.open_provider(id, window, cx);
+                });
+            }))
         },
     )
 }

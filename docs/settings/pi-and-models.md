@@ -140,6 +140,8 @@ API provider model
 : pi's own providers (Anthropic, OpenAI, Google Gemini, OpenRouter and more). Paste an API key
   (or `$NAME` for an environment variable, or `!command`), which is checked with the provider
   where it allows that, or sign in. All the provider's models then appear in the model menu.
+  **More providers** also has TokenRouter, which pi does not know: after its key (**Get a key**
+  opens the page that makes one), you tick its models as for a server.
 
 For a server, Pistachio asks which models it has and you tick the ones to add. Their context
 size, longest answer, and whether they think or see pictures are filled in as far as the server

@@ -355,7 +355,7 @@ impl ModelsDialog {
         self.task = None;
     }
 
-    /// Opens a provider in models.json, or one of pi's own.
+    /// Opens a provider in models.json, one of pi's own, or a service Pistachio knows.
     fn open_provider(&mut self, id: &str, window: &mut Window, cx: &mut Context<Self>) {
         let saved = self.providers.iter().find(|provider| provider.id == id);
         let built_in = match saved {
@@ -366,6 +366,8 @@ impl ModelsDialog {
             self.open_key(provider, window, cx);
         } else if let Some(saved) = saved.cloned() {
             self.open_saved_server(saved, window, cx);
+        } else if let Some(service) = pi_config::providers::service(id) {
+            self.open_service(service, window, cx);
         }
     }
 
