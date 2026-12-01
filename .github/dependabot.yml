@@ -11,6 +11,9 @@ updates:
     # gpui-kit pins an exact pre-1.0 GPUI snapshot; update it by hand.
     ignore:
       - dependency-name: gpui-kit
+      # Must be the usvg katex-native's resvg uses (math is drawn with its options); it moves
+      # when katex-native does.
+      - dependency-name: usvg
     groups:
       cargo:
         patterns: ["*"]

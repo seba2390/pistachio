@@ -7469,7 +7469,7 @@ dependencies = [
  "tree-sitter-javascript 0.25.0",
  "tree-sitter-typescript",
  "ureq 3.5.2",
- "usvg 0.46.0",
+ "usvg 0.45.1",
  "workspace",
 ]
 

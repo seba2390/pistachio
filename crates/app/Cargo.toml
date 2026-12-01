@@ -51,7 +51,7 @@ markdown = "1.0.0"
 # Draws formulas in answers (src/chat/math.rs): KaTeX's layout and fonts, flattened to paths by
 # usvg, the version katex-native's resvg uses.
 katex-native = { version = "0.1.1", features = ["raster"] }
-usvg = "0.46.0"
+usvg = "0.45.1"
 sha2 = "0.11.1"
 getrandom = "0.4"
 ureq = { version = "=3.5.2", default-features = false, features = ["rustls"] }
