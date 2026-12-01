@@ -247,7 +247,9 @@ Everything Pistachio does, in detail. For installation see the [README](../READM
   chat sends to it and stops when the app quits. The catalog of models and engines comes from
   local-llm-radar (`crates/local-models/catalog.json`). **API provider model** lists pi's own
   providers, which need only an API key (checked with the provider first, where it allows that) or
-  a sign-in; then all their models are in the menu. What is connected already is listed below the
+  a sign-in; then all their models are in the menu. **More providers** also has TokenRouter, an
+  `OpenAI`-compatible service pi does not know: it asks for a key (with a **Get a key** link), then
+  lists the service's models to tick, as for a server. What is connected already is listed below the
   two choices. Settings → pi & models groups what is connected into **This device**, **Other
   devices** and **API connections**, each with a trash button that removes it after asking; a
   model Pistachio downloaded is also stopped and deleted, with its engine unless another local

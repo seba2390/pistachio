@@ -34,7 +34,8 @@ asks whether you want a **Locally hosted model** or an **API provider model**.
 
 1. Open the model menu in the message box and choose **Add or change models…**.
 2. Choose **API provider model**, then your provider: Anthropic, OpenAI, Google Gemini,
-   OpenRouter and the others pi supports.
+   OpenRouter and the others pi supports (and TokenRouter, under **More providers**, whose
+   models you then tick in a list).
 3. Paste your API key. Instead of the key itself you can give `$NAME` to read it from an
    environment variable, or `!command` to have a command print it (from a password manager,
    say). Where the provider allows it, the key is checked straight away. Some providers let you
