@@ -51,23 +51,23 @@ markdown = "1.0.0"
 # Draws formulas in answers (src/chat/math.rs): KaTeX's layout and fonts, flattened to paths by
 # usvg, the version katex-native's resvg uses.
 katex-native = { version = "0.1.1", features = ["raster"] }
-usvg = "0.45.1"
-sha2 = "0.10.9"
-getrandom = "0.3"
+usvg = "0.46.0"
+sha2 = "0.11.1"
+getrandom = "0.4"
 ureq = { version = "=3.5.2", default-features = false, features = ["rustls"] }
 # Complete highlight queries for grammars gpui-kit ships incomplete (see src/syntax.rs).
 # Keep these at the versions gpui-kit itself locks, so each grammar is compiled once.
 tree-sitter-c = "0.24.2"
 tree-sitter-cpp = "0.23.4"
-tree-sitter-c-sharp = "0.23.5"
-tree-sitter-javascript = "0.23.1"
+tree-sitter-c-sharp = "0.24.0"
+tree-sitter-javascript = "0.25.0"
 tree-sitter-typescript = "0.23.2"
 
 # The window captured behind the update prompt to blur it (see vendor/README.md); the
 # version gpui-kit locks.
 image = { version = "0.25.10", default-features = false, features = ["bmp", "png", "tiff"] }
 # A picture's width and height from its header, to fit it whole in the viewer.
-imagesize = "0.14.0"
+imagesize = "0.15.0"
 smallvec = "1.16.6"
 
 [build-dependencies]
