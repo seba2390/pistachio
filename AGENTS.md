@@ -28,8 +28,19 @@ Only when the user asks to release a version. After a documentation review, it i
 3. Run `script/release.sh <version> --docs-review <file>` on the branch with the changes (allow
    about 10 minutes: it runs the tests). It opens the pull request, with the review in it, and
    turns on auto-merge.
-4. Stop. The merge, tag, builds, GitHub release and Homebrew update happen on GitHub, so don't
-   wait for them, poll CI, merge, tag or publish by hand. Give the user the pull request's link and
-   say that it is not released yet, and that a failed required check stops it.
+4. Watch it through to the published release, as "Watch pull requests yourself" below says. The
+   merge, tag, builds, GitHub release and Homebrew update happen on GitHub: don't merge, tag or
+   publish by hand. Give the user the pull request's link, and say when the release is published.
 
 If the script refuses, it says why: fix that and run it again.
+
+## Watch pull requests yourself
+
+Never turn on the app's Auto-fix (its CI monitor) for a pull request, and don't ask the user to.
+Instead, once a pull request is open, start a watcher job on it in the background, for example
+`gh pr checks <number> --watch --fail-fast`, and for a release also the runs that follow the merge
+(`gh run watch` on the tag's Release run). When something fails, fix it yourself: read the failed
+job's log, push a fix to the pull request's branch, rerun a job that failed for reasons outside
+the code (no runner, a network error), and start the watcher again. Resolve merge conflicts and
+answer review comments the same way. Stop when the pull request is merged or closed, or, for a
+release, when it is published.
