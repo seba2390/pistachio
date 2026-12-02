@@ -249,7 +249,9 @@ Everything Pistachio does, in detail. For installation see the [README](../READM
   providers, which need only an API key (checked with the provider first, where it allows that) or
   a sign-in; then all their models are in the menu. **More providers** also has TokenRouter, an
   `OpenAI`-compatible service pi does not know: it asks for a key (with a **Get a key** link), then
-  lists the service's models to tick, as for a server. An online service that lists no models for
+  lists the service's models to tick, as for a server, with what public model lists say of them
+  (context, longest answer, pictures, thinking levels; DeepSeek's own switch for thinking off;
+  no **off** for other thinking models, which nothing known turns off there). An online service that lists no models for
   its key gets a hint that the key may be limited to certain models. What is connected already is listed below the
   two choices. Settings → pi & models groups what is connected into **This device**, **Other
   devices** and **API connections**, each with a trash button that removes it after asking; a

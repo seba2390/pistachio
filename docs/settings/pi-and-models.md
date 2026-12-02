@@ -141,7 +141,11 @@ API provider model
   (or `$NAME` for an environment variable, or `!command`), which is checked with the provider
   where it allows that, or sign in. All the provider's models then appear in the model menu.
   **More providers** also has TokenRouter, which pi does not know: after its key (**Get a key**
-  opens the page that makes one), you tick its models as for a server.
+  opens the page that makes one), you tick its models as for a server. TokenRouter lists only its
+  models' names, so Pistachio fills in what it knows of them from public model lists (their
+  context, longest answer, pictures and thinking levels), and DeepSeek's models get DeepSeek's
+  own way of turning thinking off. Other thinking models there show no **off**: nothing known
+  turns their thinking off on TokenRouter.
 
 For a server, Pistachio asks which models it has and you tick the ones to add. Their context
 size, longest answer, and whether they think or see pictures are filled in as far as the server

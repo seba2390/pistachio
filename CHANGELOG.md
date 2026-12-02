@@ -12,6 +12,14 @@ All notable changes to PI-gui are listed here. The format follows
   **Thinks before it answers** is ticked, so a model the server's list says nothing about (most
   gateways) is set up as one.
 
+- **TokenRouter's models come set up.** TokenRouter lists only names, so its models were added
+  with pi's defaults: a context of 128,000 tokens, no pictures, and thinking levels that did
+  nothing or were refused. Pistachio now knows 86 of them from public model lists (pi's catalog
+  and OpenRouter's), with their context, longest answer, pictures and the levels each one takes.
+  DeepSeek's models turn thinking off with DeepSeek's own switch; other thinking models show no
+  **off**, since nothing known turns it off there. `script/update-tokenrouter.py` refreshes the
+  list without a key.
+
 ### Fixed
 
 - **A retried error shows once.** When pi retries a failed request (a busy service's 429, for
