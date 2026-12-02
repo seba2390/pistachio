@@ -141,7 +141,11 @@ API provider model
   (or `$NAME` for an environment variable, or `!command`), which is checked with the provider
   where it allows that, or sign in. All the provider's models then appear in the model menu.
   **More providers** also has TokenRouter, which pi does not know: after its key (**Get a key**
-  opens the page that makes one), you tick its models as for a server.
+  opens the page that makes one), you tick its models as for a server. TokenRouter lists only its
+  models' names, so Pistachio fills in what it knows of them from public model lists (their
+  context, longest answer, pictures and thinking levels), and DeepSeek's models get DeepSeek's
+  own way of turning thinking off. Other thinking models there show no **off**: nothing known
+  turns their thinking off on TokenRouter.
 
 For a server, Pistachio asks which models it has and you tick the ones to add. Their context
 size, longest answer, and whether they think or see pictures are filled in as far as the server
@@ -151,13 +155,14 @@ the key may be limited to certain models (every other one is then refused, often
 "Forbidden"): Pistachio says so, and the key's settings where you made it decide.
 
 When a thinking model is added from a server on this device or your network, Pistachio checks
-how its server takes thinking levels, in a few seconds (an online service keeps pi's own
-levels): servers differ (and so do their versions) in how they are asked to think, and a model's
-template decides which efforts change anything. vLLM shows the prompt it builds for each way of
-asking, llama.cpp lists the efforts its template knows, and one short reply with thinking off
-shows whether off really stops it. The levels of the message box are set up from what it finds;
-levels that do the same thing show as one. A model that thinks a little at any effort, or can't
-stop, shows **lowest** instead of **off**.
+how its server takes thinking levels, in a few seconds (an online service gets no requests you
+didn't ask for: TokenRouter's models get the levels described above, others pi's own): servers
+differ (and so do their versions) in how they are asked to think, and a model's template decides which efforts change anything. vLLM
+shows the prompt it builds for each way of asking, llama.cpp lists the efforts its template
+knows, and one short reply with thinking off shows whether off really stops it. The levels of
+the message box are set up from what it finds; levels that do the same thing show as one. A
+model that thinks a little at any effort, or can't stop, shows **lowest** instead of **off**.
+**Test** ticks **Thinks before it answers** when the model's reply thinks.
 
 **Edit models.json…** opens the file as text, with validation. The previous version is kept as
 `models.json.bak-pistachio`.

@@ -9,6 +9,7 @@
 pub mod available;
 pub mod providers;
 pub mod server;
+pub mod services;
 pub mod settings;
 pub mod skills;
 pub mod thinking;

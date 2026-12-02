@@ -13,6 +13,7 @@ use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
 use pi_config::providers::{self, Service};
 use pi_config::server::{self, Kind, Offer, OfferedModel};
+use pi_config::services;
 use pi_config::{ModelSpec, ProviderInfo, ProviderSpec, SavedModel};
 
 use super::probe::{self, Connection};
@@ -568,6 +569,9 @@ impl ModelsDialog {
                 mut offer,
             } => {
                 local_facts(&base_url, &mut offer, cx);
+                if let Some(service) = screen.service {
+                    services::fill(service.id, &mut offer);
+                }
                 screen.kind = offer.kind;
                 screen.state = State::Online;
                 if new {
@@ -731,7 +735,14 @@ impl ModelsDialog {
                     }
                     if let Some(row) = screen.rows.iter_mut().find(|row| row.spec.id == id) {
                         row.trial = match result {
-                            Ok(time) => Trial::Worked(time),
+                            Ok(tried) => {
+                                // A model whose reply thought is a thinking model, whatever
+                                // its server's list says.
+                                if tried.thought && !row.spec.reasoning {
+                                    row.spec.reasoning = true;
+                                }
+                                Trial::Worked(tried.time)
+                            }
                             Err(error) => Trial::Failed(error.into()),
                         };
                     }
@@ -762,7 +773,7 @@ impl ModelsDialog {
         let key = place.key(screen.key.read(cx).value().as_ref());
         let kind = screen.kind;
         // Online services take pi's levels as they are: the check is for the servers people run
-        // themselves, and would cost requests there.
+        // themselves, and would spend tokens there.
         let jobs: Vec<(String, String)> = screen
             .rows
             .iter()
@@ -893,6 +904,14 @@ impl ModelsDialog {
                         )
                         .map_err(|error| error.to_string())?;
                         notes.push((id.clone(), model.id.clone(), check.off_thinks == Some(true)));
+                    } else if let Some((compat, level_map)) = screen.service.and_then(|service| {
+                        services::thinking(service.id, &model.id, model.reasoning)
+                    }) {
+                        // How the service is known to take the model's thinking.
+                        for (key, value) in [("compat", compat), ("thinkingLevelMap", level_map)] {
+                            file.set_model_field(&id, &model.id, key, value)
+                                .map_err(|error| error.to_string())?;
+                        }
                     }
                     if !row.saved && added.is_none() {
                         added = Some((id.clone(), row.spec.id.clone()));

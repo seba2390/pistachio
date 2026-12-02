@@ -155,13 +155,21 @@ pub fn answers(place: &PiPlace, base_url: &str) -> bool {
 }
 
 /// Has `model` say something. How long it took, or what went wrong.
+/// What a model's test showed.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Tried {
+    pub time: Duration,
+    /// Its reply thought before it answered.
+    pub thought: bool,
+}
+
 pub fn try_model(
     place: &PiPlace,
     api: &str,
     base_url: &str,
     key: Option<&str>,
     model: &str,
-) -> Result<Duration, String> {
+) -> Result<Tried, String> {
     let (url, body) = server::trial(api, base_url, model)
         .ok_or_else(|| format!("Models of “{api}” can't be tested here."))?;
     let headers = server::headers(api, key);
@@ -170,7 +178,10 @@ pub fn try_model(
         .request(&url, &headers, Some(&body), TRIAL)
         .map_err(|no_reply| describe(&no_reply, base_url))?;
     match reply.status {
-        200..=299 if server::is_reply(api, &reply.body) => Ok(start.elapsed()),
+        200..=299 if server::is_reply(api, &reply.body) => Ok(Tried {
+            time: start.elapsed(),
+            thought: api == "openai-completions" && thinking::thought(&reply.body) == Some(true),
+        }),
         200..=299 => Err(format!(
             "It answered, but not as {}: check the address and the API.",
             pi_config::APIS
@@ -395,6 +406,32 @@ pub(super) mod tests {
             connect_to_address(&address, Some("good")),
             Connection::Online { .. }
         ));
+    }
+
+    /// Test tells a model whose reply thinks.
+    #[test]
+    fn a_test_tells_that_a_model_thinks() {
+        let address = serve(|_, path, _, body| {
+            if path != "/v1/chat/completions" {
+                return (404, String::new());
+            }
+            let thinks = body.contains("thinker");
+            let reasoning = if thinks { "Hmm." } else { "" };
+            (
+                200,
+                serde_json::json!({"choices": [{"message":
+                    {"role": "assistant", "content": "Hi", "reasoning_content": reasoning}}]})
+                .to_string(),
+            )
+        });
+        let base_url = format!("http://{address}/v1");
+        let tried = |model| {
+            try_model(&here(), "openai-completions", &base_url, None, model)
+                .unwrap()
+                .thought
+        };
+        assert!(tried("thinker"));
+        assert!(!tried("plain"));
     }
 
     /// A gateway lists no models for a key limited to models it no longer has.
