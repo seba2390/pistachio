@@ -6,6 +6,8 @@ All notable changes to PI-gui are listed here. The format follows
 
 ## [Unreleased]
 
+## [0.6.9] - 2026-12-02
+
 ### Added
 
 - **Test finds models that think.** When a tested model's reply thinks before it answers,
@@ -1137,7 +1139,8 @@ chats, skills and model management. Changes since the last private build:
 - A corrupt `hosts.json` is kept as a backup.
 - A remembered terminal height can no longer squeeze out the chat.
 
-[Unreleased]: https://github.com/seba2390/pistachio/compare/v0.6.8...HEAD
+[Unreleased]: https://github.com/seba2390/pistachio/compare/v0.6.9...HEAD
+[0.6.9]: https://github.com/seba2390/pistachio/compare/v0.6.8...v0.6.9
 [0.6.8]: https://github.com/seba2390/pistachio/compare/v0.6.7...v0.6.8
 [0.6.7]: https://github.com/seba2390/pistachio/compare/v0.6.6...v0.6.7
 [0.6.6]: https://github.com/seba2390/pistachio/compare/v0.6.5...v0.6.6
