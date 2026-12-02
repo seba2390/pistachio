@@ -508,9 +508,13 @@ pub fn parse_offer(body: &str) -> Result<Offer, ConfigError> {
             format!("The server did not send a model list: {start}")
         })
     })?;
+    // A gateway's list for a key that may use none of its models (new-api's `"data": null`).
+    static NONE: Vec<Value> = Vec::new();
+    let empty = value.get("data").is_some_and(Value::is_null) && value.get("error").is_none();
     let list = value
         .as_array()
         .or_else(|| value.get("data").and_then(Value::as_array))
+        .or_else(|| empty.then_some(&NONE))
         .or_else(|| value.get("models").and_then(Value::as_array))
         .ok_or_else(|| {
             let message = value
@@ -1387,9 +1391,16 @@ mod tests {
                 "The server answered: Not Found",
             ),
             ("{}", "The reply has no model list."),
+            (
+                r#"{"data":null,"error":{"message":"no key"}}"#,
+                "The server answered: no key",
+            ),
         ] {
             assert_eq!(parse_offer(body).unwrap_err().to_string(), message);
         }
+        // A key that may use none of a gateway's models.
+        let offer = parse_offer(r#"{"data":null,"object":"list","success":true}"#).unwrap();
+        assert_eq!(offer.models.len(), 0);
         assert_eq!(
             error_message(r#"{"error":"nope"}"#).as_deref(),
             Some("nope")

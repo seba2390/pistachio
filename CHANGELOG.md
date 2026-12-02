@@ -6,6 +6,14 @@ All notable changes to PI-gui are listed here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- **A hint when a key can use no models.** A key can be limited to certain models, even ones the
+  service no longer has; then the service lists none and refuses every model with "Forbidden".
+  When an online server lists no models for its key, **Add models** now says that the key may be
+  limited and where to check it. TokenRouter's empty list for such a key no longer stops the
+  connection.
+
 ### Fixed
 
 - **TokenRouter and other gateways get the right address.** A server whose model list came back

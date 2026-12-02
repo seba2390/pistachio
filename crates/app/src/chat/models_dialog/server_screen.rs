@@ -25,6 +25,21 @@ const MOST_ROWS: usize = 150;
 /// The key of a server that has none: pi only offers models of providers with one.
 const NO_KEY: &str = "none";
 
+/// What to tell when an online server lists no models for a key: a key can be limited to some
+/// models, even ones the server no longer has, and then the server refuses every other one.
+const LIMITED_KEY: &str = "It lists no models for this key. A key can be limited to some models: \
+     check the key's settings where you got it.";
+
+/// Whether an online server answered with no models for the key it was asked with.
+fn lists_none_for_key(state: &State, rows: &[Row], key: &str, base_url: &str) -> bool {
+    let key = key.trim();
+    matches!(state, State::Online)
+        && !rows.iter().any(|row| row.offered)
+        && !key.is_empty()
+        && key != NO_KEY
+        && server::location(base_url) == server::Location::Online
+}
+
 pub(super) struct ServerScreen {
     /// The provider in the file, when it is not a new one.
     existing: Option<ProviderInfo>,
@@ -1085,13 +1100,21 @@ impl ModelsDialog {
             .filter(|ix| screen.rows[*ix].matches(&search))
             .collect();
         let more = matching.len().saturating_sub(MOST_ROWS);
+        let limited = lists_none_for_key(
+            &screen.state,
+            &screen.rows,
+            &text(&screen.key, cx),
+            &text(&screen.base_url, cx),
+        );
         let none = match screen.state {
             State::Connecting => "Asking the server for its models…",
             _ if !search.is_empty() => "No model has that in its name.",
+            _ if limited => LIMITED_KEY,
             State::Online => "The server has no models yet.",
             _ => "No models yet.",
         };
         let note = match screen.kind {
+            _ if limited && !matching.is_empty() => Some(LIMITED_KEY),
             Kind::Ollama => {
                 Some("Ollama may use less: the context length in its own settings decides.")
             }
@@ -1489,4 +1512,43 @@ fn render_fields(ix: usize, row: &Row, fields: &Fields, cx: &mut Context<ModelsD
                         })),
                 ),
         )
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{ModelSpec, NO_KEY, Row, State, lists_none_for_key};
+
+    #[test]
+    fn tells_when_a_key_gets_no_models() {
+        let online = "https://api.tokenrouter.com/v1";
+        let unlisted = [Row::new(ModelSpec {
+            id: "m".into(),
+            ..ModelSpec::default()
+        })];
+        let mut listed = Row::new(ModelSpec::default());
+        listed.offered = true;
+        let says = |state: &State, rows: &[Row], key: &str, base_url: &str| {
+            lists_none_for_key(state, rows, key, base_url)
+        };
+        assert!(says(&State::Online, &[], "sk-1", online));
+        assert!(says(&State::Online, &unlisted, "sk-1", online));
+        assert!(!says(&State::Online, &[listed], "sk-1", online));
+        assert!(!says(&State::Connecting, &[], "sk-1", online));
+        for key in ["", " ", NO_KEY] {
+            assert!(!says(&State::Online, &[], key, online));
+        }
+        // A server of one's own just has none loaded.
+        assert!(!says(
+            &State::Online,
+            &[],
+            "sk-1",
+            "http://localhost:1234/v1"
+        ));
+        assert!(!says(
+            &State::Online,
+            &[],
+            "sk-1",
+            "http://192.168.1.9:8000/v1"
+        ));
+    }
 }

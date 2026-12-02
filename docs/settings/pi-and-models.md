@@ -146,7 +146,9 @@ API provider model
 For a server, Pistachio asks which models it has and you tick the ones to add. Their context
 size, longest answer, and whether they think or see pictures are filled in as far as the server
 says, and can be changed. A model can be tested with a short message before it is added, and
-added by its ID when the server has no list.
+added by its ID when the server has no list. When an online service lists no models for your key,
+the key may be limited to certain models (every other one is then refused, often with
+"Forbidden"): Pistachio says so, and the key's settings where you made it decide.
 
 When a thinking model is added from a server on this device or your network, Pistachio checks
 how its server takes thinking levels, in a few seconds (an online service keeps pi's own

@@ -397,6 +397,23 @@ pub(super) mod tests {
         ));
     }
 
+    /// A gateway lists no models for a key limited to models it no longer has.
+    #[test]
+    fn a_key_that_may_use_no_models() {
+        let address = serve(|_, path, headers, _| match path {
+            "/v1/models" if headers.contains("authorization: bearer k") => (
+                200,
+                r#"{"data":null,"object":"list","success":true}"#.into(),
+            ),
+            _ => (401, r#"{"error":{"message":"no key"}}"#.into()),
+        });
+        let Connection::Online { base_url, offer } = connect_to_address(&address, Some("k")) else {
+            panic!("not online");
+        };
+        assert_eq!(base_url, format!("http://{address}/v1"));
+        assert_eq!(offer.models.len(), 0);
+    }
+
     #[test]
     fn finds_the_anthropic_api() {
         let address = serve(|_, path, headers, _| {
