@@ -25,6 +25,21 @@ const MOST_ROWS: usize = 150;
 /// The key of a server that has none: pi only offers models of providers with one.
 const NO_KEY: &str = "none";
 
+/// What to tell when an online server lists no models for a key: a key can be limited to some
+/// models, even ones the server no longer has, and then the server refuses every other one.
+const LIMITED_KEY: &str = "It lists no models for this key. A key can be limited to some models: \
+     check the key's settings where you got it.";
+
+/// Whether an online server answered with no models for the key it was asked with.
+fn lists_none_for_key(state: &State, rows: &[Row], key: &str, base_url: &str) -> bool {
+    let key = key.trim();
+    matches!(state, State::Online)
+        && !rows.iter().any(|row| row.offered)
+        && !key.is_empty()
+        && key != NO_KEY
+        && server::location(base_url) == server::Location::Online
+}
+
 pub(super) struct ServerScreen {
     /// The provider in the file, when it is not a new one.
     existing: Option<ProviderInfo>,
@@ -32,7 +47,7 @@ pub(super) struct ServerScreen {
     service: Option<&'static Service>,
     /// The addresses to try, the likeliest first.
     urls: Vec<String>,
-    base_url: Entity<InputState>,
+    pub(super) base_url: Entity<InputState>,
     pub(super) key: Entity<InputState>,
     name: Entity<InputState>,
     id: Entity<InputState>,
@@ -85,6 +100,17 @@ pub(super) struct Row {
     /// anything could be.
     thinking_checked: bool,
     thinking: Option<probe::ThinkingCheck>,
+}
+
+#[cfg(test)]
+impl Row {
+    pub(super) fn worked(&self) -> bool {
+        matches!(self.trial, Trial::Worked(_))
+    }
+
+    pub(super) fn trial_text(&self) -> String {
+        format!("{:?}", self.trial)
+    }
 }
 
 /// The fields of a row that was opened.
@@ -233,6 +259,12 @@ fn merge(rows: &mut Vec<Row>, offer: Offer) {
     rows.extend(new);
 }
 
+/// The address pi is given for what was typed, as saving writes it; as typed when it can't be
+/// read, for the request to say what is wrong.
+fn pi_base_url(typed: &str, api: &str) -> String {
+    server::api_base_url(typed, api).unwrap_or_else(|_| typed.to_owned())
+}
+
 fn text(input: &Entity<InputState>, cx: &App) -> String {
     input.read(cx).value().trim().to_owned()
 }
@@ -337,6 +369,10 @@ impl ModelsDialog {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
+        if let Some(service) = urls.iter().find_map(|url| providers::service_at(url)) {
+            self.open_service(service, window, cx);
+            return;
+        }
         let saved = urls
             .iter()
             .find_map(|url| {
@@ -361,7 +397,15 @@ impl ModelsDialog {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        if let Some(saved) = self.provider_at(service.base_url).cloned() {
+        let root = service
+            .base_url
+            .strip_suffix("/v1")
+            .unwrap_or(service.base_url);
+        if let Some(saved) = self
+            .provider_at(service.base_url)
+            .or_else(|| self.provider_at(root))
+            .cloned()
+        {
             self.open_saved_server(saved, window, cx);
             return;
         }
@@ -406,6 +450,13 @@ impl ModelsDialog {
         }
         screen.api = saved.api.clone().unwrap_or_default();
         screen.service = saved.base_url.as_deref().and_then(providers::service_at);
+        // Saved at its host's root, where it has no API: saving puts it where it is.
+        if let Some(service) = screen.service
+            && saved.base_url.as_deref() != Some(service.base_url)
+        {
+            set(&screen.base_url, service.base_url, window, cx);
+            "openai-completions".clone_into(&mut screen.api);
+        }
         screen.rows = saved.models.iter().map(Row::saved).collect();
         screen.existing = Some(saved);
         screen
@@ -499,6 +550,8 @@ impl ModelsDialog {
                 if !new {
                     return;
                 }
+                // A service is where it says, whichever of its addresses answered.
+                let base_url = screen.service.map_or(base_url, |service| service.base_url);
                 set(&screen.base_url, base_url, window, cx);
                 // A service is named after its host, whatever its list looks like.
                 let kind = if screen.service.is_some() {
@@ -518,7 +571,8 @@ impl ModelsDialog {
                 screen.kind = offer.kind;
                 screen.state = State::Online;
                 if new {
-                    offer.api.clone_into(&mut screen.api);
+                    let api = screen.service.map_or(offer.api, |_| "openai-completions");
+                    api.clone_into(&mut screen.api);
                 }
                 set_up(screen, &base_url, window, cx);
                 merge(&mut screen.rows, offer);
@@ -645,7 +699,7 @@ impl ModelsDialog {
         } else {
             screen.api.clone()
         };
-        let base_url = text(&screen.base_url, cx);
+        let base_url = pi_base_url(&text(&screen.base_url, cx), &api);
         let key = place.key(screen.key.read(cx).value().as_ref());
         let models: Vec<(String, String)> = screen
             .rows
@@ -707,6 +761,8 @@ impl ModelsDialog {
         let local = local_thinking(&base_url, cx).map(|(id, _)| id);
         let key = place.key(screen.key.read(cx).value().as_ref());
         let kind = screen.kind;
+        // Online services take pi's levels as they are: the check is for the servers people run
+        // themselves, and would cost requests there.
         let jobs: Vec<(String, String)> = screen
             .rows
             .iter()
@@ -721,6 +777,7 @@ impl ModelsDialog {
                 let url = row.base_url.clone().unwrap_or_else(|| base_url.clone());
                 (row.spec.id.clone(), url)
             })
+            .filter(|(_, url)| server::location(url) != server::Location::Online)
             .collect();
         if jobs.is_empty() {
             return false;
@@ -770,9 +827,15 @@ impl ModelsDialog {
         };
         let mut file = file.clone();
         let result = (|| {
+            let typed = text(&screen.base_url, cx);
+            let base_url = if typed.is_empty() {
+                typed
+            } else {
+                server::api_base_url(&typed, &screen.api).map_err(|error| error.to_string())?
+            };
             let mut spec = ProviderSpec {
                 name: text(&screen.name, cx),
-                base_url: text(&screen.base_url, cx),
+                base_url,
                 api: screen.api.clone(),
                 api_key: text(&screen.key, cx),
             };
@@ -1037,13 +1100,21 @@ impl ModelsDialog {
             .filter(|ix| screen.rows[*ix].matches(&search))
             .collect();
         let more = matching.len().saturating_sub(MOST_ROWS);
+        let limited = lists_none_for_key(
+            &screen.state,
+            &screen.rows,
+            &text(&screen.key, cx),
+            &text(&screen.base_url, cx),
+        );
         let none = match screen.state {
             State::Connecting => "Asking the server for its models…",
             _ if !search.is_empty() => "No model has that in its name.",
+            _ if limited => LIMITED_KEY,
             State::Online => "The server has no models yet.",
             _ => "No models yet.",
         };
         let note = match screen.kind {
+            _ if limited && !matching.is_empty() => Some(LIMITED_KEY),
             Kind::Ollama => {
                 Some("Ollama may use less: the context length in its own settings decides.")
             }
@@ -1441,4 +1512,43 @@ fn render_fields(ix: usize, row: &Row, fields: &Fields, cx: &mut Context<ModelsD
                         })),
                 ),
         )
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{ModelSpec, NO_KEY, Row, State, lists_none_for_key};
+
+    #[test]
+    fn tells_when_a_key_gets_no_models() {
+        let online = "https://api.tokenrouter.com/v1";
+        let unlisted = [Row::new(ModelSpec {
+            id: "m".into(),
+            ..ModelSpec::default()
+        })];
+        let mut listed = Row::new(ModelSpec::default());
+        listed.offered = true;
+        let says = |state: &State, rows: &[Row], key: &str, base_url: &str| {
+            lists_none_for_key(state, rows, key, base_url)
+        };
+        assert!(says(&State::Online, &[], "sk-1", online));
+        assert!(says(&State::Online, &unlisted, "sk-1", online));
+        assert!(!says(&State::Online, &[listed], "sk-1", online));
+        assert!(!says(&State::Connecting, &[], "sk-1", online));
+        for key in ["", " ", NO_KEY] {
+            assert!(!says(&State::Online, &[], key, online));
+        }
+        // A server of one's own just has none loaded.
+        assert!(!says(
+            &State::Online,
+            &[],
+            "sk-1",
+            "http://localhost:1234/v1"
+        ));
+        assert!(!says(
+            &State::Online,
+            &[],
+            "sk-1",
+            "http://192.168.1.9:8000/v1"
+        ));
+    }
 }

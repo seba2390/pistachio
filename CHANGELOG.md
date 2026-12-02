@@ -6,6 +6,33 @@ All notable changes to PI-gui are listed here. The format follows
 
 ## [Unreleased]
 
+## [0.6.8] - 2026-12-02
+
+### Added
+
+- **A hint when a key can use no models.** A key can be limited to certain models, even ones the
+  service no longer has; then the service lists none and refuses every model with "Forbidden".
+  When an online server lists no models for its key, **Add models** now says that the key may be
+  limited and where to check it. TokenRouter's empty list for such a key no longer stops the
+  connection.
+
+### Fixed
+
+- **TokenRouter and other gateways get the right address.** A server whose model list came back
+  to the request in Anthropic's format (TokenRouter does this) was saved without `/v1`, where its
+  API isn't, so its models never answered. The address now follows where the list was found, and
+  TokenRouter always gets `https://api.tokenrouter.com/v1`. A TokenRouter connection saved by
+  0.6.7 opens with its address corrected: press **Save** to fix it.
+- **Test tells a model that answers from a page that doesn't.** A server that answers 200 with an
+  empty page passed **Test**. Now the reply must be the API's. Test also sends the same request pi
+  does (`max_completion_tokens`), so models that refuse `max_tokens` pass it.
+- **Online services keep pi's thinking levels.** Adding a thinking model from an online service
+  (OpenRouter, TokenRouter, …) ran the check meant for servers you run yourself: it sent several
+  requests and made every level send "high". pi's own handling of levels now applies there.
+- **Anthropic servers are saved without `/v1`**, which their client adds itself, also when the
+  address was typed with it. Addresses are saved cleaned up, like `api.example.com/v1/` or a
+  copied `…/chat/completions` URL.
+
 ## [0.6.7] - 2026-12-01
 
 ### Added
@@ -1089,7 +1116,8 @@ chats, skills and model management. Changes since the last private build:
 - A corrupt `hosts.json` is kept as a backup.
 - A remembered terminal height can no longer squeeze out the chat.
 
-[Unreleased]: https://github.com/seba2390/pistachio/compare/v0.6.7...HEAD
+[Unreleased]: https://github.com/seba2390/pistachio/compare/v0.6.8...HEAD
+[0.6.8]: https://github.com/seba2390/pistachio/compare/v0.6.7...v0.6.8
 [0.6.7]: https://github.com/seba2390/pistachio/compare/v0.6.6...v0.6.7
 [0.6.6]: https://github.com/seba2390/pistachio/compare/v0.6.5...v0.6.6
 [0.6.5]: https://github.com/seba2390/pistachio/compare/v0.6.4...v0.6.5

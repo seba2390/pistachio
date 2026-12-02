@@ -59,17 +59,16 @@ fn connect_to(place: &PiPlace, base_url: &str, key: Option<&str>) -> Connection 
         let headers = server::headers(attempt.api, key);
         let reply = match place.request(&attempt.url, &headers, None, LIST) {
             Ok(reply) => reply,
-            Err(no_reply) => return Connection::Offline(describe(&no_reply, base_url)),
+            // Nothing there at all; else what answered before says more.
+            Err(no_reply) if needs_key.is_none() && problem.is_none() => {
+                return Connection::Offline(describe(&no_reply, base_url));
+            }
+            Err(_) => continue,
         };
         match reply.status {
             200..=299 => match server::parse_offer(&reply.body) {
                 Ok(mut offer) => {
-                    let base_url = match offer.api {
-                        api if api == attempt.api => attempt.base_url,
-                        // The same URL lists both, but pi adds the version itself.
-                        "anthropic-messages" => attempt.base_url.trim_end_matches("/v1").to_owned(),
-                        _ => attempt.base_url,
-                    };
+                    let base_url = attempt.base_url_for(offer.api);
                     if offer.kind == Kind::Other && offer.api == "openai-completions" {
                         offer.kind = server::kind_on_port(&base_url);
                     }
@@ -171,7 +170,14 @@ pub fn try_model(
         .request(&url, &headers, Some(&body), TRIAL)
         .map_err(|no_reply| describe(&no_reply, base_url))?;
     match reply.status {
-        200..=299 => Ok(start.elapsed()),
+        200..=299 if server::is_reply(api, &reply.body) => Ok(start.elapsed()),
+        200..=299 => Err(format!(
+            "It answered, but not as {}: check the address and the API.",
+            pi_config::APIS
+                .iter()
+                .find(|(known, _)| *known == api)
+                .map_or(api, |(_, name)| name)
+        )),
         401 | 403 => Err("The server did not accept the API key.".to_owned()),
         _ => Err(refusal(&reply)),
     }
@@ -337,7 +343,10 @@ pub(super) mod tests {
                 200,
                 r#"{"capabilities":["completion","thinking"],"model_info":{"qwen3.context_length":40960}}"#.into(),
             ),
-            ("POST", "/v1/chat/completions") if body.contains("qwen3") => (200, "{}".into()),
+            ("POST", "/v1/chat/completions") if body.contains("qwen3") => (
+                200,
+                r#"{"choices":[{"message":{"role":"assistant","content":"Hi!"}}]}"#.into(),
+            ),
             _ => (404, r#"{"error":"not found"}"#.into()),
         }
     }
@@ -388,6 +397,23 @@ pub(super) mod tests {
         ));
     }
 
+    /// A gateway lists no models for a key limited to models it no longer has.
+    #[test]
+    fn a_key_that_may_use_no_models() {
+        let address = serve(|_, path, headers, _| match path {
+            "/v1/models" if headers.contains("authorization: bearer k") => (
+                200,
+                r#"{"data":null,"object":"list","success":true}"#.into(),
+            ),
+            _ => (401, r#"{"error":{"message":"no key"}}"#.into()),
+        });
+        let Connection::Online { base_url, offer } = connect_to_address(&address, Some("k")) else {
+            panic!("not online");
+        };
+        assert_eq!(base_url, format!("http://{address}/v1"));
+        assert_eq!(offer.models.len(), 0);
+    }
+
     #[test]
     fn finds_the_anthropic_api() {
         let address = serve(|_, path, headers, _| {
@@ -404,6 +430,64 @@ pub(super) mod tests {
         };
         assert_eq!(offer.api, "anthropic-messages");
         assert_eq!(base_url, format!("http://{address}"));
+    }
+
+    /// `TokenRouter` (a new-api gateway): every API's headers work on `/v1/models`, the list is
+    /// `OpenAI`'s whatever they are, and paths where there is no API answer 200 with an empty
+    /// page. Here the request with `OpenAI`'s headers fails, so the list comes from the one with
+    /// Anthropic's: pi still needs `/v1`, and a model there answers.
+    #[test]
+    fn a_gateway_that_lists_openai_models_to_anthropic_headers() {
+        let address = serve(|method, path, headers, _| {
+            match (method, path) {
+            ("GET", "/v1/models") if headers.contains("x-api-key: k") => (
+                200,
+                r#"{"data":[{"id":"deepseek/v4","object":"model","owned_by":"custom"}],"object":"list","success":true}"#.into(),
+            ),
+            ("GET", "/v1/models") => (503, r#"{"error":{"message":"busy"}}"#.into()),
+            ("POST", "/v1/chat/completions") => (
+                200,
+                r#"{"choices":[{"message":{"role":"assistant","content":"Hi"}}]}"#.into(),
+            ),
+            _ => (200, String::new()),
+        }
+        });
+        let Connection::Online { base_url, offer } = connect_to_address(&address, Some("k")) else {
+            panic!("not online");
+        };
+        assert_eq!(offer.api, "openai-completions");
+        assert_eq!(base_url, format!("http://{address}/v1"));
+        let trial = |base: &str| try_model(&here(), offer.api, base, Some("k"), "deepseek/v4");
+        assert!(trial(&base_url).is_ok());
+        // Where there is no API the empty 200 is no reply.
+        let root = format!("http://{address}");
+        assert!(
+            trial(&root)
+                .unwrap_err()
+                .contains("not as OpenAI chat completions"),
+            "{:?}",
+            trial(&root)
+        );
+    }
+
+    /// A server that answered keeps its answer when a later address does not answer at all.
+    #[test]
+    fn an_answer_counts_when_a_later_attempt_gets_none() {
+        let address = serve(|_, path, _, _| match path {
+            "/v1/models" => (401, r#"{"error":{"message":"no key"}}"#.into()),
+            // Gemini's address takes longer than the list may.
+            "/v1beta/models" => {
+                std::thread::sleep(LIST + Duration::from_secs(1));
+                (200, String::new())
+            }
+            _ => (404, String::new()),
+        });
+        assert_eq!(
+            connect_to_address(&format!("http://{address}/v1"), None),
+            Connection::NeedsKey {
+                base_url: format!("http://{address}/v1"),
+            }
+        );
     }
 
     #[test]

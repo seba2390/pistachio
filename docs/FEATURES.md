@@ -249,17 +249,19 @@ Everything Pistachio does, in detail. For installation see the [README](../READM
   providers, which need only an API key (checked with the provider first, where it allows that) or
   a sign-in; then all their models are in the menu. **More providers** also has TokenRouter, an
   `OpenAI`-compatible service pi does not know: it asks for a key (with a **Get a key** link), then
-  lists the service's models to tick, as for a server. What is connected already is listed below the
+  lists the service's models to tick, as for a server. An online service that lists no models for
+  its key gets a hint that the key may be limited to certain models. What is connected already is listed below the
   two choices. Settings → pi & models groups what is connected into **This device**, **Other
   devices** and **API connections**, each with a trash button that removes it after asking; a
   model Pistachio downloaded is also stopped and deleted, with its engine unless another local
   model uses it. A server is asked which models it has, and they are ticked in a list; their
   context, longest answer and whether they think or see pictures are filled in as far as the
   server says. Models can be tested with a short message before they are added, and added by their
-  ID when a server has no list. Adding a thinking model checks how its server takes thinking levels (the
+  ID when a server has no list. Adding a thinking model from a server on your own devices checks how it takes thinking levels (the
   prompt vLLM builds for each way of asking, the efforts llama.cpp's template knows, and one short
   reply with thinking off), so each level of the message box does what it says; a model that
-  thinks anyway shows **lowest** instead of **off**. The same screens change and remove what is connected; what they do
+  thinks anyway shows **lowest** instead of **off**; online services keep pi's own levels. **Test**
+  sends the request pi sends and only passes on the API's reply. The same screens change and remove what is connected; what they do
   not know of a provider or model in `models.json` stays as it is. The file can also be edited as
   text, with validation. It is the one the session's pi reads (on the SSH host for remote
   sessions); the previous version is kept as `models.json.bak-pistachio`. pi reads the file only

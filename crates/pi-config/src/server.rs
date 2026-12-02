@@ -246,6 +246,51 @@ pub struct Attempt {
     pub api: &'static str,
 }
 
+impl Attempt {
+    /// The provider's `baseUrl` when this attempt got a list of models of `api`: where the list
+    /// was, without `/models`, which pi adds for `OpenAI`'s and Gemini's APIs; without `/v1` too
+    /// for Anthropic's, whose client adds `/v1/messages`. A list can be of another API than the
+    /// headers it was asked with: gateways answer each API's headers on the same URL.
+    pub fn base_url_for(&self, api: &str) -> String {
+        let listed = self.url.strip_suffix("/models").unwrap_or(&self.url);
+        if api == "anthropic-messages" {
+            listed.strip_suffix("/v1").unwrap_or(listed).to_owned()
+        } else {
+            listed.to_owned()
+        }
+    }
+}
+
+/// The `baseUrl` pi needs for `address` and `api`, as [`base_url`] reads it: Anthropic's client
+/// adds `/v1/messages` itself, so a `/v1` at the end would be asked twice.
+pub fn api_base_url(address: &str, api: &str) -> Result<String, ConfigError> {
+    let url = base_url(address)?;
+    Ok(if api == "anthropic-messages" {
+        url.strip_suffix("/v1").unwrap_or(&url).to_owned()
+    } else {
+        url
+    })
+}
+
+/// Whether `body` is a reply of `api` to [`trial`]: some servers answer 200 with an empty page
+/// where there is no API.
+pub fn is_reply(api: &str, body: &str) -> bool {
+    let Ok(reply) = serde_json::from_str::<Value>(body) else {
+        return false;
+    };
+    if reply.get("error").is_some_and(|error| !error.is_null()) {
+        return false;
+    }
+    let pointer = match api {
+        "openai-completions" => "/choices",
+        "openai-responses" => "/output",
+        "anthropic-messages" => "/content",
+        "google-generative-ai" => "/candidates",
+        _ => return true,
+    };
+    reply.pointer(pointer).is_some_and(Value::is_array)
+}
+
 /// The headers that carry `key` to servers of `api`.
 pub fn headers(api: &str, key: Option<&str>) -> Vec<(&'static str, String)> {
     let mut headers = Vec::new();
@@ -463,9 +508,13 @@ pub fn parse_offer(body: &str) -> Result<Offer, ConfigError> {
             format!("The server did not send a model list: {start}")
         })
     })?;
+    // A gateway's list for a key that may use none of its models (new-api's `"data": null`).
+    static NONE: Vec<Value> = Vec::new();
+    let empty = value.get("data").is_some_and(Value::is_null) && value.get("error").is_none();
     let list = value
         .as_array()
         .or_else(|| value.get("data").and_then(Value::as_array))
+        .or_else(|| empty.then_some(&NONE))
         .or_else(|| value.get("models").and_then(Value::as_array))
         .ok_or_else(|| {
             let message = value
@@ -846,7 +895,8 @@ pub fn trial(api: &str, base_url: &str, model: &str) -> Option<(String, String)>
     match api {
         "openai-completions" => Some((
             format!("{base}/chat/completions"),
-            json!({ "model": model, "messages": hello, "max_tokens": 16 }).to_string(),
+            // What pi sends unless a model's compat says otherwise.
+            json!({ "model": model, "messages": hello, "max_completion_tokens": 16 }).to_string(),
         )),
         "openai-responses" => Some((
             format!("{base}/responses"),
@@ -1094,6 +1144,95 @@ mod tests {
                 pair("https://x.com/openai/v1/models", "https://x.com/openai/v1"),
             ]
         );
+        // Each attempt's own API gets its own base URL.
+        for attempt in attempts("http://h:1") {
+            assert_eq!(attempt.base_url_for(attempt.api), attempt.base_url);
+        }
+    }
+
+    /// A gateway that answers every API's headers at `/v1/models` (`TokenRouter`, new-api) can send
+    /// `OpenAI`'s list to the request with Anthropic's headers: pi then needs `/v1`.
+    #[test]
+    fn the_base_url_follows_the_list_not_the_headers() {
+        let all = attempts("https://api.tokenrouter.com/v1");
+        let by_api = |api| all.iter().find(|attempt| attempt.api == api).unwrap();
+        let anthropic = by_api("anthropic-messages");
+        assert_eq!(anthropic.base_url, "https://api.tokenrouter.com");
+        assert_eq!(
+            anthropic.base_url_for("openai-completions"),
+            "https://api.tokenrouter.com/v1"
+        );
+        assert_eq!(
+            anthropic.base_url_for("google-generative-ai"),
+            "https://api.tokenrouter.com/v1"
+        );
+        let openai = by_api("openai-completions");
+        assert_eq!(
+            openai.base_url_for("anthropic-messages"),
+            "https://api.tokenrouter.com"
+        );
+        assert_eq!(
+            openai.base_url_for("google-generative-ai"),
+            "https://api.tokenrouter.com/v1"
+        );
+        let gemini = by_api("google-generative-ai");
+        assert_eq!(
+            gemini.base_url_for("openai-completions"),
+            "https://api.tokenrouter.com/v1beta"
+        );
+    }
+
+    #[test]
+    fn addresses_for_each_api() {
+        let base = |address, api| api_base_url(address, api).unwrap();
+        assert_eq!(
+            base("https://api.anthropic.com/v1", "anthropic-messages"),
+            "https://api.anthropic.com"
+        );
+        assert_eq!(
+            base("https://h.example/v1/messages", "anthropic-messages"),
+            "https://h.example"
+        );
+        assert_eq!(
+            base("api.tokenrouter.com/v1/", "openai-completions"),
+            "https://api.tokenrouter.com/v1"
+        );
+        assert_eq!(
+            base(
+                "https://h.example/v1/chat/completions",
+                "openai-completions"
+            ),
+            "https://h.example/v1"
+        );
+        assert_eq!(
+            base("192.168.1.20:8000/v1", "openai-completions"),
+            "http://192.168.1.20:8000/v1"
+        );
+        assert!(api_base_url("", "openai-completions").is_err());
+    }
+
+    #[test]
+    fn replies_to_a_trial() {
+        let openai = r#"{"choices":[{"message":{"content":"hi"}}]}"#;
+        assert!(is_reply("openai-completions", openai));
+        // An empty page where there is no API, an error, or another API's reply.
+        assert!(!is_reply("openai-completions", ""));
+        assert!(!is_reply("openai-completions", "<html></html>"));
+        assert!(!is_reply(
+            "openai-completions",
+            r#"{"error":{"message":"no"}}"#
+        ));
+        assert!(!is_reply("openai-completions", r#"{"content":[]}"#));
+        assert!(is_reply(
+            "anthropic-messages",
+            r#"{"type":"message","content":[]}"#
+        ));
+        assert!(is_reply("openai-responses", r#"{"output":[]}"#));
+        assert!(is_reply("google-generative-ai", r#"{"candidates":[]}"#));
+        assert!(is_reply(
+            "openai-completions",
+            r#"{"error":null,"choices":[]}"#
+        ));
     }
 
     #[test]
@@ -1252,9 +1391,16 @@ mod tests {
                 "The server answered: Not Found",
             ),
             ("{}", "The reply has no model list."),
+            (
+                r#"{"data":null,"error":{"message":"no key"}}"#,
+                "The server answered: no key",
+            ),
         ] {
             assert_eq!(parse_offer(body).unwrap_err().to_string(), message);
         }
+        // A key that may use none of a gateway's models.
+        let offer = parse_offer(r#"{"data":null,"object":"list","success":true}"#).unwrap();
+        assert_eq!(offer.models.len(), 0);
         assert_eq!(
             error_message(r#"{"error":"nope"}"#).as_deref(),
             Some("nope")
@@ -1324,6 +1470,10 @@ mod tests {
             "http://h/v1beta/models/m:generateContent"
         );
         assert_eq!(trial("other", "http://h", "m"), None);
+        // pi sends max_completion_tokens; some models refuse max_tokens.
+        let body = trial("openai-completions", "http://h/v1", "m").unwrap().1;
+        assert!(body.contains("\"max_completion_tokens\":16"), "{body}");
+        assert!(!body.contains("\"max_tokens\""), "{body}");
         assert_eq!(
             headers("openai-completions", Some("k")),
             [("Authorization", "Bearer k".to_owned())]

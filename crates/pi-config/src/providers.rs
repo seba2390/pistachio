@@ -149,12 +149,17 @@ pub fn service(id: &str) -> Option<&'static Service> {
     SERVICES.iter().find(|service| service.id == id)
 }
 
-/// The service at `base_url`.
+/// The service at `base_url`: its own, or its host's root, which Pistachio 0.6.7 could save for
+/// it and which has no API.
 pub fn service_at(base_url: &str) -> Option<&'static Service> {
     let base_url = base_url.trim().trim_end_matches('/');
-    SERVICES
-        .iter()
-        .find(|service| service.base_url.eq_ignore_ascii_case(base_url))
+    SERVICES.iter().find(|service| {
+        let root = service
+            .base_url
+            .strip_suffix("/v1")
+            .unwrap_or(service.base_url);
+        service.base_url.eq_ignore_ascii_case(base_url) || root.eq_ignore_ascii_case(base_url)
+    })
 }
 
 #[cfg(test)]
@@ -199,6 +204,11 @@ mod tests {
             service_at("https://api.tokenrouter.com/v1/").map(|service| service.id),
             Some("tokenrouter")
         );
+        assert_eq!(
+            service_at("https://api.tokenrouter.com").map(|service| service.id),
+            Some("tokenrouter")
+        );
         assert_eq!(service_at("https://openrouter.ai/api/v1"), None);
+        assert_eq!(service_at("https://api.tokenrouter.com/v2"), None);
     }
 }
