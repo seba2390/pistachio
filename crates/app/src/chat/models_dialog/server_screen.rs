@@ -731,7 +731,14 @@ impl ModelsDialog {
                     }
                     if let Some(row) = screen.rows.iter_mut().find(|row| row.spec.id == id) {
                         row.trial = match result {
-                            Ok(time) => Trial::Worked(time),
+                            Ok(tried) => {
+                                // A model whose reply thought is a thinking model, whatever
+                                // its server's list says.
+                                if tried.thought && !row.spec.reasoning {
+                                    row.spec.reasoning = true;
+                                }
+                                Trial::Worked(tried.time)
+                            }
                             Err(error) => Trial::Failed(error.into()),
                         };
                     }
@@ -761,8 +768,6 @@ impl ModelsDialog {
         let local = local_thinking(&base_url, cx).map(|(id, _)| id);
         let key = place.key(screen.key.read(cx).value().as_ref());
         let kind = screen.kind;
-        // Online services take pi's levels as they are: the check is for the servers people run
-        // themselves, and would cost requests there.
         let jobs: Vec<(String, String)> = screen
             .rows
             .iter()
@@ -777,7 +782,6 @@ impl ModelsDialog {
                 let url = row.base_url.clone().unwrap_or_else(|| base_url.clone());
                 (row.spec.id.clone(), url)
             })
-            .filter(|(_, url)| server::location(url) != server::Location::Online)
             .collect();
         if jobs.is_empty() {
             return false;
@@ -792,7 +796,14 @@ impl ModelsDialog {
                 let check = cx
                     .background_executor()
                     .spawn(async move {
-                        probe::check_thinking(&pi, kind, &api, &url, key.as_deref(), &model)
+                        // An online service renders no prompts: it is asked with short replies.
+                        if server::location(&url) == server::Location::Online {
+                            (api == "openai-completions").then(|| {
+                                probe::check_online_thinking(&pi, &url, key.as_deref(), &model)
+                            })
+                        } else {
+                            probe::check_thinking(&pi, kind, &api, &url, key.as_deref(), &model)
+                        }
                     })
                     .await;
                 let going_on = this.update(cx, |this, _| {

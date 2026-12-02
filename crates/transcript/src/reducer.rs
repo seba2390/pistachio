@@ -122,6 +122,14 @@ impl Transcript {
     // ---- writes from outside the event stream --------------------------------
 
     /// Adds a GUI-originated notice (e.g. "pi exited unexpectedly").
+    /// The error of the latest reply, when it ended with one.
+    fn last_reply_error(&self) -> Option<&str> {
+        self.items.iter().rev().find_map(|item| match &item.kind {
+            ItemKind::Assistant(reply) => Some(reply.error.as_deref()),
+            _ => None,
+        })?
+    }
+
     pub fn push_notice(&mut self, kind: NoticeKind, text: impl Into<String>) {
         self.push(ItemKind::Notice(Notice {
             kind,
@@ -348,33 +356,35 @@ impl Transcript {
                 }
                 self.restore_status();
             }
+            // The reply that failed shows its error, and the working row that it is retried
+            // (as pi does): a notice would only say the same again, and a reopened session has
+            // none.
             Event::AutoRetryStart {
                 attempt,
                 max_attempts,
-                delay_ms,
                 error_message,
+                ..
             } => {
                 self.status = RunStatus::Retrying {
                     attempt: *attempt,
                     max_attempts: *max_attempts,
                     error: error_message.clone(),
                 };
-                self.push_notice(
-                    NoticeKind::Warning,
-                    format!(
-                        "{error_message} · retrying in {}s (attempt {attempt}/{max_attempts})",
-                        delay_ms.div_ceil(1000)
-                    ),
-                );
             }
             Event::AutoRetryEnd {
                 success,
+                attempt,
                 final_error,
-                ..
             } => {
                 if !success {
-                    let error = final_error.as_deref().unwrap_or("unknown error");
-                    self.push_notice(NoticeKind::Error, format!("Retry failed: {error}"));
+                    let text = match final_error.as_deref() {
+                        Some(error) if self.last_reply_error() != Some(error) => {
+                            format!("Retrying failed: {error}")
+                        }
+                        _ if *attempt > 1 => format!("Gave up after {attempt} attempts."),
+                        _ => "Gave up retrying.".to_owned(),
+                    };
+                    self.push_notice(NoticeKind::Error, text);
                 }
                 self.restore_status();
             }

@@ -155,13 +155,21 @@ pub fn answers(place: &PiPlace, base_url: &str) -> bool {
 }
 
 /// Has `model` say something. How long it took, or what went wrong.
+/// What a model's test showed.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Tried {
+    pub time: Duration,
+    /// Its reply thought before it answered.
+    pub thought: bool,
+}
+
 pub fn try_model(
     place: &PiPlace,
     api: &str,
     base_url: &str,
     key: Option<&str>,
     model: &str,
-) -> Result<Duration, String> {
+) -> Result<Tried, String> {
     let (url, body) = server::trial(api, base_url, model)
         .ok_or_else(|| format!("Models of “{api}” can't be tested here."))?;
     let headers = server::headers(api, key);
@@ -170,7 +178,10 @@ pub fn try_model(
         .request(&url, &headers, Some(&body), TRIAL)
         .map_err(|no_reply| describe(&no_reply, base_url))?;
     match reply.status {
-        200..=299 if server::is_reply(api, &reply.body) => Ok(start.elapsed()),
+        200..=299 if server::is_reply(api, &reply.body) => Ok(Tried {
+            time: start.elapsed(),
+            thought: api == "openai-completions" && thinking::thought(&reply.body) == Some(true),
+        }),
         200..=299 => Err(format!(
             "It answered, but not as {}: check the address and the API.",
             pi_config::APIS
@@ -247,6 +258,45 @@ pub fn check_thinking(
         None => Some(true),
     };
     Some(ThinkingCheck { setup, off_thinks })
+}
+
+/// How often a question is asked of a service that is busy, and how long it is let rest.
+const BUSY_TRIES: u32 = 3;
+const BUSY_WAIT: Duration = Duration::from_secs(2);
+
+/// Finds out how an online service takes thinking for `model` ([`thinking::online_trials`]):
+/// eight short replies at most, each asked again while the service is busy.
+pub fn check_online_thinking(
+    place: &PiPlace,
+    base_url: &str,
+    key: Option<&str>,
+    model: &str,
+) -> ThinkingCheck {
+    let headers = server::headers("openai-completions", key);
+    let answers: Vec<(thinking::Trial, thinking::Answer)> =
+        thinking::online_trials(base_url, model)
+            .into_iter()
+            .map(|(trial, url, body)| {
+                let mut answer = thinking::Answer::Unknown;
+                for attempt in 0..BUSY_TRIES {
+                    if attempt > 0 {
+                        std::thread::sleep(BUSY_WAIT);
+                    }
+                    let Ok(reply) = place.request(&url, &headers, Some(&body), OFF_TRIAL) else {
+                        break;
+                    };
+                    answer = thinking::Answer::of(reply.status, &reply.body);
+                    if !(reply.status == 429 || reply.status >= 500) {
+                        break;
+                    }
+                }
+                (trial, answer)
+            })
+            .collect();
+    let setup = thinking::online_setup(&answers);
+    // Off is only chosen where it stopped the thinking.
+    let off_thinks = Some(setup.off.is_none());
+    ThinkingCheck { setup, off_thinks }
 }
 
 /// Whether a provider takes a key.
@@ -395,6 +445,63 @@ pub(super) mod tests {
             connect_to_address(&address, Some("good")),
             Connection::Online { .. }
         ));
+    }
+
+    /// Like `DeepSeek` V4 on `TokenRouter`: it thinks unless `DeepSeek`'s switch says not to,
+    /// refuses `"none"` and some levels, and is busy the first time it is asked.
+    fn deepseek_like() -> String {
+        let busy = std::sync::atomic::AtomicBool::new(true);
+        serve(move |_, path, _, body| {
+            if path != "/v1/chat/completions" {
+                return (404, String::new());
+            }
+            if busy.swap(false, std::sync::atomic::Ordering::SeqCst) {
+                return (429, r#"{"error":{"message":"overloaded"}}"#.into());
+            }
+            let request: serde_json::Value = serde_json::from_str(body).unwrap();
+            let effort = request["reasoning_effort"].as_str();
+            if matches!(effort, Some("none" | "medium" | "xhigh")) {
+                return (
+                    400,
+                    r#"{"error":{"message":"bad reasoning_effort"}}"#.into(),
+                );
+            }
+            let reasoning = if request["thinking"]["type"] == "disabled" {
+                ""
+            } else {
+                "Hmm."
+            };
+            (
+                200,
+                serde_json::json!({"choices": [{"message":
+                    {"role": "assistant", "content": "Hi", "reasoning_content": reasoning}}]})
+                .to_string(),
+            )
+        })
+    }
+
+    #[test]
+    fn an_online_service_is_asked_how_it_takes_thinking() {
+        let address = deepseek_like();
+        let base_url = format!("http://{address}/v1");
+        let check = check_online_thinking(&here(), &base_url, Some("k"), "deepseek/v4");
+        assert_eq!(check.setup.off, Some(thinking::Off::Disabled));
+        assert_eq!(check.off_thinks, Some(false));
+        assert_eq!(check.setup.compat["thinkingFormat"], "deepseek");
+        assert_eq!(
+            check.setup.level_map,
+            serde_json::json!({"minimal": "minimal", "low": "low", "medium": null,
+                               "high": "high", "xhigh": null, "max": "max"})
+        );
+        // Test tells that it thinks.
+        let tried = try_model(
+            &here(),
+            "openai-completions",
+            &base_url,
+            Some("k"),
+            "deepseek/v4",
+        );
+        assert!(tried.unwrap().thought);
     }
 
     /// A gateway lists no models for a key limited to models it no longer has.

@@ -6,6 +6,24 @@ All notable changes to PI-gui are listed here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- **Online services get thinking levels that work.** Adding a thinking model from an online
+  service like TokenRouter now asks it, with up to eight short replies, which way of turning
+  thinking off it takes (`reasoning_effort: "none"`, or DeepSeek's switch) and which levels it
+  refuses. The message box then offers only those, and **off** really turns thinking off.
+  DeepSeek V4 on TokenRouter thought even with thinking off before.
+- **Test finds models that think.** When a tested model's reply thinks before it answers,
+  **Thinks before it answers** is ticked, so a model the server's list says nothing about (most
+  gateways) is set up as one.
+
+### Fixed
+
+- **A retried error shows once.** When pi retries a failed request (a busy service's 429, for
+  example), the error showed twice: on the reply, and again in a notice saying it was retried.
+  The working row already says so, and a reopened session showed only the first. If the retries
+  fail too, one line says that pi gave up.
+
 ## [0.6.8] - 2026-12-02
 
 ### Added

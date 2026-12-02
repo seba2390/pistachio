@@ -154,6 +154,130 @@ pub enum Off {
     Effort(String),
     /// `chat_template_kwargs: {"enable_thinking": false}`.
     Switch,
+    /// `DeepSeek`'s `thinking: {"type": "disabled"}`.
+    Disabled,
+}
+
+/// The levels an online service is asked about: pi's, and max, which pi offers when it is
+/// mapped.
+pub const ONLINE_LEVELS: [&str; 6] = ["minimal", "low", "medium", "high", "xhigh", "max"];
+
+/// One of the short requests that find out how an online service takes thinking levels.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Trial {
+    /// Off as [`Off::Effort`] `"none"`.
+    OffEffort,
+    /// Off as [`Off::Disabled`].
+    OffDisabled,
+    /// `reasoning_effort: <ONLINE_LEVELS[i]>`.
+    Level(usize),
+}
+
+/// What an online service did with a [`Trial`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Answer {
+    /// It answered; whether the answer thought, when that shows.
+    Took { thought: Option<bool> },
+    /// It refused the request as invalid (400 or 422).
+    Refused,
+    /// No answer that tells (busy, offline, another error).
+    Unknown,
+}
+
+impl Answer {
+    /// The answer to a request that came back with `status` and `body`.
+    pub fn of(status: u16, body: &str) -> Self {
+        match status {
+            200..=299 => Self::Took {
+                thought: thought(body),
+            },
+            400 | 422 => Self::Refused,
+            _ => Self::Unknown,
+        }
+    }
+}
+
+/// The requests that find out how an online service takes thinking: it renders no prompts, so
+/// each way of turning thinking off and each level is asked for in a short reply. A service
+/// refuses what it doesn't take before writing anything.
+pub fn online_trials(base_url: &str, model: &str) -> Vec<(Trial, String, String)> {
+    let url = format!("{}/chat/completions", base_url.trim_end_matches('/'));
+    [Trial::OffEffort, Trial::OffDisabled]
+        .into_iter()
+        .chain((0..ONLINE_LEVELS.len()).map(Trial::Level))
+        .map(|trial| {
+            let mut body = json!({
+                "model": model,
+                "messages": [{ "role": "user", "content": "Say hi." }],
+                "max_completion_tokens": 16,
+            });
+            match trial {
+                Trial::OffEffort => body["reasoning_effort"] = "none".into(),
+                Trial::OffDisabled => body["thinking"] = json!({ "type": "disabled" }),
+                Trial::Level(index) => body["reasoning_effort"] = ONLINE_LEVELS[index].into(),
+            }
+            (trial, url.clone(), body.to_string())
+        })
+        .collect()
+}
+
+/// The setup for a thinking model on an online service, from its [`Answer`]s to
+/// [`online_trials`]: off the way that stops its thinking (`"none"`, or `DeepSeek`'s switch),
+/// and the levels it refuses left out. A level that couldn't be asked about is kept.
+pub fn online_setup(answers: &[(Trial, Answer)]) -> Setup {
+    let answer = |trial: Trial| {
+        answers
+            .iter()
+            .find(|(asked, _)| *asked == trial)
+            .map_or(Answer::Unknown, |(_, answer)| *answer)
+    };
+    let stops = |trial: Trial| {
+        answer(trial)
+            == Answer::Took {
+                thought: Some(false),
+            }
+    };
+    let off = if stops(Trial::OffEffort) {
+        Some(Off::Effort("none".to_owned()))
+    } else if stops(Trial::OffDisabled) {
+        Some(Off::Disabled)
+    } else {
+        None
+    };
+    let mut level_map = Map::new();
+    match &off {
+        Some(Off::Effort(value)) => {
+            level_map.insert("off".into(), value.as_str().into());
+        }
+        // pi sends `DeepSeek`'s switch for off unless the map says off is not there.
+        Some(Off::Disabled) => {}
+        // Nothing stops it: there is no off.
+        _ => {
+            level_map.insert("off".into(), Value::Null);
+        }
+    }
+    let taken: Vec<bool> = (0..ONLINE_LEVELS.len())
+        .map(|index| answer(Trial::Level(index)) != Answer::Refused)
+        .collect();
+    for (level, taken) in ONLINE_LEVELS.iter().zip(&taken) {
+        level_map.insert((*level).into(), taken.then_some(*level).into());
+    }
+    let compat = match off {
+        Some(Off::Disabled) => json!({
+            "thinkingFormat": "deepseek",
+            // Refusing every level: thinking is only on or off.
+            "supportsReasoningEffort": taken.contains(&true),
+        }),
+        _ => json!({
+            "thinkingFormat": "openai",
+            "supportsReasoningEffort": true,
+        }),
+    };
+    Setup {
+        compat,
+        level_map: Value::Object(level_map),
+        off,
+    }
 }
 
 /// The setup for a thinking model on a server of `kind`, from what was found out.
@@ -346,6 +470,7 @@ pub fn off_trial(base_url: &str, model: &str, off: &Off) -> (String, String) {
     match off {
         Off::Effort(value) => body["reasoning_effort"] = value.as_str().into(),
         Off::Switch => body["chat_template_kwargs"] = json!({ "enable_thinking": false }),
+        Off::Disabled => body["thinking"] = json!({ "type": "disabled" }),
     }
     (
         format!("{}/chat/completions", base_url.trim_end_matches('/')),
@@ -387,6 +512,94 @@ mod tests {
                 .map(|(i, text)| (Variant::Effort(i), (*text).to_owned())),
         );
         renders
+    }
+
+    const THINKS: Answer = Answer::Took {
+        thought: Some(true),
+    };
+    const QUIET: Answer = Answer::Took {
+        thought: Some(false),
+    };
+
+    fn levels(answers: [Answer; 6]) -> impl Iterator<Item = (Trial, Answer)> {
+        answers
+            .into_iter()
+            .enumerate()
+            .map(|(index, answer)| (Trial::Level(index), answer))
+    }
+
+    #[test]
+    fn an_online_service_gets_the_off_and_levels_it_takes() {
+        use Answer::{Refused, Unknown};
+        // Like DeepSeek V4 on TokenRouter: "none" refused, DeepSeek's switch stops it, and
+        // medium and xhigh refused.
+        let answers: Vec<_> = [(Trial::OffEffort, Refused), (Trial::OffDisabled, QUIET)]
+            .into_iter()
+            .chain(levels([THINKS, THINKS, Refused, THINKS, Refused, THINKS]))
+            .collect();
+        let found = online_setup(&answers);
+        assert_eq!(found.off, Some(Off::Disabled));
+        assert_eq!(
+            found.compat,
+            json!({"thinkingFormat": "deepseek", "supportsReasoningEffort": true})
+        );
+        assert_eq!(
+            found.level_map,
+            json!({"minimal": "minimal", "low": "low", "medium": null, "high": "high",
+                   "xhigh": null, "max": "max"})
+        );
+
+        // Like OpenAI's own: "none" stops it; a busy answer keeps the level.
+        let answers: Vec<_> = [(Trial::OffEffort, QUIET), (Trial::OffDisabled, THINKS)]
+            .into_iter()
+            .chain(levels([THINKS, THINKS, THINKS, Unknown, THINKS, Refused]))
+            .collect();
+        let found = online_setup(&answers);
+        assert_eq!(found.off, Some(Off::Effort("none".into())));
+        assert_eq!(found.compat["thinkingFormat"], "openai");
+        assert_eq!(found.level_map["off"], "none");
+        assert_eq!(found.level_map["high"], "high");
+        assert_eq!(found.level_map["max"], Value::Null);
+
+        // Nothing stops it: off is not offered.
+        let answers: Vec<_> = [(Trial::OffEffort, THINKS), (Trial::OffDisabled, Unknown)]
+            .into_iter()
+            .chain(levels([THINKS; 6]))
+            .collect();
+        let found = online_setup(&answers);
+        assert_eq!(found.off, None);
+        assert_eq!(found.level_map["off"], Value::Null);
+
+        // Only on or off: the switch, and no level sent.
+        let answers: Vec<_> = [(Trial::OffEffort, Refused), (Trial::OffDisabled, QUIET)]
+            .into_iter()
+            .chain(levels([Refused; 6]))
+            .collect();
+        assert_eq!(
+            online_setup(&answers).compat["supportsReasoningEffort"],
+            false
+        );
+    }
+
+    #[test]
+    fn online_trials_ask_each_way() {
+        let trials = online_trials("https://api.example.com/v1/", "m");
+        assert_eq!(trials.len(), 8);
+        assert_eq!(trials[0].1, "https://api.example.com/v1/chat/completions");
+        let body = |index: usize| serde_json::from_str::<Value>(&trials[index].2).unwrap();
+        assert_eq!(body(0)["reasoning_effort"], "none");
+        assert_eq!(body(1)["thinking"], json!({"type": "disabled"}));
+        assert_eq!(body(7)["reasoning_effort"], "max");
+        assert_eq!(body(7)["max_completion_tokens"], 16);
+        assert_eq!(Answer::of(400, ""), Answer::Refused);
+        assert_eq!(Answer::of(429, ""), Answer::Unknown);
+        assert_eq!(
+            Answer::of(
+                200,
+                r#"{"choices":[{"message":{"content":"hi","reasoning_content":"ok"}}]}"#
+            ),
+            THINKS
+        );
     }
 
     #[test]

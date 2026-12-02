@@ -150,14 +150,16 @@ added by its ID when the server has no list. When an online service lists no mod
 the key may be limited to certain models (every other one is then refused, often with
 "Forbidden"): Pistachio says so, and the key's settings where you made it decide.
 
-When a thinking model is added from a server on this device or your network, Pistachio checks
-how its server takes thinking levels, in a few seconds (an online service keeps pi's own
-levels): servers differ (and so do their versions) in how they are asked to think, and a model's
-template decides which efforts change anything. vLLM shows the prompt it builds for each way of
-asking, llama.cpp lists the efforts its template knows, and one short reply with thinking off
-shows whether off really stops it. The levels of the message box are set up from what it finds;
-levels that do the same thing show as one. A model that thinks a little at any effort, or can't
-stop, shows **lowest** instead of **off**.
+When a thinking model is added, Pistachio checks how its server takes thinking levels, in a few
+seconds: servers differ (and so do their versions) in how they are asked to think, and a model's
+template decides which efforts change anything. On this device or your network, vLLM shows the
+prompt it builds for each way of asking, llama.cpp lists the efforts its template knows, and one
+short reply with thinking off shows whether off really stops it. An online service (with the
+OpenAI chat completions API) is asked with up to eight short replies: which way of turning
+thinking off stops it (`reasoning_effort: "none"`, or DeepSeek's switch) and which levels it
+refuses. The levels of the message box are set up from what it finds; levels that do the same
+thing show as one. A model that thinks a little at any effort, or can't stop, shows **lowest**
+instead of **off**. **Test** ticks **Thinks before it answers** when the model's reply thinks.
 
 **Edit models.json…** opens the file as text, with validation. The previous version is kept as
 `models.json.bak-pistachio`.

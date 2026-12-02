@@ -326,3 +326,61 @@ fn messages_of_extensions_at_the_end_of_a_turn_show() {
         .collect();
     assert_eq!(notices, ["Checked."]);
 }
+
+/// The notices in `events` (RPC lines) after they are applied.
+fn notices(events: &[&str]) -> Vec<String> {
+    let mut live = Transcript::new();
+    let now = Instant::now();
+    for line in events {
+        let Incoming::Event(event) = Incoming::from_slice(line.as_bytes()).unwrap() else {
+            panic!("not an event: {line}");
+        };
+        live.apply(&event, now);
+    }
+    live.items()
+        .iter()
+        .filter_map(|item| match &item.kind {
+            ItemKind::Notice(notice) => Some(notice.text.clone()),
+            _ => None,
+        })
+        .collect()
+}
+
+const FAILED: &str = r#"{"type":"message_end","message":{"role":"assistant","content":[],"provider":"p","model":"m","stopReason":"error","errorMessage":"429: busy"}}"#;
+const FAILED_START: &str = r#"{"type":"message_start","message":{"role":"assistant","content":[],"provider":"p","model":"m"}}"#;
+const RETRY: &str = r#"{"type":"auto_retry_start","attempt":1,"maxAttempts":3,"delayMs":2000,"errorMessage":"429: busy"}"#;
+
+/// A retried error shows once, on the reply that failed: the working row says it's retried.
+#[test]
+fn a_retried_error_shows_once() {
+    let ok = r#"{"type":"auto_retry_end","success":true,"attempt":1}"#;
+    assert_eq!(
+        notices(&[r#"{"type":"agent_start"}"#, FAILED_START, FAILED, RETRY, ok]),
+        Vec::<String>::new()
+    );
+    let mut live = Transcript::new();
+    for line in [FAILED_START, FAILED, RETRY] {
+        let Incoming::Event(event) = Incoming::from_slice(line.as_bytes()).unwrap() else {
+            panic!();
+        };
+        live.apply(&event, Instant::now());
+    }
+    assert!(matches!(
+        live.status(),
+        RunStatus::Retrying { attempt: 1, .. }
+    ));
+
+    // Giving up says so, without the error the reply above shows.
+    let gave_up =
+        r#"{"type":"auto_retry_end","success":false,"attempt":3,"finalError":"429: busy"}"#;
+    assert_eq!(
+        notices(&[FAILED_START, FAILED, RETRY, FAILED_START, FAILED, gave_up]),
+        ["Gave up after 3 attempts."]
+    );
+    // An error no reply shows is told.
+    let other = r#"{"type":"auto_retry_end","success":false,"attempt":3,"finalError":"timed out"}"#;
+    assert_eq!(
+        notices(&[FAILED_START, FAILED, RETRY, other]),
+        ["Retrying failed: timed out"]
+    );
+}
