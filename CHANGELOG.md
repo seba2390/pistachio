@@ -8,11 +8,6 @@ All notable changes to PI-gui are listed here. The format follows
 
 ### Added
 
-- **Online services get thinking levels that work.** Adding a thinking model from an online
-  service like TokenRouter now asks it, with up to eight short replies, which way of turning
-  thinking off it takes (`reasoning_effort: "none"`, or DeepSeek's switch) and which levels it
-  refuses. The message box then offers only those, and **off** really turns thinking off.
-  DeepSeek V4 on TokenRouter thought even with thinking off before.
 - **Test finds models that think.** When a tested model's reply thinks before it answers,
   **Thinks before it answers** is ticked, so a model the server's list says nothing about (most
   gateways) is set up as one.
