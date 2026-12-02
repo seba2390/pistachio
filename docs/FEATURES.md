@@ -263,7 +263,8 @@ Everything Pistachio does, in detail. For installation see the [README](../READM
   how it takes thinking levels (the prompt vLLM builds for each way of asking, the efforts
   llama.cpp's template knows, and one short reply with thinking off), so each level of the
   message box does what it says; a model that thinks anyway shows **lowest** instead of **off**;
-  online services keep pi's own levels. **Test** sends the request pi sends, only passes on the
+  online services get no such requests (TokenRouter's models get what public lists say, others
+  pi's own levels). **Test** sends the request pi sends, only passes on the
   API's reply, and ticks **Thinks before it answers** when the reply thinks. The same screens change and remove what is connected; what they do
   not know of a provider or model in `models.json` stays as it is. The file can also be edited as
   text, with validation. It is the one the session's pi reads (on the SSH host for remote

@@ -155,9 +155,9 @@ the key may be limited to certain models (every other one is then refused, often
 "Forbidden"): Pistachio says so, and the key's settings where you made it decide.
 
 When a thinking model is added from a server on this device or your network, Pistachio checks
-how its server takes thinking levels, in a few seconds (an online service keeps pi's own
-levels, and gets no requests you didn't ask for): servers differ (and so do their versions) in
-how they are asked to think, and a model's template decides which efforts change anything. vLLM
+how its server takes thinking levels, in a few seconds (an online service gets no requests you
+didn't ask for: TokenRouter's models get the levels described above, others pi's own): servers
+differ (and so do their versions) in how they are asked to think, and a model's template decides which efforts change anything. vLLM
 shows the prompt it builds for each way of asking, llama.cpp lists the efforts its template
 knows, and one short reply with thinking off shows whether off really stops it. The levels of
 the message box are set up from what it finds; levels that do the same thing show as one. A

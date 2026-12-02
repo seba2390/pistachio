@@ -7,7 +7,8 @@ crates/
                 and the tokens-per-second meter, calibrated per model on its finished replies
   pi-sessions/  index of pi's session files for the sidebar; writes the file a side chat starts from
   pi-config/    editing pi's config: models.json, SKILL.md front matter, the trust store; what a
-                model server offers and how it takes thinking levels (the requests, and reading the answers)
+                model server offers and how it takes thinking levels (the requests, and reading the answers);
+                what public lists say of an online service's models (tokenrouter.json)
   workspace/    git status/diff (git CLI) + gitignore-aware file listing + fs watcher
   remote/       SSH: ~/.ssh/config discovery, saved hosts, shared connections, remote probes,
                 pi auto-install, askpass prompts, remote sessions, the RemoteShell for workspace
