@@ -16,6 +16,8 @@ use crate::protocol::ThinkingLevel;
 const STDERR_TAIL_LINES: usize = 64;
 /// How long pi gets for an orderly shutdown after stdin closes.
 const SHUTDOWN_GRACE: Duration = Duration::from_secs(5);
+/// How long [`PiProcess::log_exit`] waits for an exit status.
+const EXIT_LOG_WAIT: Duration = Duration::from_secs(3);
 
 /// Options for one pi process. Mirrors pi's own CLI flags.
 #[derive(Debug, Clone)]
@@ -159,6 +161,49 @@ impl PiProcess {
             .lock()
             .unwrap_or_else(PoisonError::into_inner)
             .id()
+    }
+
+    /// Logs (as a warning) that pi stopped when it wasn't asked to: how it exited and the last
+    /// lines it wrote to stderr. `what` names it (`pi (pid 12) on this computer`). Waits for
+    /// the exit in the background, a few seconds at most, so the caller never waits.
+    pub fn log_exit(&self, what: String) {
+        let child = Arc::clone(&self.child);
+        let tail = Arc::clone(&self.stderr_tail);
+        let label = what.clone();
+        let logged = thread::Builder::new()
+            .name("pi-exit-log".into())
+            .spawn(move || {
+                let deadline = Instant::now() + EXIT_LOG_WAIT;
+                let status = loop {
+                    let status = child
+                        .lock()
+                        .unwrap_or_else(PoisonError::into_inner)
+                        .try_wait();
+                    match status {
+                        Ok(Some(status)) => break status.to_string(),
+                        Err(error) => break format!("exit unknown: {error}"),
+                        Ok(None) if Instant::now() >= deadline => break "still running".into(),
+                        Ok(None) => thread::sleep(Duration::from_millis(50)),
+                    }
+                };
+                let tail: Vec<String> = tail
+                    .lock()
+                    .unwrap_or_else(PoisonError::into_inner)
+                    .iter()
+                    .cloned()
+                    .collect();
+                if tail.is_empty() {
+                    log::warn!("{what} stopped ({status}); it wrote nothing to stderr");
+                } else {
+                    log::warn!(
+                        "{what} stopped ({status}); the last of what it wrote to stderr:\n{}",
+                        tail.join("\n")
+                    );
+                }
+            });
+        if let Err(error) = logged {
+            log::warn!("{label} stopped; could not wait for its exit: {error}");
+        }
     }
 
     /// The last lines pi wrote to stderr, for showing why it exited.

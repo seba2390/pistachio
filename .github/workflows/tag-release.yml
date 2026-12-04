@@ -2,10 +2,12 @@ name: Tag release
 
 # When a release is merged (main has a new version in Cargo.toml and a dated changelog section
 # for it), tags that commit `v<version>` and starts release.yml, which builds and publishes it.
-# Any other push to main changes nothing.
+# Any other push to main changes nothing. If GitHub misses a merge's push event (as with 0.6.9),
+# run this workflow by hand on main: it does the same.
 on:
   push:
     branches: [main]
+  workflow_dispatch:
 
 permissions:
   contents: write

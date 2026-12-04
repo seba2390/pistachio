@@ -63,7 +63,21 @@ pub fn install_hook() {
         }
         .redacted(home.as_deref());
         // A report that can't be written is lost; the panic goes on either way.
-        let _ = report.save(&dir);
+        let saved = report.save(&dir);
+        // The log says what led up to it, and where the report is.
+        log::error!(
+            "Pistachio crashed in thread {} at {}: {}{}",
+            report.thread,
+            report.location,
+            report.message.lines().next().unwrap_or_default(),
+            saved
+                .ok()
+                .and_then(|path| path
+                    .file_name()
+                    .map(|name| name.to_string_lossy().into_owned()))
+                .map_or_else(String::new, |name| format!(" (report: crashes/{name})")),
+        );
+        crate::logfile::flush(std::time::Duration::from_millis(500));
         previous(info);
     }));
 }
@@ -408,7 +422,7 @@ fn utc(seconds: u64) -> String {
 }
 
 /// Days since 1970-01-01 as a date (Howard Hinnant's algorithm).
-fn civil_from_days(days: u64) -> (u64, u64, u64) {
+pub(crate) fn civil_from_days(days: u64) -> (u64, u64, u64) {
     let z = days + 719_468;
     let era = z / 146_097;
     let doe = z - era * 146_097;

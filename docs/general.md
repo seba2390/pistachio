@@ -249,6 +249,10 @@ Background chats
 Updates
 : **Check for updates when Pistachio opens**, and **Check now**.
 
+Log file
+: **Keep a log file** (on by default) and **Show in Finder** (**Show in Folder** on Linux and
+  Windows); see [Log file](#log-file).
+
 ## Finding pi
 
 When Pistachio opens, it checks that it can start pi: the program set in
@@ -297,6 +301,23 @@ Nothing is sent by the app. The report holds the version, the system, where the 
 its message and the steps that led there, with your home folder written as `~`; nothing from your
 conversations is in it. Crashes in native code (a graphics driver, say) can't be caught this way.
 
+## Log file
+
+Pistachio keeps a log of events and errors in `~/.pi/agent/pistachio/logs/pistachio.log`, so a
+problem can be looked into after it happened: pi starting and stopping (when pi stops on its own,
+how it exited and the last of what it wrote), SSH connections connecting, failing or dropping,
+downloads and settings that failed, and crashes. If something goes wrong, **Help → Show Log File**
+(or **Show in Finder** under Settings → General → Log file) shows the file, to attach to an issue
+or send to whoever helps you.
+
+It never holds your messages, prompts, answers or the contents of files. Home folders are written
+as `~` (also an SSH host's), and anything that looks like a key, token or password is hidden. It
+stays on your computer: Pistachio sends it nowhere.
+
+Logging never makes the app wait: lines are written in the background. The file is at most about
+2 MB; past that it becomes `pistachio.1.log` and a new one starts, so the two together stay under
+about 4 MB. Turning **Keep a log file** off stops it and deletes both files.
+
 ## Keyboard shortcuts
 
 | Key | Action |
@@ -338,5 +359,6 @@ Pistachio keeps its own files in `~/.pi/agent/pistachio/`:
 | `images/` | Downloaded image models and their engine; `output/` holds the pictures of chats |
 | `tools/texts.json` | Your edits to Pistachio's tool texts |
 | `crashes/` | [Crash reports](#crash-reports), the last 10 |
+| `logs/` | The [log file](#log-file), and the one before it |
 
 `PISTACHIO_PI_BIN=/path/to/pi` chooses the pi to run, ahead of the setting.

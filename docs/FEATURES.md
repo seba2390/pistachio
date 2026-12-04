@@ -684,6 +684,21 @@ in (the backtrace cut to fit the address, plus the system's version and how Pist
 installed), for you to post or not. Nothing is sent by the app. A report is offered once. Only Rust
 panics are caught: a crash in native code (a graphics driver, a C library) skips the report.
 
+**Log file.** `~/.pi/agent/pistachio/logs/pistachio.log` keeps events and errors, so a problem can
+be looked into afterwards: each start (version, system, how Pistachio was installed), pi starting
+and, when it stops on its own, its exit status and the last 64 lines it wrote to stderr (for a
+session on an SSH host, also ssh's own errors); SSH hosts connecting, failing, losing their
+connection; failures logged anywhere in the app; a crash, with the name of its report; a clean
+quit. Warnings and errors come from every crate, information only from Pistachio's own; debug
+lines (which can quote what pi was sent) never. No messages, prompts, answers or file contents.
+Home folders (local and remote) are shown as `~`, and words that look like keys, tokens or
+passwords are hidden. Lines are formatted where they are logged and written by a background thread
+through a bounded queue (lines beyond it are dropped and counted, never waited for); the file is
+flushed whenever the queue runs empty and before a crash ends the app. Repeated lines are written
+once with a count. Past 2 MB the file becomes `pistachio.1.log`. **Help → Show Log File** and
+Settings → General → Log file show it; **Keep a log file** (on by default) turns it off and deletes
+both files. Nothing is sent by the app. stderr still gets the same lines as before (`RUST_LOG`).
+
 ## Keyboard shortcuts
 
 Composer behaviour mirrors pi's terminal.

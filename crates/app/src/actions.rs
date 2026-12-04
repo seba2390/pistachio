@@ -30,6 +30,7 @@ actions!(
         FindInChat,
         OpenSideChat,
         InterruptAgent,
+        ShowLogFile,
     ]
 );
 
@@ -154,6 +155,7 @@ pub fn init(cx: &mut App) {
         crate::perf::phase("quit");
         cx.quit();
     });
+    cx.on_action(|_: &ShowLogFile, cx| crate::logfile::reveal(cx));
     cx.on_action(|_: &Hide, cx| cx.hide());
     cx.on_action(|_: &HideOthers, cx| cx.hide_other_apps());
     cx.on_action(|_: &ShowAll, cx| cx.unhide_other_apps());
@@ -223,6 +225,7 @@ fn menus() -> Vec<Menu> {
             MenuItem::separator(),
             MenuItem::action("Focus Message Box", FocusComposer),
         ]),
+        Menu::new("Help").items([MenuItem::action("Show Log File", ShowLogFile)]),
     ]
 }
 

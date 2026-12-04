@@ -46,6 +46,26 @@ pub enum HostStatus {
     Failed(SharedString),
 }
 
+/// Notes a host's new status in the log.
+fn log_status(id: &HostId, status: &HostStatus) {
+    let host = &id.0;
+    match status {
+        HostStatus::Idle => log::info!("host {host}: not connected"),
+        HostStatus::Connecting => log::info!("host {host}: connecting"),
+        HostStatus::Installing { step } => log::info!("host {host}: installing pi: {step}"),
+        HostStatus::Connected => log::info!("host {host}: connected"),
+        HostStatus::NeedsTrust { .. } => {
+            log::info!("host {host}: its key is new, waiting for it to be trusted");
+        }
+        HostStatus::KeyChanged => log::warn!("host {host}: its key is not the one recorded"),
+        HostStatus::MissingPi { error: None } => log::info!("host {host}: pi is not installed"),
+        HostStatus::MissingPi { error: Some(error) } => {
+            log::warn!("host {host}: pi is missing: {error}");
+        }
+        HostStatus::Failed(error) => log::warn!("host {host}: connecting failed: {error}"),
+    }
+}
+
 impl HostStatus {
     pub fn is_ready(&self) -> bool {
         matches!(self, Self::Connected)
@@ -490,6 +510,7 @@ impl Hosts {
 
     fn set_status(&mut self, id: &HostId, status: HostStatus, cx: &mut Context<Self>) {
         if self.status.get(id) != Some(&status) {
+            log_status(id, &status);
             self.status.insert(id.clone(), status);
             cx.emit(HostsEvent::Changed);
             cx.notify();
@@ -573,6 +594,7 @@ impl Hosts {
             if !alive {
                 let _ = this.update(cx, |this, cx| {
                     if this.status(&id).is_connected() {
+                        log::warn!("host {}: the connection is gone", id.0);
                         this.set_status(&id, HostStatus::Idle, cx);
                     }
                 });

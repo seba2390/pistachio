@@ -126,6 +126,8 @@ pub struct AppSettings {
     pub request_attention: bool,
     /// Look for a newer release when the app opens.
     pub check_for_updates: bool,
+    /// Keep a log file of events and errors on this computer (see [`crate::logfile`]).
+    pub keep_log: bool,
     /// A release the user chose to skip; not offered again.
     pub skipped_version: Option<String>,
     /// The version that ran last: after an update, the next start shows what changed.
@@ -172,6 +174,7 @@ impl Default for AppSettings {
             background_notifications: true,
             request_attention: true,
             check_for_updates: true,
+            keep_log: true,
             skipped_version: None,
             last_run_version: None,
             pi_program: None,

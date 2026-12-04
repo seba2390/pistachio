@@ -19,6 +19,7 @@ mod document_parsers;
 mod hosts;
 mod imaging;
 mod local_models;
+mod logfile;
 mod model_store;
 mod naming;
 mod online;
@@ -75,16 +76,16 @@ fn main() {
     // After the helper modes above: those runs are child processes of the app and must not
     // touch its PISTACHIO_PERF file.
     perf::init();
-    env_logger::Builder::from_env(
-        env_logger::Env::default().default_filter_or("warn,pistachio=info"),
-    )
-    .init();
+    // stderr as before, and the log file (held back until the setting below is read).
+    logfile::init();
     // Settings saved before the rename from PI-gui move to the new folder, once.
     if let Some(agent) = pi_sessions::agent_dir()
         && let Err(error) = pi_sessions::migrate_legacy_app_dir(&agent)
     {
         log::warn!("could not move settings from the PI-gui folder: {error}");
     }
+    let settings = settings::AppSettings::load(settings::AppSettings::path().as_deref());
+    logfile::set_enabled(settings.keep_log);
 
     // Probing the login shell takes ~50–500 ms depending on the user's shell setup. Nothing
     // needs it until the first pi or terminal starts, so it runs in the background and
@@ -105,9 +106,13 @@ fn main() {
         }
         init(cx);
         perf::phase("gpui_kit_init");
-        cx.set_global(settings::AppSettings::load(
-            settings::AppSettings::path().as_deref(),
-        ));
+        cx.set_global(settings);
+        // A clean quit says so: a log that ends without it ended in a crash or a kill.
+        cx.on_app_quit(|_| async {
+            log::info!("Pistachio quit");
+            logfile::flush(std::time::Duration::from_millis(300));
+        })
+        .detach();
         theme::init(cx);
         syntax::init();
         stt::init(cx);
