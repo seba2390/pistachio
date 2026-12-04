@@ -87,7 +87,8 @@ Remote sessions behave like local ones. They are listed in the sidebar under the
 folder), and can be opened, renamed and moved to the host's trash. The Diff and Files panels
 read the host's folder (refreshed every 10 seconds while shown and after each turn), the
 terminal is your shell on the host, and `@` mentions list the host's files. When the connection
-drops, the session offers to reconnect.
+drops, the session offers to reconnect. Why it dropped, or why pi on the host stopped (its exit
+status and last error lines, and ssh's own), is in the [log file](../general.md#log-file).
 
 One shared connection per host (ssh's ControlMaster) makes later commands fast.
 

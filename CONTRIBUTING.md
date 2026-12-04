@@ -107,7 +107,9 @@ into `main` and turns on auto-merge. Then GitHub does the rest: it merges once t
 pass, `tag-release.yml` tags the merge and starts `release.yml`, and that builds the downloads,
 publishes the release and updates the Homebrew cask. If a required check fails, nothing is
 released: push a fix to the branch. If `release.yml` fails, run it again on the tag (Actions →
-Release → Run workflow).
+Release → Run workflow). If the merge got no tag at all (GitHub sometimes doesn't start a push's
+workflows, as with 0.6.9), run Tag release by hand on `main` (Actions → Tag release → Run
+workflow).
 
 ## CI and release builds
 
