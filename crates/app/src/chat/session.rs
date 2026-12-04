@@ -433,11 +433,7 @@ impl PiSession {
         let this = self;
         match PiProcess::spawn(options) {
             Ok((process, events)) => {
-                log::info!(
-                    "started pi (pid {}) in {}",
-                    process.pid(),
-                    this.cwd.display()
-                );
+                log::info!("started {}", this.pi_label(process.pid()));
                 this.client = Some(process.client().clone());
                 this.process = Some(process);
                 this._event_pump = cx.spawn(async move |this, cx| {
@@ -2144,6 +2140,11 @@ impl PiSession {
                         this.lifecycle = Lifecycle::Ready;
                     }
                     Err(error) => {
+                        // Unless its disconnect said so already.
+                        if !matches!(this.lifecycle, Lifecycle::Exited { .. }) {
+                            log::warn!("pi did not answer when starting: {error}");
+                            this.log_exit();
+                        }
                         this.lifecycle = Lifecycle::Exited {
                             message: this.exit_message(&error),
                         };
@@ -2196,6 +2197,25 @@ impl PiSession {
             });
         })
         .detach();
+    }
+
+    /// `pi (pid 12) on this computer in ~/code`, or `on host spark in …`, for the log.
+    fn pi_label(&self, pid: u32) -> String {
+        match &self.host {
+            Some(host) => format!(
+                "pi (pid {pid}) on host {} in {}",
+                host.0,
+                self.cwd.display()
+            ),
+            None => format!("pi (pid {pid}) on this computer in {}", self.cwd.display()),
+        }
+    }
+
+    /// Logs that pi stopped without being asked to, and why as far as it can be told.
+    fn log_exit(&self) {
+        if let Some(process) = &self.process {
+            process.log_exit(self.pi_label(process.pid()));
+        }
     }
 
     fn exit_message(&self, error: &RpcError) -> String {
@@ -2294,9 +2314,15 @@ impl PiSession {
             }
             ClientEvent::ExtensionUi(request) => self.handle_extension_ui(request, cx),
             ClientEvent::ProtocolError { line, error } => {
-                log::warn!("undecodable pi record ({error}): {line}");
+                // The record itself stays out of the log file (debug isn't kept): it can hold
+                // the conversation.
+                log::warn!("undecodable pi record ({error}), {} bytes", line.len());
+                log::debug!("undecodable pi record: {line}");
             }
             ClientEvent::Disconnected => {
+                if matches!(self.lifecycle, Lifecycle::Starting | Lifecycle::Ready) {
+                    self.log_exit();
+                }
                 let message = self.exit_message(&RpcError::Disconnected);
                 self.transcript.force_settle(Instant::now());
                 self.in_flight = InFlight::default();

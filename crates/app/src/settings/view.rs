@@ -12,7 +12,7 @@ use gpui_kit::component::menu::{DropdownMenu as _, PopupMenuItem};
 use gpui_kit::component::setting::{
     RenderOptions, SelectIndex, SettingField, SettingGroup, SettingItem, SettingPage, Settings,
 };
-use gpui_kit::component::{ActiveTheme as _, IconName, Sizable as _, h_flex};
+use gpui_kit::component::{ActiveTheme as _, Disableable as _, IconName, Sizable as _, h_flex};
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
 use pi_config::settings::{StartupDefaults, THINKING_LEVELS};
@@ -572,6 +572,52 @@ impl SettingsView {
                                             cx.emit(SettingsEvent::CheckForUpdates);
                                         });
                                     }),
+                            )
+                    })),
+            )
+            .group(
+                SettingGroup::new()
+                    .title("Log file")
+                    .item(
+                        SettingItem::new(
+                            "Keep a log file",
+                            hover_switch(
+                                "settings-switch-log",
+                                "Keep a log file",
+                                |cx| cx.global::<AppSettings>().keep_log,
+                                |on, cx| {
+                                    AppSettings::update(cx, |s| s.keep_log = on);
+                                    crate::logfile::set_enabled(on);
+                                },
+                            ),
+                        )
+                        .description(
+                            "Notes errors and events, like pi stopping or an SSH connection \
+                             dropping, to help find out what went wrong. Never your messages, \
+                             files or passwords. It stays on this computer: Pistachio sends it \
+                             nowhere. Turning it off deletes it.",
+                        ),
+                    )
+                    .item(SettingItem::render(|_, _, cx| {
+                        let shown = crate::logfile::path()
+                            .map_or_else(String::new, |path| crate::logfile::shown_path(&path));
+                        h_flex()
+                            .w_full()
+                            .gap_2()
+                            .justify_between()
+                            .child(
+                                div()
+                                    .min_w_0()
+                                    .text_sm()
+                                    .text_color(cx.theme().muted_foreground)
+                                    .child(shown),
+                            )
+                            .child(
+                                Button::new("show-log-file")
+                                    .small()
+                                    .label(crate::logfile::SHOW_LABEL)
+                                    .disabled(!cx.global::<AppSettings>().keep_log)
+                                    .on_click(|_, _, cx| crate::logfile::reveal(cx)),
                             )
                     })),
             )

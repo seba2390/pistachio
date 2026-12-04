@@ -83,5 +83,8 @@ models take turns, across processes, because several would fill the memory.
   96 MB with the terminal and Diff panel open; the app's own heap is ~9 MB, the rest is GPU
   drawable surfaces. Each live pi process adds ~110 MB (Node), so only the visible chat and
   still-working chats keep one.
+- The log file (`app/src/logfile.rs`) never makes a caller wait: a line is formatted where it is
+  logged and handed to a writer thread through a bounded queue (a full queue drops lines and
+  counts them); the writer flushes once per burst. Debug lines are never formatted for it.
 - The terminal repaints only on the emulator's coalesced wakeups and copies just the visible
   viewport into a reused buffer; a hidden terminal costs nothing.

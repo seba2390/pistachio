@@ -6,6 +6,26 @@ All notable changes to PI-gui are listed here. The format follows
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-04
+
+### Added
+
+- **A log file.** Pistachio now keeps a log of what happened, so a problem can be looked into
+  after it happened, also by someone else: when pi stops on its own (locally or on an SSH host),
+  the log says how it exited and the last of what it wrote, and it records SSH connections
+  connecting, failing and dropping, failures and crashes. It holds no messages, prompts or file
+  contents, home folders are written as `~` and anything that looks like a key or password is
+  hidden. It stays on your computer, is written in the background so nothing waits for it, and
+  stays under about 4 MB. **Help → Show Log File** shows it; Settings → General → Log file turns
+  it off, which deletes it.
+
+### Fixed
+
+- **A merged release that never started can be started by hand.** GitHub didn't start the
+  workflows of 0.6.9's merge, so it got no tag or build until it was tagged by hand. The Tag
+  release workflow can now also be run by hand (**Run workflow**), which tags and builds the
+  release that main is at.
+
 ## [0.6.9] - 2026-12-02
 
 ### Added
@@ -1139,7 +1159,8 @@ chats, skills and model management. Changes since the last private build:
 - A corrupt `hosts.json` is kept as a backup.
 - A remembered terminal height can no longer squeeze out the chat.
 
-[Unreleased]: https://github.com/seba2390/pistachio/compare/v0.6.9...HEAD
+[Unreleased]: https://github.com/seba2390/pistachio/compare/v0.7.0...HEAD
+[0.7.0]: https://github.com/seba2390/pistachio/compare/v0.6.9...v0.7.0
 [0.6.9]: https://github.com/seba2390/pistachio/compare/v0.6.8...v0.6.9
 [0.6.8]: https://github.com/seba2390/pistachio/compare/v0.6.7...v0.6.8
 [0.6.7]: https://github.com/seba2390/pistachio/compare/v0.6.6...v0.6.7

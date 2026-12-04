@@ -38,5 +38,5 @@ body:
     id: logs
     attributes:
       label: Logs
-      description: Run `RUST_LOG=pistachio=debug pistachio` from a terminal and paste the relevant part. Remove anything private.
+      description: "Help → Show Log File shows Pistachio's log (`~/.pi/agent/pistachio/logs/pistachio.log`): paste the part around the problem, or attach the file. It holds no messages or file contents, but look it over first."
       render: text
