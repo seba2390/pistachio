@@ -6,6 +6,21 @@ All notable changes to PI-gui are listed here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- **Qwen4-35B-A3B can be suggested as a local model.** Qwen's new mixture of experts (Apache
+  2.0, 3.8B parameters active) beats Qwen3.8-27B and Inkling 2 Mini on Qwen's agentic coding
+  benchmarks. It comes as a 4-bit (35 GB) or 3-bit (29 GB) download run by llama.cpp, and the
+  Models dialog suggests it as Balanced where it fits with room to spare, such as on a DGX
+  Spark or a 128 GB Mac.
+
+### Changed
+
+- **llama.cpp b13030** (was b12815), which runs Qwen4.
+- **Speed estimates leave out n-gram tables.** Qwen4 and Qwen3.8-Flash-Next keep a large lookup
+  table in their files, of which each token reads only a few rows. It still counts for memory,
+  but no longer makes the speed estimate look about twice as slow as measured.
+
 ## [0.7.0] - 2026-12-04
 
 ### Added

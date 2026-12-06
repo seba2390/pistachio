@@ -220,6 +220,10 @@ pub struct Model {
     pub params: String,
     pub total_params_b: f64,
     pub active_params_b: f64,
+    /// The part of `total_params_b` in n-gram lookup tables (per-layer embeddings): each token
+    /// looks up a few rows of them instead of reading them through. 0 for most models.
+    #[serde(default)]
+    pub table_params_b: f64,
     pub context: u64,
     /// Curated rank of how useful it is for an agent (0-100). Only compared, never shown.
     pub quality: u32,
@@ -240,6 +244,11 @@ pub struct Model {
 impl Model {
     pub fn build(&self, id: &str) -> Option<&Build> {
         self.builds.iter().find(|build| build.id == id)
+    }
+
+    /// The parameters a token reads through: all but the lookup tables.
+    pub fn read_params_b(&self) -> f64 {
+        (self.total_params_b - self.table_params_b).max(self.active_params_b)
     }
 
     pub fn is_moe(&self) -> bool {

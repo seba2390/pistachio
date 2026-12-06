@@ -237,8 +237,11 @@ fn weigh(
             (None, false) => {
                 // A mixture of experts reads more than its active weights: attention, shared
                 // experts and the router (fitted to llama.cpp and Splash measurements).
-                let share = model.active_params_b / model.total_params_b;
+                // Lookup tables fill their part of the file, but a token reads only a few rows.
+                let read = model.read_params_b();
+                let share = model.active_params_b / read;
                 let per_token = size
+                    * (read / model.total_params_b)
                     * if model.is_moe() {
                         (share * 1.4 + 0.02).min(1.)
                     } else {
@@ -336,9 +339,9 @@ fn prompt_speed(hardware: &Hardware, accel: Accel, model: &Model) -> f64 {
     };
     // An MoE's experts make prompt reading less efficient than its active share suggests.
     let through = if model.is_moe() {
-        (model.active_params_b * 1.5).min(model.total_params_b)
+        (model.active_params_b * 1.5).min(model.read_params_b())
     } else {
-        model.total_params_b
+        model.read_params_b()
     };
     seven_b * 7. / through.max(0.5)
 }
@@ -811,6 +814,27 @@ mod tests {
                 .unwrap();
             assert_eq!(default.download, smallest, "{}", default.build.id);
         }
+    }
+
+    /// Qwen4's n-gram table fills a third of its file, but a token reads only a few rows of it:
+    /// llama.cpp measures ~63 tok/s on a Spark, where reading it all would give ~32.
+    #[test]
+    fn lookup_tables_are_not_read_through() {
+        let all = choices(&spark(), catalog());
+        let qwen4 = all
+            .iter()
+            .find(|c| {
+                c.model.id == "qwen4-35b-a3b"
+                    && c.build.id == "gguf-ud-q4_k_m"
+                    && c.engine.id == "llama-cpp"
+            })
+            .expect("Qwen4 at Q4 runs on a Spark");
+        assert!(qwen4.model.table_params_b > 0.);
+        assert!(qwen4.tps > 45., "{}", qwen4.tps);
+        assert!(
+            qwen4.memory >= qwen4.build.size,
+            "the table still takes memory"
+        );
     }
 
     #[test]

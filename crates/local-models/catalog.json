@@ -1,6 +1,6 @@
 {
  "schema": 1,
- "edition": "2026-11-29",
+ "edition": "2026-12-06",
  "engines": [
   {
    "id": "llama-cpp",
@@ -57,86 +57,86 @@
    "install": {
     "kind": "archive",
     "binary": "llama-server",
-    "version": "b12815",
+    "version": "b13030",
     "assets": {
      "macos-arm64-metal": {
-      "url": "https://github.com/ggml-org/llama.cpp/releases/download/b12815/llama-b12815-bin-macos-arm64.tar.gz",
-      "name": "llama-b12815-bin-macos-arm64.tar.gz",
-      "size": 16922733,
-      "sha256": "423fb47bdb2146469bf1bdaa7d9e8341777f06f57615bd050d280454a86c1bfa"
+      "url": "https://github.com/ggml-org/llama.cpp/releases/download/b13030/llama-b13030-bin-macos-arm64.tar.gz",
+      "name": "llama-b13030-bin-macos-arm64.tar.gz",
+      "size": 17195387,
+      "sha256": "0cb651f80c1dbc149292790f7f530b28083bbee1b1c0b5a55077f6a8a650bd98"
      },
      "linux-x64-vulkan": {
-      "url": "https://github.com/ggml-org/llama.cpp/releases/download/b12815/llama-b12815-bin-ubuntu-vulkan-x64.tar.gz",
-      "name": "llama-b12815-bin-ubuntu-vulkan-x64.tar.gz",
-      "size": 37296919,
-      "sha256": "77ba16a04a2c17f532affcbb80fbf94082da6183f8ba78de3e9c193db25fd266"
+      "url": "https://github.com/ggml-org/llama.cpp/releases/download/b13030/llama-b13030-bin-ubuntu-vulkan-x64.tar.gz",
+      "name": "llama-b13030-bin-ubuntu-vulkan-x64.tar.gz",
+      "size": 36598285,
+      "sha256": "b9f0296386af5d71dd9347dbb21b1a8a49dc2986e8a9c7cd1b1aa69ebd2d9b34"
      },
      "linux-x64-cpu": {
-      "url": "https://github.com/ggml-org/llama.cpp/releases/download/b12815/llama-b12815-bin-ubuntu-x64.tar.gz",
-      "name": "llama-b12815-bin-ubuntu-x64.tar.gz",
-      "size": 23491803,
-      "sha256": "026ecc42e2b8ba93c5d0508a9715f0921aea89a88df6d75eb17831af0ef250e1"
+      "url": "https://github.com/ggml-org/llama.cpp/releases/download/b13030/llama-b13030-bin-ubuntu-x64.tar.gz",
+      "name": "llama-b13030-bin-ubuntu-x64.tar.gz",
+      "size": 23817194,
+      "sha256": "c2346f8fec68a454e66fb6afb9586b7bd76d4e2fd2a68cd317d57139ec28218e"
      },
      "linux-arm64-vulkan": {
-      "url": "https://github.com/ggml-org/llama.cpp/releases/download/b12815/llama-b12815-bin-ubuntu-vulkan-arm64.tar.gz",
-      "name": "llama-b12815-bin-ubuntu-vulkan-arm64.tar.gz",
-      "size": 30198305,
-      "sha256": "f8c483d0035cabd8913fa11ac5fbb6e6e49990519220853e230d899747f53773"
+      "url": "https://github.com/ggml-org/llama.cpp/releases/download/b13030/llama-b13030-bin-ubuntu-vulkan-arm64.tar.gz",
+      "name": "llama-b13030-bin-ubuntu-vulkan-arm64.tar.gz",
+      "size": 29388487,
+      "sha256": "4cf063bf082abc2e2838c844c8d6d0378b90997b35f93b3d7ec5e8b971d55564"
      },
      "linux-arm64-cpu": {
-      "url": "https://github.com/ggml-org/llama.cpp/releases/download/b12815/llama-b12815-bin-ubuntu-arm64.tar.gz",
-      "name": "llama-b12815-bin-ubuntu-arm64.tar.gz",
-      "size": 19050813,
-      "sha256": "8cc53cbe39dcb150d4b3f6c57c61b4bb523f3b213059162b37a43adf996e0029"
+      "url": "https://github.com/ggml-org/llama.cpp/releases/download/b13030/llama-b13030-bin-ubuntu-arm64.tar.gz",
+      "name": "llama-b13030-bin-ubuntu-arm64.tar.gz",
+      "size": 19360525,
+      "sha256": "c47e3f6f4a84f7e6e12e1849a0c944fccde5f632ec5d1f7a82602c8f6e87475b"
      },
      "linux-x64-cuda": {
-      "url": "https://github.com/ggml-org/llama.cpp/releases/download/b12815/llama-b12815-bin-ubuntu-cuda-12.8-x64.tar.gz",
-      "name": "llama-b12815-bin-ubuntu-cuda-12.8-x64.tar.gz",
-      "size": 227322383,
-      "sha256": "b50e663e11b5f91f16c6ef476c5b380ec91c013f2f56174ea9c3726ea6dfa89e",
+      "url": "https://github.com/ggml-org/llama.cpp/releases/download/b13030/llama-b13030-bin-ubuntu-cuda-12.8-x64.tar.gz",
+      "name": "llama-b13030-bin-ubuntu-cuda-12.8-x64.tar.gz",
+      "size": 229952275,
+      "sha256": "f165ea262874f04445107bc6b5f4f2676cf825164faca924fe34863520ae31bb",
       "extras": [
        {
-        "url": "https://github.com/ggml-org/llama.cpp/releases/download/b12815/cudart-llama-b12815-bin-ubuntu-cuda-12.8-x64.tar.gz",
-        "name": "cudart-llama-b12815-bin-ubuntu-cuda-12.8-x64.tar.gz",
-        "size": 594379770,
-        "sha256": "ad6d99b908421782420552ea9dc76462f3816fe1bc87dcad56a6b752dd5dc15e"
+        "url": "https://github.com/ggml-org/llama.cpp/releases/download/b13030/cudart-llama-b13030-bin-ubuntu-cuda-12.8-x64.tar.gz",
+        "name": "cudart-llama-b13030-bin-ubuntu-cuda-12.8-x64.tar.gz",
+        "size": 594379723,
+        "sha256": "fb1685d3949de1b767a4563029dd6079bf879851ebbd5aa30cd9b3a15a9aff45"
        }
       ]
      },
      "linux-arm64-cuda": {
-      "url": "https://github.com/ggml-org/llama.cpp/releases/download/b12815/llama-b12815-bin-ubuntu-cuda-13.5-arm64.tar.gz",
-      "name": "llama-b12815-bin-ubuntu-cuda-13.5-arm64.tar.gz",
-      "size": 226452438,
-      "sha256": "c730186fe96e31f570fa66de75bf03204b5f7f0b42e633109ff2b907fed78cb9",
+      "url": "https://github.com/ggml-org/llama.cpp/releases/download/b13030/llama-b13030-bin-ubuntu-cuda-13.5-arm64.tar.gz",
+      "name": "llama-b13030-bin-ubuntu-cuda-13.5-arm64.tar.gz",
+      "size": 228781770,
+      "sha256": "7fe41d8ab9e0cc08bc2fa7342ce30c00253700f394222cab2d0e940371d458a9",
       "extras": [
        {
-        "url": "https://github.com/ggml-org/llama.cpp/releases/download/b12815/cudart-llama-b12815-bin-ubuntu-cuda-13.5-arm64.tar.gz",
-        "name": "cudart-llama-b12815-bin-ubuntu-cuda-13.5-arm64.tar.gz",
-        "size": 559873915,
-        "sha256": "b74007438fe91d0e9c6a683ea48a9a343935c864b05d927218569a5dad157cc1"
+        "url": "https://github.com/ggml-org/llama.cpp/releases/download/b13030/cudart-llama-b13030-bin-ubuntu-cuda-13.5-arm64.tar.gz",
+        "name": "cudart-llama-b13030-bin-ubuntu-cuda-13.5-arm64.tar.gz",
+        "size": 559873948,
+        "sha256": "05a1a2912893c0ab76cb8bcc385fd82457b776279460a716112acd7f48d1a383"
        }
       ]
      },
      "windows-x64-vulkan": {
-      "url": "https://github.com/ggml-org/llama.cpp/releases/download/b12815/llama-b12815-bin-win-vulkan-x64.zip",
-      "name": "llama-b12815-bin-win-vulkan-x64.zip",
-      "size": 39329185,
-      "sha256": "0086709a0ff5334d3a73cccd7f80afef9ec6f7b429ef985b25b38215b12973d0"
+      "url": "https://github.com/ggml-org/llama.cpp/releases/download/b13030/llama-b13030-bin-win-vulkan-x64.zip",
+      "name": "llama-b13030-bin-win-vulkan-x64.zip",
+      "size": 38682370,
+      "sha256": "339bb9549e724218c1b662e8989bca1b99f2dc2b8280e4dfd46d84f922916e15"
      },
      "windows-x64-cpu": {
-      "url": "https://github.com/ggml-org/llama.cpp/releases/download/b12815/llama-b12815-bin-win-cpu-x64.zip",
-      "name": "llama-b12815-bin-win-cpu-x64.zip",
-      "size": 25351642,
-      "sha256": "8167d30d05420295ade9b9db3e73d0325aca75b72ced25c030d5dd3d7b0fde5a"
+      "url": "https://github.com/ggml-org/llama.cpp/releases/download/b13030/llama-b13030-bin-win-cpu-x64.zip",
+      "name": "llama-b13030-bin-win-cpu-x64.zip",
+      "size": 25631318,
+      "sha256": "7bc6ee0868f50b88f0998e5b41c01cc0c8642cfd75caa8e5b2e57c5f644bc636"
      },
      "windows-x64-cuda": {
-      "url": "https://github.com/ggml-org/llama.cpp/releases/download/b12815/llama-b12815-bin-win-cuda-12.4-x64.zip",
-      "name": "llama-b12815-bin-win-cuda-12.4-x64.zip",
-      "size": 370231708,
-      "sha256": "f3bcfedcdff52d409a4e5963c1057f4c39e930219009d1c931659bf4d8cead24",
+      "url": "https://github.com/ggml-org/llama.cpp/releases/download/b13030/llama-b13030-bin-win-cuda-12.4-x64.zip",
+      "name": "llama-b13030-bin-win-cuda-12.4-x64.zip",
+      "size": 375836016,
+      "sha256": "23fc852f5ecb650d3d078bf489896727995146f112db359f1e6d22068ba6f5c4",
       "extras": [
        {
-        "url": "https://github.com/ggml-org/llama.cpp/releases/download/b12815/cudart-llama-bin-win-cuda-12.4-x64.zip",
+        "url": "https://github.com/ggml-org/llama.cpp/releases/download/b13030/cudart-llama-bin-win-cuda-12.4-x64.zip",
         "name": "cudart-llama-bin-win-cuda-12.4-x64.zip",
         "size": 391443627,
         "sha256": "8c79a9b226de4b3cacfd1f83d24f962d0773be79f1e7b75c6af4ded7e32ae1d6"
@@ -144,10 +144,10 @@
       ]
      },
      "windows-arm64-cpu": {
-      "url": "https://github.com/ggml-org/llama.cpp/releases/download/b12815/llama-b12815-bin-win-cpu-arm64.zip",
-      "name": "llama-b12815-bin-win-cpu-arm64.zip",
-      "size": 13390437,
-      "sha256": "f6e5c8ae0f5078eedcd1d76eefa557dbd6141e34f768dfb93667c599237fc9c3"
+      "url": "https://github.com/ggml-org/llama.cpp/releases/download/b13030/llama-b13030-bin-win-cpu-arm64.zip",
+      "name": "llama-b13030-bin-win-cpu-arm64.zip",
+      "size": 13559868,
+      "sha256": "03a0613958a68d448375e88237c6edfa84186f016c29fe8fea6d7e882ab903f8"
      }
     }
    }
@@ -455,6 +455,7 @@
    "params": "9B dense",
    "total_params_b": 9.7,
    "active_params_b": 9.7,
+   "table_params_b": 0.0,
    "context": 262144,
    "quality": 64,
    "vision": true,
@@ -600,6 +601,7 @@
    "params": "4B dense",
    "total_params_b": 4.7,
    "active_params_b": 4.7,
+   "table_params_b": 0.0,
    "context": 262144,
    "quality": 55,
    "vision": true,
@@ -718,6 +720,7 @@
    "params": "4B (3B non-emb.)",
    "total_params_b": 4.0,
    "active_params_b": 4.0,
+   "table_params_b": 0.0,
    "context": 262144,
    "quality": 58,
    "vision": false,
@@ -783,6 +786,7 @@
    "params": "4.1B dense",
    "total_params_b": 4.1,
    "active_params_b": 4.1,
+   "table_params_b": 0.0,
    "context": 262144,
    "quality": 54,
    "vision": false,
@@ -829,6 +833,7 @@
    "params": "4.5B / 2.3B effective",
    "total_params_b": 8.0,
    "active_params_b": 4.5,
+   "table_params_b": 0.0,
    "context": 131072,
    "quality": 42,
    "vision": true,
@@ -941,6 +946,7 @@
    "params": "7B dense",
    "total_params_b": 9.0,
    "active_params_b": 9.0,
+   "table_params_b": 0.0,
    "context": 524288,
    "quality": 66,
    "vision": false,
@@ -989,6 +995,7 @@
    "params": "9B dense",
    "total_params_b": 9.7,
    "active_params_b": 9.7,
+   "table_params_b": 0.0,
    "context": 262144,
    "quality": 68,
    "vision": true,
@@ -1118,6 +1125,7 @@
    "params": "7.9B (1.3B)",
    "total_params_b": 7.9,
    "active_params_b": 1.3,
+   "table_params_b": 0.0,
    "context": 262144,
    "quality": 50,
    "vision": false,
@@ -1230,6 +1238,7 @@
    "params": "1.7B",
    "total_params_b": 1.7,
    "active_params_b": 1.7,
+   "table_params_b": 0.0,
    "context": 262144,
    "quality": 38,
    "vision": false,
@@ -1354,6 +1363,7 @@
    "params": "2.5B dense",
    "total_params_b": 2.5,
    "active_params_b": 2.5,
+   "table_params_b": 0.0,
    "context": 131072,
    "quality": 57,
    "vision": false,
@@ -1476,6 +1486,7 @@
    "params": "1.1B dense",
    "total_params_b": 1.1,
    "active_params_b": 1.1,
+   "table_params_b": 0.0,
    "context": 131072,
    "quality": 30,
    "vision": false,
@@ -1597,6 +1608,7 @@
    "params": "Gemma 4 E4B base",
    "total_params_b": 8.0,
    "active_params_b": 4.5,
+   "table_params_b": 0.0,
    "context": 131072,
    "quality": 46,
    "vision": false,
@@ -1640,6 +1652,7 @@
    "params": "9B at ~1.8-2.3 bits per weight",
    "total_params_b": 9.4,
    "active_params_b": 9.4,
+   "table_params_b": 0.0,
    "context": 262144,
    "quality": 60,
    "vision": true,
@@ -1682,6 +1695,7 @@
    "params": "12B dense",
    "total_params_b": 12.0,
    "active_params_b": 12.0,
+   "table_params_b": 0.0,
    "context": 262144,
    "quality": 63,
    "vision": true,
@@ -1794,6 +1808,7 @@
    "params": "12B (2.5B)",
    "total_params_b": 12.1,
    "active_params_b": 2.5,
+   "table_params_b": 0.0,
    "context": 131072,
    "quality": 58,
    "vision": false,
@@ -1837,6 +1852,7 @@
    "params": "27B dense, 1.76 bits per weight",
    "total_params_b": 27.4,
    "active_params_b": 27.4,
+   "table_params_b": 0.0,
    "context": 262144,
    "quality": 80,
    "vision": false,
@@ -1876,6 +1892,99 @@
    "speeds": []
   },
   {
+   "id": "qwen4-35b-a3b",
+   "name": "Qwen4-35B-A3B",
+   "released": "4 Dec 2026",
+   "license": "Apache 2.0",
+   "why": "Hybrid MoE with a large n-gram (PLE) lookup table that can stay on the SSD; text, image and video in, 1M context. 29 GB at IQ3, 35 GB at Q4; Splash runs it on 24 GB Macs",
+   "params": "35B (3B), plus a 20B n-gram table",
+   "total_params_b": 56.4,
+   "active_params_b": 3.8,
+   "table_params_b": 20.5,
+   "context": 262144,
+   "quality": 86,
+   "vision": true,
+   "reasoning": true,
+   "thinking_levels": {
+    "off": "off",
+    "low": "low",
+    "high": "high",
+    "xhigh": "xhigh"
+   },
+   "tool_calling": true,
+   "sources": [
+    "https://huggingface.co/Qwen/Qwen4-35B-A3B",
+    "https://huggingface.co/blog/qwen4",
+    "https://huggingface.co/unsloth/Qwen4-35B-A3B-GGUF",
+    "https://unsloth.ai/docs/models/qwen4",
+    "https://venturebeat.com/technology/qwen4-35b-a3b-stuns-a-small-fast-cheap-apache-2-0-open-weights-model-that-can-run-locally-on-standard-laptops"
+   ],
+   "builds": [
+    {
+     "id": "gguf-ud-q4_k_m",
+     "format": "gguf",
+     "quant": "UD-Q4_K_M",
+     "repo": "unsloth/Qwen4-35B-A3B-GGUF",
+     "revision": "85a51187d937d87d799be9a10fa30732ee31432c",
+     "files": [
+      {
+       "name": "UD-Q4_K_M/Qwen4-35B-A3B-UD-Q4_K_M-00001-of-00002.gguf",
+       "size": 23664328800,
+       "sha256": "e726deb276e49404c7f4c9f9b095755f658504fc7a2debd81c23f50be45f7d76",
+       "url": "https://huggingface.co/unsloth/Qwen4-35B-A3B-GGUF/resolve/85a51187d937d87d799be9a10fa30732ee31432c/UD-Q4_K_M/Qwen4-35B-A3B-UD-Q4_K_M-00001-of-00002.gguf"
+      },
+      {
+       "name": "UD-Q4_K_M/Qwen4-35B-A3B-UD-Q4_K_M-00002-of-00002.gguf",
+       "size": 11520258240,
+       "sha256": "419b93856e79a6f2338160d98d3b6b75042c57786af92c3010405b7b808dc4b4",
+       "url": "https://huggingface.co/unsloth/Qwen4-35B-A3B-GGUF/resolve/85a51187d937d87d799be9a10fa30732ee31432c/UD-Q4_K_M/Qwen4-35B-A3B-UD-Q4_K_M-00002-of-00002.gguf"
+      }
+     ],
+     "size": 35184587040,
+     "engines": [
+      "llama-cpp"
+     ],
+     "note": null
+    },
+    {
+     "id": "gguf-ud-iq3_xxs",
+     "format": "gguf",
+     "quant": "UD-IQ3_XXS",
+     "repo": "unsloth/Qwen4-35B-A3B-GGUF",
+     "revision": "85a51187d937d87d799be9a10fa30732ee31432c",
+     "files": [
+      {
+       "name": "UD-IQ3_XXS/Qwen4-35B-A3B-UD-IQ3_XXS-00001-of-00002.gguf",
+       "size": 17214963808,
+       "sha256": "5dd9d1b30830d9573649aa1d2d2e5a6533e2f6c8eba27bd6e042c6a2adb50ecb",
+       "url": "https://huggingface.co/unsloth/Qwen4-35B-A3B-GGUF/resolve/85a51187d937d87d799be9a10fa30732ee31432c/UD-IQ3_XXS/Qwen4-35B-A3B-UD-IQ3_XXS-00001-of-00002.gguf"
+      },
+      {
+       "name": "UD-IQ3_XXS/Qwen4-35B-A3B-UD-IQ3_XXS-00002-of-00002.gguf",
+       "size": 11520258240,
+       "sha256": "419b93856e79a6f2338160d98d3b6b75042c57786af92c3010405b7b808dc4b4",
+       "url": "https://huggingface.co/unsloth/Qwen4-35B-A3B-GGUF/resolve/85a51187d937d87d799be9a10fa30732ee31432c/UD-IQ3_XXS/Qwen4-35B-A3B-UD-IQ3_XXS-00002-of-00002.gguf"
+      }
+     ],
+     "size": 28735222048,
+     "engines": [
+      "llama-cpp"
+     ],
+     "note": null
+    }
+   ],
+   "speeds": [
+    {
+     "engine": "llama-cpp",
+     "hardware": "M5 Max, 128 GB, UD-Q4_K_XL",
+     "chip": "apple",
+     "ram_gb": 128,
+     "tps": 91,
+     "source": "https://unsloth.ai/docs/models/qwen4"
+    }
+   ]
+  },
+  {
    "id": "inkling-2-mini",
    "name": "Inkling 2 Mini",
    "released": "20 Nov 2026",
@@ -1884,6 +1993,7 @@
    "params": "26B (5.4B), looped MoE",
    "total_params_b": 26.4,
    "active_params_b": 5.4,
+   "table_params_b": 0.0,
    "context": 262144,
    "quality": 82,
    "vision": true,
@@ -2058,6 +2168,7 @@
    "params": "26B (3.8B)",
    "total_params_b": 25.2,
    "active_params_b": 3.8,
+   "table_params_b": 0.0,
    "context": 262144,
    "quality": 72,
    "vision": true,
@@ -2206,6 +2317,7 @@
    "params": "35B (3B)",
    "total_params_b": 35.0,
    "active_params_b": 3.0,
+   "table_params_b": 0.0,
    "context": 262144,
    "quality": 78,
    "vision": true,
@@ -2404,6 +2516,7 @@
    "params": "180B (6B), incl. 51B n-gram embeddings",
    "total_params_b": 180.0,
    "active_params_b": 6.0,
+   "table_params_b": 51.0,
    "context": 262144,
    "quality": 88,
    "vision": true,
@@ -2507,6 +2620,7 @@
    "params": "27B dense",
    "total_params_b": 27.8,
    "active_params_b": 27.8,
+   "table_params_b": 0.0,
    "context": 262144,
    "quality": 84,
    "vision": true,
