@@ -251,7 +251,13 @@ fn weigh(
                 let card = hardware.bandwidth(*accel);
                 let system = hardware.bandwidth(Accel::Cpu);
                 let seconds = per_token.max(0.1) * ((1. - away) / card + away / system);
-                efficiency / seconds
+                // Its MTP layer drafts the next tokens, which one pass then checks.
+                let mtp = if model.mtp_args(engine).is_empty() {
+                    1.
+                } else {
+                    model.mtp_speedup
+                };
+                efficiency * mtp / seconds
             }
         };
         if tps < MIN_TPS {

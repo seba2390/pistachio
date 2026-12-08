@@ -17,6 +17,12 @@ All notable changes to PI-gui are listed here. The format follows
 ### Changed
 
 - **llama.cpp b13030** (was b12815), which runs Qwen4.
+- **Qwen4 downloads with Qwen's updated MTP layer** (7 Dec), which guesses further ahead
+  correctly. Only the first file of each download changed.
+- **The catalog can turn on a model's MTP layer.** An engine can list the arguments that run
+  speculative decoding with a model's own multi-token prediction layer (for llama.cpp,
+  `--spec-type draft-mtp`), and a model with such a layer gives its measured speed-up, which
+  the launch and the speed estimate then use. No model has it turned on yet.
 - **Speed estimates leave out n-gram tables.** Qwen4 and Qwen3.8-Flash-Next keep a large lookup
   table in their files, of which each token reads only a few rows. It still counts for memory,
   but no longer makes the speed estimate look about twice as slow as measured.
