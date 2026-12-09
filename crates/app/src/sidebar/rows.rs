@@ -713,6 +713,8 @@ fn side_chat_lines(row: &Nested<'_>, base: f32, color: Hsla) -> Vec<Div> {
 
 /// A full-width action at the top of the sidebar ("Skills", "New chat"): icon and label
 /// aligned with the session rows below.
+/// A row with an icon and a label that sends `event` (New chat, Skills, Settings). The top
+/// rows center it with `.justify_center()`.
 pub fn action_row(
     id: &'static str,
     icon: Icon,
@@ -720,7 +722,7 @@ pub fn action_row(
     selected: bool,
     event: SidebarEvent,
     cx: &mut Context<Sidebar>,
-) -> impl IntoElement + use<> {
+) -> Stateful<Div> {
     let theme = cx.theme();
     let (hover_bg, active_bg) = (theme.secondary_hover, theme.accent);
     h_flex()

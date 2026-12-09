@@ -1255,7 +1255,7 @@ impl Render for Sidebar {
                 ),
             )
             .child(self.render_mode_switch(cx))
-            // The mode's "new" row first, then Skills (Code), then the search.
+            // The mode's "new" row first, then Skills (Code), then the search; both centered.
             .child(div().px_2().map(|this| {
                 let skills = !projects_tab && self.mode == Mode::Code;
                 let row = if projects_tab {
@@ -1267,6 +1267,7 @@ impl Render for Sidebar {
                         SidebarEvent::NewProject,
                         cx,
                     )
+                    .justify_center()
                     .into_any_element()
                 } else {
                     crate::demo::mark(
@@ -1278,21 +1279,29 @@ impl Render for Sidebar {
                             false,
                             SidebarEvent::NewChat,
                             cx,
-                        ),
+                        )
+                        .justify_center(),
                     )
                     .into_any_element()
                 };
                 this.when(!skills, |this| this.pb_2()).child(row)
             }))
             .when(!projects_tab && self.mode == Mode::Code, |this| {
-                this.child(div().px_2().pb_2().child(rows::action_row(
-                    "show-skills",
-                    Icon::from(AppIcon::Sparkles),
-                    "Skills",
-                    self.skills_active,
-                    SidebarEvent::ShowSkills,
-                    cx,
-                )))
+                let muted = cx.theme().muted_foreground;
+                this.child(
+                    div().px_2().pb_2().child(
+                        rows::action_row(
+                            "show-skills",
+                            Icon::from(AppIcon::Sparkles),
+                            "Skills",
+                            self.skills_active,
+                            SidebarEvent::ShowSkills,
+                            cx,
+                        )
+                        .justify_center()
+                        .text_color(muted),
+                    ),
+                )
             })
             .child(
                 div()
