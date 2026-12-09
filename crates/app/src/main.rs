@@ -37,6 +37,7 @@ mod settings;
 mod shared_projects;
 mod shell_env;
 mod sidebar;
+mod single_instance;
 mod skills;
 mod stt;
 mod syntax;
@@ -106,11 +107,32 @@ fn main() {
             let _ = urls_tx.try_send(url);
         }
     });
-    for arg in std::env::args()
+    let links: Vec<String> = std::env::args()
         .skip(1)
         .filter(|arg| arg.starts_with("pistachio://"))
+        .collect();
+    // Windows and Linux start a new Pistachio for a link: hand it to the one running, if any.
+    let app_dir = pi_sessions::app_dir();
+    if !cfg!(target_os = "macos")
+        && !links.is_empty()
+        && app_dir
+            .as_deref()
+            .is_some_and(|dir| single_instance::hand_over(dir, &links))
     {
-        let _ = args_tx.try_send(arg);
+        std::process::exit(0);
+    }
+    if !cfg!(target_os = "macos")
+        && let Some(dir) = &app_dir
+    {
+        let tx = args_tx.clone();
+        if let Err(error) = single_instance::listen(dir, move |link| {
+            let _ = tx.try_send(link);
+        }) {
+            log::warn!("links opened later will start another Pistachio: {error}");
+        }
+    }
+    for link in links {
+        let _ = args_tx.try_send(link);
     }
     app.run(move |cx| {
         perf::phase("app_run");
@@ -162,7 +184,10 @@ fn main() {
         perf::phase("window_opened");
         cx.spawn(async move |cx| {
             while let Ok(url) = urls_rx.recv().await {
-                cx.update(|cx| shared_projects::open_url(cx, &url));
+                cx.update(|cx| {
+                    cx.activate(true);
+                    shared_projects::open_url(cx, &url);
+                });
             }
         })
         .detach();
