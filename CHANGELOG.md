@@ -13,9 +13,11 @@ All notable changes to PI-gui are listed here. The format follows
   Settings → pi & models → Other devices, or from Add models → Locally hosted model → Another
   device). It scans that device's hardware over SSH, suggests models for it, and downloads,
   checks and runs the one you pick there, where it keeps running on the device's network; pi is
-  connected to it at the device's address.
+  connected to it at the device's address as soon as it answers. **Delete from** the device, in
+  the model's details, stops it, deletes its files there and removes it from pi.
 - **Another device lists your devices**: your saved SSH hosts, and the devices servers in
-  `models.json` run on, as one when they are the same machine.
+  `models.json` run on, as one when they are the same machine. **Add device** saves another
+  device as an SSH connection.
 
 - **Qwen4-35B-A3B can be suggested as a local model.** Qwen's new mixture of experts (Apache
   2.0, 3.8B parameters active) beats Qwen3.8-27B and Inkling 2 Mini on Qwen's agentic coding

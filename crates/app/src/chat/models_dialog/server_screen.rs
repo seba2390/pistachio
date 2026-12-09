@@ -15,10 +15,11 @@ use gpui_kit::*;
 use pi_config::providers::{self, Service};
 use pi_config::server::{self, Kind, Offer, OfferedModel};
 use pi_config::services;
-use pi_config::{ModelSpec, ProviderInfo, ProviderSpec, SavedModel};
+use pi_config::{ModelSpec, ModelsFile, ProviderInfo, ProviderSpec, SavedModel};
 
 use super::probe::{self, Connection};
-use super::{ModelsDialog, Screen, bottom, count, field, grouped, label};
+use super::{ModelsDialog, ModelsDialogEvent, Screen, bottom, count, field, grouped, label};
+use crate::device_models::{self, DeviceModels};
 use crate::devices::{self, Device};
 use crate::ui::{AppIcon, FadingText, QuietButton as _, described_item, light};
 
@@ -71,6 +72,12 @@ pub(super) struct ServerScreen {
     reach: Option<Result<(), SharedString>>,
     /// Whether each of its servers answers, by address, once known.
     answering: HashMap<String, bool>,
+    /// What Pistachio deployed on that device, when it is a saved host.
+    deployed: Option<(Entity<DeviceModels>, Subscription)>,
+    /// The model whose "Delete" was pressed once, and whether it is being deleted.
+    deleting: Option<(String, bool)>,
+    /// Save once the server answers: a model just deployed on a device.
+    pub(super) save_when_connected: bool,
     _subscriptions: Vec<Subscription>,
 }
 
@@ -258,7 +265,7 @@ fn chosen_at(
 )> {
     crate::local_models::local_models(cx)
         .and_then(|models| models.read(cx).chosen_at(base_url))
-        .or_else(|| crate::device_models::chosen_at(base_url, cx))
+        .or_else(|| device_models::chosen_at(base_url, cx))
 }
 
 /// The models in the file, then the others the server offers: those for conversations first.
@@ -299,6 +306,17 @@ fn tokens(input: &Entity<InputState>, what: &str, cx: &App) -> Result<Option<u64
         .filter(|number| *number > 0)
         .map(Some)
         .ok_or_else(|| format!("{what} must be a number of tokens."))
+}
+
+/// models.json as the provider that shows would save it.
+struct ServerText {
+    text: String,
+    /// The first model added: `(provider, model id)`.
+    select: Option<(String, String)>,
+    /// What thinking checks found: `(provider, model id, whether off still thinks)`.
+    notes: Vec<(String, String, bool)>,
+    /// The provider's ID.
+    id: String,
 }
 
 impl ServerScreen {
@@ -360,6 +378,9 @@ impl ServerScreen {
             device: None,
             reach: None,
             answering: HashMap::new(),
+            deployed: None,
+            deleting: None,
+            save_when_connected: false,
             _subscriptions: subscriptions,
         }
     }
@@ -516,8 +537,17 @@ impl ModelsDialog {
                 }
             }
             let _ = this.update(cx, |this, cx| {
+                // What Pistachio deployed there, which can be deleted.
+                let deployed = device.as_ref().and_then(|device| {
+                    let host = device.host.as_ref()?;
+                    let models = device_models::for_host(host, &device.label, &device.address, cx);
+                    models.update(cx, DeviceModels::refresh);
+                    let watch = cx.observe(&models, |_, _, cx| cx.notify());
+                    Some((models, watch))
+                });
                 if let Some(screen) = same(this, &id) {
                     screen.device = device;
+                    screen.deployed = deployed;
                     screen.reach = None;
                     cx.notify();
                 }
@@ -575,19 +605,24 @@ impl ModelsDialog {
     }
 
     /// Adds the models of the server at `url` (deployed on the provider's device) to the
-    /// provider that shows, ticked, each with its own address.
-    pub(super) fn add_models_at(&mut self, url: String, cx: &mut Context<Self>) {
+    /// provider that shows, each with its own address, and saves it.
+    pub(super) fn add_models_at(
+        &mut self,
+        url: String,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
         let Some(place) = self.place.clone() else {
             return;
         };
-        let task = cx.spawn(async move |this, cx| {
+        let task = cx.spawn_in(window, async move |this, cx| {
             let connection = cx
                 .background_spawn({
                     let url = url.clone();
                     async move { probe::connect(&place.pi, &[url], None) }
                 })
                 .await;
-            let _ = this.update(cx, |this, cx| {
+            let _ = this.update_in(cx, |this, window, cx| {
                 let Connection::Online {
                     base_url,
                     mut offer,
@@ -620,6 +655,7 @@ impl ModelsDialog {
                     }
                 }
                 screen.answering.insert(base_url, true);
+                this.save_server_here(window, cx);
                 cx.notify();
             });
         });
@@ -778,6 +814,13 @@ impl ModelsDialog {
                 let mut chats = screen.rows.iter_mut().filter(|row| !row.not_chat);
                 if let (Some(only), None, true) = (chats.next(), chats.next(), new) {
                     only.ticked = true;
+                }
+                // A model just deployed on a device is added as it answers.
+                if std::mem::take(&mut screen.save_when_connected)
+                    && screen.rows.iter().any(|row| row.ticked)
+                {
+                    self.save_server_here(window, cx);
+                    return;
                 }
             }
             Connection::Elsewhere => screen.state = State::Elsewhere,
@@ -1027,115 +1070,259 @@ impl ModelsDialog {
         if self.saving || self.check_thinking_first(cx) {
             return;
         }
-        let (Some(Ok(file)), Screen::Server(screen)) = (&self.loaded, &self.screen) else {
-            return;
-        };
-        let mut file = file.clone();
-        let result = (|| {
-            let typed = text(&screen.base_url, cx);
-            let base_url = if typed.is_empty() {
-                typed
-            } else {
-                server::api_base_url(&typed, &screen.api).map_err(|error| error.to_string())?
-            };
-            let mut spec = ProviderSpec {
-                name: text(&screen.name, cx),
-                base_url,
-                api: screen.api.clone(),
-                api_key: text(&screen.key, cx),
-            };
-            let had_key = screen
-                .existing
-                .as_ref()
-                .is_none_or(|existing| existing.api_key.is_some());
-            if spec.api_key.is_empty() && had_key && !spec.base_url.is_empty() {
-                NO_KEY.clone_into(&mut spec.api_key);
-            }
-            let id = if let Some(existing) = &screen.existing {
-                file.set_provider(&existing.id, &spec)
-                    .map_err(|error| error.to_string())?;
-                existing.id.clone()
-            } else {
-                let id = text(&screen.id, cx);
-                if !screen.rows.iter().any(|row| row.ticked) {
-                    return Err("Tick the models to add.".to_owned());
-                }
-                file.add_provider(&id, &spec)
-                    .map_err(|error| error.to_string())?;
-                id
-            };
-            let mut added = None;
-            let mut notes = Vec::new();
-            for row in &screen.rows {
-                if row.ticked {
-                    let model = row.spec(cx)?;
-                    file.set_model(&id, &model)
-                        .map_err(|error| error.to_string())?;
-                    // A model with a server of its own (deployed on the provider's device).
-                    if let Some(url) = row.base_url.as_ref().filter(|_| !row.saved) {
-                        file.set_model_field(&id, &model.id, "baseUrl", Some(url.clone().into()))
-                            .map_err(|error| error.to_string())?;
-                    }
-                    let local =
-                        local_thinking(row.base_url.as_deref().unwrap_or(&spec.base_url), cx);
-                    // A model Pistachio runs here gets the thinking its template takes.
-                    if let Some((catalog_id, thinking)) = &local
-                        && *catalog_id == model.id
-                    {
-                        let thinking = thinking.as_ref().filter(|_| model.reasoning);
-                        for (key, value) in [
-                            ("compat", thinking.map(|t| t.compat.clone())),
-                            ("thinkingLevelMap", thinking.map(|t| t.level_map.clone())),
-                        ] {
-                            file.set_model_field(&id, &model.id, key, value)
-                                .map_err(|error| error.to_string())?;
-                        }
-                    } else if let Some(check) = row.thinking.as_ref().filter(|_| model.reasoning) {
-                        // What the check found its server takes.
-                        if let Some(compat) = check.setup.compat.as_object() {
-                            file.merge_model_field(&id, &model.id, "compat", compat)
-                                .map_err(|error| error.to_string())?;
-                        }
-                        file.set_model_field(
-                            &id,
-                            &model.id,
-                            "thinkingLevelMap",
-                            Some(check.setup.level_map.clone()),
-                        )
-                        .map_err(|error| error.to_string())?;
-                        notes.push((id.clone(), model.id.clone(), check.off_thinks == Some(true)));
-                    } else if let Some((compat, level_map)) = screen.service.and_then(|service| {
-                        services::thinking(service.id, &model.id, model.reasoning)
-                    }) {
-                        // How the service is known to take the model's thinking.
-                        for (key, value) in [("compat", compat), ("thinkingLevelMap", level_map)] {
-                            file.set_model_field(&id, &model.id, key, value)
-                                .map_err(|error| error.to_string())?;
-                        }
-                    }
-                    if !row.saved && added.is_none() {
-                        added = Some((id.clone(), row.spec.id.clone()));
-                    }
-                } else if row.saved {
-                    file.remove_model(&id, &row.spec.id);
-                }
-            }
-            Ok((file.to_text(), added, notes))
-        })();
-        match result {
-            Ok((text, select, notes)) => {
-                for (provider, model, off_thinks) in notes {
-                    crate::chat::thinking_notes::ThinkingNotes::set(
-                        cx, &provider, &model, off_thinks,
-                    );
-                }
-                self.save(text, select, None, cx);
+        match self.server_text(cx) {
+            Ok(saved) => {
+                Self::note_thinking(saved.notes, cx);
+                self.save(saved.text, saved.select, None, cx);
             }
             Err(error) => {
                 self.set_error(Some(error.into()));
                 cx.notify();
             }
         }
+    }
+
+    /// Saves the provider that shows and stays on it: a model deployed on its device is
+    /// added as soon as it answers.
+    fn save_server_here(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        if self.saving {
+            return;
+        }
+        match self.server_text(cx) {
+            Ok(saved) => {
+                Self::note_thinking(saved.notes, cx);
+                self.save_here(saved.text, saved.select, saved.id, window, cx);
+            }
+            Err(error) => {
+                self.set_error(Some(error.into()));
+                cx.notify();
+            }
+        }
+    }
+
+    fn note_thinking(notes: Vec<(String, String, bool)>, cx: &mut Context<Self>) {
+        for (provider, model, off_thinks) in notes {
+            crate::chat::thinking_notes::ThinkingNotes::set(cx, &provider, &model, off_thinks);
+        }
+    }
+
+    /// Writes `text` as models.json without closing, then shows provider `id` as saved.
+    fn save_here(
+        &mut self,
+        text: String,
+        select: Option<(String, String)>,
+        id: String,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let Some(place) = self.place.clone() else {
+            return;
+        };
+        self.saving = true;
+        self.set_error(None);
+        cx.notify();
+        let task = cx.spawn_in(window, async move |this, cx| {
+            let written = cx
+                .background_executor()
+                .spawn({
+                    let text = text.clone();
+                    async move { place.write(&text) }
+                })
+                .await;
+            let _ = this.update_in(cx, |this, window, cx| {
+                this.saving = false;
+                if let Err(error) = written {
+                    this.set_error(Some(error.into()));
+                    cx.notify();
+                    return;
+                }
+                cx.emit(ModelsDialogEvent::Changed { select });
+                this.editor
+                    .update(cx, |editor, cx| editor.set_value(text.clone(), window, cx));
+                if let Ok(file) = ModelsFile::parse(&text) {
+                    this.providers = file.providers();
+                    this.loaded = Some(Ok(file));
+                }
+                if let Some(saved) = this.providers.iter().find(|p| p.id == id).cloned() {
+                    this.open_saved_server(saved, window, cx);
+                }
+                cx.notify();
+            });
+        });
+        self._tasks.push(task);
+    }
+
+    /// models.json with the provider that shows as it is on the screen.
+    fn server_text(&self, cx: &App) -> Result<ServerText, String> {
+        let (Some(Ok(file)), Screen::Server(screen)) = (&self.loaded, &self.screen) else {
+            return Err("models.json is not read yet.".to_owned());
+        };
+        let mut file = file.clone();
+        let typed = text(&screen.base_url, cx);
+        let base_url = if typed.is_empty() {
+            typed
+        } else {
+            server::api_base_url(&typed, &screen.api).map_err(|error| error.to_string())?
+        };
+        let mut spec = ProviderSpec {
+            name: text(&screen.name, cx),
+            base_url,
+            api: screen.api.clone(),
+            api_key: text(&screen.key, cx),
+        };
+        let had_key = screen
+            .existing
+            .as_ref()
+            .is_none_or(|existing| existing.api_key.is_some());
+        if spec.api_key.is_empty() && had_key && !spec.base_url.is_empty() {
+            NO_KEY.clone_into(&mut spec.api_key);
+        }
+        let id = if let Some(existing) = &screen.existing {
+            file.set_provider(&existing.id, &spec)
+                .map_err(|error| error.to_string())?;
+            existing.id.clone()
+        } else {
+            let id = text(&screen.id, cx);
+            if !screen.rows.iter().any(|row| row.ticked) {
+                return Err("Tick the models to add.".to_owned());
+            }
+            file.add_provider(&id, &spec)
+                .map_err(|error| error.to_string())?;
+            id
+        };
+        let mut added = None;
+        let mut notes = Vec::new();
+        for row in &screen.rows {
+            if row.ticked {
+                let model = row.spec(cx)?;
+                file.set_model(&id, &model)
+                    .map_err(|error| error.to_string())?;
+                // A model with a server of its own (deployed on the provider's device).
+                if let Some(url) = row.base_url.as_ref().filter(|_| !row.saved) {
+                    file.set_model_field(&id, &model.id, "baseUrl", Some(url.clone().into()))
+                        .map_err(|error| error.to_string())?;
+                }
+                let local = local_thinking(row.base_url.as_deref().unwrap_or(&spec.base_url), cx);
+                // A model Pistachio runs here gets the thinking its template takes.
+                if let Some((catalog_id, thinking)) = &local
+                    && *catalog_id == model.id
+                {
+                    let thinking = thinking.as_ref().filter(|_| model.reasoning);
+                    for (key, value) in [
+                        ("compat", thinking.map(|t| t.compat.clone())),
+                        ("thinkingLevelMap", thinking.map(|t| t.level_map.clone())),
+                    ] {
+                        file.set_model_field(&id, &model.id, key, value)
+                            .map_err(|error| error.to_string())?;
+                    }
+                } else if let Some(check) = row.thinking.as_ref().filter(|_| model.reasoning) {
+                    // What the check found its server takes.
+                    if let Some(compat) = check.setup.compat.as_object() {
+                        file.merge_model_field(&id, &model.id, "compat", compat)
+                            .map_err(|error| error.to_string())?;
+                    }
+                    file.set_model_field(
+                        &id,
+                        &model.id,
+                        "thinkingLevelMap",
+                        Some(check.setup.level_map.clone()),
+                    )
+                    .map_err(|error| error.to_string())?;
+                    notes.push((id.clone(), model.id.clone(), check.off_thinks == Some(true)));
+                } else if let Some((compat, level_map)) = screen
+                    .service
+                    .and_then(|service| services::thinking(service.id, &model.id, model.reasoning))
+                {
+                    // How the service is known to take the model's thinking.
+                    for (key, value) in [("compat", compat), ("thinkingLevelMap", level_map)] {
+                        file.set_model_field(&id, &model.id, key, value)
+                            .map_err(|error| error.to_string())?;
+                    }
+                }
+                if !row.saved && added.is_none() {
+                    added = Some((id.clone(), row.spec.id.clone()));
+                }
+            } else if row.saved {
+                file.remove_model(&id, &row.spec.id);
+            }
+        }
+        Ok(ServerText {
+            text: file.to_text(),
+            select: added,
+            notes,
+            id,
+        })
+    }
+
+    /// Stops the model of row `ix`, which Pistachio deployed on the provider's device, deletes
+    /// it there and removes it from the provider (and the provider, when it was its last
+    /// model); asks first.
+    fn delete_deployed(&mut self, ix: usize, window: &mut Window, cx: &mut Context<Self>) {
+        let Screen::Server(screen) = &mut self.screen else {
+            return;
+        };
+        let Some(row) = screen.rows.get(ix) else {
+            return;
+        };
+        let (model, url) = (row.spec.id.clone(), screen.url_of(row, cx));
+        match &screen.deleting {
+            Some((_, true)) => return,
+            Some((asked, false)) if *asked == model => {}
+            _ => {
+                screen.deleting = Some((model, false));
+                cx.notify();
+                return;
+            }
+        }
+        let (Some((models, _)), Some(provider)) = (&screen.deployed, &screen.existing) else {
+            return;
+        };
+        let (models, provider) = (models.clone(), provider.clone());
+        let place = models.read(cx).label().to_owned();
+        let Some(deleting) = models.update(cx, |models, cx| models.remove(&url, cx)) else {
+            screen.deleting = None;
+            screen.error = Some(format!("{model} is no longer set up on {place}.").into());
+            cx.notify();
+            return;
+        };
+        screen.deleting = Some((model.clone(), true));
+        screen.error = None;
+        cx.notify();
+        let task = cx.spawn_in(window, async move |this, cx| {
+            let deleted = deleting.await;
+            let _ = this.update_in(cx, |this, window, cx| {
+                if let Screen::Server(screen) = &mut this.screen {
+                    screen.deleting = None;
+                }
+                if let Err(error) = deleted {
+                    this.set_error(Some(error.into()));
+                    cx.notify();
+                    return;
+                }
+                let Some(Ok(file)) = &this.loaded else {
+                    return;
+                };
+                let mut file = file.clone();
+                file.remove_model(&provider.id, &model);
+                let last = file
+                    .providers()
+                    .iter()
+                    .find(|saved| saved.id == provider.id)
+                    .is_none_or(|saved| saved.models.is_empty());
+                if last {
+                    file.remove_provider(&provider.id);
+                    let note = format!(
+                        "Deleted {model} on {place} and removed {}.",
+                        provider.label()
+                    );
+                    this.save(file.to_text(), None, Some(note.into()), cx);
+                } else {
+                    this.save_here(file.to_text(), None, provider.id.clone(), window, cx);
+                }
+                cx.notify();
+            });
+        });
+        self._tasks.push(task);
     }
 
     /// Removes the provider and its models; asks first.
@@ -1649,6 +1836,25 @@ fn render_row(ix: usize, screen: &ServerScreen, cx: &mut Context<ModelsDialog>) 
     };
     let id = row.spec.id.clone();
     let ticked = row.ticked;
+    // Deployed on the device by Pistachio, so it can be deleted there.
+    let delete = screen
+        .deployed
+        .as_ref()
+        .filter(|_| row.saved)
+        .and_then(|(models, _)| {
+            let models = models.read(cx);
+            models
+                .deployed_at(&screen.url_of(row, cx))
+                .then(|| models.label().to_owned())
+        })
+        .map(|place| {
+            let deleting = screen
+                .deleting
+                .as_ref()
+                .filter(|(model, _)| *model == row.spec.id)
+                .map(|(_, busy)| *busy);
+            (place, deleting)
+        });
     let server_light = screen.lights(cx).then(|| {
         let (color, tip) = match screen.answering.get(&screen.url_of(row, cx)) {
             Some(true) => (palette.success, "Its server answers"),
@@ -1743,11 +1949,72 @@ fn render_row(ix: usize, screen: &ServerScreen, cx: &mut Context<ModelsDialog>) 
             row.fields
                 .as_ref()
                 .filter(|_| row.open)
-                .map(|fields| render_fields(ix, row, fields, cx)),
+                .map(|fields| render_fields(ix, row, fields, delete, cx)),
         )
 }
 
-fn render_fields(ix: usize, row: &Row, fields: &Fields, cx: &mut Context<ModelsDialog>) -> Div {
+/// Deleting a model deployed on `place`: `deleting` is `Some` once asked, `Some(true)` while it
+/// is being deleted.
+fn render_delete(
+    ix: usize,
+    place: &str,
+    deleting: Option<bool>,
+    cx: &mut Context<ModelsDialog>,
+) -> Div {
+    let (asked, busy) = (deleting.is_some(), deleting == Some(true));
+    let action: SharedString = if busy {
+        "Deleting…".into()
+    } else if asked {
+        "Delete".into()
+    } else {
+        format!("Delete from {place}…").into()
+    };
+    h_flex()
+        .pt_1()
+        .gap_2()
+        .when(asked, |this| {
+            this.child(div().flex_1().min_w_0().text_xs().child(format!(
+                "Stop it, delete its files on {place} and remove it here?"
+            )))
+        })
+        .child(
+            div()
+                .debug_selector(move || format!("delete-deployed:{ix}"))
+                .child(
+                    Button::new(("delete-deployed", ix))
+                        .form_danger(cx)
+                        .label(action)
+                        .disabled(busy)
+                        .tooltip(format!(
+                            "Stops it and deletes its model and engine on {place}"
+                        ))
+                        .on_click(cx.listener(move |this, _, window, cx| {
+                            this.delete_deployed(ix, window, cx);
+                        })),
+                ),
+        )
+        .when(asked && !busy, |this| {
+            this.child(
+                Button::new(("keep-deployed", ix))
+                    .form_other(cx)
+                    .label("Keep")
+                    .on_click(cx.listener(|this, _, _, cx| {
+                        if let Screen::Server(screen) = &mut this.screen {
+                            screen.deleting = None;
+                            cx.notify();
+                        }
+                    })),
+            )
+        })
+}
+
+fn render_fields(
+    ix: usize,
+    row: &Row,
+    fields: &Fields,
+    delete: Option<(String, Option<bool>)>,
+    cx: &mut Context<ModelsDialog>,
+) -> Div {
     v_flex()
         .pl_9()
         .pr_2p5()
@@ -1784,6 +2051,9 @@ fn render_fields(ix: usize, row: &Row, fields: &Fields, cx: &mut Context<ModelsD
                         })),
                 ),
         )
+        .when_some(delete, |this, (place, deleting)| {
+            this.child(render_delete(ix, &place, deleting, cx))
+        })
 }
 
 #[cfg(test)]

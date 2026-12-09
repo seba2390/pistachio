@@ -66,7 +66,8 @@ with two choices:
 Locally hosted model
 : Choose whether it runs on this device or another one. **Another device** lists your devices
   (your saved SSH hosts, and the devices servers in `models.json` run on) and also takes an
-  address, like `192.168.1.89`. On this device (when pi runs here) there are two ways:
+  address, like `192.168.1.89`. **Add device** below them saves another device as an SSH
+  connection, as Add SSH connection does, and opens it. On this device (when pi runs here) there are two ways:
   **Attach to existing model** and **Deploy new model**. Attaching (and another device) looks
   for Ollama, LM Studio, llama.cpp, MLX, vLLM, Jan, Docker Model Runner, SGLang, Lemonade and
   KoboldCpp on their usual ports. Any other server is connected by its port or address;
@@ -150,8 +151,12 @@ Locally hosted model
   built from source or installed with Python. The model keeps running on the device when
   Pistachio quits, until the device restarts (**Deploy new model** again shows **Run** to start
   it), and listens on the device's network: pi reaches it at the device's address, and so can
-  anyone on your network. Once it answers it is added to the server that runs on the device,
-  with an address of its own, or connected as a new server named after the device.
+  anyone on your network. Once it answers it is added to pi straight away: to the server that
+  runs on the device, with an address of its own, or as a new server named after the device.
+  A model deployed this way has **Delete from** the device in its details (the arrow beside
+  it): after asking, it stops the model, deletes its model and engine on the device (the engine
+  stays while another model there uses it) and removes it from pi. Models you only connected
+  to have no such button.
 
 API provider model
 : pi's own providers (Anthropic, OpenAI, Google Gemini, OpenRouter and more). Paste an API key

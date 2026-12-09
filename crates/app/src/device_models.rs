@@ -520,6 +520,73 @@ impl DeviceModels {
         .detach();
     }
 
+    /// Whether Pistachio deployed the model that answers at `base_url` here.
+    pub fn deployed_at(&self, base_url: &str) -> bool {
+        self.setup_at(base_url).is_some()
+    }
+
+    /// Reads again what is set up on the device and what runs there.
+    pub fn refresh(&mut self, cx: &mut Context<Self>) {
+        let ssh = self.ssh.clone();
+        cx.spawn(async move |this, cx| {
+            let state = cx
+                .background_spawn(async move {
+                    ssh.exec(&device::status_script())
+                        .map(|text| device::parse_status(&text))
+                })
+                .await;
+            match state {
+                Ok(state) => {
+                    let _ = this.update(cx, |this, cx| {
+                        this.state = state;
+                        cx.notify();
+                    });
+                }
+                Err(error) => log::info!("reading what runs on a device: {error}"),
+            }
+        })
+        .detach();
+    }
+
+    /// Stops the model deployed at `base_url`, forgets it and deletes its model and engine on
+    /// the device (unless another setup there uses them). `None` when none is deployed there.
+    pub fn remove(
+        &mut self,
+        base_url: &str,
+        cx: &mut Context<Self>,
+    ) -> Option<Task<Result<(), String>>> {
+        let setup = self.setup_at(base_url)?.clone();
+        let others: Vec<Setup> = self
+            .state
+            .setups
+            .iter()
+            .filter(|other| other.port != setup.port)
+            .cloned()
+            .collect();
+        let script = match device::remove_script(catalog(), &setup, &others) {
+            Ok(script) => script,
+            Err(error) => return Some(Task::ready(Err(error))),
+        };
+        let (ssh, label) = (self.ssh.clone(), self.label.clone());
+        Some(cx.spawn(async move |this, cx| {
+            let result = cx
+                .background_spawn(async move {
+                    run_script(&ssh, &script, &Running::default(), &mut |_| {})
+                })
+                .await
+                .map_err(|error| format!("Could not delete it on {label}: {error}"));
+            if result.is_ok() {
+                let _ = this.update(cx, |this, cx| {
+                    this.state.setups.retain(|other| other.port != setup.port);
+                    this.state.running.retain(|(port, _)| *port != setup.port);
+                    cx.notify();
+                    this.refresh(cx);
+                });
+            }
+            result
+        }))
+    }
+
     fn fail(&mut self, error: String, cx: &mut Context<Self>) {
         log::warn!("{error}");
         self.error = Some(error);

@@ -448,9 +448,51 @@ echo "error no free port"; exit 1
 
 /// Writes `setups` as the device's `setups.json`.
 pub fn save_setups_script(setups: &[Setup]) -> Result<String, String> {
+    Ok(format!("{PREAMBLE}{}", write_setups(setups)?))
+}
+
+/// The lines that write `setups` as `setups.json`, after [`PREAMBLE`].
+fn write_setups(setups: &[Setup]) -> Result<String, String> {
     let text = serde_json::to_string_pretty(setups).map_err(|error| error.to_string())?;
     Ok(format!(
-        "{PREAMBLE}cat > setups.json.tmp <<'PISTACHIO_SETUPS'\n{text}\nPISTACHIO_SETUPS\nmv setups.json.tmp setups.json\n"
+        "cat > setups.json.tmp <<'PISTACHIO_SETUPS'\n{text}\nPISTACHIO_SETUPS\nmv setups.json.tmp setups.json\n"
+    ))
+}
+
+/// Stops `setup`'s engine on the device, forgets it (`others` are the setups that stay) and
+/// deletes its model and its engine, each unless one of `others` uses it too. Prints `done`.
+pub fn remove_script(catalog: &Catalog, setup: &Setup, others: &[Setup]) -> Result<String, String> {
+    let mut delete = String::new();
+    let shares_model = others
+        .iter()
+        .any(|other| other.model == setup.model && other.build == setup.build);
+    if !shares_model
+        && let Some(model) = catalog.model(&setup.model)
+        && let Some(build) = model.build(&setup.build)
+    {
+        let _ = writeln!(
+            delete,
+            "rm -rf {}; rmdir {} 2>/dev/null",
+            quote(&model_path(model, build)),
+            quote(&format!("models/{}", safe_name(&model.id)?))
+        );
+    }
+    let shares_engine = others.iter().any(|other| other.engine == setup.engine);
+    if !shares_engine && let Some(engine) = catalog.engine(&setup.engine) {
+        let _ = writeln!(delete, "rm -rf {}", quote(&engine_path(engine)));
+    }
+    Ok(format!(
+        r#"{PREAMBLE}P={port}; F="run/$P.pid"
+if [ -f "$F" ]; then
+  pid=$(cat "$F"); kill "$pid" 2>/dev/null; n=0
+  while kill -0 "$pid" 2>/dev/null && [ $n -lt 10 ]; do sleep 1; n=$((n + 1)); done
+  kill -9 "$pid" 2>/dev/null; rm -f "$F"
+fi
+rm -f "logs/$P.log"
+{setups}{delete}echo done
+"#,
+        port = setup.port,
+        setups = write_setups(others)?,
     ))
 }
 
@@ -743,6 +785,42 @@ loading 39281
         assert!(script.trim_end().ends_with("echo done"));
         assert_eq!(safe_name("../x"), Err("odd file name ../x".into()));
         assert_eq!(safe_name("a/b.gguf"), Ok("a/b.gguf"));
+    }
+
+    #[test]
+    fn removes_what_no_other_setup_uses() {
+        let catalog = catalog();
+        let hardware = parse_scan(SPARK).unwrap().hardware;
+        let choice = choices(&hardware, catalog)
+            .into_iter()
+            .find(|choice| runs_on_device(choice.engine))
+            .unwrap();
+        let setup = Setup {
+            model: choice.model.id.clone(),
+            build: choice.build.id.clone(),
+            engine: choice.engine.id.clone(),
+            port: 39280,
+            context: choice.context,
+        };
+        let model = model_path(choice.model, choice.build);
+        let engine = engine_path(choice.engine);
+        let alone = remove_script(catalog, &setup, &[]).unwrap();
+        assert!(alone.contains("P=39280; F=\"run/$P.pid\""));
+        assert!(alone.contains(&format!("rm -rf {model};")));
+        assert!(alone.contains(&format!("rm -rf {engine}\n")));
+        assert!(alone.contains("[]\nPISTACHIO_SETUPS"));
+        // Another model on the same engine keeps the engine.
+        let other = Setup {
+            model: "other".into(),
+            build: "b".into(),
+            port: 39281,
+            ..setup.clone()
+        };
+        let shared = remove_script(catalog, &setup, std::slice::from_ref(&other)).unwrap();
+        assert!(shared.contains(&format!("rm -rf {model};")));
+        assert!(!shared.contains(&format!("rm -rf {engine}")));
+        assert!(shared.contains("\"port\": 39281"));
+        assert!(shared.trim_end().ends_with("echo done"));
     }
 
     #[test]

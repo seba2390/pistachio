@@ -17,11 +17,13 @@ use crate::device_models::{DeviceModels, DeviceModelsEvent};
 use crate::devices;
 use crate::local_models::{LocalModels, Scan as Machine, Status};
 use crate::pi_place::PiPlace;
+use crate::remote_ui::{AddHost, AddHostEvent};
 use crate::ui::download::download_and_run_button;
 use crate::ui::spinner::FRAME;
 use crate::ui::{AppIcon, FadingText, QuietButton as _, web_link};
 use local_models::hardware::Accel;
 use local_models::{Choice, Suggestion};
+use remote::HostId;
 
 /// How far deploying a new model on this device got.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -243,6 +245,46 @@ impl ModelsDialog {
         self._tasks.push(task);
     }
 
+    /// Saves another device as an SSH host, then opens it.
+    fn add_device(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let add = cx.new(AddHost::new);
+        let added = cx.subscribe_in(&add, window, |this, _, event: &AddHostEvent, window, cx| {
+            let AddHostEvent::Added(host) = event;
+            this.device_added(host.clone(), window, cx);
+        });
+        self.screen = super::Screen::AddDevice(add, added);
+        cx.notify();
+    }
+
+    /// Back on one's devices, with `host` among them, and opens it.
+    fn device_added(&mut self, host: HostId, window: &mut Window, cx: &mut Context<Self>) {
+        self.screen = super::Screen::Hosted;
+        self.device = Some(Device::Other);
+        self.known = None;
+        cx.notify();
+        let hosts = crate::hosts::hosts(cx).read(cx).hosts().to_vec();
+        let providers = self.providers.clone();
+        let task = cx.spawn_in(window, async move |this, cx| {
+            let known = cx
+                .background_spawn(async move { devices::known(&hosts, &providers) })
+                .await;
+            let _ = this.update_in(cx, |this, window, cx| {
+                let added = known
+                    .iter()
+                    .find(|device| device.host.as_ref() == Some(&host))
+                    .cloned();
+                this.known = Some(known);
+                if let Some(device) = added
+                    && matches!(this.screen, super::Screen::Hosted)
+                {
+                    this.open_device(device, false, window, cx);
+                }
+                cx.notify();
+            });
+        });
+        self._tasks.push(task);
+    }
+
     /// Opens another device: the servers of the provider that runs there, else the device's
     /// page; with `deploying`, deploying a new model there.
     pub(super) fn open_device(
@@ -323,12 +365,14 @@ impl ModelsDialog {
         match provider {
             Some(provider) => {
                 self.open_provider(&provider, window, cx);
-                self.add_models_at(url, cx);
+                self.add_models_at(url, window, cx);
             }
             None => {
                 self.back_to = Back::Hosted;
                 self.open_new_server(vec![url], window, cx);
-                if let super::Screen::Server(server) = &self.screen {
+                if let super::Screen::Server(server) = &mut self.screen {
+                    // Added as soon as it answers.
+                    server.save_when_connected = true;
                     let name = server.name.clone();
                     name.update(cx, |input, cx| input.set_value(label, window, cx));
                 }
@@ -1236,7 +1280,7 @@ impl ModelsDialog {
             ));
         v_flex()
             .gap_4()
-            .children(self.render_known(cx))
+            .child(self.render_known(cx))
             .child(address)
             .children(
                 self.other_device
@@ -1247,10 +1291,21 @@ impl ModelsDialog {
     }
 
     /// One's other devices, to open: saved SSH hosts and where servers in the file run.
-    fn render_known(&self, cx: &mut Context<Self>) -> Option<Div> {
+    fn render_known(&self, cx: &mut Context<Self>) -> Div {
+        let add = h_flex().w_full().justify_center().child(
+            div().debug_selector(|| "add-device".into()).child(
+                Button::new("add-device")
+                    .quiet(cx)
+                    .small()
+                    .icon(IconName::Plus)
+                    .label("Add device")
+                    .tooltip("Saves a device as an SSH connection, to deploy models on it")
+                    .on_click(cx.listener(|this, _, window, cx| this.add_device(window, cx))),
+            ),
+        );
         let body: AnyElement = match &self.known {
             None => label("Looking for your devices…", cx).into_any_element(),
-            Some(known) if known.is_empty() => return None,
+            Some(known) if known.is_empty() => div().into_any_element(),
             Some(known) => grid(
                 known
                     .iter()
@@ -1287,12 +1342,11 @@ impl ModelsDialog {
             )
             .into_any_element(),
         };
-        Some(
-            v_flex()
-                .gap_1p5()
-                .child(label("Your devices", cx))
-                .child(body),
-        )
+        v_flex()
+            .gap_1p5()
+            .child(label("Your devices", cx))
+            .child(body)
+            .child(add)
     }
 
     /// A saved SSH host with no provider of its own: the servers on it, and deploying a model

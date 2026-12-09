@@ -49,6 +49,8 @@ pub enum ModelsDialogEvent {
         select: Option<(String, String)>,
         note: Option<SharedString>,
     },
+    /// `models.json` was saved and the dialog stays open; restart pi and select `select`.
+    Changed { select: Option<(String, String)> },
     /// Sign in to a provider with pi's `/login`.
     SignIn(String),
 }
@@ -114,6 +116,11 @@ enum Screen {
     Server(Box<ServerScreen>),
     /// Another device that is a saved SSH host: its servers, or deploying a model on it.
     Device(Box<DeviceScreen>),
+    /// Saving another device as an SSH host; the subscription opens it once saved.
+    AddDevice(
+        Entity<crate::remote_ui::AddHost>,
+        #[allow(dead_code)] Subscription,
+    ),
     Json,
 }
 
@@ -331,6 +338,12 @@ impl ModelsDialog {
     }
 
     fn back(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        if matches!(self.screen, Screen::AddDevice(..)) {
+            self.screen = Screen::Hosted;
+            self.device = Some(Device::Other);
+            cx.notify();
+            return;
+        }
         // Deploying on a device goes back to its servers: the provider's, or the device's page.
         if let Screen::Device(screen) = &mut self.screen {
             match (screen.deploying, screen.device.provider.clone()) {
@@ -447,7 +460,11 @@ impl ModelsDialog {
     /// What went wrong on the screen that shows.
     fn set_error(&mut self, error: Option<SharedString>) {
         match &mut self.screen {
-            Screen::Start | Screen::Hosted | Screen::Providers | Screen::Device(_) => {
+            Screen::Start
+            | Screen::Hosted
+            | Screen::Providers
+            | Screen::Device(_)
+            | Screen::AddDevice(..) => {
                 self.address_error = error;
             }
             Screen::Key(key) => key.error = error,
@@ -587,6 +604,11 @@ impl Render for ModelsDialog {
             (Some(Ok(_)), Screen::Key(key)) => self.render_key(key, cx),
             (Some(Ok(_)), Screen::Server(server)) => self.render_server(server, cx),
             (Some(Ok(_)), Screen::Device(screen)) => self.render_device(screen, cx),
+            (Some(Ok(_)), Screen::AddDevice(add, _)) => v_flex()
+                .gap_3()
+                .child(Self::render_top("Add device", None, cx))
+                .child(add.clone())
+                .into_any_element(),
             (Some(Ok(_)), Screen::Json) => self.render_json(cx),
         };
         self.keep_moving(cx);

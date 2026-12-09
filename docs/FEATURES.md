@@ -249,7 +249,9 @@ Everything Pistachio does, in detail. For installation see the [README](../READM
   **Deploy new model** at the bottom of its page, which scans that device over SSH, suggests
   models for its hardware (ready-made engines only: llama.cpp, BigMoeOnEdge, Splash) and
   downloads, checks and runs the one picked there, detached and on the device's network, adding
-  it to the device's server in pi. The catalog of models and engines comes from
+  it to the device's server in pi as soon as it answers. A model deployed this way can be
+  deleted from the device again (stopped, its files deleted, removed from pi); **Add device**
+  saves another device as an SSH connection from the same page. The catalog of models and engines comes from
   local-llm-radar (`crates/local-models/catalog.json`). **API provider model** lists pi's own
   providers, which need only an API key (checked with the provider first, where it allows that) or
   a sign-in; then all their models are in the menu. **More providers** also has TokenRouter, an
