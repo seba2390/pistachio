@@ -297,6 +297,10 @@ Start
 : Pistachio starts in Chat, on its start screen. **Reopen the last session** opens the last
   session instead, also for sessions on SSH hosts.
 
+Shared projects
+: **Google account**: the account [shared projects](#shared-projects) sync through, with
+  **Sign out** and **Use another account**; **Sign in with Google** when signed out.
+
 Chat mode
 : **Compute with Python** turns [Python in chats](#python-in-chats) on or off. Applies from the
   next message, also in open chats.
