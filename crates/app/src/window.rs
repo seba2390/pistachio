@@ -786,6 +786,12 @@ impl MainWindow {
                     let path = other["view-text:".len()..].into();
                     crate::chat::text_viewer::open(path, window, cx);
                 }
+                // `open-artifact:<project id>:<path>`: that project file in Pistachio's viewer.
+                other if other.starts_with("open-artifact:") => {
+                    if let Some((id, path)) = other["open-artifact:".len()..].split_once(':') {
+                        self.open_artifact(id, path.into(), window, cx);
+                    }
+                }
                 other if other.starts_with("view-pdf:") => {
                     let path = other["view-pdf:".len()..].into();
                     crate::chat::pdf_viewer::open(path, window, cx);
@@ -1662,6 +1668,9 @@ impl MainWindow {
                 self.confirm_delete_project(id.clone(), window, cx);
             }
             SidebarEvent::ShowArtifacts(id) => self.show_artifacts(id, cx),
+            SidebarEvent::OpenArtifact(id, path) => {
+                self.open_artifact(id, path.clone(), window, cx);
+            }
             SidebarEvent::MoveToProject(session, id) => {
                 self.move_to_project(session, id.as_deref(), cx);
             }

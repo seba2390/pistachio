@@ -9,7 +9,7 @@ pub mod dialogs;
 mod document;
 mod file_links;
 mod file_picker;
-mod files;
+pub mod files;
 mod find;
 mod help;
 pub(crate) mod image_card;

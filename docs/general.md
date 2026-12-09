@@ -36,8 +36,10 @@ files they share: its artifacts.
   **New project** at the bottom makes one. A project folds open to show its files and its
   conversations, chats and Code sessions together, each marked with its icon. Conversations
   in a project no longer show under Chat or Code.
-- **Files** in a project lists the newest files of its artifacts folder. Click one to open
-  it; **Open in Finder** on the row (or **All files**) opens the folder.
+- **Files** in a project lists the newest files of its artifacts folder. Click one to see it
+  in Pistachio: a picture in the picture viewer (← and → go through the project's other
+  pictures), a PDF in the PDF viewer, text in the text viewer. Office documents open in their
+  own app. **Open in Finder** on the row (or **All files**) opens the folder.
 - The chat and code buttons on a project start a new chat or Code session in it. A Code session starts in the
   folder of the project's latest Code session; with none, in the open session's folder, else
   Pistachio asks which folder. The conversation joins the project with its first message.

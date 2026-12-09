@@ -537,8 +537,9 @@ const OPEN_FOLDER: &str = if cfg!(target_os = "macos") {
 };
 
 /// One of a project's newest files: an icon for its kind, its path in the folder, its age.
-/// Clicking it opens it in its app; on hover a button shows it in the file manager.
+/// Clicking it shows it in Pistachio's viewer; on hover a button shows it in the file manager.
 pub fn artifact_row(
+    project: &str,
     artifact: &projects::Artifact,
     now: SystemTime,
     cx: &mut Context<Sidebar>,
@@ -549,23 +550,13 @@ pub fn artifact_row(
         theme.muted_foreground,
         theme.secondary_hover,
     );
-    let image = artifact
-        .path
-        .extension()
-        .and_then(|extension| extension.to_str())
-        .is_some_and(|extension| {
-            matches!(
-                extension.to_ascii_lowercase().as_str(),
-                "png" | "jpg" | "jpeg" | "gif" | "webp" | "svg" | "heic" | "bmp" | "tiff"
-            )
-        });
-    let icon = if image {
+    let icon = if crate::chat::files::picture_mime(&artifact.path).is_some() {
         Icon::from(AppIcon::Image)
     } else {
         Icon::new(IconName::FileText)
     };
     let id = artifact.path.to_string_lossy().into_owned();
-    let open = artifact.path.clone();
+    let open = SidebarEvent::OpenArtifact(project.to_owned(), artifact.path.clone());
     let reveal = artifact.path.clone();
     let reveal_label: &'static str = if cfg!(target_os = "macos") {
         "Show in Finder"
@@ -586,7 +577,7 @@ pub fn artifact_row(
         .rounded_md()
         .cursor_pointer()
         .hover(|style| style.bg(hover_bg))
-        .on_click(cx.listener(move |_, _, _, cx| cx.open_with_system(&open)))
+        .on_click(cx.listener(move |_, _, _, cx| cx.emit(open.clone())))
         .child(icon.xsmall().flex_none().text_color(muted))
         .child(
             div()

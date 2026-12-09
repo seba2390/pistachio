@@ -65,6 +65,8 @@ pub enum SidebarEvent {
     DeleteProject(String),
     /// Show this project's artifacts folder in the file manager.
     ShowArtifacts(String),
+    /// Show this file of this project's in Pistachio's viewer.
+    OpenArtifact(String, PathBuf),
     /// Put a session (on this computer) in a project, or take it out of its project (`None`).
     MoveToProject(PathBuf, Option<String>),
 }
@@ -1009,7 +1011,7 @@ impl Sidebar {
             ));
             if files_open {
                 for artifact in &artifacts.recent {
-                    list = list.child(rows::artifact_row(artifact, now, cx));
+                    list = list.child(rows::artifact_row(&project.id, artifact, now, cx));
                 }
                 if artifacts.total > artifacts.recent.len() {
                     list = list.child(rows::all_files_row(&project.id, artifacts.total, cx));

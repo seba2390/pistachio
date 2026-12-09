@@ -108,6 +108,61 @@ pub fn marker(extension: impl Into<SharedString>, cx: &App) -> Div {
         .child(extension.into())
 }
 
+/// The MIME type of a picture the picture viewer shows, by its extension; `None` for other
+/// files.
+pub fn picture_mime(path: &std::path::Path) -> Option<&'static str> {
+    let extension = path.extension()?.to_str()?.to_ascii_lowercase();
+    Some(match extension.as_str() {
+        "png" => "image/png",
+        "jpg" | "jpeg" => "image/jpeg",
+        "webp" => "image/webp",
+        "gif" => "image/gif",
+        "svg" => "image/svg+xml",
+        "bmp" => "image/bmp",
+        "tif" | "tiff" => "image/tiff",
+        _ => return None,
+    })
+}
+
+/// Opens the picture viewer on `pictures` (each with the name Save to… suggests), at `start`.
+pub fn open_pictures(
+    pictures: Vec<(transcript::Image, String)>,
+    start: usize,
+    window: &mut Window,
+    cx: &mut App,
+) {
+    if pictures.is_empty() {
+        return;
+    }
+    let start = start.min(pictures.len() - 1);
+    let (images, names): (Vec<_>, Vec<_>) = pictures
+        .into_iter()
+        .map(|(image, name)| (image, Some(name)))
+        .unzip();
+    super::images::open_named_viewer(images.into(), names, start, window, cx);
+}
+
+/// Shows a file that is not a picture in Pistachio's own viewer: a PDF in the PDF viewer, text
+/// in the text viewer. Office documents and other files that are not text open in their app.
+pub fn view_document(path: std::path::PathBuf, window: &mut Window, cx: &mut App) {
+    match Kind::of(&path) {
+        Some(Kind::Pdf) => pdf_viewer::open(path, window, cx),
+        Some(_) => cx.open_with_system(&path),
+        None if is_text(&path) => text_viewer::open(path, window, cx),
+        None => cx.open_with_system(&path),
+    }
+}
+
+/// Whether a file's start reads as text: no NUL bytes in its first 8 KB.
+fn is_text(path: &std::path::Path) -> bool {
+    use std::io::Read as _;
+    let mut head = Vec::with_capacity(8192);
+    let read = std::fs::File::open(path)
+        .and_then(|file| file.take(8192).read_to_end(&mut head))
+        .is_ok();
+    read && !head.contains(&0)
+}
+
 #[cfg(test)]
 mod tests {
     use gpui_kit::component::{Root, WindowExt as _};

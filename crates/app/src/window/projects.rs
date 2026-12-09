@@ -149,6 +149,35 @@ impl MainWindow {
         cx.open_with_system(&dir);
     }
 
+    /// Shows `path`, a file of project `id`'s, in Pistachio's viewer. A picture opens in the
+    /// picture viewer beside the project's other pictures (newest first), read in the
+    /// background; other files go to [`crate::chat::files::view_document`].
+    pub(super) fn open_artifact(
+        &mut self,
+        id: &str,
+        path: PathBuf,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        if crate::chat::files::picture_mime(&path).is_none() {
+            crate::chat::files::view_document(path, window, cx);
+            return;
+        }
+        let Some(dir) = cx.global::<Projects>().artifacts(id) else {
+            return;
+        };
+        cx.spawn_in(window, async move |this, cx| {
+            let (pictures, start) = cx
+                .background_executor()
+                .spawn(async move { read_pictures(&dir, &path) })
+                .await;
+            let _ = this.update_in(cx, |_, window, cx| {
+                crate::chat::files::open_pictures(pictures, start, window, cx);
+            });
+        })
+        .detach();
+    }
+
     /// A new conversation of `mode` in project `id`. A Code session starts in the folder of
     /// the project's latest Code session, else in the visible session's folder, else in a
     /// folder the user chooses.
@@ -238,4 +267,46 @@ impl MainWindow {
             None => Projects::remove_sessions(cx, &[session.to_path_buf()]),
         }
     }
+}
+
+/// At most so many of a project's pictures go to the viewer at once.
+const MAX_PICTURES: usize = 60;
+/// Larger pictures are left out of the viewer (all of it is read into memory).
+const MAX_PICTURE_BYTES: u64 = 40 * 1024 * 1024;
+
+/// The pictures in `dir` (newest first, `clicked` always among them) with their names, and
+/// where `clicked` is among them.
+fn read_pictures(dir: &Path, clicked: &Path) -> (Vec<(transcript::Image, String)>, usize) {
+    use crate::chat::files::picture_mime;
+    use base64::Engine as _;
+    let mut paths: Vec<PathBuf> = projects::recent_artifacts(dir, usize::MAX)
+        .recent
+        .into_iter()
+        .map(|artifact| artifact.path)
+        .filter(|path| picture_mime(path).is_some())
+        .take(MAX_PICTURES)
+        .collect();
+    if !paths.iter().any(|path| path == clicked) {
+        paths.insert(0, clicked.to_path_buf());
+    }
+    let mut pictures = Vec::new();
+    let mut start = 0;
+    for path in paths {
+        let Some(mime) = picture_mime(&path) else {
+            continue;
+        };
+        let small = std::fs::metadata(&path).is_ok_and(|meta| meta.len() <= MAX_PICTURE_BYTES);
+        let Some(bytes) = small.then(|| std::fs::read(&path).ok()).flatten() else {
+            continue;
+        };
+        if path == clicked {
+            start = pictures.len();
+        }
+        let data = base64::engine::general_purpose::STANDARD.encode(bytes);
+        let name = path
+            .file_name()
+            .map_or_default(|name| name.to_string_lossy().into_owned());
+        pictures.push((transcript::Image::new(&data, mime), name));
+    }
+    (pictures, start)
 }
