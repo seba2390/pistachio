@@ -29,7 +29,8 @@ crates/
                 call, and its pi extension
   local-models/ models suggested for this computer: hardware scan, the pinned catalog (from
                 local-llm-radar), suggestions (tiny, fast, balanced, most capable), downloading
-                engines and models, running them
+                engines and models, running them; and the shell scripts that do the same on
+                another device over SSH
   image-gen/    pictures made on this computer: the four image models and stable-diffusion.cpp's builds
                 (pinned and checked), which fit this computer, the engine's server, and the pi
                 extension of `generate_image` that streams each step's preview
