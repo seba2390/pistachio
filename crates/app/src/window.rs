@@ -20,7 +20,7 @@ use pi_sessions::Mode;
 
 use crate::actions::{
     CheckForUpdates, FindInChat, FocusComposer, NewChat, OpenLogin, OpenSettings, ReloadSession,
-    ResumeSession, ShowChatMode, ShowCodeMode, ShowDiff, ShowFiles, ToggleRightPanel,
+    ResumeSession, ShowChatMode, ShowCodeMode, ShowDiff, ShowFiles, ShowProjects, ToggleRightPanel,
     ToggleSidebar, ToggleTerminal, WINDOW_CONTEXT,
 };
 use crate::chat::models_dialog::Open as ModelsOpen;
@@ -993,8 +993,10 @@ impl MainWindow {
     /// Shows `mode`: the conversation last open in it, or a new one. Chat has no project
     /// folder, so the terminal and side panel close.
     fn switch_to_mode(&mut self, mode: Mode, window: &mut Window, cx: &mut Context<Self>) {
-        self.sidebar
-            .update(cx, |sidebar, cx| sidebar.set_mode(mode, window, cx));
+        self.sidebar.update(cx, |sidebar, cx| {
+            sidebar.set_projects_tab(false, window, cx);
+            sidebar.set_mode(mode, window, cx);
+        });
         if self.mode(cx) == mode {
             // Already this mode: back to its chat from the Skills or Settings page.
             self.close_pages(cx);
@@ -1081,6 +1083,15 @@ impl MainWindow {
 
     fn show_code_mode(&mut self, _: &ShowCodeMode, window: &mut Window, cx: &mut Context<Self>) {
         self.switch_to_mode(Mode::Code, window, cx);
+    }
+
+    /// Shows the sidebar's Projects tab (and the sidebar, if it was hidden).
+    fn show_projects(&mut self, _: &ShowProjects, window: &mut Window, cx: &mut Context<Self>) {
+        if !self.sidebar_open {
+            self.toggle_sidebar(&ToggleSidebar, window, cx);
+        }
+        self.sidebar
+            .update(cx, |sidebar, cx| sidebar.set_projects_tab(true, window, cx));
     }
 
     /// Replaces the visible chat, keeping the old one alive if it is still working. Otherwise
@@ -1641,7 +1652,9 @@ impl MainWindow {
                 self.confirm_delete_folder(host.clone(), folder.clone(), window, cx);
             }
             SidebarEvent::NewProject => self.prompt_new_project(window, cx),
-            SidebarEvent::NewInProject(id) => self.new_in_project(id.clone(), window, cx),
+            SidebarEvent::NewInProject(id, mode) => {
+                self.new_in_project(id.clone(), *mode, window, cx);
+            }
             SidebarEvent::RenameProject(id) => {
                 self.prompt_rename_project(id.clone(), window, cx);
             }
@@ -3729,6 +3742,7 @@ impl Render for MainWindow {
             .on_action(cx.listener(Self::find_in_chat))
             .on_action(cx.listener(Self::show_chat_mode))
             .on_action(cx.listener(Self::show_code_mode))
+            .on_action(cx.listener(Self::show_projects))
             .on_action(cx.listener(Self::resume_session))
             .on_action(cx.listener(Self::reload_session))
             .on_action(cx.listener(Self::open_login))

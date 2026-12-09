@@ -15,6 +15,7 @@ actions!(
         FocusComposer,
         ShowChatMode,
         ShowCodeMode,
+        ShowProjects,
         Hide,
         HideOthers,
         ShowAll,
@@ -115,6 +116,11 @@ pub const CODE_MODE_KEYS: &str = if cfg!(target_os = "macos") {
 } else {
     "Ctrl+2"
 };
+pub const PROJECTS_KEYS: &str = if cfg!(target_os = "macos") {
+    "⌘3"
+} else {
+    "Ctrl+3"
+};
 
 /// Key context of the main window.
 pub const WINDOW_CONTEXT: &str = "PiWindow";
@@ -146,6 +152,7 @@ pub fn init(cx: &mut App) {
         KeyBinding::new(primary!("shift-n"), OpenSideChat, Some(WINDOW_CONTEXT)),
         KeyBinding::new(primary!("1"), ShowChatMode, Some(WINDOW_CONTEXT)),
         KeyBinding::new(primary!("2"), ShowCodeMode, Some(WINDOW_CONTEXT)),
+        KeyBinding::new(primary!("3"), ShowProjects, Some(WINDOW_CONTEXT)),
         KeyBinding::new(primary!("q"), Quit, None),
         KeyBinding::new(primary!("w"), CloseWindow, Some(WINDOW_CONTEXT)),
         KeyBinding::new(primary!(","), OpenSettings, Some(WINDOW_CONTEXT)),
@@ -212,6 +219,7 @@ fn menus() -> Vec<Menu> {
         Menu::new("View").items([
             MenuItem::action("Chat", ShowChatMode),
             MenuItem::action("Code", ShowCodeMode),
+            MenuItem::action("Projects", ShowProjects),
             MenuItem::separator(),
             MenuItem::action("Toggle Sidebar", ToggleSidebar),
             MenuItem::action("Toggle Side Panel", ToggleRightPanel),

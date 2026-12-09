@@ -35,16 +35,18 @@ Everything Pistachio does, in detail. For installation see the [README](../READM
   started from the Dock or a desktop. Programs can tell by `PISTACHIO_RESOLVING_ENVIRONMENT=1`
   that the shell is only asked for it.
 - **Projects**: conversations about one thing, Chat and Code alike, kept together with a shared
-  artifacts folder. The sidebar lists them above the other conversations ("+" makes one); each
-  shows its conversations of the current mode, and has "+" (a new conversation in it, which
-  joins with its first message), its files (the artifacts folder in the file manager), rename
+  artifacts folder. The sidebar's Projects tab (⌘3) lists them ("New project" at the bottom
+  makes one); each folds open to a Files row (the 3 newest artifacts, opened on click, and
+  "Open in Finder" for the folder, refreshed by a file watcher) and its conversations of both
+  modes, marked with an icon; those leave the Chat and Code lists. A project has buttons for a
+  new chat or Code session in it (which joins with its first message), rename
   and trash (the project and its artifacts; the conversations stay). A conversation's box button
   moves it into a project or out; side chats go with their conversation. Code sessions in a
   project are told of the artifacts folder (`--append-system-prompt`), save what they make for
   you there, and with the sandbox on may change it (`PISTACHIO_PROJECT_ARTIFACTS`); chats are
   told the project's name. Kept in `~/.pi/agent/pistachio/projects/<id>/` (`project.json`,
   `artifacts/`).
-- Left sidebar with a **Chat | Code** switch (⌘1 / ⌘2):
+- Left sidebar with a **Chat | Code | Projects** switch (⌘1 / ⌘2 / ⌘3):
   - **Code**: the coding agent in a folder; sessions are grouped under their folder
     (collapsible, "+" for a new session there), including ones started from the terminal. A new
     session (⌘N) asks which folder (recent folders, another folder or an SSH host); it never picks
@@ -726,7 +728,7 @@ Composer behaviour mirrors pi's terminal.
 | Ctrl+T / Ctrl+O | Expand all thinking / tool output |
 | ⌘N / ⌘B / ⌘⌥B | New chat or session / toggle sidebar / toggle right panel |
 | ⌘⇧N | Side chat of the conversation you are in |
-| ⌘1 / ⌘2 | Chat mode / Code mode |
+| ⌘1 / ⌘2 / ⌘3 | Chat mode / Code mode / Projects |
 | ⌘F | Find in the conversation |
 | Enter / Shift+Enter, ⌘G / ⌘⇧G | Next / previous match (in the find bar) |
 | ⌘⇧D / ⌘⇧E | Changes / files panel |

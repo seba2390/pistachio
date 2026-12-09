@@ -5,7 +5,7 @@ its page under Settings in the menu.
 
 ## Chat and Code
 
-The switch at the top of the sidebar picks the mode (⌘1 / ⌘2).
+The switch at the top of the sidebar picks the mode (⌘1 / ⌘2); its third tab, [Projects](#projects) (⌘3), lists your projects.
 
 Code
 : The coding agent in a folder, with pi's tools (read, write, edit, bash). Sessions are
@@ -32,9 +32,13 @@ Pistachio is started from the Dock or a desktop launcher.
 A project keeps conversations about one thing together, in Chat and Code alike, with a folder of
 files they share: its artifacts.
 
-- **+** next to **Projects** in the sidebar makes one. A project lists its conversations of the
-  mode you are in; they no longer show in the lists below it.
-- **+** on a project starts a new chat (or Code session) in it. A Code session starts in the
+- **Projects** (⌘3), next to Chat and Code at the top of the sidebar, lists your projects;
+  **New project** at the bottom makes one. A project folds open to show its files and its
+  conversations, chats and Code sessions together, each marked with its icon. Conversations
+  in a project no longer show under Chat or Code.
+- **Files** in a project lists the newest files of its artifacts folder. Click one to open
+  it; **Open in Finder** on the row (or **All files**) opens the folder.
+- The chat and code buttons on a project start a new chat or Code session in it. A Code session starts in the
   folder of the project's latest Code session; with none, in the open session's folder, else
   Pistachio asks which folder. The conversation joins the project with its first message.
 - The box button on a conversation moves it into a project, to another one or out of its
@@ -44,8 +48,8 @@ files they share: its artifacts.
   conversations of the project made. With the [sandbox](#sandbox-and-the-git-gate) on, its
   commands may change that folder. Chats are told which project they are in. A conversation
   moved into a project learns of it when it is opened again.
-- On a project, the folder button shows its artifacts in the file manager, and the others
-  rename it or move it, with its artifacts, to the trash. Its conversations stay.
+- The other buttons on a project rename it or move it, with its artifacts, to the trash. Its
+  conversations stay.
 
 Projects are kept on this computer, in `~/.pi/agent/pistachio/projects/`.
 
@@ -355,7 +359,7 @@ about 4 MB. Turning **Keep a log file** off stops it and deletes both files.
 | Ctrl+T / Ctrl+O | Expand all thinking / tool output |
 | ⌘N | New chat or session |
 | ⌘⇧N | Side chat |
-| ⌘1 / ⌘2 | Chat / Code |
+| ⌘1 / ⌘2 / ⌘3 | Chat / Code / Projects |
 | ⌘B / ⌘⌥B | Sidebar / right panel |
 | ⌘⇧D / ⌘⇧E | Diff / Files panel |
 | Ctrl+` | Terminal |

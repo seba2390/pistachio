@@ -1,4 +1,5 @@
-//! Sidebar rows: one-line session rows, collapsible Code folder and project headers.
+//! Sidebar rows: one-line session rows, collapsible Code folder and project headers, and a
+//! project's files.
 
 use std::path::Path;
 use std::time::SystemTime;
@@ -105,6 +106,22 @@ pub fn session_row(
                 session.path.display()
             )))
         })
+        // In the Projects tab, chats and coding sessions are mixed: an icon tells them apart.
+        .when(
+            sidebar.projects_tab() && row.depth == 0 && activity != Some(Activity::Working),
+            |this| {
+                let icon = match cx.global::<AppConfig>().mode_of(&session.cwd) {
+                    pi_sessions::Mode::Chat => AppIcon::MessageSquare,
+                    pi_sessions::Mode::Code => AppIcon::CodeXml,
+                };
+                this.child(
+                    Icon::from(icon)
+                        .xsmall()
+                        .flex_none()
+                        .text_color(theme.muted_foreground),
+                )
+            },
+        )
         // A working agent: its indicator, before the name.
         .when(activity == Some(Activity::Working), |this| {
             this.child(crate::ui::spinner::working_indicator(
@@ -299,33 +316,10 @@ fn move_button(
 }
 
 /// The "Projects" label above the projects, with "+" (new project).
-pub fn projects_header(cx: &mut Context<Sidebar>) -> impl IntoElement + use<> {
-    let muted = cx.theme().muted_foreground;
-    h_flex()
-        .w_full()
-        .pl_2()
-        .pr_1()
-        .pt_3()
-        .pb_1()
-        .items_center()
-        .child(div().flex_1().text_xs().text_color(muted).child("Projects"))
-        .child(
-            Button::new("new-project")
-                .quiet(cx)
-                .xsmall()
-                .icon(IconName::Plus)
-                .accessibility_label("New project")
-                .tooltip("New project")
-                .on_click(cx.listener(|_, _, _, cx| cx.emit(SidebarEvent::NewProject))),
-        )
-}
-
-/// A project's header: chevron, icon, name, how many of its conversations the current mode
-/// shows; on hover "+" (new conversation in it), its artifacts, rename and trash. Clicking it
-/// collapses or expands it.
+/// A project's header: chevron, icon, name, how many conversations it has; on hover a new
+/// chat or coding session in it, rename and trash. Clicking it collapses or expands it.
 pub fn project_row(
     project: &projects::Project,
-    mode: pi_sessions::Mode,
     count: usize,
     open: bool,
     cx: &mut Context<Sidebar>,
@@ -361,10 +355,6 @@ pub fn project_row(
                 cx.emit(event.clone());
             }))
     };
-    let new_label = match mode {
-        pi_sessions::Mode::Chat => "New chat in this project",
-        pi_sessions::Mode::Code => "New session in this project",
-    };
     let buttons = h_flex()
         .absolute()
         .top_0()
@@ -376,17 +366,17 @@ pub fn project_row(
         .opacity(0.)
         .group_hover("project-row", |style| style.opacity(1.))
         .child(button(
-            "new-in-project",
-            Icon::new(IconName::Plus),
-            new_label,
-            SidebarEvent::NewInProject(project.id.clone()),
+            "new-chat-in-project",
+            Icon::from(AppIcon::MessageSquare),
+            "New chat in this project",
+            SidebarEvent::NewInProject(project.id.clone(), pi_sessions::Mode::Chat),
             cx,
         ))
         .child(button(
-            "project-artifacts",
-            Icon::new(IconName::FolderOpen),
-            "Show the project's files",
-            SidebarEvent::ShowArtifacts(project.id.clone()),
+            "new-session-in-project",
+            Icon::from(AppIcon::CodeXml),
+            "New coding session in this project",
+            SidebarEvent::NewInProject(project.id.clone(), pi_sessions::Mode::Code),
             cx,
         ))
         .child(button(
@@ -448,6 +438,226 @@ pub fn project_row(
                 .child(count.to_string()),
         )
         .child(buttons)
+}
+
+/// A project's Files row, under its header: chevron, folder icon, "Files", how many there are;
+/// on hover a button that opens the folder in the file manager. Clicking it folds the newest
+/// files in or out.
+pub fn files_row(
+    project: &str,
+    total: usize,
+    open: bool,
+    cx: &mut Context<Sidebar>,
+) -> impl IntoElement + use<> {
+    let theme = cx.theme();
+    let (foreground, muted, hover_bg) = (
+        theme.foreground,
+        theme.muted_foreground,
+        theme.secondary_hover,
+    );
+    let toggle = project.to_owned();
+    let show = SidebarEvent::ShowArtifacts(project.to_owned());
+    h_flex()
+        .id(ElementId::Name(format!("project-files:{project}").into()))
+        .role(Role::Button)
+        .aria_label(SharedString::from(format!(
+            "Files, {total} file{}",
+            if total == 1 { "" } else { "s" }
+        )))
+        .aria_expanded(open)
+        .group("files-row")
+        .relative()
+        .w_full()
+        .h(px(ROW_HEIGHT))
+        .gap_1p5()
+        .pl(px(30.))
+        .pr_2()
+        .rounded_md()
+        .cursor_pointer()
+        .hover(|style| style.bg(hover_bg))
+        .on_click(cx.listener(move |this, _, _, cx| this.toggle_files(&toggle, cx)))
+        .child(
+            Icon::new(if open {
+                IconName::ChevronDown
+            } else {
+                IconName::ChevronRight
+            })
+            .xsmall()
+            .text_color(muted),
+        )
+        .child(Icon::new(IconName::Folder).xsmall().text_color(muted))
+        .child(
+            div()
+                .flex_1()
+                .min_w_0()
+                .truncate()
+                .text_sm()
+                .text_color(foreground)
+                .child("Files"),
+        )
+        .child(
+            div()
+                .flex_none()
+                .text_xs()
+                .text_color(muted)
+                .child(total.to_string()),
+        )
+        .child(
+            h_flex()
+                .absolute()
+                .top_0()
+                .bottom_0()
+                .right_1()
+                .items_center()
+                .pl_2()
+                .bg(hover_bg)
+                .opacity(0.)
+                .group_hover("files-row", |style| style.opacity(1.))
+                .child(
+                    Button::new(ElementId::Name(format!("open-files:{project}").into()))
+                        .quiet(cx)
+                        .xsmall()
+                        .icon(IconName::FolderOpen)
+                        .accessibility_label(OPEN_FOLDER)
+                        .tooltip(OPEN_FOLDER)
+                        .on_click(cx.listener(move |_, _, window, cx| {
+                            window.prevent_default();
+                            cx.stop_propagation();
+                            cx.emit(show.clone());
+                        })),
+                ),
+        )
+}
+
+/// What the button that opens a project's files folder says.
+const OPEN_FOLDER: &str = if cfg!(target_os = "macos") {
+    "Open in Finder"
+} else {
+    "Open folder"
+};
+
+/// One of a project's newest files: an icon for its kind, its path in the folder, its age.
+/// Clicking it opens it in its app; on hover a button shows it in the file manager.
+pub fn artifact_row(
+    artifact: &projects::Artifact,
+    now: SystemTime,
+    cx: &mut Context<Sidebar>,
+) -> impl IntoElement + use<> {
+    let theme = cx.theme();
+    let (foreground, muted, hover_bg) = (
+        theme.foreground,
+        theme.muted_foreground,
+        theme.secondary_hover,
+    );
+    let image = artifact
+        .path
+        .extension()
+        .and_then(|extension| extension.to_str())
+        .is_some_and(|extension| {
+            matches!(
+                extension.to_ascii_lowercase().as_str(),
+                "png" | "jpg" | "jpeg" | "gif" | "webp" | "svg" | "heic" | "bmp" | "tiff"
+            )
+        });
+    let icon = if image {
+        Icon::from(AppIcon::Image)
+    } else {
+        Icon::new(IconName::FileText)
+    };
+    let id = artifact.path.to_string_lossy().into_owned();
+    let open = artifact.path.clone();
+    let reveal = artifact.path.clone();
+    let reveal_label: &'static str = if cfg!(target_os = "macos") {
+        "Show in Finder"
+    } else {
+        "Show in folder"
+    };
+    h_flex()
+        .id(ElementId::Name(format!("artifact:{id}").into()))
+        .role(Role::Button)
+        .aria_label(SharedString::from(artifact.name.clone()))
+        .group("artifact-row")
+        .relative()
+        .w_full()
+        .h(px(ROW_HEIGHT))
+        .gap_2()
+        .pl(px(52.))
+        .pr_2()
+        .rounded_md()
+        .cursor_pointer()
+        .hover(|style| style.bg(hover_bg))
+        .on_click(cx.listener(move |_, _, _, cx| cx.open_with_system(&open)))
+        .child(icon.xsmall().flex_none().text_color(muted))
+        .child(
+            div()
+                .flex_1()
+                .min_w_0()
+                .truncate()
+                .text_sm()
+                .text_color(foreground)
+                .child(artifact.name.clone()),
+        )
+        .child(
+            div()
+                .flex_none()
+                .text_xs()
+                .text_color(muted)
+                .child(relative_time(artifact.modified, now)),
+        )
+        .child(
+            h_flex()
+                .absolute()
+                .top_0()
+                .bottom_0()
+                .right_1()
+                .items_center()
+                .pl_2()
+                .bg(hover_bg)
+                .opacity(0.)
+                .group_hover("artifact-row", |style| style.opacity(1.))
+                .child(
+                    Button::new(ElementId::Name(format!("reveal:{id}").into()))
+                        .quiet(cx)
+                        .xsmall()
+                        .icon(IconName::FolderOpen)
+                        .accessibility_label(reveal_label)
+                        .tooltip(reveal_label)
+                        .on_click(cx.listener(move |_, _, window, cx| {
+                            window.prevent_default();
+                            cx.stop_propagation();
+                            cx.reveal_path(&reveal);
+                        })),
+                ),
+        )
+}
+
+/// Under a project's newest files, when there are more: opens the folder.
+pub fn all_files_row(
+    project: &str,
+    total: usize,
+    cx: &mut Context<Sidebar>,
+) -> impl IntoElement + use<> {
+    let theme = cx.theme();
+    let (muted, hover_bg) = (theme.muted_foreground, theme.secondary_hover);
+    let show = SidebarEvent::ShowArtifacts(project.to_owned());
+    let label = SharedString::from(format!("All {total} files"));
+    h_flex()
+        .id(ElementId::Name(format!("all-files:{project}").into()))
+        .role(Role::Button)
+        .aria_label(label.clone())
+        .w_full()
+        .h(px(ROW_HEIGHT - 4.))
+        .gap_2()
+        .pl(px(52.))
+        .pr_2()
+        .rounded_md()
+        .cursor_pointer()
+        .text_xs()
+        .text_color(muted)
+        .hover(|style| style.bg(hover_bg))
+        .on_click(cx.listener(move |_, _, _, cx| cx.emit(show.clone())))
+        .child(label)
+        .child(Icon::new(IconName::ExternalLink).xsmall())
 }
 
 /// Where the text of a row at `depth` starts (`base` at depth 0).

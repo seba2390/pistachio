@@ -9,9 +9,10 @@ All notable changes to PI-gui are listed here. The format follows
 ### Added
 
 - **Projects.** A project keeps conversations about one thing together, in Chat and Code alike,
-  with a shared artifacts folder. Make one with "+" next to Projects in the sidebar, start a
-  conversation in it with its own "+", or move a conversation in with the box button on its
-  row. Code sessions in a project save the documents, pictures and data they make for you in
+  with a shared artifacts folder. The sidebar's new Projects tab (⌘3), next to Chat and Code,
+  lists them: each folds open to its newest files (and a button that opens the folder) and its
+  chats and Code sessions. Start a conversation in a project with its buttons, or move one in
+  with the box button on its row. Code sessions in a project save the documents, pictures and data they make for you in
   its artifacts folder and find there what its other conversations made; the sandbox lets them
   change that folder. Projects are kept on this computer for now; shared projects come later.
 - **Qwen4-35B-A3B can be suggested as a local model.** Qwen's new mixture of experts (Apache

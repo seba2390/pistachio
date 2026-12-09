@@ -244,7 +244,9 @@ pub fn recent_artifacts(dir: &Path, limit: usize) -> Artifacts {
             if entry.file_name().to_string_lossy().starts_with('.') {
                 continue;
             }
-            let Ok(kind) = entry.file_type() else { continue };
+            let Ok(kind) = entry.file_type() else {
+                continue;
+            };
             let path = entry.path();
             if kind.is_dir() {
                 pending.push(path);
@@ -267,7 +269,11 @@ pub fn recent_artifacts(dir: &Path, limit: usize) -> Artifacts {
         }
     }
     let total = files.len();
-    files.sort_by(|a, b| b.modified.cmp(&a.modified).then_with(|| a.name.cmp(&b.name)));
+    files.sort_by(|a, b| {
+        b.modified
+            .cmp(&a.modified)
+            .then_with(|| a.name.cmp(&b.name))
+    });
     files.truncate(limit);
     Artifacts {
         recent: files,
@@ -409,6 +415,9 @@ mod tests {
         assert_eq!(artifacts.total, 3);
         let names: Vec<&str> = artifacts.recent.iter().map(|a| a.name.as_str()).collect();
         assert_eq!(names, ["charts/q3.png", "new.csv"]);
-        assert_eq!(recent_artifacts(&root.join("missing"), 3), Artifacts::default());
+        assert_eq!(
+            recent_artifacts(&root.join("missing"), 3),
+            Artifacts::default()
+        );
     }
 }

@@ -137,7 +137,7 @@ impl MainWindow {
         });
     }
 
-    /// Shows project `id`'s artifacts folder in the file manager.
+    /// Opens project `id`'s files folder in the file manager.
     pub(super) fn show_artifacts(&mut self, id: &str, cx: &mut Context<Self>) {
         let Some(dir) = cx.global::<Projects>().artifacts(id) else {
             return;
@@ -149,16 +149,16 @@ impl MainWindow {
         cx.open_with_system(&dir);
     }
 
-    /// A new conversation of the sidebar's mode in project `id`. A Code session starts in the
-    /// folder of the project's latest Code session, else in the visible session's folder,
-    /// else in a folder the user chooses.
+    /// A new conversation of `mode` in project `id`. A Code session starts in the folder of
+    /// the project's latest Code session, else in the visible session's folder, else in a
+    /// folder the user chooses.
     pub(super) fn new_in_project(
         &mut self,
         id: String,
+        mode: Mode,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        let mode = self.sidebar.read(cx).mode();
         let folder = match mode {
             Mode::Chat => Some(cx.global::<AppConfig>().chat_dir.clone()),
             Mode::Code => self.project_folder(&id, cx),

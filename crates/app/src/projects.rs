@@ -57,6 +57,11 @@ impl Projects {
     }
 
     /// The artifacts folder of project `id`.
+    /// The folder that holds every project.
+    pub fn dir(&self) -> Option<PathBuf> {
+        self.store.as_ref().map(|store| store.dir().to_path_buf())
+    }
+
     pub fn artifacts(&self, id: &str) -> Option<PathBuf> {
         self.store.as_ref().map(|store| store.artifacts(id))
     }
