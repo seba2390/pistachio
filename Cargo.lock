@@ -7751,7 +7751,7 @@ dependencies = [
 name = "projects"
 version = "0.7.0"
 dependencies = [
- "dirs 7.0.0",
+ "anyhow",
  "fastrand",
  "log",
  "md-5",

@@ -9,11 +9,11 @@ license.workspace = true
 repository.workspace = true
 
 [dependencies]
+anyhow.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 fastrand.workspace = true
 log.workspace = true
-dirs.workspace = true
 md5 = { package = "md-5", version = "0.10" }
 
 [dev-dependencies]

@@ -7,10 +7,10 @@
 //! (documents, pictures, data), which every conversation in the project can read and change.
 //! Session files stay where pi keeps them: a project only points at them.
 //!
-//! A shared project ([`shared`]) is the same folder in the owner's Google Drive, synced by
-//! Drive for desktop ([`drive`]), with its members and their conversations in it.
+//! A shared project ([`shared`]) also has its folder in its owner's Google Drive, kept the
+//! same as the one here ([`sync`]).
 
-pub mod drive;
+pub mod remote;
 pub mod shared;
 pub mod sync;
 
