@@ -1,7 +1,8 @@
 # Shared projects on Google Drive (design)
 
-Status: proposal, 2026-12-09. Local projects shipped first (0.7.2); this is how they become
-shared. Nothing here is built yet.
+Status: in progress, 2026-12-09. Local projects shipped first (0.7.2); this is how they become
+shared. Built so far: finding Drive for desktop's folders on disk (`projects::drive`) and a
+shared project's layout, members and conversation folders (`projects::shared`).
 
 ## Goal
 
@@ -95,9 +96,13 @@ custom schemes clickable, so the link goes through the page.
 2. On `pistachio://join`, Pistachio asks the invited person to sign in (same scopes) and to
    install Google Drive for desktop if needed.
 3. The shared folder must sync to their computer. Drive for desktop syncs only "My Drive", so
-   the folder needs a shortcut there. Pistachio creates it through the API (a shortcut file is a
-   file the app makes, so `drive.file` should allow it; **to be checked**), and else shows the
-   one-click "Add shortcut to Drive" step on the web.
+   the folder needs a shortcut there. `drive.file` gives the app no access to a folder someone
+   else shared until the user picks it, so the sign-in of step 2 is Google's **Picker for
+   desktop apps**: the same OAuth URL in the browser with `trigger_onepick=true`,
+   `allow_folder_selection=true` and `file_ids=<folder id>`, so the picker shows only that
+   folder. One click picks it; the redirect returns `picked_file_ids` with the code. Now the
+   app may use the folder and creates the shortcut in `My Drive/Pistachio/`. If that ever
+   fails, the fallback is the web's "Add shortcut to Drive" step.
 4. Once the folder shows up on disk, Pistachio writes `members/<email>.json` and opens the
    project.
 
@@ -112,22 +117,51 @@ custom schemes clickable, so the link goes through the page.
 - A member can mark a conversation private. It stays in their own session folder outside the
   project.
 
+## What was checked (2026-12-09)
+
+- `drive.file` does not see inside a folder, even one the user picked: a test by another
+  project listed no children of a picked folder ([calibre-cloud#156][c156]). So Pistachio never
+  reads members' files through the API; Drive for desktop syncs them. This confirms the design.
+- Shared folders sync only through a shortcut in My Drive (Google's help and IT guides).
+- The Picker for desktop apps ([Google's guide][picker]) needs only `drive.file` (it may not be
+  combined with other scopes), can pick folders, and can be filtered to given file ids. It
+  needs a Google Cloud project with the Picker API on and a desktop OAuth client.
+- On macOS, Drive for desktop puts each item's Drive id in the extended attribute
+  `com.google.drivefs.item-id#S` (reported for files; folders unconfirmed). That could find a
+  project's folder on disk by its id; for now Pistachio finds it by name under
+  `My Drive/Pistachio/` and checks the id in `project.json`.
+
+[c156]: https://github.com/shitikanth/calibre-cloud/issues/156
+[picker]: https://developers.google.com/workspace/drive/picker/guides/overview-desktop
+
 ## Open questions, to check with a small prototype first
 
-1. Does `drive.file` let the invited person's Pistachio create the shortcut to a folder shared
-   with them (step 3 of joining)? If not, step 3 is the web "Add shortcut" click.
+1. Picking the folder in the Picker grants the app access to it (the guide implies it but
+   doesn't say so); then creating the shortcut works.
 2. Can the app share a folder it created with `drive.file` (`permissions.create`) and set
    `emailMessage`? The reference lists `drive.file` for this method, but it needs a test.
 3. How Drive for desktop behaves when two members' agents write the same artifact within
    seconds (which copy wins, what the other copy is called), and how Pistachio shows that.
-4. Linux: Google has no Drive app for Linux. There, Pistachio would have to sync through the API,
+4. Is "My Drive" named differently when Drive for desktop runs in another language (the user
+   here is Danish)? `projects::drive` looks for `My Drive` only.
+5. Linux: Google has no Drive app for Linux. There, Pistachio would have to sync through the API,
    which `drive.file` can't do for others' files. Options: rclone, or local-only projects on
    Linux at first.
+
+## What the owner of the app has to set up (once, free)
+
+A Google Cloud project for Pistachio: the Drive API and the Picker API turned on; the OAuth
+consent screen as "External" with the scopes `openid email profile drive.file`, app name, logo
+and a privacy page on the docs site; one OAuth client of type "Desktop app" per platform. A
+desktop client's id and "secret" are not secret (Google says so) and ship in the app. Publishing
+the app needs only Google's brand check, since every scope is non-sensitive.
 
 ## Order of work
 
 1. Prototype the questions above with a test Google Cloud project (an afternoon).
-2. Sign in with Google, token in the keychain, the Drive folder found on disk.
-3. Shared project folder layout, `--session-dir`, members, conversations grouped by member.
+2. Sign in with Google, token in the keychain. The Drive folder found on disk: done
+   (`projects::drive`).
+3. Shared project folder layout (done: `projects::shared`), `--session-dir`, conversations
+   grouped by member in the sidebar.
 4. Invite (`permissions.create`), the join page on the docs site, the `pistachio://` scheme.
 5. Continue someone else's conversation (fork), private conversations.

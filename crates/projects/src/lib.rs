@@ -6,6 +6,12 @@
 //! conversations by their pi session files, and `artifacts/` holds what its conversations make
 //! (documents, pictures, data), which every conversation in the project can read and change.
 //! Session files stay where pi keeps them: a project only points at them.
+//!
+//! A shared project ([`shared`]) is the same folder in the owner's Google Drive, synced by
+//! Drive for desktop ([`drive`]), with its members and their conversations in it.
+
+pub mod drive;
+pub mod shared;
 
 use std::io;
 use std::path::{Path, PathBuf};
@@ -35,6 +41,9 @@ pub struct Project {
     /// Its conversations: pi's session files on this computer.
     #[serde(default)]
     pub sessions: Vec<PathBuf>,
+    /// Set when the project is shared through Google Drive.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub shared: Option<shared::Shared>,
     /// What this version doesn't know (a newer one wrote it), kept for the next save.
     #[serde(flatten)]
     pub unknown: serde_json::Map<String, serde_json::Value>,
@@ -126,6 +135,7 @@ impl Store {
                 .duration_since(UNIX_EPOCH)
                 .map_or(0, |since| since.as_secs()),
             sessions: Vec::new(),
+            shared: None,
             unknown: serde_json::Map::new(),
         };
         self.save(&project)?;
@@ -137,11 +147,8 @@ impl Store {
     pub fn save(&self, project: &Project) -> io::Result<()> {
         let folder = self.folder(&project.id);
         std::fs::create_dir_all(folder.join(ARTIFACTS))?;
-        let path = folder.join(FILE);
-        let tmp = folder.join(format!(".{FILE}.{}.tmp", std::process::id()));
         let bytes = serde_json::to_vec_pretty(project).map_err(io::Error::other)?;
-        std::fs::write(&tmp, bytes)?;
-        std::fs::rename(tmp, path)
+        write_atomically(&folder.join(FILE), &bytes)
     }
 }
 
@@ -284,6 +291,17 @@ pub fn recent_artifacts(dir: &Path, limit: usize) -> Artifacts {
 /// How many folder entries [`recent_artifacts`] looks at, at most.
 pub const MAX_SCANNED: usize = 20_000;
 
+/// Writes `bytes` to `path` through a temporary file beside it, so readers (and Drive for
+/// desktop) never see half a file.
+pub(crate) fn write_atomically(path: &Path, bytes: &[u8]) -> io::Result<()> {
+    let name = path
+        .file_name()
+        .map_or_default(|name| name.to_string_lossy().into_owned());
+    let tmp = path.with_file_name(format!(".{name}.{}.tmp", std::process::id()));
+    std::fs::write(&tmp, bytes)?;
+    std::fs::rename(tmp, path)
+}
+
 fn invalid(message: &str) -> io::Error {
     io::Error::new(io::ErrorKind::InvalidInput, message)
 }
@@ -331,7 +349,7 @@ mod tests {
         std::fs::create_dir_all(dir.path().join("a")).unwrap();
         std::fs::write(
             dir.path().join("a").join(FILE),
-            r#"{"name":"A","sessions":["/s/1.jsonl"],"shared":{"drive":"x"}}"#,
+            r#"{"name":"A","sessions":["/s/1.jsonl"],"future":{"drive":"x"}}"#,
         )
         .unwrap();
         std::fs::create_dir_all(dir.path().join("broken")).unwrap();
@@ -367,6 +385,7 @@ mod tests {
             name: id.into(),
             created: 0,
             sessions: sessions.iter().map(Into::into).collect(),
+            shared: None,
             unknown: serde_json::Map::new(),
         };
         let projects = [project("a", &["/s/1"]), project("b", &["/s/2"])];
