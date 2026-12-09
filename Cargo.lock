@@ -7447,6 +7447,7 @@ dependencies = [
  "pi-sessions",
  "platform",
  "pretty_assertions",
+ "projects",
  "python-env",
  "python-tool",
  "remote",
