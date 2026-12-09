@@ -35,7 +35,7 @@ Everything Pistachio does, in detail. For installation see the [README](../READM
   started from the Dock or a desktop. Programs can tell by `PISTACHIO_RESOLVING_ENVIRONMENT=1`
   that the shell is only asked for it.
 - Left sidebar with a **Chat | Code** switch (⌘1 / ⌘2):
-  - **Code**: the coding agent in a project folder; sessions are grouped under their folder
+  - **Code**: the coding agent in a folder; sessions are grouped under their folder
     (collapsible, "+" for a new session there), including ones started from the terminal. A new
     session (⌘N) asks which folder (recent folders, another folder or an SSH host); it never picks
     one by itself.
@@ -206,13 +206,13 @@ Everything Pistachio does, in detail. For installation see the [README](../READM
     the host is connected and forwards to the hidden pi, which listens on a loopback port.
 - **Skills** (Code mode): a Skills button under the Chat | Code switch shows all skills: the
   ones that come with Pistachio, your own library (`~/.pi/agent/skills` and `~/.agents/skills`)
-  and those of your projects (`.pi/skills` and `.agents/skills`), here or on the SSH host. With a
+  and those of your folders (`.pi/skills` and `.agents/skills`), here or on the SSH host. With a
   session open, what pi itself reports for it counts.
   "+" below them writes a `SKILL.md` (name checked against pi's rules, description, instructions
   from a template, optionally "only when I call it" via `disable-model-invocation`) into your
-  personal skills or the `.pi/skills` of a project you choose; existing skills open in an editor,
-  with the toggle and move to trash. pi loads project resources only for trusted folders, and in RPC mode it cannot ask, so
-  the page shows whether the project is trusted and can trust it, saved in pi's own
+  personal skills or the `.pi/skills` of a folder you choose; existing skills open in an editor,
+  with the toggle and move to trash. pi loads a folder's own resources only when it is trusted, and in RPC mode it cannot ask, so
+  the page shows whether the folder is trusted and can trust it, saved in pi's own
   `trust.json` like the terminal's `/trust`. pi reads skills when it starts, so changes restart
   it on the same session.
 - **Formulas**: answers draw LaTeX math with KaTeX's layout and fonts: `$…$` and `\(…\)`
@@ -369,7 +369,7 @@ Linux; Windows is planned, #47).
   the home folder; switched off, none of them. Outside the home folder, programs and system files
   stay readable, since commands need them. Changes are allowed only in the session's folder,
   temporary folders, the git folder its commits need (also from a subfolder or a worktree) and
-  what is writable in the lists. On macOS the folders on the way to the project (`~`, `~/code`)
+  what is writable in the lists. On macOS the folders on the way to the session's folder (`~`, `~/code`)
   can be listed, since programs find their working folder that way, but nothing in them read.
 - **Always hidden**, also inside an allowed folder: `~/.ssh`, `~/.aws`, `~/.azure`,
   `~/.config/gcloud`, `~/.gnupg`, `~/.config/gh`, `~/.docker/config.json`, `~/.kube`, `~/.netrc`,
@@ -403,7 +403,7 @@ Linux; Windows is planned, #47).
   waited (a command's own timeout may run out meanwhile); a button on its edge shows all the
   details, open at first when something needs care. Its icon says what is asked: violet for git
   and GitHub, blue for a website, amber when something needs care. The answers have an icon and a
-  color each: **Allow** (green), **Always** (blue; for that project, that remote, that kind of
+  color each: **Allow** (green), **Always** (blue; for that folder, that remote, that kind of
   thing: fetch, push, push to the default branch, force push, sign, read or change on GitHub) and
   **Don't allow** (red). Your keys never enter the sandbox; the command's output comes back to the agent. What you
   allowed is listed in Settings → Sandboxing & Security → Git and GitHub, each removable. git's own
@@ -412,7 +412,7 @@ Linux; Windows is planned, #47).
   answered by the gate: the accounts logged in and the git identity, never a token.
 - **Allowed websites:** None (the default), All, or Custom. With None a command reaches a website
   only once you allow it: the first time a conversation's commands use a site, a question like the
-  git gate's asks **Allow** (for that conversation), **Always for this project** (listed under
+  git gate's asks **Allow** (for that conversation), **Always for this folder** (listed under
   "Allowed when asked", each removable) or **Don't allow** (the command gets 403). Connections made
   at once share one question. Custom lets the websites listed through without asking (others are
   asked about), which start as where code and packages come from (GitHub, npm, PyPI, crates.io,
@@ -427,7 +427,7 @@ Linux; Windows is planned, #47).
   `NODE_USE_ENV_PROXY`); tools that ignore those get no network. On Linux, Landlock needs Linux
   6.7 to limit the network.
 - **In a session:** a shield next to the folder in the message box ("Some sites", "No network" or "No sandbox"
-  when that applies); its menu runs the project without a sandbox (or with one again) and opens
+  when that applies); its menu runs the folder without a sandbox (or with one again) and opens
   Settings → Sandboxing & Security. A call the sandbox blocked says so under it, with a button that allows
   reading (or changing) the folder it tried to use (not for the system's own folders, such as
   `/bin`).
@@ -561,7 +561,7 @@ live in `~/.pi/agent/pistachio/speech/`.
 - The extension polls the job and sends each step's preview as a partial result; the chat shows a
   picture card in the middle of the conversation (the preview breathing while the engine draws
   and each step's preview sharpening out of large pixels, a progress bar, Stop) and then the PNG,
-  saved to `images/output/` or, in Code sessions, to a path in the project. Clicking the picture
+  saved to `images/output/` or, in Code sessions, to a path in the folder. Clicking the picture
   opens it in the picture viewer; clicking the card's line shows the prompt the model sent in
   full, with the shape and path it asked for and a button to copy it. Models that read images
   also get the picture they made.
@@ -630,7 +630,7 @@ the Sandboxing & Security page light up under the pointer and scroll by themselv
   command that installs bubblewrap where it is missing), on or off, the tools' folders, the
   allowed folders (read-only or to change), the network (None, All, or Custom with the allowed
   sites), and what the agent may do with your git and GitHub logins without asking (Git and
-  GitHub). Also which project files pi loads: pi's `defaultProjectTrust` and the saved
+  GitHub). Also which of a folder's own files pi loads: pi's `defaultProjectTrust` and the saved
   decisions in its `trust.json`, which can be removed.
 - **Tools:** the tools the model gets in chats and in Code sessions on this computer. Each mode
   starts with how much of the model's context its tools take with every message: about how many

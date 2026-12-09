@@ -615,7 +615,7 @@ impl MainWindow {
                                      · 1e6145f Initial commit: Fibonacci sequence printer{warning}"
                                 )
                             },
-                            options: ["Allow", "Always for this project", "Don't allow"]
+                            options: ["Allow", "Always for this folder", "Don't allow"]
                                 .map(str::to_owned)
                                 .to_vec(),
                             timeout: None,

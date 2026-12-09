@@ -33,7 +33,7 @@ Sandbox Code sessions
   and the commands you run yourself with `!`.
 
 In a session, a shield next to the folder in the message box shows the sandbox ("Some sites",
-"No network" or "No sandbox" when that applies). Its menu runs that project without a sandbox
+"No network" or "No sandbox" when that applies). Its menu runs that folder without a sandbox
 (or with one again) and opens this page. When the sandbox blocks a call, the chat says so under
 it, with a button that allows reading (or changing) the folder it tried to use.
 
@@ -82,7 +82,7 @@ Let tools use their folders
   `~/.local`, `~/.gitconfig`, …) and the `$PATH` folders in your home folder.
 
 Allowed folders
-: Folders outside the project the agent may read, or also write.
+: Folders outside the session's folder the agent may read, or also write.
 
 In both lists, tick **Read** and **Write** per folder, remove a folder with the trash can, and add
 one with **+**.
@@ -108,7 +108,7 @@ Environment variables that hold keys and tokens (names ending in `_API_KEY`, `_T
 Allowed websites
 : **None** (the default): a command reaches a website only once you allow it. The first time a
   conversation's commands use a site, you're asked in the conversation: **Allow** (for that
-  conversation), **Always** (for this project), or **Don't allow** (the command gets an HTTP 403).
+  conversation), **Always** (for this folder), or **Don't allow** (the command gets an HTTP 403).
   Connections made at once share one question.
 
   **All**: commands can reach every website.
@@ -121,7 +121,7 @@ A website is allowed as a whole, since HTTPS doesn't show pages: `github.com`, o
 `github.com/*` with its subdomains. The field checks an address as you type it and looks the
 name up.
 
-**Allowed when asked** lists the sites you allowed with "Always", per project,
+**Allowed when asked** lists the sites you allowed with "Always", per folder,
 each removable.
 
 None and Custom work through a proxy in Pistachio. Commands find it through `HTTPS_PROXY` and
@@ -153,40 +153,40 @@ done outside the sandbox; the agent sees only what it prints. That covers:
 The question is a card above the message box that says exactly what will happen: the commits,
 the branch, the remote's real address, and whether it is a force push or a push to the default
 branch. Its second line shows the first detail and how long it has waited. Answer **Allow**
-(green), **Always** (blue; for that project, that remote and that kind of action) or **Don't
+(green), **Always** (blue; for that folder, that remote and that kind of action) or **Don't
 allow** (red). Its icon is violet for git and GitHub, blue for a website, and amber when something
 needs care. With several GitHub accounts, the card offers each, and the
 command runs with that account only.
 
 The gate accepts only these commands and a list of their options, and only for remote servers.
 git with your keys never works in the agent's repository: Pistachio keeps its own copy of each
-remote, per project, out of the sandbox's reach. Fetches, pulls, clones and LFS downloads come in
+remote, per folder, out of the sandbox's reach. Fetches, pulls, clones and LFS downloads come in
 through that copy, and pushes go out from it, with hooks off. So nothing the agent writes into its
 repository's settings can run a program with your keys. If the repository changes while you're
 asked, the command doesn't run. `gh pr create` needs `--title` and `--body` (or `--body-file`).
 
-**Allowed with your keys** lists what you allowed with "Always", per project,
+**Allowed with your keys** lists what you allowed with "Always", per folder,
 each removable.
 
-## Project files
+## A folder's own pi files
 
 ```{image} /_static/screenshots/security-project-files-light.webp
 :class: shot only-light
-:alt: The Project files section
+:alt: The section on a folder's own pi files
 ```
 
 ```{image} /_static/screenshots/security-project-files-dark.webp
 :class: shot only-dark
-:alt: The Project files section
+:alt: The section on a folder's own pi files
 ```
 
-A project's `.pi` folder can bring its own extensions (code that runs inside pi), MCP servers,
-skills and settings. pi loads them only for projects you trust (on the Skills page, or `/trust`
+A folder's `.pi` subfolder can bring its own extensions (code that runs inside pi), MCP servers,
+skills and settings. pi loads them only for folders you trust (on the Skills page, or `/trust`
 in the terminal). `AGENTS.md` and `CLAUDE.md` are always read. Changes apply to sessions started
 afterwards.
 
 Without a decision
-: pi's `defaultProjectTrust` setting: **Load only after I trust the project**, **Always load**
+: pi's `defaultProjectTrust` setting: **Load only after I trust the folder**, **Always load**
   or **Never load**.
 
 Decisions

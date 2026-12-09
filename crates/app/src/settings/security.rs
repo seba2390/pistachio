@@ -120,10 +120,10 @@ pub(super) fn page(site_input: Entity<InputState>) -> SettingPage {
         )
         .group(
             SettingGroup::new()
-                .title("Project files")
+                .title("A folder's own pi files")
                 .description(
-                    "A project's .pi folder can bring its own extensions (code that runs inside \
-                     pi), MCP servers, skills and settings. pi loads them only for projects you \
+                    "A folder's .pi subfolder can bring its own extensions (code that runs inside \
+                     pi), MCP servers, skills and settings. pi loads them only for folders you \
                      trust (on the Skills page, or /trust in the terminal). AGENTS.md and \
                      CLAUDE.md are always read. Changes apply to sessions started afterwards.",
                 )
@@ -143,7 +143,7 @@ pub(super) fn page(site_input: Entity<InputState>) -> SettingPage {
                         ),
                     )
                     .description("pi's defaultProjectTrust setting.")
-                    .keywords(["trust", "project", "defaultProjectTrust", "extensions"]),
+                    .keywords(["trust", "folder", "project", "defaultProjectTrust", "extensions"]),
                 )
                 .item(SettingItem::render(|_, _, cx| trusted(cx)).keywords(["trusted"])),
         )
@@ -595,7 +595,7 @@ fn allowed_folders(cx: &mut App) -> AnyElement {
     list_card(
         "sandbox-allowed",
         "Allowed folders",
-        "Folders outside the project the agent may read, or also write. Keys and logins \
+        "Folders outside the session's folder the agent may read, or also write. Keys and logins \
          (~/.ssh, ~/.aws, ~/.gnupg, pi's own and others) stay hidden even inside an allowed \
          folder.",
         rows,
@@ -912,7 +912,7 @@ fn diagram_region(title: &'static str, about: &'static str, color: Hsla, muted: 
         )
 }
 
-/// What the user allowed without asking (by answering "Always for this project"): with their keys
+/// What the user allowed without asking (by answering "Always for this folder"): with their keys
 /// (per project and remote, the kinds: push, fetch, …), or with `web` the websites commands may
 /// reach. Each can be removed.
 fn allowed_when_asked(web: bool, cx: &mut App) -> AnyElement {
@@ -994,7 +994,7 @@ fn allowed_when_asked(web: bool, cx: &mut App) -> AnyElement {
         list_card(
             "sandbox-sites-allowed",
             "Allowed when asked",
-            "Websites commands may reach without asking, per project.",
+            "Websites commands may reach without asking, per folder.",
             rows,
             "None yet: you're asked the first time a site is used",
             footer,
@@ -1004,7 +1004,7 @@ fn allowed_when_asked(web: bool, cx: &mut App) -> AnyElement {
         list_card(
             "sandbox-key-uses",
             "Allowed with your keys",
-            "What the agent may do with your git and GitHub logins without asking, per project \
+            "What the agent may do with your git and GitHub logins without asking, per folder \
              and remote.",
             rows,
             "Nothing yet: the agent asks the first time it needs your keys",

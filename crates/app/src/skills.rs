@@ -459,7 +459,7 @@ impl SkillsView {
             files: false,
             directories: true,
             multiple: false,
-            prompt: Some("Choose project".into()),
+            prompt: Some("Choose folder".into()),
         });
         let task = cx.spawn(async move |this, cx| {
             if let Ok(Ok(Some(mut paths))) = paths.await
@@ -830,7 +830,7 @@ impl SkillsView {
             NewScope::Personal => (place.agent_path(&format!("skills/{name}/SKILL.md")), None),
             NewScope::Project => {
                 let Some(project) = self.chosen_project(cx) else {
-                    self.form_error = Some("Choose the project first.".into());
+                    self.form_error = Some("Choose the folder first.".into());
                     cx.notify();
                     return;
                 };
@@ -1007,14 +1007,14 @@ impl SkillsView {
             Library::Own => (
                 Icon::from(AppIcon::Library),
                 "Your library",
-                "Yours, in every project",
+                "Yours, in every folder",
                 "No skills of your own yet",
             ),
             Library::Project => (
                 Icon::new(IconName::Folder),
-                "Project libraries",
-                "Only in their own project",
-                "No project has skills yet",
+                "Folder libraries",
+                "Only in their own folder",
+                "No folder has skills yet",
             ),
         };
         let empty = own.is_empty();
@@ -1161,7 +1161,7 @@ impl SkillsView {
             let title = match library {
                 Library::BuiltIn => "Comes with Pistachio",
                 Library::Own => "Your library",
-                Library::Project => "Project libraries",
+                Library::Project => "Folder libraries",
             };
             list = list
                 .child(
@@ -1289,7 +1289,7 @@ impl SkillsView {
                                 format!("Trusted (through {path})")
                             }
                             Trust::DefaultAlways => "Trusted (defaultProjectTrust: always)".into(),
-                            _ => "This project is trusted".into(),
+                            _ => "This folder is trusted".into(),
                         }),
                 )
                 .when(
@@ -1313,13 +1313,13 @@ impl SkillsView {
                         .text_xs()
                         .child(div().size(px(7.)).rounded_full().bg(colors.warning))
                         .child(if matches!(trust, Trust::Saved { trusted: false, .. }) {
-                            "You chose not to trust this project"
+                            "You chose not to trust this folder"
                         } else {
-                            "This project is not trusted"
+                            "This folder is not trusted"
                         }),
                 )
                 .child(div().text_xs().text_color(muted).child(
-                    "pi skips its project skills, prompts, extensions and .pi settings until \
+                    "pi skips the folder's skills, prompts, extensions and .pi settings until \
                      you trust it. Trust only folders whose contents you know: extensions run \
                      code.",
                 ))
@@ -1327,7 +1327,7 @@ impl SkillsView {
                     h_flex().child(
                         Button::new("trust")
                             .small()
-                            .label("Trust this project")
+                            .label("Trust this folder")
                             .on_click(cx.listener(|this, _, _, cx| this.set_trust(true, cx))),
                     ),
                 )
@@ -1398,7 +1398,7 @@ impl SkillsView {
                             Checkbox::new("trust-too")
                                 .small()
                                 .checked(trust_too)
-                                .label("Also trust this project (pi loads project skills only in trusted folders)")
+                                .label("Also trust this folder (pi loads a folder's skills only when it is trusted)")
                                 .on_click(cx.listener(|this, checked: &bool, _, cx| {
                                     this.trust_too = *checked;
                                     cx.notify();
@@ -1497,7 +1497,7 @@ impl SkillsView {
         let for_project = self.new_scope == NewScope::Project;
         let chosen = self.chosen_project(cx);
         let detail = chosen.as_deref().map_or_else(
-            || "Choose a project".into(),
+            || "Choose a folder".into(),
             |project| format!("Only in {}", self.describe(project, cx)).into(),
         );
         let projects: Vec<(String, SharedString, SharedString)> = self
@@ -1522,11 +1522,11 @@ impl SkillsView {
             .choice_card(for_project, cx)
             .child(face(
                 Icon::new(IconName::Folder),
-                "One project",
+                "One folder",
                 detail,
                 true,
             ))
-            .accessibility_label("One project")
+            .accessibility_label("One folder")
             .dropdown_menu_with_anchor(Anchor::BottomLeft, move |menu, _, _| {
                 let checked = for_project.then(|| chosen.clone()).flatten();
                 project_menu(menu, &projects, checked.as_deref(), local, &page)
@@ -1540,11 +1540,11 @@ impl SkillsView {
                         .choice_card(!for_project, cx)
                         .child(face(
                             Icon::from(AppIcon::Globe),
-                            "All projects",
+                            "All folders",
                             "pi can use it everywhere".into(),
                             false,
                         ))
-                        .accessibility_label("All projects")
+                        .accessibility_label("All folders")
                         .on_click(cx.listener(|this, _, _, cx| {
                             this.new_scope = NewScope::Personal;
                             this.form_error = None;
@@ -1649,7 +1649,7 @@ impl SkillsView {
             )
             .when(!loaded, |this| {
                 let reason = if entry.as_ref().is_some_and(|e| e.scope == Scope::Project) {
-                    "pi does not load this skill: the project is not trusted (see the left)."
+                    "pi does not load this skill: the folder is not trusted (see the left)."
                 } else {
                     "pi did not load this skill: its description may be missing, or another \
                      skill may have its name."
@@ -1886,7 +1886,7 @@ fn project_menu(
         .min_w(px(280.))
         .max_h(px(340.))
         .scrollable(true)
-        .label("Project");
+        .label("Folder");
     for (project, name, parent) in projects {
         // Looked at when the menu opens, not before: looking at a folder under Desktop or
         // Documents can make macOS ask for access.
@@ -2357,7 +2357,7 @@ mod tests {
         assert!(list > 1090. && detail < 1., "{list} {detail}");
 
         // Three equal libraries, and "+" centered below them.
-        let panels = ["Comes with Pistachio", "Your library", "Project libraries"].map(|title| {
+        let panels = ["Comes with Pistachio", "Your library", "Folder libraries"].map(|title| {
             cx.debug_bounds(Box::leak(format!("library:{title}").into_boxed_str()))
                 .unwrap()
         });
@@ -2421,9 +2421,9 @@ mod tests {
         page.update(cx, |page, _| page.new_scope = super::NewScope::Project);
         create(cx);
         let error = cx.read(|cx| page.read(cx).form_error.clone());
-        assert!(error.unwrap().contains("Choose the project"));
+        assert!(error.unwrap().contains("Choose the folder"));
 
-        // Chosen from the menu of the "One project" card.
+        // Chosen from the menu of the "One folder" card.
         page.update(cx, |page, _| page.new_scope = super::NewScope::Personal);
         settle(cx);
         let card = cx.debug_bounds("scope-project").unwrap();

@@ -65,7 +65,7 @@ only (a free local port and a random key). The model's weights load with the fir
 are dropped again after five minutes without one.
 
 The model gives a prompt and a shape (square, portrait or landscape); in Code sessions it can also
-give a path in the project to save the PNG to. Otherwise pictures go to the `output` folder in
+give a path in the folder to save the PNG to. Otherwise pictures go to the `output` folder in
 `~/.pi/agent/pistachio/images/`. In the conversation the picture forms step by step in a card in
 the middle: it breathes while the engine draws, and each step's preview comes in pixelated and
 sharpens, with a progress bar and **Stop** below. Stop drops the picture. A click on the card's line shows the prompt the model sent, in full,

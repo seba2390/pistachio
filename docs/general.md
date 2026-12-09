@@ -8,7 +8,7 @@ its page under Settings in the menu.
 The switch at the top of the sidebar picks the mode (⌘1 / ⌘2).
 
 Code
-: The coding agent in a project folder, with pi's tools (read, write, edit, bash). Sessions are
+: The coding agent in a folder, with pi's tools (read, write, edit, bash). Sessions are
   grouped under their folder in the sidebar, including ones started from pi in the terminal. A
   new session (⌘N) asks for the folder: a recent one, another folder, or one on an
   [SSH host](settings/ssh-connections.md). It never picks one by itself.
@@ -46,7 +46,7 @@ Pistachio is started from the Dock or a desktop launcher.
   the picture as shown. Drag or use two fingers to move a zoomed picture; a double click
   switches between fitted and actual size. ← / → browse, Esc closes it. Edits never change the
   file the picture came from.
-- In Code mode, a file of the project that an answer names (`main.rs`, `src/main.rs:12`) is a
+- In Code mode, a file of the folder that an answer names (`main.rs`, `src/main.rs:12`) is a
   link that opens it in the [Files panel](#side-panels-and-terminal), at the line if one is
   given.
 - From two prompts on, dots at the left edge mark each prompt. Hover one to preview it, click
@@ -180,28 +180,28 @@ picture to open it in the picture viewer, or the card's line to see the prompt t
 
 In Code sessions on this computer (macOS and Linux), the agent's commands run in a sandbox
 (Seatbelt on macOS, bubblewrap or Landlock on Linux), and pi's file tools keep to the same
-rules. Commands see the project and the folders you allow, never your keys, and reach only the
+rules. Commands see the session's folder and the folders you allow, never your keys, and reach only the
 websites you allow.
 
 When the agent needs your logins (`git push` and `pull`, `gh`, signing a commit), a card above
 the message box says exactly what will happen and asks: **Allow**, **Always** (for this
-project) or **Don't allow**. Allowed commands run outside the sandbox, and the agent gets only
+folder) or **Don't allow**. Allowed commands run outside the sandbox, and the agent gets only
 their output.
 
-The shield next to the folder shows the session's sandbox; its menu runs the project without
+The shield next to the folder shows the session's sandbox; its menu runs the folder without
 one (or with one again). Everything is set on
 [Sandboxing & Security](settings/sandboxing-and-security.md).
 
 ## Skills
 
 The **Skills** button under the Chat | Code switch lists every skill: the ones that come with
-Pistachio, your own (`~/.pi/agent/skills`, `~/.agents/skills`) and your projects'
+Pistachio, your own (`~/.pi/agent/skills`, `~/.agents/skills`) and your folders'
 (`.pi/skills`, `.agents/skills`), on this computer or the SSH host.
 
-- **+** writes a new `SKILL.md` into your skills or a project's `.pi/skills`. Optionally it is
+- **+** writes a new `SKILL.md` into your skills or a folder's `.pi/skills`. Optionally it is
   used only when you call it.
 - Click a skill to edit it, turn it off or move it to the trash.
-- pi loads a project's skills only if the project is trusted. The page shows whether it is and
+- pi loads a folder's skills only if the folder is trusted. The page shows whether it is and
   can trust it (saved in pi's `trust.json`, like `/trust`).
 
 pi reads skills when it starts, so a change restarts it on the same session.

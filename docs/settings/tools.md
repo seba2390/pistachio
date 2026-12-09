@@ -47,8 +47,8 @@ pi's tools and your extensions', in sessions on this computer.
 
 | Tool | What it does |
 |---|---|
-| `read` | Reads a file, or looks at an image, in the project |
-| `bash` | Runs a shell command in the project folder |
+| `read` | Reads a file, or looks at an image, in the folder |
+| `bash` | Runs a shell command in the folder |
 | `edit` | Changes part of a file by replacing exact text |
 | `write` | Creates a file, or replaces all of its content |
 | `grep` | Searches the contents of files (optional) |
@@ -57,7 +57,7 @@ pi's tools and your extensions', in sessions on this computer.
 | `codemode` | Writes a short script that calls several tools at once and keeps only what matters (optional) |
 | `request_user_help` | Asks you to do a step the sandbox blocks, and tells the model your answer (while the sandbox is on) |
 | `monitor` | Watches a command in the background and wakes the model when its output needs it (optional; macOS and Linux) |
-| `generate_image` | Makes a picture on this computer, optionally saved into the project (optional; needs a model from [Image generation](image-generation.md)) |
+| `generate_image` | Makes a picture on this computer, optionally saved into the folder (optional; needs a model from [Image generation](image-generation.md)) |
 
 On the page, `request_user_help` and `monitor` come first, switched on or off, then the tools
 offered with every message, then the others.
@@ -81,7 +81,7 @@ those itself) or to try again what you declined.
 something that takes minutes, such as a CI run (`gh run watch 412 --exit-status`), a long build
 or test run, a deploy or a dev server's log, without polling or keeping you waiting: it starts the
 command in the background, says what it watches and ends its turn. The command runs in the
-project folder like `bash` does, in the [sandbox](sandboxing-and-security.md) when that is on.
+session's folder like `bash` does, in the [sandbox](sandboxing-and-security.md) when that is on.
 
 The model is woken by a message when a line of the command's output matches the pattern it chose
 (such as `error|failed`), when the command exits (with its exit code and last lines) or when the

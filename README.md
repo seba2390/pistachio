@@ -30,7 +30,7 @@ turn more on in [Settings → Tools](https://seba2390.github.io/pistachio/settin
 
 - **Easy to use and polished.** A clean, intuitive interface built to the standard of the
   Claude Code and Codex desktop apps: streaming markdown, inline diffs and readable tool calls.
-- **Chat and Code.** Plain chats that can't touch your files, or the agent working in a project
+- **Chat and Code.** Plain chats that can't touch your files, or the agent working in a
   folder, with a terminal, git changes and a file tree beside it.
 - **Local models in one click.** Pistachio scans your computer's hardware and suggests up to
   four models that run well on it (Tiny, Fast, Balanced, Most capable), each with the inference engine that runs it
@@ -44,7 +44,7 @@ turn more on in [Settings → Tools](https://seba2390.github.io/pistachio/settin
 - **Image generation.** The agent can make pictures with a model that runs on your computer,
   from one that needs no graphics card to larger ones, and you watch each picture take shape.
 - **Web search and deep research** in chats.
-- **Sandboxing and security.** The agent's commands see only the project and the folders you
+- **Sandboxing and security.** The agent's commands see only the session's folder and the folders you
   allow, never your keys. Pushing, GitHub and signing go through a gate that asks you first,
   and a step the sandbox blocks can be handed to you to do yourself.
 - **Background sessions, branches and side chats**, so several things can run at once. The agent

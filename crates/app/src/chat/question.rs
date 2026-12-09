@@ -1,5 +1,5 @@
 //! An extension's question with a few answers (`ctx.ui.select` and `ctx.ui.confirm`, such as the
-//! sandbox gate's "Allow / Always for this project / Don't allow"), shown as a card that slides up
+//! sandbox gate's "Allow / Always for this folder / Don't allow"), shown as a card that slides up
 //! from behind the composer and stays docked just above it until it is answered.
 //!
 //! The card takes the keyboard when it opens, but nothing is chosen until the user moves to an
@@ -335,7 +335,7 @@ impl Question {
             .small()
             .track_focus(&choice.focus)
             .on_click(cx.listener(move |this, _, window, cx| this.answer(&answer, window, cx)));
-        // Each answer has its icon and color. "Always for this project" is "Always" when there
+        // Each answer has its icon and color. "Always for this folder" is "Always" when there
         // is one (its tooltip says the rest); with an answer per account, all keep their words.
         let alone = |kind: Kind| {
             self.choices
@@ -615,7 +615,7 @@ mod tests {
                     id: "q1".into(),
                     method: ExtensionUiMethod::Select {
                         title: "Read issues on github.com/a/b\n· one\n⚠ careful".into(),
-                        options: ["Allow", "Always for this project", "Don't allow"]
+                        options: ["Allow", "Always for this folder", "Don't allow"]
                             .map(str::to_owned)
                             .to_vec(),
                         timeout: None,
@@ -718,7 +718,7 @@ mod tests {
         press("right right enter", cx);
         assert_eq!(
             *answers.borrow(),
-            [ExtensionUiAnswer::Value("Always for this project".into())]
+            [ExtensionUiAnswer::Value("Always for this folder".into())]
         );
     }
 
@@ -727,8 +727,8 @@ mod tests {
         for (label, kind) in [
             ("Allow", Kind::Allow),
             ("Allow as seba2390", Kind::Allow),
-            ("Always for this project", Kind::Always),
-            ("Always for this project as me-at-work", Kind::Always),
+            ("Always for this folder", Kind::Always),
+            ("Always for this folder as me-at-work", Kind::Always),
             ("Don't allow", Kind::Decline),
             ("Cancel", Kind::Decline),
             ("OK", Kind::Allow),

@@ -1484,14 +1484,14 @@ impl Composer {
             | SessionSandbox::Checking => (
                 AppIcon::ShieldCheck,
                 None,
-                "Sandboxed: commands can change only this project and can't read your keys",
+                "Sandboxed: commands can change only this folder and can't read your keys",
             ),
             SessionSandbox::Sandboxed {
                 network: Reach::Some,
             } => (
                 AppIcon::ShieldCheck,
                 Some("Some sites"),
-                "Sandboxed: commands can change only this project, can't read your keys and \
+                "Sandboxed: commands can change only this folder, can't read your keys and \
                  reach the sites you listed; others are asked about",
             ),
             SessionSandbox::Sandboxed {
@@ -1499,7 +1499,7 @@ impl Composer {
             } => (
                 AppIcon::ShieldCheck,
                 Some("Sites asked"),
-                "Sandboxed: commands can change only this project, can't read your keys and \
+                "Sandboxed: commands can change only this folder, can't read your keys and \
                  reach a website only once you allow it",
             ),
             SessionSandbox::Off => (
@@ -1536,9 +1536,9 @@ impl Composer {
                 let security = crate::security::security(cx);
                 let toggle = match session {
                     SessionSandbox::Off if all_off => Some(("Turn the sandbox on", None)),
-                    SessionSandbox::Off => Some(("Use the sandbox in this project", Some(false))),
+                    SessionSandbox::Off => Some(("Use the sandbox in this folder", Some(false))),
                     SessionSandbox::Sandboxed { .. } | SessionSandbox::Checking => {
-                        Some(("Run this project without a sandbox", Some(true)))
+                        Some(("Run this folder without a sandbox", Some(true)))
                     }
                     SessionSandbox::Unavailable => None,
                 };

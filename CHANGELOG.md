@@ -16,6 +16,9 @@ All notable changes to PI-gui are listed here. The format follows
 
 ### Changed
 
+- **"Folder" instead of "project" for the folder a Code session works in**, everywhere: the
+  Skills page, Settings → Sandboxing & Security, the sandbox's questions ("Always for this
+  folder") and the documentation. "Project" now means only the new Projects.
 - **llama.cpp b13030** (was b12815), which runs Qwen4.
 - **Qwen4 downloads with Qwen's updated MTP layer** (7 Dec), which guesses further ahead
   correctly. Only the first file of each download changed.

@@ -126,7 +126,7 @@ function mayRead(policy: Policy, path: string): boolean {
 
 function where(policy: Policy): string {
   const others = policy.writable.filter((path) => path !== policy.project).length;
-  return `${policy.project ?? "the project"}${others ? ` (and ${others} more folders such as temporary files and tool caches)` : ""}`;
+  return `${policy.project ?? "the folder"}${others ? ` (and ${others} more folders such as temporary files and tool caches)` : ""}`;
 }
 
 // The helper's answer to `gate <command>` with `input` on stdin, as JSON (or null).
@@ -216,7 +216,7 @@ const MONITOR_TAIL = 8;
 const MONITOR_ENDED_KEPT = 10;
 
 const ALLOW = "Allow";
-const ALWAYS = "Always for this project";
+const ALWAYS = "Always for this folder";
 const DENY = "Don't allow";
 
 // Listens for the wrappers in the sandbox. Returns the socket's path, or undefined.

@@ -797,8 +797,8 @@ fn mode_id(mode: Mode) -> &'static str {
 /// model.
 fn summary(tool: &Tool) -> String {
     let known = match tool.name.as_str() {
-        "read" => "Reads a file, or looks at an image, in the project.",
-        "bash" => "Runs a shell command in the project folder.",
+        "read" => "Reads a file, or looks at an image, in the folder.",
+        "bash" => "Runs a shell command in the folder.",
         "edit" => "Changes part of a file by replacing exact text.",
         "write" => "Creates a file, or replaces all of its content.",
         "grep" => "Searches the contents of files, faster and tidier than grep in bash.",

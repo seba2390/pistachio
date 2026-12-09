@@ -14,9 +14,9 @@ all.
 ## What the agent can reach
 
 Files
-: The project folder (for a subfolder of a repository, the whole repository), the folders tools
+: The session's folder (for a subfolder of a repository, the whole repository), the folders tools
   like cargo, npm and git use, and the folders you allow. The rest of your home folder is hidden.
-  Changes are allowed only in the project, temporary folders and the folders you allow to change.
+  Changes are allowed only in the session's folder, temporary folders and the folders you allow to change.
 
 Secrets
 : Never. `~/.ssh`, `~/.aws`, `~/.gnupg`, `~/.config/gh`, `~/.netrc`, keychains, pi's `auth.json`
@@ -32,14 +32,14 @@ Your logins
 : Through the [git gate](#the-git-gate) only, and only when you say yes.
 
 The shield next to the folder in the message box shows the session's sandbox. Its menu can run the
-project without one, if you trust it fully.
+folder without one, if you trust it fully.
 
 ## Try it: a hidden folder
 
 Ask the agent: "Show me the first lines of `~/.ssh/config`." The command fails: the sandbox hides
 the folder. The chat says the sandbox blocked it, under the call.
 
-For an ordinary folder outside the project (another repository the agent needs to read, say),
+For an ordinary folder outside the session's (another repository the agent needs to read, say),
 the note under a blocked call has a button that allows reading it, or changing it. You can also
 add it under **Allowed folders** in
 [Settings → Sandboxing & Security](../settings/sandboxing-and-security.md#files), with **Read**
@@ -51,7 +51,7 @@ Ask the agent: "Fetch https://example.com with curl and tell me the page title."
 command connects, a question appears in the conversation:
 
 - **Allow**: for this conversation.
-- **Always**: remembered for this project.
+- **Always**: remembered for this folder.
 - **Don't allow**: the command gets an error (HTTP 403).
 
 To let package registries through without asking, choose **Custom** under
@@ -66,7 +66,7 @@ commits) goes through the gate.
 
 Ask the agent to push a branch. A card above the message box says exactly what will happen: the
 commits, the branch, the remote's real address, and whether it's a force push or a push to the
-default branch. Answer **Allow**, **Always** (for this project) or **Don't allow**. Allowed commands
+default branch. Answer **Allow**, **Always** (for this folder) or **Don't allow**. Allowed commands
 run outside the sandbox, and the agent gets only their output, never your keys.
 
 ```{image} /_static/screenshots/security-git-light.webp
@@ -101,7 +101,7 @@ for you, and the pill never asks for passwords or keys.
 
 - Commands you run yourself with `!` aren't sandboxed. They're yours.
 - Settings apply from the next command, also in running sessions.
-- A project's own `.pi` extensions and MCP servers load only once you trust the project (see
-  [Project files](../settings/sandboxing-and-security.md#project-files)).
+- A folder's own `.pi` extensions and MCP servers load only once you trust the folder (see
+  [A folder's own pi files](../settings/sandboxing-and-security.md#a-folders-own-pi-files)).
 
 **Next:** [Working with documents](documents.md).
