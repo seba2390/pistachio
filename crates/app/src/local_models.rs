@@ -736,6 +736,7 @@ fn details(root: &std::path::Path, choice: &Choice, parts: &[Part]) -> Details {
         size + 2_000_000_000
     };
     Details {
+        on: None,
         intro,
         parts,
         size,

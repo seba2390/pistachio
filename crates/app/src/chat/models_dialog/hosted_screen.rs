@@ -13,13 +13,17 @@ use pi_config::server::{self, KNOWN_SERVERS, Kind, KnownServer, Lookup, THIS_DEV
 
 use super::start_screen::{Back, available, grid};
 use super::{ModelsDialog, card, label, probe};
+use crate::device_models::{DeviceModels, DeviceModelsEvent};
+use crate::devices;
 use crate::local_models::{LocalModels, Scan as Machine, Status};
 use crate::pi_place::PiPlace;
+use crate::remote_ui::{AddHost, AddHostEvent};
 use crate::ui::download::download_and_run_button;
 use crate::ui::spinner::FRAME;
 use crate::ui::{AppIcon, FadingText, QuietButton as _, web_link};
 use local_models::hardware::Accel;
 use local_models::{Choice, Suggestion};
+use remote::HostId;
 
 /// How far deploying a new model on this device got.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -36,6 +40,97 @@ pub(super) enum DeployStep {
 pub(super) enum Device {
     This,
     Other,
+}
+
+/// Another device that is a saved SSH host: the servers on it, or deploying a model there.
+pub(super) struct DeviceScreen {
+    pub device: devices::Device,
+    /// Deploying a new model, rather than its servers.
+    pub deploying: bool,
+    models: Entity<DeviceModels>,
+    /// Whether it answers over SSH, once known.
+    reach: Option<Result<(), SharedString>>,
+    _subscriptions: Vec<Subscription>,
+}
+
+/// Where a new model is deployed: this computer, or another device over SSH.
+#[derive(Clone)]
+pub(super) enum Models {
+    Here(Entity<LocalModels>),
+    There(Entity<DeviceModels>),
+}
+
+impl Models {
+    fn scan<'a>(&self, cx: &'a App) -> &'a Machine {
+        match self {
+            Self::Here(models) => models.read(cx).scan(),
+            Self::There(models) => models.read(cx).scan(),
+        }
+    }
+
+    fn status(&self, choice: &Choice, cx: &App) -> Status {
+        match self {
+            Self::Here(models) => models.read(cx).status(choice),
+            Self::There(models) => models.read(cx).status(choice),
+        }
+    }
+
+    fn is_busy(&self, cx: &App) -> bool {
+        match self {
+            Self::Here(models) => models.read(cx).is_busy(),
+            Self::There(models) => models.read(cx).is_busy(),
+        }
+    }
+
+    fn error(&self, cx: &App) -> Option<String> {
+        match self {
+            Self::Here(models) => models.read(cx).error().map(str::to_owned),
+            Self::There(models) => models.read(cx).error().map(str::to_owned),
+        }
+    }
+
+    fn url(&self, choice: &Choice, cx: &App) -> Option<String> {
+        match self {
+            Self::Here(models) => models.read(cx).url(choice),
+            Self::There(models) => models.read(cx).url(choice),
+        }
+    }
+
+    fn scan_now(&self, cx: &mut App) {
+        match self {
+            Self::Here(models) => models.update(cx, LocalModels::scan_now),
+            Self::There(models) => models.update(cx, DeviceModels::scan_now),
+        }
+    }
+
+    fn ask_and_set_up(&self, choice: &Choice, window: &mut Window, cx: &mut App) {
+        match self {
+            Self::Here(models) => LocalModels::ask_and_set_up(models, choice, window, cx),
+            Self::There(models) => DeviceModels::ask_and_set_up(models, choice, window, cx),
+        }
+    }
+
+    fn cancel(&self, cx: &mut App) {
+        match self {
+            Self::Here(models) => models.update(cx, LocalModels::cancel),
+            Self::There(models) => models.update(cx, DeviceModels::cancel),
+        }
+    }
+
+    fn run(&self, choice: &Choice, cx: &mut App) {
+        match self {
+            Self::Here(models) => models.update(cx, |models, cx| models.run(choice, cx)),
+            Self::There(models) => models.update(cx, |models, cx| models.run(choice, cx)),
+        }
+    }
+
+    /// "this device", or the device's name.
+    fn place(&self, cx: &App) -> String {
+        match self {
+            Self::Here(_) => "this device".to_owned(),
+            Self::There(models) => models.read(cx).label().to_owned(),
+        }
+    }
 }
 
 /// What to do on this device.
@@ -79,6 +174,9 @@ impl ModelsDialog {
     pub(super) fn choose_device(&mut self, device: Device, cx: &mut Context<Self>) {
         self.device = Some(device);
         self.address_error = None;
+        if device == Device::Other {
+            self.load_known(cx);
+        }
         if device == Device::This {
             self.this_way = None;
             // Nothing to deploy where pi does not run on this computer.
@@ -98,28 +196,188 @@ impl ModelsDialog {
         cx.notify();
     }
 
-    /// Looks at this computer's hardware (again); models are suggested once asked for.
-    fn scan_hardware(&mut self, cx: &mut Context<Self>) {
+    /// Looks at the hardware (again); models are suggested once asked for.
+    fn scan_hardware(&mut self, models: &Models, cx: &mut Context<Self>) {
         self.deploy = DeployStep::Hardware;
         self.scans += 1;
-        if let Some(models) = crate::local_models::local_models(cx) {
-            models.update(cx, LocalModels::scan_now);
-        }
+        models.scan_now(cx);
         cx.notify();
+    }
+
+    /// Where the page that shows deploys a new model.
+    fn deploying_with(&self, cx: &App) -> Option<Models> {
+        match &self.screen {
+            super::Screen::Hosted
+                if self.device == Some(Device::This) && self.this_way == Some(Way::Deploy) =>
+            {
+                crate::local_models::local_models(cx).map(Models::Here)
+            }
+            super::Screen::Device(screen) if screen.deploying => {
+                Some(Models::There(screen.models.clone()))
+            }
+            _ => None,
+        }
     }
 
     /// Whether something on the page moves: the hardware scan, or a suggestion downloading.
     fn moving(&self, cx: &App) -> bool {
-        let on_page = matches!(self.screen, super::Screen::Hosted)
-            && self.device == Some(Device::This)
-            && self.this_way == Some(Way::Deploy);
-        let Some(models) = crate::local_models::local_models(cx).filter(|_| on_page) else {
+        let Some(models) = self.deploying_with(cx) else {
             return false;
         };
-        let models = models.read(cx);
         let scanning =
-            self.deploy != DeployStep::Start && matches!(models.scan(), Machine::Scanning { .. });
-        scanning || models.is_busy()
+            self.deploy != DeployStep::Start && matches!(models.scan(cx), Machine::Scanning { .. });
+        scanning || models.is_busy(cx)
+    }
+
+    /// Finds one's other devices: saved SSH hosts, and where servers in the file run.
+    pub(super) fn load_known(&mut self, cx: &mut Context<Self>) {
+        let hosts = crate::hosts::hosts(cx).read(cx).hosts().to_vec();
+        let providers = self.providers.clone();
+        let task = cx.spawn(async move |this, cx| {
+            let known = cx
+                .background_spawn(async move { devices::known(&hosts, &providers) })
+                .await;
+            let _ = this.update(cx, |this, cx| {
+                this.known = Some(known);
+                cx.notify();
+            });
+        });
+        self._tasks.push(task);
+    }
+
+    /// Saves another device as an SSH host, then opens it.
+    fn add_device(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let add = cx.new(AddHost::new);
+        let added = cx.subscribe_in(&add, window, |this, _, event: &AddHostEvent, window, cx| {
+            let AddHostEvent::Added(host) = event;
+            this.device_added(host.clone(), window, cx);
+        });
+        self.screen = super::Screen::AddDevice(add, added);
+        cx.notify();
+    }
+
+    /// Back on one's devices, with `host` among them, and opens it.
+    fn device_added(&mut self, host: HostId, window: &mut Window, cx: &mut Context<Self>) {
+        self.screen = super::Screen::Hosted;
+        self.device = Some(Device::Other);
+        self.known = None;
+        cx.notify();
+        let hosts = crate::hosts::hosts(cx).read(cx).hosts().to_vec();
+        let providers = self.providers.clone();
+        let task = cx.spawn_in(window, async move |this, cx| {
+            let known = cx
+                .background_spawn(async move { devices::known(&hosts, &providers) })
+                .await;
+            let _ = this.update_in(cx, |this, window, cx| {
+                let added = known
+                    .iter()
+                    .find(|device| device.host.as_ref() == Some(&host))
+                    .cloned();
+                this.known = Some(known);
+                if let Some(device) = added
+                    && matches!(this.screen, super::Screen::Hosted)
+                {
+                    this.open_device(device, false, window, cx);
+                }
+                cx.notify();
+            });
+        });
+        self._tasks.push(task);
+    }
+
+    /// Opens another device: the servers of the provider that runs there, else the device's
+    /// page; with `deploying`, deploying a new model there.
+    pub(super) fn open_device(
+        &mut self,
+        device: devices::Device,
+        deploying: bool,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let Some(host) = device.host.clone() else {
+            if let Some(provider) = &device.provider {
+                self.back_to = Back::Hosted;
+                self.open_provider(provider, window, cx);
+            }
+            return;
+        };
+        if !deploying && let Some(provider) = &device.provider {
+            self.back_to = Back::Hosted;
+            self.open_provider(provider, window, cx);
+            return;
+        }
+        let models = crate::device_models::for_host(&host, &device.label, &device.address, cx);
+        let subscriptions = vec![
+            cx.observe(&models, |_, _, cx| cx.notify()),
+            cx.subscribe_in(
+                &models,
+                window,
+                |this, _, event: &DeviceModelsEvent, window, cx| {
+                    let DeviceModelsEvent::Ready { url } = event;
+                    if matches!(this.screen, super::Screen::Device(_)) {
+                        this.connect_deployed(url.clone(), window, cx);
+                    }
+                },
+            ),
+        ];
+        self.stop_asking();
+        self.deploy = DeployStep::Start;
+        self.expanded.clear();
+        self.address_error = None;
+        if !deploying {
+            self.scan(Device::Other, device.address.clone(), cx);
+        }
+        // Whether it answers over SSH.
+        let ssh = crate::hosts::hosts(cx).read(cx).ssh(&host);
+        if let Some(ssh) = ssh {
+            let task = cx.spawn(async move |this, cx| {
+                let reach = cx
+                    .background_spawn(async move { devices::reach(&ssh) })
+                    .await;
+                let _ = this.update(cx, |this, cx| {
+                    if let super::Screen::Device(screen) = &mut this.screen
+                        && screen.device.host.as_ref() == Some(&host)
+                    {
+                        screen.reach = Some(reach.map_err(SharedString::from));
+                        cx.notify();
+                    }
+                });
+            });
+            self._tasks.push(task);
+        }
+        self.screen = super::Screen::Device(Box::new(DeviceScreen {
+            device,
+            deploying,
+            models,
+            reach: None,
+            _subscriptions: subscriptions,
+        }));
+        cx.notify();
+    }
+
+    /// Connects pi to the model that runs at `url` on the device that shows: as one more
+    /// model of the provider that runs there, else as a new server named after the device.
+    fn connect_deployed(&mut self, url: String, window: &mut Window, cx: &mut Context<Self>) {
+        let super::Screen::Device(screen) = &self.screen else {
+            return;
+        };
+        let (provider, label) = (screen.device.provider.clone(), screen.device.label.clone());
+        match provider {
+            Some(provider) => {
+                self.open_provider(&provider, window, cx);
+                self.add_models_at(url, window, cx);
+            }
+            None => {
+                self.back_to = Back::Hosted;
+                self.open_new_server(vec![url], window, cx);
+                if let super::Screen::Server(server) = &mut self.screen {
+                    // Added as soon as it answers.
+                    server.save_when_connected = true;
+                    let name = server.name.clone();
+                    name.update(cx, |input, cx| input.set_value(label, window, cx));
+                }
+            }
+        }
     }
 
     /// Repaints every [`FRAME`] while something on the page moves, and not otherwise. Driven by
@@ -331,7 +589,7 @@ impl ModelsDialog {
                 Device::Other,
                 AppIcon::Globe,
                 "Another device",
-                "By its address".into(),
+                "Your devices, or by address".into(),
             ));
         // Each choice opens a page of its own; Back goes to the one before.
         let (title, body) = match (self.device, self.this_way) {
@@ -355,7 +613,13 @@ impl ModelsDialog {
             (Some(Device::This), Some(Way::Attach)) => {
                 ("Attach to existing model", self.render_attach(cx))
             }
-            (Some(Device::This), Some(Way::Deploy)) => ("Deploy new model", self.render_deploy(cx)),
+            (Some(Device::This), Some(Way::Deploy)) => (
+                "Deploy new model",
+                match crate::local_models::local_models(cx) {
+                    Some(models) => self.render_deploy(&Models::Here(models), cx),
+                    None => div().into_any_element(),
+                },
+            ),
         };
         v_flex()
             .gap_3()
@@ -447,13 +711,12 @@ impl ModelsDialog {
     }
 
     /// Scans the hardware when asked, shows what it found, and then suggests models for it.
-    fn render_deploy(&self, cx: &mut Context<Self>) -> AnyElement {
-        let Some(models) = crate::local_models::local_models(cx) else {
-            return div().into_any_element();
-        };
+    fn render_deploy(&self, models: &Models, cx: &mut Context<Self>) -> AnyElement {
+        let place = models.place(cx);
+        let here = matches!(models, Models::Here(_));
         // What the app scanned before shows only once asked for here.
         let asked = self.deploy != DeployStep::Start;
-        let (scanning, facts) = match models.read(cx).scan() {
+        let (scanning, facts) = match models.scan(cx) {
             Machine::Scanning { since, found } if asked => (Some((*since, *found)), None),
             Machine::Done { hardware, .. } if asked => (None, Some(hardware.facts())),
             Machine::NotYet | Machine::Scanning { .. } | Machine::Done { .. } => (None, None),
@@ -467,34 +730,54 @@ impl ModelsDialog {
             .child(
                 Button::new("scan-hardware")
                     .icon(Icon::new(IconName::Cpu).text_color(accent))
-                    .label(if facts.is_some() {
-                        "Scan again"
-                    } else {
-                        "Scan local hardware"
+                    .label(match (facts.is_some(), here) {
+                        (true, _) => "Scan again",
+                        (false, true) => "Scan local hardware",
+                        (false, false) => "Scan its hardware",
                     })
                     .when(facts.is_some(), |button| button.outline().xsmall())
                     .when(facts.is_none(), |button| button.form_other(cx))
                     .disabled(scanning.is_some())
-                    .on_click(cx.listener(|this, _, _, cx| this.scan_hardware(cx))),
+                    .on_click(cx.listener({
+                        let models = models.clone();
+                        move |this, _, _, cx| this.scan_hardware(&models, cx)
+                    })),
             );
+        let error = models.error(cx).map(|error| {
+            div()
+                .text_xs()
+                .text_color(crate::theme::palette(cx).error)
+                .child(error)
+        });
         let facts_found = facts.is_some();
         let hardware: AnyElement = match (scanning, facts) {
             (Some((since, found)), _) => crate::ui::hardware::render_scanning(since, found, cx),
             (None, None) => v_flex()
                 .gap_3()
                 .child(label(
-                    "Pistachio looks at this device's processor, memory, graphics and free \
-                     disk to suggest models that run well here. Nothing leaves this device.",
+                    if here {
+                        "Pistachio looks at this device's processor, memory, graphics and free \
+                         disk to suggest models that run well here. Nothing leaves this device."
+                            .to_owned()
+                    } else {
+                        format!(
+                            "Pistachio looks at {place}'s processor, memory, graphics and free \
+                             disk over SSH to suggest models that run well there. The model you \
+                             pick is downloaded and run on {place}, and pi reaches it over your \
+                             network."
+                        )
+                    },
                     cx,
                 ))
                 .child(h_flex().w_full().justify_center().child(scan_button))
+                .children(error)
                 .into_any_element(),
             (None, Some(facts)) => v_flex()
                 .gap_1p5()
                 .child(
                     h_flex()
                         .justify_between()
-                        .child(label("Found on this device", cx))
+                        .child(label(format!("Found on {place}"), cx))
                         .child(scan_button),
                 )
                 .child(crate::ui::hardware::render_facts(&facts, cx))
@@ -502,7 +785,7 @@ impl ModelsDialog {
         };
         let suggest = facts_found.then(|| -> AnyElement {
             if self.deploy == DeployStep::Suggestions {
-                self.render_suggestions(&models, cx)
+                self.render_suggestions(models, &place, cx)
             } else {
                 h_flex()
                     .w_full()
@@ -537,18 +820,18 @@ impl ModelsDialog {
     /// that runs it best here and, where one is faster, a specialized engine.
     fn render_suggestions(
         &self,
-        models: &Entity<LocalModels>,
+        models: &Models,
+        place: &str,
         cx: &mut Context<Self>,
     ) -> AnyElement {
         let (picks, busy, error) = {
-            let state = models.read(cx);
-            let picks: Vec<_> = match state.scan() {
+            let picks: Vec<_> = match models.scan(cx) {
                 Machine::NotYet | Machine::Scanning { .. } => Vec::new(),
                 Machine::Done { suggestions, .. } => suggestions
                     .iter()
                     .map(|suggestion| {
                         let status = |choice: &Option<Choice>| {
-                            choice.as_ref().map(|choice| state.status(choice))
+                            choice.as_ref().map(|choice| models.status(choice, cx))
                         };
                         (
                             suggestion.clone(),
@@ -558,12 +841,12 @@ impl ModelsDialog {
                     })
                     .collect(),
             };
-            (picks, state.is_busy(), state.error().map(str::to_owned))
+            (picks, models.is_busy(cx), models.error(cx))
         };
         crate::online::refresh(cx);
         let body = if picks.is_empty() {
             label(
-                "No model Pistachio knows runs well enough on this device.",
+                format!("No model Pistachio knows runs well enough on {place}."),
                 cx,
             )
             .into_any_element()
@@ -577,7 +860,7 @@ impl ModelsDialog {
         };
         v_flex()
             .gap_1p5()
-            .child(label("Suggested for this device", cx))
+            .child(label(format!("Suggested for {place}"), cx))
             .child(body)
             .children(error.map(|error| {
                 div()
@@ -590,7 +873,7 @@ impl ModelsDialog {
 
     fn render_suggestion(
         &self,
-        models: &Entity<LocalModels>,
+        models: &Models,
         suggestion: &Suggestion,
         default: Option<Status>,
         special: Option<Status>,
@@ -734,7 +1017,7 @@ impl ModelsDialog {
     #[allow(clippy::too_many_arguments, clippy::cast_precision_loss)]
     fn render_choice(
         &self,
-        models: &Entity<LocalModels>,
+        models: &Models,
         tier: &'static str,
         choice: &Choice,
         status: Status,
@@ -901,7 +1184,7 @@ impl ModelsDialog {
     #[allow(clippy::too_many_arguments)]
     fn choice_action(
         &self,
-        models: &Entity<LocalModels>,
+        models: &Models,
         id: &str,
         choice: &Choice,
         status: Status,
@@ -924,7 +1207,7 @@ impl ModelsDialog {
                 button
                     .disabled(busy)
                     .on_click(move |_, window, cx| {
-                        LocalModels::ask_and_set_up(&models, &choice, window, cx);
+                        models.ask_and_set_up(&choice, window, cx);
                     })
                     .into_any_element()
             }
@@ -940,7 +1223,7 @@ impl ModelsDialog {
                     done,
                     total,
                     Some(std::rc::Rc::new(move |_, cx| {
-                        models.update(cx, LocalModels::cancel);
+                        models.cancel(cx);
                     })),
                     cx,
                 )
@@ -952,19 +1235,24 @@ impl ModelsDialog {
                     .label("Run")
                     .outline()
                     .xsmall()
-                    .on_click(move |_, _, cx| models.update(cx, |m, cx| m.run(&choice, cx)))
+                    .on_click(move |_, _, cx| models.run(&choice, cx))
                     .into_any_element()
             }
             Status::Starting => label("Starting…", cx).into_any_element(),
             Status::Running => {
-                let url = models.read(cx).url(choice).unwrap_or_default();
+                let url = models.url(choice, cx).unwrap_or_default();
+                let here = matches!(models, Models::Here(_));
                 Button::new(SharedString::from(id.clone()))
                     .label("Connect")
                     .outline()
                     .xsmall()
                     .on_click(cx.listener(move |this, _, window, cx| {
-                        this.back_to = Back::Hosted;
-                        this.open_new_server(vec![url.clone()], window, cx);
+                        if here {
+                            this.back_to = Back::Hosted;
+                            this.open_new_server(vec![url.clone()], window, cx);
+                        } else {
+                            this.connect_deployed(url.clone(), window, cx);
+                        }
                     }))
                     .into_any_element()
             }
@@ -974,7 +1262,7 @@ impl ModelsDialog {
     fn render_other_device(&self, cx: &mut Context<Self>) -> AnyElement {
         let address = v_flex()
             .gap_1p5()
-            .child(label("Address of the device, or of the server", cx))
+            .child(or_by_address(cx))
             .child(
                 h_flex()
                     .gap_2()
@@ -992,12 +1280,170 @@ impl ModelsDialog {
             ));
         v_flex()
             .gap_4()
+            .child(self.render_known(cx))
             .child(address)
             .children(
                 self.other_device
                     .as_ref()
                     .map(|scan| self.render_scan(Device::Other, scan, cx)),
             )
+            .into_any_element()
+    }
+
+    /// One's other devices, to open: saved SSH hosts and where servers in the file run, in one
+    /// list that ends with adding another.
+    fn render_known(&self, cx: &mut Context<Self>) -> Div {
+        let theme = cx.theme();
+        let (border, hover, muted) = (theme.border, theme.secondary_hover, theme.muted_foreground);
+        let blue = crate::theme::palette(cx).info;
+        let mut rows: Vec<AnyElement> = Vec::new();
+        match &self.known {
+            None => rows.push(
+                h_flex()
+                    .px_3()
+                    .py_2()
+                    .text_sm()
+                    .text_color(muted)
+                    .child("Looking for your devices…")
+                    .into_any_element(),
+            ),
+            Some(known) => {
+                for (ix, device) in known.iter().enumerate() {
+                    let detail: SharedString = match (&device.host_label, &device.host) {
+                        (Some(host), _) => format!("{host} · {}", device.address).into(),
+                        (None, Some(_)) => format!("SSH · {}", device.address).into(),
+                        (None, None) => device.address.clone().into(),
+                    };
+                    let selector = format!("known:{}", device.label);
+                    let name = device.label.clone();
+                    let device = device.clone();
+                    rows.push(
+                        h_flex()
+                            .id(("known-device", ix))
+                            .debug_selector(|| selector.clone())
+                            .px_3()
+                            .py_2()
+                            .gap_2p5()
+                            .cursor_pointer()
+                            .hover(move |style| style.bg(hover))
+                            .when(ix > 0, |this| this.border_t_1().border_color(border))
+                            .child(Icon::from(AppIcon::Server).small().text_color(muted))
+                            .child(div().flex_none().text_sm().child(name))
+                            .child(
+                                div()
+                                    .flex_1()
+                                    .min_w_0()
+                                    .text_xs()
+                                    .text_color(muted)
+                                    .child(FadingText::new(detail)),
+                            )
+                            .child(Icon::new(IconName::ChevronRight).small().text_color(muted))
+                            .on_click(cx.listener(move |this, _, window, cx| {
+                                this.open_device(device.clone(), false, window, cx);
+                            }))
+                            .into_any_element(),
+                    );
+                }
+            }
+        }
+        let first = rows.is_empty();
+        rows.push(
+            h_flex()
+                .id("add-device")
+                .debug_selector(|| "add-device".into())
+                .px_3()
+                .py_2()
+                .gap_1p5()
+                .justify_center()
+                .cursor_pointer()
+                .hover(move |style| style.bg(hover))
+                .when(!first, |this| this.border_t_1().border_color(border))
+                .text_sm()
+                .text_color(blue)
+                .child(Icon::new(IconName::Plus).small().text_color(blue))
+                .child("Add device")
+                .on_click(cx.listener(|this, _, window, cx| this.add_device(window, cx)))
+                .into_any_element(),
+        );
+        v_flex().gap_1p5().child(label("Your devices", cx)).child(
+            v_flex()
+                .border_1()
+                .border_color(border)
+                .rounded_md()
+                .overflow_hidden()
+                .children(rows),
+        )
+    }
+
+    /// A saved SSH host with no provider of its own: the servers on it, and deploying a model
+    /// there.
+    pub(super) fn render_device(
+        &self,
+        screen: &DeviceScreen,
+        cx: &mut Context<Self>,
+    ) -> AnyElement {
+        let palette = crate::theme::palette(cx);
+        let muted = cx.theme().muted_foreground;
+        let (color, state): (Hsla, SharedString) = match &screen.reach {
+            None => (muted, "Checking the device…".into()),
+            Some(Ok(())) => (palette.success, "Device online".into()),
+            Some(Err(_)) => (palette.error, "Device offline".into()),
+        };
+        let status = h_flex()
+            .flex_none()
+            .gap_1p5()
+            .text_xs()
+            .text_color(muted)
+            .child(crate::ui::light(color))
+            .child(state)
+            .into_any_element();
+        let title = if screen.deploying {
+            format!("Deploy new model on {}", screen.device.label)
+        } else {
+            screen.device.label.clone()
+        };
+        let problem = match &screen.reach {
+            Some(Err(error)) => Some(
+                div()
+                    .text_xs()
+                    .text_color(palette.error)
+                    .child(error.clone()),
+            ),
+            _ => None,
+        };
+        let body = if screen.deploying {
+            self.render_deploy(&Models::There(screen.models.clone()), cx)
+        } else {
+            let device = screen.device.clone();
+            let accent = palette.accent_icon;
+            v_flex()
+                .gap_4()
+                .children(
+                    self.other_device
+                        .as_ref()
+                        .filter(|scan| scan.host == screen.device.address)
+                        .map(|scan| self.render_scan(Device::Other, scan, cx)),
+                )
+                .child(
+                    h_flex().w_full().child(
+                        div().debug_selector(|| "deploy-on-device".into()).child(
+                            Button::new("deploy-on-device")
+                                .form_other(cx)
+                                .icon(Icon::from(AppIcon::Download).text_color(accent))
+                                .label("Deploy new model")
+                                .on_click(cx.listener(move |this, _, window, cx| {
+                                    this.open_device(device.clone(), true, window, cx);
+                                })),
+                        ),
+                    ),
+                )
+                .into_any_element()
+        };
+        v_flex()
+            .gap_3()
+            .child(Self::render_top(title, Some(status), cx))
+            .children(problem)
+            .child(body)
             .into_any_element()
     }
 
@@ -1108,4 +1554,17 @@ fn connect_button(
         .flex_none()
         .debug_selector(|| id.into())
         .child(Button::new(id).label("Connect").on_click(on_click))
+}
+
+/// The line between one's devices and an address: "or by address", between two rules.
+fn or_by_address(cx: &App) -> Div {
+    let theme = cx.theme();
+    let rule = || div().flex_1().h(px(1.)).bg(theme.border);
+    h_flex()
+        .gap_2()
+        .text_xs()
+        .text_color(theme.muted_foreground)
+        .child(rule())
+        .child("or by address")
+        .child(rule())
 }

@@ -425,6 +425,7 @@ fn details(model: &'static ImageModel, engine: Option<&'static EngineBuild>) -> 
     // The engine's archives stay, and are unpacked beside them.
     let disk_size = size + engine.map_or(0, |build| build.size() * 2);
     Details {
+        on: None,
         intro: format!(
             "{} by {}: {} Pictures are made on this computer and never sent anywhere.",
             model.label(),

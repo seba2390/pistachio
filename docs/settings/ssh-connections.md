@@ -81,6 +81,10 @@ pi on the host reads a settings folder Pistachio writes there, `~/.pistachio/age
 own `~/.pi` is not changed, and its extensions, skills, prompts and themes are linked in. If the
 host doesn't allow port forwarding, pi there uses its own models, and the model menu says why.
 
+A saved host can also run a model for you: in the Models dialog, **Locally hosted model** →
+**Another device** lists it under **Your devices**, and **Deploy new model** there suggests models
+for its hardware and runs one on it. See [pi & models](pi-and-models.md).
+
 ## Remote sessions
 
 Remote sessions behave like local ones. They are listed in the sidebar under the host (then

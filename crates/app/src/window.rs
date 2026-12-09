@@ -1772,8 +1772,18 @@ impl MainWindow {
             &dialog,
             window,
             move |this, _, event: &ModelsDialogEvent, window, cx| {
-                window.close_dialog(cx);
+                if !matches!(event, ModelsDialogEvent::Changed { .. }) {
+                    window.close_dialog(cx);
+                }
                 match event {
+                    ModelsDialogEvent::Changed { select } => {
+                        if let Some((settings, _)) = &this.settings {
+                            settings.update(cx, SettingsView::models_changed);
+                        }
+                        if visible {
+                            this.reload_models(select.clone(), ReloadReason::Models, window, cx);
+                        }
+                    }
                     ModelsDialogEvent::Saved { select, note } => {
                         if let Some(note) = note {
                             window.push_notification(note.clone(), cx);

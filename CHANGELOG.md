@@ -12,25 +12,20 @@ All notable changes to PI-gui are listed here. The format follows
   with a shared artifacts folder. The sidebar's new Projects tab (⌘3), next to Chat and Code,
   lists them: each folds open to its newest files (and a button that opens the folder) and its
   chats and Code sessions. Start a conversation in a project with its buttons, or move one in
-  with the box button on its row. Code sessions in a project save the documents, pictures and data they make for you in
-  its artifacts folder and find there what its other conversations made; the sandbox lets them
-  change that folder. New project opens a page in the middle of the window, like the welcome
-  screen: pick Local or Shared, name the project and create it.
-- **Shared projects.** Pick Shared on the New project page and sign in with Google's own
-  "Sign in with Google" button (the page waits for the browser, with Cancel, then shows your
-  account): the project's folder is made in your Google Drive, and the + under the project invites people by
-  email. Google sends the invitation; its link opens Pistachio, which joins the project. Every
-  member's Pistachio keeps the project's files the same as Drive's every 30 seconds, also while
-  the others are offline; a file changed by two people at once is kept twice. Faces under the
-  project show who is in it (outlined while invited). No Google Drive app is needed. A project
-  that can't sync shows a warning with the reason and Try again (or Sign in). Settings →
-  General → Shared projects shows the account, with Sign out and Use another account. On
-  Windows and Linux too, an invitation link goes to the Pistachio that is already open.
-- **Qwen4-35B-A3B can be suggested as a local model.** Qwen's new mixture of experts (Apache
-  2.0, 3.8B parameters active) beats Qwen3.8-27B and Inkling 2 Mini on Qwen's agentic coding
-  benchmarks. It comes as a 4-bit (35 GB) or 3-bit (29 GB) download run by llama.cpp, and the
-  Models dialog suggests it as Balanced where it fits with room to spare, such as on a DGX
-  Spark or a 128 GB Mac.
+  with the box button on its row. Code sessions in a project save the documents, pictures and
+  data they make for you in its artifacts folder and find there what its other conversations
+  made; the sandbox lets them change that folder. New project opens a page in the middle of the
+  window, like the welcome screen: pick Local or Shared, name the project and create it.
+- **Shared projects.** Pick Shared on the New project page and sign in with Google's own "Sign
+  in with Google" button (the page waits for the browser, with Cancel, then shows your account):
+  the project's folder is made in your Google Drive, and the + under the project invites people
+  by email. Google sends the invitation; its link opens Pistachio, which joins the project.
+  Every member's Pistachio keeps the project's files the same as Drive's every 30 seconds, also
+  while the others are offline; a file changed by two people at once is kept twice. Faces under
+  the project show who is in it (outlined while invited). No Google Drive app is needed. A
+  project that can't sync shows a warning with the reason and Try again (or Sign in). Settings →
+  General → Shared projects shows the account, with Sign out and Use another account. On Windows
+  and Linux too, an invitation link goes to the Pistachio that is already open.
 
 ### Changed
 
@@ -43,6 +38,32 @@ All notable changes to PI-gui are listed here. The format follows
 - **"Folder" instead of "project" for the folder a Code session works in**, everywhere: the
   Skills page, Settings → Sandboxing & Security, the sandbox's questions ("Always for this
   folder") and the documentation. "Project" now means only the new Projects.
+
+## [0.7.1] - 2026-12-09
+
+### Added
+
+- **Deploy a model on another device.** A device that is one of your saved SSH hosts has a
+  **Deploy new model** button at the bottom of its page in the Models dialog (opened from
+  Settings → pi & models → Other devices, or from Add models → Locally hosted model → Another
+  device). It scans that device's hardware over SSH, suggests models for it, and downloads,
+  checks and runs the one you pick there, where it keeps running on the device's network; pi is
+  connected to it at the device's address as soon as it answers. **Delete from** the device, in
+  the model's details, stops it, deletes its files there and removes it from pi.
+- **Another device lists your devices**: your saved SSH hosts, and the devices servers in
+  `models.json` run on, as one when they are the same machine. **Add device** saves another
+  device as an SSH connection.
+- **Qwen4-35B-A3B can be suggested as a local model.** Qwen's new mixture of experts (Apache
+  2.0, 3.8B parameters active) beats Qwen3.8-27B and Inkling 2 Mini on Qwen's agentic coding
+  benchmarks. It comes as a 4-bit (35 GB) or 3-bit (29 GB) download run by llama.cpp, and the
+  Models dialog suggests it as Balanced where it fits with room to spare, such as on a DGX
+  Spark or a 128 GB Mac.
+
+### Changed
+
+- **Other devices show whether the device is there.** A server on a saved SSH host shows whether
+  the device answers over SSH, and how many of its models run, rather than "Offline" when only
+  its models are stopped. Opened, each model has a light of its own.
 - **llama.cpp b13030** (was b12815), which runs Qwen4.
 - **Qwen4 downloads with Qwen's updated MTP layer** (7 Dec), which guesses further ahead
   correctly. Only the first file of each download changed.
@@ -1207,7 +1228,8 @@ chats, skills and model management. Changes since the last private build:
 - A corrupt `hosts.json` is kept as a backup.
 - A remembered terminal height can no longer squeeze out the chat.
 
-[Unreleased]: https://github.com/seba2390/pistachio/compare/v0.7.0...HEAD
+[Unreleased]: https://github.com/seba2390/pistachio/compare/v0.7.1...HEAD
+[0.7.1]: https://github.com/seba2390/pistachio/compare/v0.7.0...v0.7.1
 [0.7.0]: https://github.com/seba2390/pistachio/compare/v0.6.9...v0.7.0
 [0.6.9]: https://github.com/seba2390/pistachio/compare/v0.6.8...v0.6.9
 [0.6.8]: https://github.com/seba2390/pistachio/compare/v0.6.7...v0.6.8

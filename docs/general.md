@@ -269,8 +269,9 @@ pi reads skills when it starts, so a change restarts it on the same session.
 
 **Add or change models…** in the model menu (or [pi & models](settings/pi-and-models.md))
 connects a locally hosted model (Ollama, LM Studio, llama.cpp, vLLM and others, on this device
-or another) or an API provider. On this device it can also deploy a new model: it scans this
-computer's hardware, suggests models that run well on it, and downloads and runs one on request. The startup model and thinking level are set there too.
+or another) or an API provider. It can also deploy a new model, on this device or on another one
+saved as an SSH connection: it scans that device's hardware, suggests models that run well on
+it, and downloads and runs one there on request. The startup model and thinking level are set there too.
 
 ## Settings → General
 
