@@ -160,15 +160,8 @@ impl EventEmitter<SidebarEvent> for Sidebar {}
 
 impl Sidebar {
     pub fn new(window: &mut Window, cx: &mut Context<Self>) -> Self {
-        let state = cx.default_global::<UiState>().clone();
-        let (mode, projects_tab) = match cx
-            .default_global::<crate::settings::AppSettings>()
-            .start_mode
-        {
-            crate::settings::StartMode::Last => (state.mode, state.projects_tab),
-            crate::settings::StartMode::Chat => (Mode::Chat, false),
-            crate::settings::StartMode::Code => (Mode::Code, false),
-        };
+        // Pistachio always starts in Chat, on its start screen.
+        let (mode, projects_tab) = (Mode::Chat, false);
         let filter = cx.new(|cx| {
             InputState::new(window, cx).placeholder(search_placeholder(mode, projects_tab))
         });

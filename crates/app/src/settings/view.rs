@@ -18,7 +18,7 @@ use gpui_kit::*;
 use pi_config::settings::{StartupDefaults, THINKING_LEVELS};
 use searxng::{Installed, Probe};
 
-use super::{AppSettings, StartMode, TextSize, ThemeChoice, local_search, web_advanced};
+use super::{AppSettings, TextSize, ThemeChoice, local_search, web_advanced};
 use crate::chat::models_dialog::Open as ModelsOpen;
 use crate::code_colors::CodeColors;
 use crate::config::AppConfig;
@@ -420,48 +420,18 @@ impl SettingsView {
                     ),
             )
             .group(
-                SettingGroup::new()
-                    .title("Start")
-                    .item(SettingItem::new(
-                        "Open in",
-                        SettingField::dropdown(
-                            options(&[
-                                ("last", "The mode used last"),
-                                ("chat", "Chat"),
-                                ("code", "Code"),
-                            ]),
-                            |cx| {
-                                match cx.global::<AppSettings>().start_mode {
-                                    StartMode::Last => "last",
-                                    StartMode::Chat => "chat",
-                                    StartMode::Code => "code",
-                                }
-                                .into()
-                            },
-                            |value, cx| {
-                                let mode = match value.as_ref() {
-                                    "chat" => StartMode::Chat,
-                                    "code" => StartMode::Code,
-                                    _ => StartMode::Last,
-                                };
-                                AppSettings::update(cx, |s| s.start_mode = mode);
-                            },
-                        ),
-                    ))
-                    .item(
-                        SettingItem::new(
+                SettingGroup::new().title("Start").item(
+                    SettingItem::new(
+                        "Reopen the last session",
+                        hover_switch(
+                            "settings-switch-1",
                             "Reopen the last session",
-                            hover_switch(
-                                "settings-switch-1",
-                                "Reopen the last session",
-                                |cx| cx.global::<AppSettings>().reopen_last_session,
-                                |on, cx| AppSettings::update(cx, |s| s.reopen_last_session = on),
-                            ),
-                        )
-                        .description(
-                            "Instead of the welcome screen, also for sessions on SSH hosts.",
+                            |cx| cx.global::<AppSettings>().reopen_last_session,
+                            |on, cx| AppSettings::update(cx, |s| s.reopen_last_session = on),
                         ),
-                    ),
+                    )
+                    .description("Instead of the welcome screen, also for sessions on SSH hosts."),
+                ),
             )
             .group(
                 SettingGroup::new().title("Chat mode").item(

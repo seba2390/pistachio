@@ -284,8 +284,8 @@ Appearance
   the whole interface).
 
 Start
-: **Open in** Chat, Code, or the mode used last. **Reopen the last session** instead of the
-  welcome screen, also for sessions on SSH hosts.
+: Pistachio starts in Chat, on its start screen. **Reopen the last session** opens the last
+  session instead, also for sessions on SSH hosts.
 
 Chat mode
 : **Compute with Python** turns [Python in chats](#python-in-chats) on or off. Applies from the

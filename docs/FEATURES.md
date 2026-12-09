@@ -629,7 +629,7 @@ the Sandboxing & Security page light up under the pointer and scroll by themselv
 - **General:** theme (follow the system, light or dark), code colors (the syntax palette for
   code in chat, diffs, skills and `models.json`, with a live preview), the working indicator's
   style (with a live preview), text size (scales the interface),
-  whether to open in Chat, Code or the mode used last, reopening the last session, whether chats
+  reopening the last session at start (otherwise it starts in Chat), whether chats
   compute with Python, and notifications for chats working in the background.
 - **pi & models:** which `pi` to run (`PISTACHIO_PI_BIN` still wins), the model and thinking
   level pi starts with (saved in pi's own `settings.json`, like `/settings` in the terminal),
