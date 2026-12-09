@@ -34,8 +34,35 @@ Everything Pistachio does, in detail. For installation see the [README](../READM
 - pi gets your login shell's environment (API keys, proxies, cloud settings), also when the app is
   started from the Dock or a desktop. Programs can tell by `PISTACHIO_RESOLVING_ENVIRONMENT=1`
   that the shell is only asked for it.
-- Left sidebar with a **Chat | Code** switch (⌘1 / ⌘2):
-  - **Code**: the coding agent in a project folder; sessions are grouped under their folder
+- **Projects**: conversations about one thing, Chat and Code alike, kept together with a shared
+  artifacts folder. The sidebar's Projects tab (⌘3) lists them ("New project" above the search field
+  opens a page in the chat column, like the welcome screen: Local or Shared, a name, Create); each folds open to a Files row (the 3 newest artifacts, shown on click in Pistachio's picture, PDF or text viewer, a
+  picture with the project's others to browse; Office documents open in their app; and
+  "Open in Finder" for the folder, refreshed by a file watcher) and its conversations of both
+  modes, marked with an icon; those leave the Chat and Code lists. A project has buttons for a
+  new chat or Code session in it (which joins with its first message), rename
+  and trash (the project and its artifacts; the conversations stay). A conversation's box button
+  moves it into a project or out; side chats go with their conversation. Code sessions in a
+  project are told of the artifacts folder (`--append-system-prompt`), save what they make for
+  you there, and with the sandbox on may change it (`PISTACHIO_PROJECT_ARTIFACTS`); chats are
+  told the project's name. Kept in `~/.pi/agent/pistachio/projects/<id>/` (`project.json`,
+  `artifacts/`).
+- **Shared projects**: New project → Shared, after signing in with Google (Google's own button
+  images, light or dark, at 1x/2x/3x; desktop OAuth with
+  PKCE and a loopback port; the refresh token in `~/.pi/agent/pistachio/google/account.json`,
+  readable only by the user). The project's folder (`artifacts/`, `members/`) is made in the
+  user's Drive under `Pistachio/`; the + under the project shares it (Drive's
+  `permissions.create`, so Google emails the invitation, its message linking to `join.html`
+  on the docs site, which opens `pistachio://join?project=<folder id>`). Every 30 seconds each
+  member's artifacts folder syncs both ways with Drive (MD5s against the last round's state in
+  `sync.json`; deletions travel; a conflict keeps both copies). Faces under the project show
+  its members, outlined while invited. No Drive for desktop. A project that can't sync gets a
+  warning with the reason and Try again / Sign in; Settings → General → Shared projects shows
+  the account, with Sign out and Use another account. On Windows and Linux a link opened while
+  Pistachio runs goes to it over a socket in the app folder (a loopback port and token on
+  Windows) instead of starting a second copy.
+- Left sidebar with a **Chat | Code | Projects** switch (⌘1 / ⌘2 / ⌘3):
+  - **Code**: the coding agent in a folder; sessions are grouped under their folder
     (collapsible, "+" for a new session there), including ones started from the terminal. A new
     session (⌘N) asks which folder (recent folders, another folder or an SSH host); it never picks
     one by itself.
@@ -206,13 +233,13 @@ Everything Pistachio does, in detail. For installation see the [README](../READM
     the host is connected and forwards to the hidden pi, which listens on a loopback port.
 - **Skills** (Code mode): a Skills button under the Chat | Code switch shows all skills: the
   ones that come with Pistachio, your own library (`~/.pi/agent/skills` and `~/.agents/skills`)
-  and those of your projects (`.pi/skills` and `.agents/skills`), here or on the SSH host. With a
+  and those of your folders (`.pi/skills` and `.agents/skills`), here or on the SSH host. With a
   session open, what pi itself reports for it counts.
   "+" below them writes a `SKILL.md` (name checked against pi's rules, description, instructions
   from a template, optionally "only when I call it" via `disable-model-invocation`) into your
-  personal skills or the `.pi/skills` of a project you choose; existing skills open in an editor,
-  with the toggle and move to trash. pi loads project resources only for trusted folders, and in RPC mode it cannot ask, so
-  the page shows whether the project is trusted and can trust it, saved in pi's own
+  personal skills or the `.pi/skills` of a folder you choose; existing skills open in an editor,
+  with the toggle and move to trash. pi loads a folder's own resources only when it is trusted, and in RPC mode it cannot ask, so
+  the page shows whether the folder is trusted and can trust it, saved in pi's own
   `trust.json` like the terminal's `/trust`. pi reads skills when it starts, so changes restart
   it on the same session.
 - **Formulas**: answers draw LaTeX math with KaTeX's layout and fonts: `$…$` and `\(…\)`
@@ -369,15 +396,15 @@ Linux; Windows is planned, #47).
   rules, checked by a small pi extension. pi itself, its logins and model requests, MCP servers,
   other extensions and your own `!` commands are not sandboxed.
 - **Files:** the home folder is private. Commands and file tools see only the session's folder
-  (and, for a subfolder of a repository, the rest of it), pi's skills, the **tool folders** and the
-  **allowed folders**. Both are lists where each folder has Read and Write to tick (unticking
+  (and, for a subfolder of a repository, the rest of it), the artifacts folder of its project (to
+  change too), pi's skills, the **tool folders** and the **allowed folders**. Both are lists where each folder has Read and Write to tick (unticking
   Read unticks Write; ticking Write ticks Read), a red trash can, and + to add. The tool
   folders start as what this computer has: caches to write (`~/.cargo`, `~/.npm`, `~/.cache`, …),
   programs and settings to read (`~/.nvm`, `~/.local`, `~/.gitconfig`, …) and `$PATH` folders in
   the home folder; switched off, none of them. Outside the home folder, programs and system files
   stay readable, since commands need them. Changes are allowed only in the session's folder,
   temporary folders, the git folder its commits need (also from a subfolder or a worktree) and
-  what is writable in the lists. On macOS the folders on the way to the project (`~`, `~/code`)
+  what is writable in the lists. On macOS the folders on the way to the session's folder (`~`, `~/code`)
   can be listed, since programs find their working folder that way, but nothing in them read.
 - **Always hidden**, also inside an allowed folder: `~/.ssh`, `~/.aws`, `~/.azure`,
   `~/.config/gcloud`, `~/.gnupg`, `~/.config/gh`, `~/.docker/config.json`, `~/.kube`, `~/.netrc`,
@@ -411,7 +438,7 @@ Linux; Windows is planned, #47).
   waited (a command's own timeout may run out meanwhile); a button on its edge shows all the
   details, open at first when something needs care. Its icon says what is asked: violet for git
   and GitHub, blue for a website, amber when something needs care. The answers have an icon and a
-  color each: **Allow** (green), **Always** (blue; for that project, that remote, that kind of
+  color each: **Allow** (green), **Always** (blue; for that folder, that remote, that kind of
   thing: fetch, push, push to the default branch, force push, sign, read or change on GitHub) and
   **Don't allow** (red). Your keys never enter the sandbox; the command's output comes back to the agent. What you
   allowed is listed in Settings → Sandboxing & Security → Git and GitHub, each removable. git's own
@@ -420,7 +447,7 @@ Linux; Windows is planned, #47).
   answered by the gate: the accounts logged in and the git identity, never a token.
 - **Allowed websites:** None (the default), All, or Custom. With None a command reaches a website
   only once you allow it: the first time a conversation's commands use a site, a question like the
-  git gate's asks **Allow** (for that conversation), **Always for this project** (listed under
+  git gate's asks **Allow** (for that conversation), **Always for this folder** (listed under
   "Allowed when asked", each removable) or **Don't allow** (the command gets 403). Connections made
   at once share one question. Custom lets the websites listed through without asking (others are
   asked about), which start as where code and packages come from (GitHub, npm, PyPI, crates.io,
@@ -435,7 +462,7 @@ Linux; Windows is planned, #47).
   `NODE_USE_ENV_PROXY`); tools that ignore those get no network. On Linux, Landlock needs Linux
   6.7 to limit the network.
 - **In a session:** a shield next to the folder in the message box ("Some sites", "No network" or "No sandbox"
-  when that applies); its menu runs the project without a sandbox (or with one again) and opens
+  when that applies); its menu runs the folder without a sandbox (or with one again) and opens
   Settings → Sandboxing & Security. A call the sandbox blocked says so under it, with a button that allows
   reading (or changing) the folder it tried to use (not for the system's own folders, such as
   `/bin`).
@@ -569,7 +596,7 @@ live in `~/.pi/agent/pistachio/speech/`.
 - The extension polls the job and sends each step's preview as a partial result; the chat shows a
   picture card in the middle of the conversation (the preview breathing while the engine draws
   and each step's preview sharpening out of large pixels, a progress bar, Stop) and then the PNG,
-  saved to `images/output/` or, in Code sessions, to a path in the project. Clicking the picture
+  saved to `images/output/` or, in Code sessions, to a path in the folder. Clicking the picture
   opens it in the picture viewer; clicking the card's line shows the prompt the model sent in
   full, with the shape and path it asked for and a button to copy it. Models that read images
   also get the picture they made.
@@ -614,7 +641,7 @@ the Sandboxing & Security page light up under the pointer and scroll by themselv
 - **General:** theme (follow the system, light or dark), code colors (the syntax palette for
   code in chat, diffs, skills and `models.json`, with a live preview), the working indicator's
   style (with a live preview), text size (scales the interface),
-  whether to open in Chat, Code or the mode used last, reopening the last session, whether chats
+  reopening the last session at start (otherwise it starts in Chat), whether chats
   compute with Python, and notifications for chats working in the background.
 - **pi & models:** which `pi` to run (`PISTACHIO_PI_BIN` still wins), the model and thinking
   level pi starts with (saved in pi's own `settings.json`, like `/settings` in the terminal),
@@ -638,7 +665,7 @@ the Sandboxing & Security page light up under the pointer and scroll by themselv
   command that installs bubblewrap where it is missing), on or off, the tools' folders, the
   allowed folders (read-only or to change), the network (None, All, or Custom with the allowed
   sites), and what the agent may do with your git and GitHub logins without asking (Git and
-  GitHub). Also which project files pi loads: pi's `defaultProjectTrust` and the saved
+  GitHub). Also which of a folder's own files pi loads: pi's `defaultProjectTrust` and the saved
   decisions in its `trust.json`, which can be removed.
 - **Tools:** the tools the model gets in chats and in Code sessions on this computer. Each mode
   starts with how much of the model's context its tools take with every message: about how many
@@ -724,7 +751,7 @@ Composer behaviour mirrors pi's terminal.
 | Ctrl+T / Ctrl+O | Expand all thinking / tool output |
 | ⌘N / ⌘B / ⌘⌥B | New chat or session / toggle sidebar / toggle right panel |
 | ⌘⇧N | Side chat of the conversation you are in |
-| ⌘1 / ⌘2 | Chat mode / Code mode |
+| ⌘1 / ⌘2 / ⌘3 | Chat mode / Code mode / Projects |
 | ⌘F | Find in the conversation |
 | Enter / Shift+Enter, ⌘G / ⌘⇧G | Next / previous match (in the find bar) |
 | ⌘⇧D / ⌘⇧E | Changes / files panel |

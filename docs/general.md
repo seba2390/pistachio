@@ -5,10 +5,10 @@ its page under Settings in the menu.
 
 ## Chat and Code
 
-The switch at the top of the sidebar picks the mode (⌘1 / ⌘2).
+The switch at the top of the sidebar picks the mode (⌘1 / ⌘2); its third tab, [Projects](#projects) (⌘3), lists your projects.
 
 Code
-: The coding agent in a project folder, with pi's tools (read, write, edit, bash). Sessions are
+: The coding agent in a folder, with pi's tools (read, write, edit, bash). Sessions are
   grouped under their folder in the sidebar, including ones started from pi in the terminal. A
   new session (⌘N) asks for the folder: a recent one, another folder, or one on an
   [SSH host](settings/ssh-connections.md). It never picks one by itself.
@@ -26,6 +26,65 @@ waiting for pi to start. If pi stops (a crash or a failed start), the chat offer
 
 pi gets your login shell's environment (API keys, proxies, cloud settings), also when
 Pistachio is started from the Dock or a desktop launcher.
+
+## Projects
+
+A project keeps conversations about one thing together, in Chat and Code alike, with a folder of
+files they share: its artifacts.
+
+- **Projects** (⌘3), next to Chat and Code at the top of the sidebar, lists your projects and
+  opens the New project page (Chat and Code likewise open their start screens).
+  **New project**, above the search field, opens a page in the middle of the window: pick
+  **Local** or **Shared**, name the project and click **Create project** (or press Enter).
+  **Back** leaves the page without making one. A project folds open to show its files and its
+  conversations, chats and Code sessions together, each marked with its icon. Conversations
+  in a project no longer show under Chat or Code.
+- **Files** in a project lists the newest files of its artifacts folder. Click one to see it
+  in Pistachio: a picture in the picture viewer (← and → go through the project's other
+  pictures), a PDF in the PDF viewer, text in the text viewer. Office documents open in their
+  own app. **Open in Finder** on the row (or **All files**) opens the folder.
+- The chat and code buttons on a project start a new chat or Code session in it. A Code session starts in the
+  folder of the project's latest Code session; with none, in the open session's folder, else
+  Pistachio asks which folder. The conversation joins the project with its first message.
+- The box button on a conversation moves it into a project, to another one or out of its
+  project. Side chats go with their conversation.
+- The agent of a Code session in a project is told about the artifacts folder, saves the
+  documents, pictures and data it makes for you there, and looks there for what other
+  conversations of the project made. With the [sandbox](#sandbox-and-the-git-gate) on, its
+  commands may change that folder. Chats are told which project they are in. A conversation
+  moved into a project learns of it when it is opened again.
+- The other buttons on a project rename it or move it, with its artifacts, to the trash. Its
+  conversations stay.
+
+Projects are kept on this computer, in `~/.pi/agent/pistachio/projects/`.
+
+### Shared projects
+
+A shared project's files are shared with the people you invite, through your Google Drive.
+Nobody needs the Google Drive app.
+
+- On the **New project** page, pick **Shared**. The first time, **Sign in with Google** opens
+  Google's sign-in page in your browser; allow Pistachio to see and change your Drive files.
+  The page waits for the browser meanwhile (**Cancel** stops waiting). Signed in, it shows your
+  Google account; **Create shared project** makes the project. Pistachio stays signed in.
+- **Settings → General → Shared projects** shows the Google account in use. **Sign out**
+  stops syncing until you sign in again; **Use another account** signs out and opens Google's
+  sign-in page to pick another one (it sees only the projects it was invited to). The New
+  project page offers **Use another account** too.
+- The project's folder is made in a **Pistachio** folder in your Drive.
+- Under a shared project, a face per member shows who is in it; an outlined face is invited but
+  hasn't joined yet. The **+** invites people: paste one or more email addresses. Google emails
+  them the invitation, with a link that opens Pistachio and joins the project.
+- Pistachio keeps the project's files the same as Drive's every 30 seconds while it is open, so
+  everyone's changes arrive even when the others are offline. A file deleted by one member is
+  deleted for all (Drive keeps it in its trash for 30 days). A file changed by two members at
+  once is kept twice: the second copy is named `name (conflict, who).ext`.
+- When a shared project can't sync (no network, signed out, its Drive folder gone), a warning
+  sign shows next to its name, and under it the reason with **Try again** (or **Sign in**,
+  which opens Settings). A notification says so once, when it starts failing.
+- Clicking an invitation link while Pistachio is open hands it to the open Pistachio, on every
+  system.
+- Conversations stay on each member's computer; only the project's files are shared.
 
 ## The conversation
 
@@ -46,7 +105,7 @@ Pistachio is started from the Dock or a desktop launcher.
   the picture as shown. Drag or use two fingers to move a zoomed picture; a double click
   switches between fitted and actual size. ← / → browse, Esc closes it. Edits never change the
   file the picture came from.
-- In Code mode, a file of the project that an answer names (`main.rs`, `src/main.rs:12`) is a
+- In Code mode, a file of the folder that an answer names (`main.rs`, `src/main.rs:12`) is a
   link that opens it in the [Files panel](#side-panels-and-terminal), at the line if one is
   given.
 - From two prompts on, dots at the left edge mark each prompt. Hover one to preview it, click
@@ -180,28 +239,28 @@ picture to open it in the picture viewer, or the card's line to see the prompt t
 
 In Code sessions on this computer (macOS and Linux), the agent's commands run in a sandbox
 (Seatbelt on macOS, bubblewrap or Landlock on Linux), and pi's file tools keep to the same
-rules. Commands see the project and the folders you allow, never your keys, and reach only the
+rules. Commands see the session's folder and the folders you allow, never your keys, and reach only the
 websites you allow.
 
 When the agent needs your logins (`git push` and `pull`, `gh`, signing a commit), a card above
 the message box says exactly what will happen and asks: **Allow**, **Always** (for this
-project) or **Don't allow**. Allowed commands run outside the sandbox, and the agent gets only
+folder) or **Don't allow**. Allowed commands run outside the sandbox, and the agent gets only
 their output.
 
-The shield next to the folder shows the session's sandbox; its menu runs the project without
+The shield next to the folder shows the session's sandbox; its menu runs the folder without
 one (or with one again). Everything is set on
 [Sandboxing & Security](settings/sandboxing-and-security.md).
 
 ## Skills
 
 The **Skills** button under the Chat | Code switch lists every skill: the ones that come with
-Pistachio, your own (`~/.pi/agent/skills`, `~/.agents/skills`) and your projects'
+Pistachio, your own (`~/.pi/agent/skills`, `~/.agents/skills`) and your folders'
 (`.pi/skills`, `.agents/skills`), on this computer or the SSH host.
 
-- **+** writes a new `SKILL.md` into your skills or a project's `.pi/skills`. Optionally it is
+- **+** writes a new `SKILL.md` into your skills or a folder's `.pi/skills`. Optionally it is
   used only when you call it.
 - Click a skill to edit it, turn it off or move it to the trash.
-- pi loads a project's skills only if the project is trusted. The page shows whether it is and
+- pi loads a folder's skills only if the folder is trusted. The page shows whether it is and
   can trust it (saved in pi's `trust.json`, like `/trust`).
 
 pi reads skills when it starts, so a change restarts it on the same session.
@@ -235,8 +294,12 @@ Appearance
   the whole interface).
 
 Start
-: **Open in** Chat, Code, or the mode used last. **Reopen the last session** instead of the
-  welcome screen, also for sessions on SSH hosts.
+: Pistachio starts in Chat, on its start screen. **Reopen the last session** opens the last
+  session instead, also for sessions on SSH hosts.
+
+Shared projects
+: **Google account**: the account [shared projects](#shared-projects) sync through, with
+  **Sign out** and **Use another account**; **Sign in with Google** when signed out.
 
 Chat mode
 : **Compute with Python** turns [Python in chats](#python-in-chats) on or off. Applies from the
@@ -334,7 +397,7 @@ about 4 MB. Turning **Keep a log file** off stops it and deletes both files.
 | Ctrl+T / Ctrl+O | Expand all thinking / tool output |
 | ⌘N | New chat or session |
 | ⌘⇧N | Side chat |
-| ⌘1 / ⌘2 | Chat / Code |
+| ⌘1 / ⌘2 / ⌘3 | Chat / Code / Projects |
 | ⌘B / ⌘⌥B | Sidebar / right panel |
 | ⌘⇧D / ⌘⇧E | Diff / Files panel |
 | Ctrl+` | Terminal |
@@ -353,6 +416,7 @@ Pistachio keeps its own files in `~/.pi/agent/pistachio/`:
 | `settings.json` | The app's settings |
 | `hosts.json` | Saved SSH connections |
 | `chat/` | The empty folder chats run pi in |
+| `projects/` | [Projects](#projects): each one's `project.json` and `artifacts/` folder |
 | `deepsearch/` | Web search settings and prompts |
 | `sandbox/settings.json` | Sandbox settings |
 | `documents/` | Downloaded document parsers |

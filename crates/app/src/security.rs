@@ -36,7 +36,7 @@ impl TrustDefault {
 
     pub fn label(self) -> &'static str {
         match self {
-            Self::Ask => "Load only after I trust the project",
+            Self::Ask => "Load only after I trust the folder",
             Self::Always => "Always load",
             Self::Never => "Never load",
         }

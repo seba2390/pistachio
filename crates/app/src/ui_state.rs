@@ -14,6 +14,8 @@ use serde::{Deserialize, Serialize};
 #[serde(default)]
 pub struct UiState {
     pub mode: Mode,
+    /// The sidebar shows the Projects tab (its list of projects) instead of `mode`'s.
+    pub projects_tab: bool,
     /// Code-mode folders whose session list is collapsed. Folders and hosts on SSH hosts
     /// use keys from [`remote_key`].
     pub collapsed: BTreeSet<PathBuf>,

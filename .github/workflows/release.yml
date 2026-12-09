@@ -20,6 +20,11 @@ permissions:
 env:
   CARGO_TERM_COLOR: always
   CARGO_INCREMENTAL: 0
+  # Google sign-in for shared projects (crates/google): built into the app. A desktop app's
+  # OAuth client secret isn't confidential; it is a repository secret only to keep it out of
+  # the source.
+  PISTACHIO_GOOGLE_CLIENT_ID: ${{ secrets.PISTACHIO_GOOGLE_CLIENT_ID }}
+  PISTACHIO_GOOGLE_CLIENT_SECRET: ${{ secrets.PISTACHIO_GOOGLE_CLIENT_SECRET }}
   CI_MONITOR_SECONDS: 30
 
 jobs:

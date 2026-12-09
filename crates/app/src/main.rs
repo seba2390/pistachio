@@ -18,6 +18,7 @@ mod demo;
 mod device_models;
 mod devices;
 mod document_parsers;
+mod google;
 mod hosts;
 mod imaging;
 mod local_models;
@@ -29,13 +30,16 @@ mod panels;
 mod perf;
 mod persist;
 mod pi_place;
+mod projects;
 mod relay;
 mod remote_ui;
 mod search_server;
 mod security;
 mod settings;
+mod shared_projects;
 mod shell_env;
 mod sidebar;
+mod single_instance;
 mod skills;
 mod stt;
 mod syntax;
@@ -96,6 +100,42 @@ fn main() {
 
     let app = application().with_assets(assets::AppAssets);
     app.on_reopen(window::reopen);
+    // Addresses Pistachio is asked to open (an invitation's `pistachio://join?...`): on macOS
+    // from the system, elsewhere from the command line.
+    let (urls_tx, urls_rx) = async_channel::unbounded::<String>();
+    let args_tx = urls_tx.clone();
+    app.on_open_urls(move |urls| {
+        for url in urls {
+            let _ = urls_tx.try_send(url);
+        }
+    });
+    let links: Vec<String> = std::env::args()
+        .skip(1)
+        .filter(|arg| arg.starts_with("pistachio://"))
+        .collect();
+    // Windows and Linux start a new Pistachio for a link: hand it to the one running, if any.
+    let app_dir = pi_sessions::app_dir();
+    if !cfg!(target_os = "macos")
+        && !links.is_empty()
+        && app_dir
+            .as_deref()
+            .is_some_and(|dir| single_instance::hand_over(dir, &links))
+    {
+        std::process::exit(0);
+    }
+    if !cfg!(target_os = "macos")
+        && let Some(dir) = &app_dir
+    {
+        let tx = args_tx.clone();
+        if let Err(error) = single_instance::listen(dir, move |link| {
+            let _ = tx.try_send(link);
+        }) {
+            log::warn!("links opened later will start another Pistachio: {error}");
+        }
+    }
+    for link in links {
+        let _ = args_tx.try_send(link);
+    }
     app.run(move |cx| {
         perf::phase("app_run");
         let config = config::AppConfig::detect(child_env);
@@ -126,6 +166,8 @@ fn main() {
         local_models::init(cx);
         imaging::init(cx);
         settings::apply_pi_program(cx);
+        cx.set_global(projects::Projects::load());
+        shared_projects::init(cx);
         cx.set_global(ui_state::UiState::load(
             ui_state::UiState::path().as_deref(),
         ));
@@ -142,6 +184,15 @@ fn main() {
         perf::phase("app_init");
         window::open_main_window(cx);
         perf::phase("window_opened");
+        cx.spawn(async move |cx| {
+            while let Ok(url) = urls_rx.recv().await {
+                cx.update(|cx| {
+                    cx.activate(true);
+                    shared_projects::open_url(cx, &url);
+                });
+            }
+        })
+        .detach();
         cx.activate(true);
     });
 }

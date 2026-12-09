@@ -34,6 +34,7 @@ static EMBEDDED: &[(&str, &[u8])] = embedded![
     "icons/paperclip.svg",
     "icons/pencil.svg",
     "icons/pi-logo.svg",
+    "icons/pi-serif.svg",
     "icons/play.svg",
     "icons/rotate-ccw.svg",
     "icons/square-pen.svg",
@@ -69,6 +70,14 @@ static EMBEDDED: &[(&str, &[u8])] = embedded![
     "icons/zap.svg",
     "icons/ban.svg",
     "icons/pin.svg",
+    "icons/folder-plus.svg",
+    "icons/users.svg",
+    "google/sign-in-light.png",
+    "google/sign-in-light@2x.png",
+    "google/sign-in-light@3x.png",
+    "google/sign-in-dark.png",
+    "google/sign-in-dark@2x.png",
+    "google/sign-in-dark@3x.png",
     "themes/pi.json",
 ];
 

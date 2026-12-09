@@ -46,6 +46,9 @@ pub struct Context {
     /// The folders of `$PATH`: those in the home folder hold the user's own tools, which stay
     /// readable with the tool folders.
     pub path: Vec<PathBuf>,
+    /// The artifacts folder of the session's project ([`crate::ARTIFACTS_ENV`]), if it is part
+    /// of one: writable like the session's folder.
+    pub artifacts: Option<PathBuf>,
 }
 
 impl Context {
@@ -74,11 +77,15 @@ impl Context {
             .or_else(|| home.as_ref().map(|home| home.join(".pi").join("agent")));
         let path =
             std::env::var_os("PATH").map_or_default(|path| std::env::split_paths(&path).collect());
+        let artifacts = std::env::var_os(crate::ARTIFACTS_ENV)
+            .map(PathBuf::from)
+            .filter(|dir| dir.is_absolute());
         Self {
             home,
             temp,
             agent_dir,
             path,
+            artifacts,
         }
     }
 }
@@ -97,6 +104,7 @@ impl Policy {
         let mut writable = vec![project.clone()];
         writable.extend(cx.temp.iter().map(|dir| resolve(dir)));
         writable.extend(git_dirs(&project));
+        writable.extend(cx.artifacts.as_deref().map(resolve));
         let mut readable = Vec::new();
         // A subfolder of a repository: git reads the rest of it (unless that is the home folder,
         // kept in git by some).
@@ -266,6 +274,7 @@ mod tests {
                 home.join("bin"),
                 home.to_path_buf(),
             ],
+            artifacts: None,
         }
     }
 
@@ -290,6 +299,22 @@ mod tests {
             None
         );
         assert!(Policy::for_project(&unsandboxed, &dir.path().join("other"), &cx).is_some());
+    }
+
+    #[test]
+    fn a_projects_artifacts_folder_is_writable_and_other_projects_stay_hidden() {
+        let dir = tempfile::tempdir().expect("temp dir");
+        let home = dir.path().canonicalize().expect("canonical");
+        let projects = home.join(".pi/agent/pistachio/projects");
+        let cx = Context {
+            artifacts: Some(projects.join("trip/artifacts")),
+            ..context(&home)
+        };
+        let policy =
+            Policy::for_project(&Settings::default(), &home.join("code/app"), &cx).expect("policy");
+        assert!(policy.may_write(&projects.join("trip/artifacts/plan.md")));
+        assert!(!policy.may_read(&projects.join("other/artifacts/notes.md")));
+        assert!(!policy.may_read(&projects.join("trip/project.json")));
     }
 
     #[test]

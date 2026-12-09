@@ -13,8 +13,8 @@ Chat (⌘1)
   it on.
 
 Code (⌘2)
-: The coding agent, working in a project folder. It reads and edits files and runs commands, in a
-  [sandbox](sandbox.md) on this computer. Beside it you have the project's git changes, a file
+: The coding agent, working in a folder. It reads and edits files and runs commands, in a
+  [sandbox](sandbox.md) on this computer. Beside it you have the folder's git changes, a file
   tree and a terminal.
 
 Use **Chat** for questions, writing, research and thinking things through. Use **Code** when the
@@ -69,7 +69,7 @@ SearXNG, which Pistachio can run on this computer), see [Web search](../settings
 
 ## When to switch to Code
 
-Chat can't read your project. If you find yourself pasting code into a chat, open it in Code
+Chat can't read your files. If you find yourself pasting code into a chat, open it in Code
 instead: the agent can read the files itself, make the change and run the tests.
 
 **Next:** [Your first Code session](first-code-session.md).

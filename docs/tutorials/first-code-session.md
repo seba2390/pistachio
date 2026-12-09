@@ -1,9 +1,9 @@
 # Your first Code session
 
-Open a project, have the agent change it, check the change and commit it. Shortcuts use ⌘; use
+Open a folder, have the agent change it, check the change and commit it. Shortcuts use ⌘; use
 Ctrl on Linux and Windows.
 
-## Open a project
+## Open a folder
 
 1. Press ⌘2 for **Code**.
 2. Press ⌘N. Pistachio asks which folder to work in: a recent one, another folder, or one on an
@@ -50,7 +50,7 @@ The wheel in the message box shows how much of the model's context is used. When
 Open the right panel with ⌘⌥B.
 
 **Diff** (⌘⇧D)
-: The project's git changes, with syntax colors: everything the agent changed, in one place.
+: The folder's git changes, with syntax colors: everything the agent changed, in one place.
 
 **Files** (⌘⇧E)
 : A file tree. Click a file to read it with line numbers. **Mention**, the **+** on a row, or
@@ -60,7 +60,7 @@ A file the agent names in its answer (`src/export.rs:42`) is a link that opens i
 panel, at that line.
 
 **Terminal** (Ctrl+`)
-: A terminal at the bottom, in the project folder: run the tests yourself, or start the app.
+: A terminal at the bottom, in the folder: run the tests yourself, or start the app.
   Each folder keeps its own shell, so a dev server keeps running when you switch sessions.
 
 If you don't like a change, say so and the agent fixes it. To try a different approach without

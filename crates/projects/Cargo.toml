@@ -1,0 +1,24 @@
+[package]
+name = "projects"
+description = "Projects: named groups of conversations that share an artifacts folder"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+anyhow.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+fastrand.workspace = true
+log.workspace = true
+md5 = { package = "md-5", version = "0.10" }
+
+[dev-dependencies]
+tempfile.workspace = true
+pretty_assertions.workspace = true
+
+[lints]
+workspace = true

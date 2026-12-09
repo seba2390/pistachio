@@ -1,4 +1,4 @@
-//! The left sidebar: the Chat | Code switch, new chat, and previous sessions.
+//! The left sidebar: the Chat | Code | Projects switch, new chat, and previous sessions.
 //!
 //! The list comes from pi's session files (read-only, via `pi-sessions`) and is refreshed by
 //! a filesystem watcher, so sessions created by the terminal `pi` appear here too. Chat mode
@@ -6,6 +6,10 @@
 //! can be collapsed (remembered in [`UiState`]). Below them, Code mode lists each saved SSH
 //! host's sessions (fetched over the host's shared connection by [`crate::hosts`]), grouped by
 //! host and then folder, with the host's status dot on its header.
+//!
+//! The Projects tab lists the user's projects ([`crate::projects`]), each folding out into its
+//! files (the newest few, and a button that opens the folder) and its conversations of both
+//! modes. Conversations in a project are left out of the Chat and Code lists.
 
 mod rows;
 mod typing;
@@ -28,6 +32,9 @@ use crate::ui::QuietButton as _;
 use crate::ui::{AppIcon, TOP_BAR_HEIGHT, TRAFFIC_LIGHT_INSET, WindowDrag};
 use crate::ui_state::UiState;
 
+/// How many of a project's newest files its Files row lists.
+const RECENT_ARTIFACTS: usize = 3;
+
 /// Session events carry the SSH host the session lives on (`None`: this computer).
 #[derive(Debug, Clone)]
 pub enum SidebarEvent {
@@ -36,7 +43,7 @@ pub enum SidebarEvent {
     NewChat,
     /// A new Code session in this folder.
     NewInFolder(Option<HostId>, PathBuf),
-    /// The user switched between Chat and Code.
+    /// The user picked Chat or Code in the switch.
     ModeChanged(Mode),
     Collapse,
     Delete(Option<HostId>, SessionSummary),
@@ -49,6 +56,21 @@ pub enum SidebarEvent {
     ShowSettings,
     /// Move every session of this folder (on this host) to the trash.
     DeleteFolder(Option<HostId>, PathBuf),
+    /// Make a project (asks for its name).
+    NewProject,
+    /// A new conversation of this mode in this project.
+    NewInProject(String, Mode),
+    RenameProject(String),
+    /// Invite people to this shared project (asks for their addresses).
+    InviteToProject(String),
+    /// Move this project (and its artifacts) to the trash.
+    DeleteProject(String),
+    /// Show this project's artifacts folder in the file manager.
+    ShowArtifacts(String),
+    /// Show this file of this project's in Pistachio's viewer.
+    OpenArtifact(String, PathBuf),
+    /// Put a session (on this computer) in a project, or take it out of its project (`None`).
+    MoveToProject(PathBuf, Option<String>),
 }
 
 /// What a session is doing, as shown next to its row.
@@ -98,7 +120,12 @@ pub(super) enum RowTitle {
 
 #[allow(clippy::struct_excessive_bools)] // independent view flags
 pub struct Sidebar {
+    /// The mode of the conversation shown, and of the list unless `projects_tab`.
     mode: Mode,
+    /// The Projects tab is showing.
+    projects_tab: bool,
+    /// Each project's newest files, by project id; read in the background.
+    artifacts: HashMap<String, projects::Artifacts>,
     /// Sessions that are working, waiting for an answer or finished unseen, by host and file.
     activity: HashMap<(Option<HostId>, PathBuf), Activity>,
     spinner: Option<Task<()>>,
@@ -124,6 +151,8 @@ pub struct Sidebar {
     scroll: ScrollHandle,
     _watcher: Option<workspace::watch::Watcher>,
     _refresh: Task<()>,
+    _artifacts_watcher: Option<workspace::watch::Watcher>,
+    _artifacts_refresh: Task<()>,
     _subscriptions: Vec<Subscription>,
 }
 
@@ -131,15 +160,11 @@ impl EventEmitter<SidebarEvent> for Sidebar {}
 
 impl Sidebar {
     pub fn new(window: &mut Window, cx: &mut Context<Self>) -> Self {
-        let mode = match cx
-            .default_global::<crate::settings::AppSettings>()
-            .start_mode
-        {
-            crate::settings::StartMode::Last => cx.default_global::<UiState>().mode,
-            crate::settings::StartMode::Chat => Mode::Chat,
-            crate::settings::StartMode::Code => Mode::Code,
-        };
-        let filter = cx.new(|cx| InputState::new(window, cx).placeholder(search_placeholder(mode)));
+        // Pistachio always starts in Chat, on its start screen.
+        let (mode, projects_tab) = (Mode::Chat, false);
+        let filter = cx.new(|cx| {
+            InputState::new(window, cx).placeholder(search_placeholder(mode, projects_tab))
+        });
         let subscriptions = vec![
             cx.subscribe(&filter, |_, _, event: &InputEvent, cx| {
                 if matches!(event, InputEvent::Change) {
@@ -151,6 +176,13 @@ impl Sidebar {
                 this.start_typing(cx);
                 cx.notify();
             }),
+            cx.observe_global::<crate::projects::Projects>(|this, cx| {
+                this.refresh_artifacts(cx);
+                cx.notify();
+            }),
+            // A shared project's sync problem, and the account it syncs as.
+            cx.observe_global::<crate::shared_projects::SharedProjects>(|_, cx| cx.notify()),
+            cx.observe_global::<crate::google::Google>(|_, cx| cx.notify()),
         ];
         let mut subscriptions = subscriptions;
         if let Some(names) = crate::naming::names(cx) {
@@ -163,6 +195,8 @@ impl Sidebar {
         }
         let mut this = Self {
             mode,
+            projects_tab,
+            artifacts: HashMap::new(),
             activity: HashMap::new(),
             spinner: None,
             typed: HashMap::new(),
@@ -179,10 +213,14 @@ impl Sidebar {
             scroll: ScrollHandle::new(),
             _watcher: None,
             _refresh: Task::ready(()),
+            _artifacts_watcher: None,
+            _artifacts_refresh: Task::ready(()),
             _subscriptions: subscriptions,
         };
         this.watch(cx);
         this.refresh(cx);
+        this.watch_artifacts(cx);
+        this.refresh_artifacts(cx);
         // Relative times ("5m") age without any file change; the view is cached, so
         // repaint it once a minute.
         cx.spawn(async move |this, cx| {
@@ -211,18 +249,105 @@ impl Sidebar {
         }
         self.mode = mode;
         UiState::update(cx, |state| state.mode = mode);
+        if self.projects_tab {
+            // The Projects tab stays; only the mode of what it opened changed.
+            cx.notify();
+            return;
+        }
         self.filter.update(cx, |filter, cx| {
-            filter.set_placeholder(search_placeholder(mode), window, cx);
+            filter.set_placeholder(search_placeholder(mode, false), window, cx);
         });
         self.scroll.set_offset(point(px(0.), px(0.)));
         cx.notify();
     }
 
-    fn switch_mode(&mut self, mode: Mode, window: &mut Window, cx: &mut Context<Self>) {
-        if self.mode != mode {
-            self.set_mode(mode, window, cx);
-            cx.emit(SidebarEvent::ModeChanged(mode));
+    /// Shows the Projects tab, or leaves it for the current mode's list. The conversation shown
+    /// stays.
+    pub fn set_projects_tab(&mut self, on: bool, window: &mut Window, cx: &mut Context<Self>) {
+        if self.projects_tab == on {
+            return;
         }
+        self.projects_tab = on;
+        UiState::update(cx, |state| state.projects_tab = on);
+        let placeholder = search_placeholder(self.mode, on);
+        self.filter.update(cx, |filter, cx| {
+            filter.set_placeholder(placeholder, window, cx);
+        });
+        self.scroll.set_offset(point(px(0.), px(0.)));
+        if on {
+            self.refresh_artifacts(cx);
+        }
+        cx.notify();
+    }
+
+    /// A mode's tab: its list, and its start screen in the window (also when already there).
+    fn switch_mode(&mut self, mode: Mode, window: &mut Window, cx: &mut Context<Self>) {
+        self.set_projects_tab(false, window, cx);
+        self.set_mode(mode, window, cx);
+        cx.emit(SidebarEvent::ModeChanged(mode));
+    }
+
+    /// Reads every project's newest files again, in the background.
+    fn refresh_artifacts(&mut self, cx: &mut Context<Self>) {
+        let Some(projects) = cx.try_global::<crate::projects::Projects>() else {
+            return;
+        };
+        let folders: Vec<(String, PathBuf)> = projects
+            .list()
+            .iter()
+            .filter_map(|project| Some((project.id.clone(), projects.artifacts(&project.id)?)))
+            .collect();
+        self._artifacts_refresh = cx.spawn(async move |this, cx| {
+            let artifacts = cx
+                .background_executor()
+                .spawn(async move {
+                    folders
+                        .into_iter()
+                        .map(|(id, dir)| (id, projects::recent_artifacts(&dir, RECENT_ARTIFACTS)))
+                        .collect::<HashMap<_, _>>()
+                })
+                .await;
+            let _ = this.update(cx, |this, cx| {
+                if this.artifacts != artifacts {
+                    this.artifacts = artifacts;
+                    cx.notify();
+                }
+            });
+        });
+    }
+
+    /// Lists projects' files again whenever something in the projects folder changes.
+    fn watch_artifacts(&mut self, cx: &mut Context<Self>) {
+        let Some(dir) = cx
+            .try_global::<crate::projects::Projects>()
+            .and_then(crate::projects::Projects::dir)
+        else {
+            return;
+        };
+        if std::fs::create_dir_all(&dir).is_err() {
+            return;
+        }
+        let (sender, receiver) = async_channel::bounded::<()>(1);
+        match workspace::watch::Watcher::new(&dir, Duration::from_millis(400), move |_| {
+            let _ = sender.try_send(());
+        }) {
+            Ok(watcher) => self._artifacts_watcher = Some(watcher),
+            Err(error) => {
+                log::warn!("cannot watch {}: {error}", dir.display());
+                return;
+            }
+        }
+        cx.spawn(async move |this, cx| {
+            while receiver.recv().await.is_ok() {
+                if this
+                    .update(cx, |this, cx| this.refresh_artifacts(cx))
+                    .is_err()
+                {
+                    break;
+                }
+            }
+        })
+        .detach();
     }
 
     pub fn set_active(
@@ -540,6 +665,8 @@ impl Sidebar {
                 }
                 if result.is_err() {
                     this.refresh(cx);
+                } else {
+                    crate::projects::Projects::remove_sessions(cx, &paths);
                 }
             });
             result
@@ -657,12 +784,16 @@ impl Sidebar {
         let theme = cx.theme();
         let (muted_bg, active_bg) = (theme.muted, theme.background);
         let (foreground, muted) = (theme.foreground, theme.muted_foreground);
-        let tab = |mode: Mode,
+        // `None` is the Projects tab.
+        let tab = |target: Option<Mode>,
                    label: &'static str,
                    icon: AppIcon,
                    shortcut: &'static str,
                    cx: &mut Context<Self>| {
-            let selected = self.mode == mode;
+            let selected = match target {
+                None => self.projects_tab,
+                Some(mode) => !self.projects_tab && self.mode == mode,
+            };
             div()
                 .id(label)
                 .role(Role::Tab)
@@ -693,9 +824,13 @@ impl Sidebar {
                     component::tooltip::Tooltip::new(format!("{label} ({shortcut})"))
                         .build(window, cx)
                 })
-                .on_click(
-                    cx.listener(move |this, _, window, cx| this.switch_mode(mode, window, cx)),
-                )
+                .on_click(cx.listener(move |this, _, window, cx| match target {
+                    Some(mode) => this.switch_mode(mode, window, cx),
+                    None => {
+                        this.set_projects_tab(true, window, cx);
+                        cx.emit(SidebarEvent::NewProject);
+                    }
+                }))
                 .child(Icon::from(icon).small())
                 .child(label)
                 .relative()
@@ -712,17 +847,24 @@ impl Sidebar {
             .rounded_lg()
             .bg(muted_bg)
             .child(tab(
-                Mode::Chat,
+                Some(Mode::Chat),
                 "Chat",
                 AppIcon::MessageSquare,
                 crate::actions::CHAT_MODE_KEYS,
                 cx,
             ))
             .child(tab(
-                Mode::Code,
+                Some(Mode::Code),
                 "Code",
                 AppIcon::CodeXml,
                 crate::actions::CODE_MODE_KEYS,
+                cx,
+            ))
+            .child(tab(
+                None,
+                "Projects",
+                AppIcon::Package,
+                crate::actions::PROJECTS_KEYS,
                 cx,
             ))
     }
@@ -731,7 +873,17 @@ impl Sidebar {
         let now = SystemTime::now();
         let muted = cx.theme().muted_foreground;
         let searching = !self.filter.read(cx).value().is_empty();
-        let sessions = self.visible_sessions(cx);
+        let all = self.visible_sessions(cx);
+        let projects = cx
+            .try_global::<crate::projects::Projects>()
+            .map_or_default(|projects| projects.list().to_vec());
+        let project_of = |session: &SessionSummary| {
+            projects::project_of(&projects, &session.path, session.side_chat_of.as_deref())
+                .map(|project| project.id.clone())
+        };
+        let (in_projects, sessions): (Vec<&SessionSummary>, Vec<&SessionSummary>) = all
+            .into_iter()
+            .partition(|session| project_of(session).is_some());
         let mut list = v_flex().w_full().gap_0p5().px_2().pb_3();
         let remote = if self.mode == Mode::Code {
             self.remote_groups(cx)
@@ -741,10 +893,12 @@ impl Sidebar {
 
         if sessions.is_empty() && remote.is_empty() {
             if self.loaded {
-                let text = match (searching, self.mode) {
-                    (true, _) => "No matches",
-                    (false, Mode::Chat) => "No chats yet",
-                    (false, Mode::Code) => "No coding sessions yet",
+                let text = match (searching, self.mode, in_projects.is_empty()) {
+                    (true, _, _) => "No matches",
+                    (false, Mode::Chat, true) => "No chats yet",
+                    (false, Mode::Code, true) => "No coding sessions yet",
+                    (false, Mode::Chat, false) => "Every chat is in a project",
+                    (false, Mode::Code, false) => "Every coding session is in a project",
                 };
                 list = list.child(div().px_2().pt_4().text_sm().text_color(muted).child(text));
             }
@@ -799,6 +953,122 @@ impl Sidebar {
             }
         }
         list
+    }
+
+    /// The Projects tab: each project, folding out into its files and its conversations of
+    /// both modes, then "New project". While searching, only projects whose name or
+    /// conversations match are shown, open.
+    fn render_projects_tab(&self, cx: &mut Context<Self>) -> Div {
+        let now = SystemTime::now();
+        let muted = cx.theme().muted_foreground;
+        let query = self.filter.read(cx).value().to_lowercase();
+        let searching = !query.is_empty();
+        let projects = cx
+            .try_global::<crate::projects::Projects>()
+            .map_or_default(|projects| projects.list().to_vec());
+        let collapsed = cx.default_global::<UiState>().collapsed.clone();
+        let hint = |text: &'static str| {
+            div()
+                .pl(px(30.))
+                .py_1()
+                .text_xs()
+                .text_color(muted)
+                .truncate()
+                .child(text)
+        };
+        let mut list = v_flex().w_full().gap_0p5().px_2().pb_3();
+        let mut shown = 0;
+        for project in &projects {
+            let all: Vec<&SessionSummary> = self
+                .sessions
+                .iter()
+                .filter(|session| {
+                    projects::project_of(&projects, &session.path, session.side_chat_of.as_deref())
+                        .is_some_and(|of| of.id == project.id)
+                })
+                .collect();
+            let sessions: Vec<&SessionSummary> = all
+                .iter()
+                .copied()
+                .filter(|session| !searching || session.title().to_lowercase().contains(&query))
+                .collect();
+            if searching && sessions.is_empty() && !project.name.to_lowercase().contains(&query) {
+                continue;
+            }
+            shown += 1;
+            let open = searching || !collapsed.contains(&project_key(&project.id));
+            list = list.child(rows::project_row(project, all.len(), open, cx));
+            if !open {
+                continue;
+            }
+            if project.shared.is_some() {
+                list = list.child(rows::members_row(project, cx));
+            }
+            if let Some(problem) = crate::shared_projects::problem(project, cx) {
+                list = list.child(rows::sync_problem_row(&project.id, problem, cx));
+            }
+            let artifacts = self.artifacts.get(&project.id).cloned().unwrap_or_default();
+            let files_open = !collapsed.contains(&files_key(&project.id));
+            list = list.child(rows::files_row(
+                &project.id,
+                artifacts.total,
+                files_open,
+                cx,
+            ));
+            if files_open {
+                for artifact in &artifacts.recent {
+                    list = list.child(rows::artifact_row(&project.id, artifact, now, cx));
+                }
+                if artifacts.total > artifacts.recent.len() {
+                    list = list.child(rows::all_files_row(&project.id, artifacts.total, cx));
+                } else if artifacts.total == 0 {
+                    list = list.child(hint("No files yet").pl(px(52.)));
+                }
+            }
+            if sessions.is_empty() {
+                if !searching {
+                    list = list.child(hint("No conversations yet"));
+                }
+                continue;
+            }
+            for row in pi_sessions::side_chat::nest(sessions) {
+                list = list.child(rows::session_row(self, &row, 1, None, now, cx));
+            }
+        }
+        if searching && shown == 0 {
+            return list.child(
+                div()
+                    .px_2()
+                    .pt_4()
+                    .text_sm()
+                    .text_color(muted)
+                    .child("No matches"),
+            );
+        }
+        if projects.is_empty() {
+            list = list.child(
+                div()
+                    .px_2()
+                    .pt_2()
+                    .pb_2()
+                    .text_sm()
+                    .text_color(muted)
+                    .child("Keep related chats, coding sessions and files together in a project."),
+            );
+        }
+        list
+    }
+
+    pub(super) fn projects_tab(&self) -> bool {
+        self.projects_tab
+    }
+
+    fn toggle_files(&mut self, id: &str, cx: &mut Context<Self>) {
+        self.toggle_folder(&files_key(id), cx);
+    }
+
+    fn toggle_project(&mut self, id: &str, cx: &mut Context<Self>) {
+        self.toggle_folder(&project_key(id), cx);
     }
 
     /// Appends each SSH host's header, its folders and their sessions.
@@ -915,10 +1185,22 @@ fn folder_labels<'a>(
         .collect()
 }
 
-fn search_placeholder(mode: Mode) -> &'static str {
-    match mode {
-        Mode::Chat => "Search chats",
-        Mode::Code => "Search sessions and folders",
+/// The key under which a project is remembered as collapsed (see [`UiState::collapsed`]):
+/// `project://<id>`, which can never clash with a folder's absolute path.
+fn project_key(id: &str) -> PathBuf {
+    PathBuf::from(format!("project://{id}"))
+}
+
+/// The key under which a project's Files row is remembered as collapsed.
+fn files_key(id: &str) -> PathBuf {
+    PathBuf::from(format!("project-files://{id}"))
+}
+
+fn search_placeholder(mode: Mode, projects_tab: bool) -> &'static str {
+    match (projects_tab, mode) {
+        (true, _) => "Search projects",
+        (false, Mode::Chat) => "Search chats",
+        (false, Mode::Code) => "Search sessions and folders",
     }
 }
 
@@ -945,7 +1227,12 @@ impl Render for Sidebar {
             Mode::Chat => "New chat",
             Mode::Code => "New session",
         };
-        let list = self.render_list(cx);
+        let list = if self.projects_tab {
+            self.render_projects_tab(cx)
+        } else {
+            self.render_list(cx)
+        };
+        let projects_tab = self.projects_tab;
 
         v_flex()
             .size_full()
@@ -974,27 +1261,54 @@ impl Render for Sidebar {
                 ),
             )
             .child(self.render_mode_switch(cx))
-            .when(self.mode == Mode::Code, |this| {
-                this.child(div().px_2().child(rows::action_row(
-                    "show-skills",
-                    Icon::from(AppIcon::Sparkles),
-                    "Skills",
-                    self.skills_active,
-                    SidebarEvent::ShowSkills,
-                    cx,
-                )))
+            // The mode's "new" row first, then Skills (Code), then the search; both centered.
+            .child(div().px_2().map(|this| {
+                let skills = !projects_tab && self.mode == Mode::Code;
+                let row = if projects_tab {
+                    rows::action_row(
+                        "new-project",
+                        Icon::from(AppIcon::SquarePen),
+                        "New project",
+                        false,
+                        SidebarEvent::NewProject,
+                        cx,
+                    )
+                    .justify_center()
+                    .into_any_element()
+                } else {
+                    crate::demo::mark(
+                        "new-chat",
+                        rows::action_row(
+                            "new-chat",
+                            Icon::from(AppIcon::SquarePen),
+                            new_label,
+                            false,
+                            SidebarEvent::NewChat,
+                            cx,
+                        )
+                        .justify_center(),
+                    )
+                    .into_any_element()
+                };
+                this.when(!skills, |this| this.pb_2()).child(row)
+            }))
+            .when(!projects_tab && self.mode == Mode::Code, |this| {
+                let muted = cx.theme().muted_foreground;
+                this.child(
+                    div().px_2().pb_2().child(
+                        rows::action_row(
+                            "show-skills",
+                            Icon::from(AppIcon::Sparkles),
+                            "Skills",
+                            self.skills_active,
+                            SidebarEvent::ShowSkills,
+                            cx,
+                        )
+                        .justify_center()
+                        .text_color(muted),
+                    ),
+                )
             })
-            .child(div().px_2().pb_2().child(crate::demo::mark(
-                "new-chat",
-                rows::action_row(
-                    "new-chat",
-                    Icon::from(AppIcon::SquarePen),
-                    new_label,
-                    false,
-                    SidebarEvent::NewChat,
-                    cx,
-                ),
-            )))
             .child(
                 div()
                     .px_2()

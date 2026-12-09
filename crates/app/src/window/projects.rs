@@ -1,0 +1,416 @@
+//! Projects in the window: making, renaming and trashing them, starting a conversation in one,
+//! and moving conversations in and out (see [`crate::projects`]).
+
+use std::cell::RefCell;
+use std::path::{Path, PathBuf};
+use std::rc::Rc;
+
+use gpui_kit::component::button::{Button, ButtonVariants as _};
+use gpui_kit::component::input::{Input, InputState};
+use gpui_kit::component::notification::Notification;
+use gpui_kit::component::{ActiveTheme as _, WindowExt as _, h_flex, v_flex};
+use gpui_kit::*;
+use pi_sessions::Mode;
+
+use super::MainWindow;
+use super::focus_chat;
+use super::new_project::{NewProjectEvent, NewProjectPage};
+use crate::chat::ChatView;
+use crate::config::AppConfig;
+use crate::google::Google;
+use crate::projects::Projects;
+use crate::shared_projects;
+use crate::ui::dialog::{on_submit, open_form_dialog};
+
+impl MainWindow {
+    /// Shows the New project page in the chat column.
+    pub(super) fn prompt_new_project(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        if self.new_project.is_some() {
+            return;
+        }
+        self.close_skills(cx);
+        self.close_settings(cx);
+        let page = cx.new(|cx| NewProjectPage::new(window, cx));
+        let subscription = cx.subscribe_in(
+            &page,
+            window,
+            |this, _, event: &NewProjectEvent, window, cx| match event {
+                NewProjectEvent::Done { error } => {
+                    this.close_new_project(cx);
+                    if let Some(error) = error {
+                        window.push_notification(
+                            Notification::error(format!(
+                                "Made the project on this computer, but couldn't share it: \
+                                 {error}"
+                            )),
+                            cx,
+                        );
+                    }
+                    focus_chat(&this.chat, window, cx);
+                    cx.notify();
+                }
+            },
+        );
+        self.new_project = Some((page, subscription));
+        cx.notify();
+    }
+
+    /// Closes the New project page; the browser's sign-in page is no longer waited for.
+    pub(super) fn close_new_project(&mut self, cx: &mut Context<Self>) {
+        if self.new_project.take().is_some() && cx.global::<Google>().signing_in() {
+            Google::cancel_sign_in(cx);
+        }
+    }
+
+    /// The rename dialog for project `id`.
+    pub(super) fn prompt_rename_project(
+        &mut self,
+        id: String,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let Some(current) = cx
+            .global::<Projects>()
+            .get(&id)
+            .map(|project| project.name.clone())
+        else {
+            return;
+        };
+        let input = cx.new(|cx| {
+            let mut input = InputState::new(window, cx)
+                .placeholder("Project name")
+                .default_value(current);
+            input.select_all(window, cx);
+            input
+        });
+        let submit = on_submit(&input, window, cx, move |name, window, cx| {
+            if projects::clean_name(&name).is_none() {
+                return;
+            }
+            window.close_dialog(cx);
+            Projects::rename(cx, &id, &name);
+        });
+        let focus = input.focus_handle(cx);
+        open_form_dialog(Some(focus), window, cx, move |dialog, _, _| {
+            let submit = submit.clone();
+            dialog
+                .title("Rename project")
+                .w(px(420.))
+                .child(Input::new(&input))
+                .footer(
+                    h_flex()
+                        .w_full()
+                        .justify_end()
+                        .gap_2()
+                        .child(
+                            Button::new("project-name-cancel")
+                                .label("Cancel")
+                                .on_click(|_, window, cx| window.close_dialog(cx)),
+                        )
+                        .child(
+                            Button::new("project-name-ok")
+                                .primary()
+                                .label("Rename")
+                                .on_click(move |_, window, cx| submit(window, cx)),
+                        ),
+                )
+        });
+    }
+
+    /// Asks for addresses and invites them to the shared project `id` (Google emails them).
+    pub(super) fn prompt_invite(
+        &mut self,
+        id: String,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let Some(name) = cx
+            .global::<Projects>()
+            .get(&id)
+            .map(|project| project.name.clone())
+        else {
+            return;
+        };
+        let input =
+            cx.new(|cx| InputState::new(window, cx).placeholder("ann@gmail.com, bo@uni.dk"));
+        let problem: Rc<RefCell<Option<String>>> = Rc::default();
+        let submit = on_submit(&input, window, cx, {
+            let problem = problem.clone();
+            move |text, window, cx| {
+                let (emails, invalid) = projects::shared::parse_emails(&text);
+                if let Some(word) = invalid.first() {
+                    *problem.borrow_mut() = Some(format!("\"{word}\" isn't an email address."));
+                    window.refresh();
+                    return;
+                }
+                if emails.is_empty() {
+                    *problem.borrow_mut() = Some("Enter an email address.".into());
+                    window.refresh();
+                    return;
+                }
+                window.close_dialog(cx);
+                let handle = window.window_handle();
+                shared_projects::invite(cx, &id, emails, move |result, cx| {
+                    let notification = match result {
+                        Ok(1) => Notification::success("Invitation sent"),
+                        Ok(count) => Notification::success(format!("{count} invitations sent")),
+                        Err(error) => Notification::error(format!("Couldn't invite: {error}")),
+                    };
+                    let _ = handle.update(cx, |_, window, cx| {
+                        window.push_notification(notification, cx);
+                    });
+                });
+            }
+        });
+        let focus = input.focus_handle(cx);
+        open_form_dialog(Some(focus), window, cx, move |dialog, _, cx| {
+            let submit = submit.clone();
+            let (muted, danger) = (cx.theme().muted_foreground, cx.theme().danger);
+            let problem = problem.borrow().clone();
+            dialog
+                .title(format!("Invite to \"{name}\""))
+                .w(px(420.))
+                .child(
+                    v_flex()
+                        .gap_2()
+                        .child(Input::new(&input))
+                        .child(div().text_xs().text_color(muted).child(
+                            "Google emails them an invitation with a link that opens Pistachio.",
+                        ))
+                        .children(
+                            problem
+                                .map(|problem| div().text_xs().text_color(danger).child(problem)),
+                        ),
+                )
+                .footer(
+                    h_flex()
+                        .w_full()
+                        .justify_end()
+                        .gap_2()
+                        .child(
+                            Button::new("invite-cancel")
+                                .label("Cancel")
+                                .on_click(|_, window, cx| window.close_dialog(cx)),
+                        )
+                        .child(
+                            Button::new("invite-ok")
+                                .primary()
+                                .label("Invite")
+                                .on_click(move |_, window, cx| submit(window, cx)),
+                        ),
+                )
+        });
+    }
+
+    /// Asks, then moves project `id` and its artifacts to the trash. Its conversations stay.
+    pub(super) fn confirm_delete_project(
+        &mut self,
+        id: String,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let Some(name) = cx
+            .global::<Projects>()
+            .get(&id)
+            .map(|project| project.name.clone())
+        else {
+            return;
+        };
+        window.open_alert_dialog(cx, move |alert, _, _| {
+            let id = id.clone();
+            alert
+                .title(format!("Move “{name}” to the trash?"))
+                .description(
+                    "The project and the files in its artifacts folder go to the trash. Its \
+                     conversations are kept: they are listed under Chat and Code again.",
+                )
+                .confirm()
+                .ok_text("Move to trash")
+                .ok_variant(component::button::ButtonVariant::Danger)
+                .on_ok(move |_, window, cx| {
+                    if let Err(error) = Projects::trash(cx, &id) {
+                        window.push_notification(
+                            Notification::error(format!(
+                                "Could not move the project to the trash: {error}"
+                            )),
+                            cx,
+                        );
+                    }
+                    true
+                })
+        });
+    }
+
+    /// Opens project `id`'s files folder in the file manager.
+    pub(super) fn show_artifacts(&mut self, id: &str, cx: &mut Context<Self>) {
+        let Some(dir) = cx.global::<Projects>().artifacts(id) else {
+            return;
+        };
+        if let Err(error) = std::fs::create_dir_all(&dir) {
+            log::warn!("could not create {}: {error}", dir.display());
+            return;
+        }
+        cx.open_with_system(&dir);
+    }
+
+    /// Shows `path`, a file of project `id`'s, in Pistachio's viewer. A picture opens in the
+    /// picture viewer beside the project's other pictures (newest first), read in the
+    /// background; other files go to [`crate::chat::files::view_document`].
+    pub(super) fn open_artifact(
+        &mut self,
+        id: &str,
+        path: PathBuf,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        if crate::chat::files::picture_mime(&path).is_none() {
+            crate::chat::files::view_document(path, window, cx);
+            return;
+        }
+        let Some(dir) = cx.global::<Projects>().artifacts(id) else {
+            return;
+        };
+        cx.spawn_in(window, async move |this, cx| {
+            let (pictures, start) = cx
+                .background_executor()
+                .spawn(async move { read_pictures(&dir, &path) })
+                .await;
+            let _ = this.update_in(cx, |_, window, cx| {
+                crate::chat::files::open_pictures(pictures, start, window, cx);
+            });
+        })
+        .detach();
+    }
+
+    /// A new conversation of `mode` in project `id`. A Code session starts in the folder of
+    /// the project's latest Code session, else in the visible session's folder, else in a
+    /// folder the user chooses.
+    pub(super) fn new_in_project(
+        &mut self,
+        id: String,
+        mode: Mode,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let folder = match mode {
+            Mode::Chat => Some(cx.global::<AppConfig>().chat_dir.clone()),
+            Mode::Code => self.project_folder(&id, cx),
+        };
+        match folder {
+            Some(folder) => self.start_in_project(id, folder, window, cx),
+            None => self.choose_folder_for_project(id, window, cx),
+        }
+    }
+
+    /// Where a new Code session of project `id` starts without asking, if anywhere.
+    fn project_folder(&self, id: &str, cx: &App) -> Option<PathBuf> {
+        let config = cx.global::<AppConfig>();
+        let project = cx.global::<Projects>().get(id)?;
+        let latest = self
+            .sidebar
+            .read(cx)
+            .listed()
+            .iter()
+            .find(|session| {
+                project.contains(&session.path) && config.mode_of(&session.cwd) == Mode::Code
+            })
+            .map(|session| session.cwd.clone());
+        latest.or_else(|| {
+            let session = self.chat.read(cx).session().read(cx);
+            (session.host().is_none() && config.mode_of(session.cwd()) == Mode::Code)
+                .then(|| session.cwd().to_path_buf())
+                .filter(|folder| folder.is_dir())
+        })
+    }
+
+    fn choose_folder_for_project(
+        &mut self,
+        id: String,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let paths = cx.prompt_for_paths(PathPromptOptions {
+            files: false,
+            directories: true,
+            multiple: false,
+            prompt: Some("Open".into()),
+        });
+        cx.spawn_in(window, async move |this, cx| {
+            if let Ok(Ok(Some(mut paths))) = paths.await
+                && let Some(folder) = paths.pop()
+            {
+                let _ = this.update_in(cx, |this, window, cx| {
+                    this.start_in_project(id, folder, window, cx);
+                });
+            }
+        })
+        .detach();
+    }
+
+    /// Shows a new local conversation in `folder` that joins project `id` with its first
+    /// message.
+    fn start_in_project(
+        &mut self,
+        id: String,
+        folder: PathBuf,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        Projects::set_next(cx, Some(id));
+        let chat = cx.new(|cx| ChatView::new(folder, None, None, window, cx));
+        Projects::set_next(cx, None);
+        self.close_pages(cx);
+        self.show_chat(chat, window, cx);
+    }
+
+    /// Puts a session in project `id`, or takes it out of its project (`None`). Its pi learns
+    /// of the change when the conversation is opened again.
+    pub(super) fn move_to_project(&mut self, session: &Path, id: Option<&str>, cx: &mut App) {
+        match id {
+            Some(id) => Projects::add_session(cx, id, session),
+            None => Projects::remove_sessions(cx, &[session.to_path_buf()]),
+        }
+    }
+}
+
+/// At most so many of a project's pictures go to the viewer at once.
+const MAX_PICTURES: usize = 60;
+/// Larger pictures are left out of the viewer (all of it is read into memory).
+const MAX_PICTURE_BYTES: u64 = 40 * 1024 * 1024;
+
+/// The pictures in `dir` (newest first, `clicked` always among them) with their names, and
+/// where `clicked` is among them.
+fn read_pictures(dir: &Path, clicked: &Path) -> (Vec<(transcript::Image, String)>, usize) {
+    use crate::chat::files::picture_mime;
+    use base64::Engine as _;
+    let mut paths: Vec<PathBuf> = projects::recent_artifacts(dir, usize::MAX)
+        .recent
+        .into_iter()
+        .map(|artifact| artifact.path)
+        .filter(|path| picture_mime(path).is_some())
+        .take(MAX_PICTURES)
+        .collect();
+    if !paths.iter().any(|path| path == clicked) {
+        paths.insert(0, clicked.to_path_buf());
+    }
+    let mut pictures = Vec::new();
+    let mut start = 0;
+    for path in paths {
+        let Some(mime) = picture_mime(&path) else {
+            continue;
+        };
+        let small = std::fs::metadata(&path).is_ok_and(|meta| meta.len() <= MAX_PICTURE_BYTES);
+        let Some(bytes) = small.then(|| std::fs::read(&path).ok()).flatten() else {
+            continue;
+        };
+        if path == clicked {
+            start = pictures.len();
+        }
+        let data = base64::engine::general_purpose::STANDARD.encode(bytes);
+        let name = path
+            .file_name()
+            .map_or_default(|name| name.to_string_lossy().into_owned());
+        pictures.push((transcript::Image::new(&data, mime), name));
+    }
+    (pictures, start)
+}

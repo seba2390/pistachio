@@ -1,9 +1,11 @@
-//! Sidebar rows: one-line session rows and collapsible Code folder headers.
+//! Sidebar rows: one-line session rows, collapsible Code folder and project headers, and a
+//! project's files.
 
 use std::path::Path;
 use std::time::SystemTime;
 
 use gpui_kit::component::button::Button;
+use gpui_kit::component::menu::{DropdownMenu as _, PopupMenu, PopupMenuItem};
 use gpui_kit::component::{ActiveTheme as _, Icon, IconName, Sizable as _, h_flex};
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
@@ -50,6 +52,8 @@ pub fn session_row(
     let open = SidebarEvent::Open(host.clone(), session.clone());
     let delete = SidebarEvent::Delete(host.clone(), session.clone());
     let rename = SidebarEvent::Rename(host.clone(), session.clone());
+    // Side chats go where their conversation goes; sessions on SSH hosts are in no project.
+    let movable = host.is_none() && row.depth == 0;
     let id = SharedString::from(format!(
         "{}{}",
         host.as_ref()
@@ -102,6 +106,22 @@ pub fn session_row(
                 session.path.display()
             )))
         })
+        // In the Projects tab, chats and coding sessions are mixed: an icon tells them apart.
+        .when(
+            sidebar.projects_tab() && row.depth == 0 && activity != Some(Activity::Working),
+            |this| {
+                let icon = match cx.global::<AppConfig>().mode_of(&session.cwd) {
+                    pi_sessions::Mode::Chat => AppIcon::MessageSquare,
+                    pi_sessions::Mode::Code => AppIcon::CodeXml,
+                };
+                this.child(
+                    Icon::from(icon)
+                        .xsmall()
+                        .flex_none()
+                        .text_color(theme.muted_foreground),
+                )
+            },
+        )
         // A working agent: its indicator, before the name.
         .when(activity == Some(Activity::Working), |this| {
             this.child(crate::ui::spinner::working_indicator(
@@ -189,6 +209,9 @@ pub fn session_row(
                 .bg(hover_bg)
                 .opacity(0.)
                 .group_hover("session-row", |style| style.opacity(1.))
+                .when(movable, |this| {
+                    this.child(move_button(&id, &session.path, cx))
+                })
                 .child(
                     Button::new(ElementId::Name(format!("rename:{id}").into()))
                         .quiet(cx)
@@ -222,6 +245,582 @@ pub fn session_row(
         .pl(px(row_start(row.depth, base)))
         .children(lines)
         .child(shown)
+}
+
+/// The session row's "Move to project" button: a menu of the projects (the one it is in
+/// checked), a new one, and taking it out of its project.
+fn move_button(
+    id: &SharedString,
+    session: &Path,
+    cx: &mut Context<Sidebar>,
+) -> impl IntoElement + use<> {
+    let projects: Vec<(String, String)> = cx
+        .try_global::<crate::projects::Projects>()
+        .map_or_default(|projects| {
+            projects
+                .list()
+                .iter()
+                .map(|project| (project.id.clone(), project.name.clone()))
+                .collect()
+        });
+    let current = cx
+        .try_global::<crate::projects::Projects>()
+        .and_then(|projects| projects.of(session, None))
+        .map(|project| project.id.clone());
+    // A built menu is kept by its button's id, so the id says what is in it.
+    let names: Vec<&str> = projects.iter().map(|(_, name)| name.as_str()).collect();
+    let menu_id = format!("move:{id}:{current:?}:{}", names.join("\u{1f}"));
+    let sidebar = cx.weak_entity();
+    let session = session.to_path_buf();
+    Button::new(ElementId::Name(menu_id.into()))
+        .quiet(cx)
+        .xsmall()
+        .icon(Icon::from(AppIcon::Package))
+        .accessibility_label("Move to project")
+        .tooltip("Move to project")
+        .dropdown_menu_with_anchor(Anchor::TopRight, move |menu: PopupMenu, _, _| {
+            let emit = |event: SidebarEvent| {
+                let sidebar = sidebar.clone();
+                move |_: &ClickEvent, _: &mut Window, cx: &mut App| {
+                    let _ = sidebar.update(cx, |_, cx| cx.emit(event.clone()));
+                }
+            };
+            let mut menu = menu;
+            for (project, name) in &projects {
+                let checked = current.as_deref() == Some(project.as_str());
+                menu = menu.item(
+                    PopupMenuItem::new(name.clone())
+                        .checked(checked)
+                        .on_click(emit(SidebarEvent::MoveToProject(
+                            session.clone(),
+                            Some(project.clone()),
+                        ))),
+                );
+            }
+            if !projects.is_empty() {
+                menu = menu.separator();
+            }
+            menu = menu.item(
+                PopupMenuItem::new("New project…")
+                    .icon(IconName::Plus)
+                    .on_click(emit(SidebarEvent::NewProject)),
+            );
+            if current.is_some() {
+                menu = menu.item(
+                    PopupMenuItem::new("Remove from project")
+                        .on_click(emit(SidebarEvent::MoveToProject(session.clone(), None))),
+                );
+            }
+            menu
+        })
+}
+
+/// The "Projects" label above the projects, with "+" (new project).
+/// A project's header: chevron, icon, name, how many conversations it has; on hover a new
+/// chat or coding session in it, rename and trash. Clicking it collapses or expands it.
+pub fn project_row(
+    project: &projects::Project,
+    count: usize,
+    open: bool,
+    cx: &mut Context<Sidebar>,
+) -> impl IntoElement + use<> {
+    let theme = cx.theme();
+    let (foreground, muted, hover_bg) = (
+        theme.foreground,
+        theme.muted_foreground,
+        theme.secondary_hover,
+    );
+    let project_id = project.id.clone();
+    let id = SharedString::from(format!("project:{project_id}"));
+    let accessible_name = SharedString::from(format!(
+        "Project {}, {count} conversation{}",
+        project.name,
+        if count == 1 { "" } else { "s" }
+    ));
+    let toggle = project_id.clone();
+    let project_id_for_tip = project_id.clone();
+    let problem = crate::shared_projects::problem(project, cx);
+    let warning = crate::theme::palette(cx).warning;
+    let button = |name: &str,
+                  icon: Icon,
+                  label: &'static str,
+                  event: SidebarEvent,
+                  cx: &mut Context<Sidebar>| {
+        Button::new(ElementId::Name(format!("{name}:{project_id}").into()))
+            .quiet(cx)
+            .xsmall()
+            .icon(icon)
+            .accessibility_label(label)
+            .tooltip(label)
+            .on_click(cx.listener(move |_, _, window, cx| {
+                window.prevent_default();
+                cx.stop_propagation();
+                cx.emit(event.clone());
+            }))
+    };
+    let buttons = h_flex()
+        .absolute()
+        .top_0()
+        .bottom_0()
+        .right_1()
+        .items_center()
+        .pl_2()
+        .bg(hover_bg)
+        .opacity(0.)
+        .group_hover("project-row", |style| style.opacity(1.))
+        .child(button(
+            "new-chat-in-project",
+            Icon::from(AppIcon::MessageSquare),
+            "New chat in this project",
+            SidebarEvent::NewInProject(project.id.clone(), pi_sessions::Mode::Chat),
+            cx,
+        ))
+        .child(button(
+            "new-session-in-project",
+            Icon::from(AppIcon::CodeXml),
+            "New coding session in this project",
+            SidebarEvent::NewInProject(project.id.clone(), pi_sessions::Mode::Code),
+            cx,
+        ))
+        .child(button(
+            "rename-project",
+            Icon::from(AppIcon::SquarePen),
+            "Rename project",
+            SidebarEvent::RenameProject(project.id.clone()),
+            cx,
+        ))
+        .child(button(
+            "delete-project",
+            Icon::new(IconName::Delete),
+            "Move project to trash",
+            SidebarEvent::DeleteProject(project.id.clone()),
+            cx,
+        ));
+    h_flex()
+        .id(ElementId::Name(id))
+        .role(Role::Button)
+        .aria_label(accessible_name)
+        .aria_expanded(open)
+        .group("project-row")
+        .relative()
+        .w_full()
+        .h(px(30.))
+        .mt_1()
+        .gap_1p5()
+        .pl_2()
+        .pr_2()
+        .rounded_md()
+        .cursor_pointer()
+        .hover(|style| style.bg(hover_bg))
+        .on_click(cx.listener(move |this, _, _, cx| this.toggle_project(&toggle, cx)))
+        .child(
+            Icon::new(if open {
+                IconName::ChevronDown
+            } else {
+                IconName::ChevronRight
+            })
+            .xsmall()
+            .text_color(muted),
+        )
+        .child(Icon::from(AppIcon::Package).small().text_color(muted))
+        .child(
+            div()
+                .flex_1()
+                .min_w_0()
+                .truncate()
+                .text_sm()
+                .font_weight(FontWeight::MEDIUM)
+                .text_color(foreground)
+                .child(project.name.clone()),
+        )
+        .when(project.shared.is_some(), |this| {
+            this.child(Icon::from(AppIcon::Users).xsmall().text_color(muted))
+        })
+        // Not syncing: a warning, with why under the pointer (and under the header).
+        .when_some(problem, |this, problem| {
+            this.child(
+                div()
+                    .id(ElementId::Name(
+                        format!("sync-problem:{project_id_for_tip}").into(),
+                    ))
+                    .flex_none()
+                    .child(
+                        Icon::new(IconName::TriangleAlert)
+                            .xsmall()
+                            .text_color(warning),
+                    )
+                    .tooltip(move |window, cx| {
+                        component::tooltip::Tooltip::new(problem.text.clone()).build(window, cx)
+                    }),
+            )
+        })
+        .child(
+            div()
+                .flex_none()
+                .text_xs()
+                .text_color(muted)
+                .child(count.to_string()),
+        )
+        .child(buttons)
+}
+
+/// Why a shared project isn't syncing, under its header, with what fixes it: Sign in (opens
+/// Settings, where Google's button is) or Try again.
+pub fn sync_problem_row(
+    project_id: &str,
+    problem: crate::shared_projects::Problem,
+    cx: &mut Context<Sidebar>,
+) -> impl IntoElement + use<> {
+    use crate::shared_projects::Fix;
+    let warning = crate::theme::palette(cx).warning;
+    let label = match problem.fix {
+        Fix::SignIn => "Sign in",
+        Fix::TryAgain => "Try again",
+    };
+    let fix = problem.fix;
+    h_flex()
+        .w_full()
+        .pl(px(30.))
+        .pr_1()
+        .py_0p5()
+        .gap_1p5()
+        .items_center()
+        .child(
+            Icon::new(IconName::TriangleAlert)
+                .xsmall()
+                .text_color(warning),
+        )
+        .child(
+            div()
+                .flex_1()
+                .min_w_0()
+                .text_xs()
+                .text_color(warning)
+                .child(problem.text),
+        )
+        .child(
+            Button::new(ElementId::Name(format!("sync-fix:{project_id}").into()))
+                .quiet(cx)
+                .xsmall()
+                .label(label)
+                .on_click(cx.listener(move |_, _, _, cx| match fix {
+                    Fix::SignIn => cx.emit(SidebarEvent::ShowSettings),
+                    Fix::TryAgain => crate::shared_projects::sync_now(cx),
+                })),
+        )
+}
+
+/// A shared project's people, under its header: a face per member (their initial; outlined
+/// while they are only invited), and + to invite more.
+pub fn members_row(
+    project: &projects::Project,
+    cx: &mut Context<Sidebar>,
+) -> impl IntoElement + use<> {
+    let theme = cx.theme();
+    let (foreground, muted, border, dark) = (
+        theme.foreground,
+        theme.muted_foreground,
+        theme.border,
+        theme.mode.is_dark(),
+    );
+    let members = project
+        .shared
+        .as_ref()
+        .map_or_default(|shared| shared.members.clone());
+    let faces = members.into_iter().enumerate().map(move |(index, member)| {
+        let hue = face_hue(&member.email);
+        let tip = SharedString::from(match (member.owner, member.joined) {
+            (true, _) => format!("{} · owner", member.label()),
+            (false, true) => member.label().to_owned(),
+            (false, false) => format!("{} · invited", member.label()),
+        });
+        div()
+            .id(ElementId::Name(
+                format!("member:{index}:{}", member.email).into(),
+            ))
+            .role(Role::Image)
+            .aria_label(tip.clone())
+            .flex_none()
+            .size(px(20.))
+            .rounded_full()
+            .flex()
+            .items_center()
+            .justify_center()
+            .text_size(px(10.))
+            .font_weight(FontWeight::MEDIUM)
+            .map(|this| {
+                if member.joined {
+                    this.bg(hsla(hue, 0.55, if dark { 0.35 } else { 0.85 }, 1.))
+                        .text_color(hsla(hue, 0.6, if dark { 0.88 } else { 0.28 }, 1.))
+                } else {
+                    this.border_1()
+                        .border_dashed()
+                        .border_color(border)
+                        .text_color(muted)
+                }
+            })
+            .tooltip(move |window, cx| {
+                component::tooltip::Tooltip::new(tip.clone()).build(window, cx)
+            })
+            .child(member.initial())
+    });
+    let invite = SidebarEvent::InviteToProject(project.id.clone());
+    h_flex()
+        .id(ElementId::Name(
+            format!("project-members:{}", project.id).into(),
+        ))
+        .w_full()
+        .h(px(ROW_HEIGHT))
+        .gap_1()
+        .pl(px(30.))
+        .pr_2()
+        .children(faces)
+        .child(
+            div()
+                .id(ElementId::Name(format!("invite:{}", project.id).into()))
+                .role(Role::Button)
+                .aria_label("Invite people")
+                .flex_none()
+                .size(px(20.))
+                .rounded_full()
+                .flex()
+                .items_center()
+                .justify_center()
+                .border_1()
+                .border_dashed()
+                .border_color(border)
+                .text_color(muted)
+                .cursor_pointer()
+                .hover(move |style| style.text_color(foreground).border_color(muted))
+                .tooltip(|window, cx| {
+                    component::tooltip::Tooltip::new("Invite people").build(window, cx)
+                })
+                .on_click(cx.listener(move |_, _, window, cx| {
+                    window.prevent_default();
+                    cx.stop_propagation();
+                    cx.emit(invite.clone());
+                }))
+                .child(Icon::new(IconName::Plus).xsmall()),
+        )
+}
+
+/// A steady hue (0–1) for `email`, so that each member keeps their color.
+fn face_hue(email: &str) -> f32 {
+    let hash = email.bytes().fold(0u32, |hash, byte| {
+        hash.wrapping_mul(31).wrapping_add(u32::from(byte))
+    });
+    f32::from(u16::try_from(hash % 360).unwrap_or_default()) / 360.
+}
+
+/// A project's Files row, under its header: chevron, folder icon, "Files", how many there are;
+/// on hover a button that opens the folder in the file manager. Clicking it folds the newest
+/// files in or out.
+pub fn files_row(
+    project: &str,
+    total: usize,
+    open: bool,
+    cx: &mut Context<Sidebar>,
+) -> impl IntoElement + use<> {
+    let theme = cx.theme();
+    let (foreground, muted, hover_bg) = (
+        theme.foreground,
+        theme.muted_foreground,
+        theme.secondary_hover,
+    );
+    let toggle = project.to_owned();
+    let show = SidebarEvent::ShowArtifacts(project.to_owned());
+    h_flex()
+        .id(ElementId::Name(format!("project-files:{project}").into()))
+        .role(Role::Button)
+        .aria_label(SharedString::from(format!(
+            "Files, {total} file{}",
+            if total == 1 { "" } else { "s" }
+        )))
+        .aria_expanded(open)
+        .group("files-row")
+        .relative()
+        .w_full()
+        .h(px(ROW_HEIGHT))
+        .gap_1p5()
+        .pl(px(30.))
+        .pr_2()
+        .rounded_md()
+        .cursor_pointer()
+        .hover(|style| style.bg(hover_bg))
+        .on_click(cx.listener(move |this, _, _, cx| this.toggle_files(&toggle, cx)))
+        .child(
+            Icon::new(if open {
+                IconName::ChevronDown
+            } else {
+                IconName::ChevronRight
+            })
+            .xsmall()
+            .text_color(muted),
+        )
+        .child(Icon::new(IconName::Folder).xsmall().text_color(muted))
+        .child(
+            div()
+                .flex_1()
+                .min_w_0()
+                .truncate()
+                .text_sm()
+                .text_color(foreground)
+                .child("Files"),
+        )
+        .child(
+            div()
+                .flex_none()
+                .text_xs()
+                .text_color(muted)
+                .child(total.to_string()),
+        )
+        .child(
+            h_flex()
+                .absolute()
+                .top_0()
+                .bottom_0()
+                .right_1()
+                .items_center()
+                .pl_2()
+                .bg(hover_bg)
+                .opacity(0.)
+                .group_hover("files-row", |style| style.opacity(1.))
+                .child(
+                    Button::new(ElementId::Name(format!("open-files:{project}").into()))
+                        .quiet(cx)
+                        .xsmall()
+                        .icon(IconName::FolderOpen)
+                        .accessibility_label(OPEN_FOLDER)
+                        .tooltip(OPEN_FOLDER)
+                        .on_click(cx.listener(move |_, _, window, cx| {
+                            window.prevent_default();
+                            cx.stop_propagation();
+                            cx.emit(show.clone());
+                        })),
+                ),
+        )
+}
+
+/// What the button that opens a project's files folder says.
+const OPEN_FOLDER: &str = if cfg!(target_os = "macos") {
+    "Open in Finder"
+} else {
+    "Open folder"
+};
+
+/// One of a project's newest files: an icon for its kind, its path in the folder, its age.
+/// Clicking it shows it in Pistachio's viewer; on hover a button shows it in the file manager.
+pub fn artifact_row(
+    project: &str,
+    artifact: &projects::Artifact,
+    now: SystemTime,
+    cx: &mut Context<Sidebar>,
+) -> impl IntoElement + use<> {
+    let theme = cx.theme();
+    let (foreground, muted, hover_bg) = (
+        theme.foreground,
+        theme.muted_foreground,
+        theme.secondary_hover,
+    );
+    let icon = if crate::chat::files::picture_mime(&artifact.path).is_some() {
+        Icon::from(AppIcon::Image)
+    } else {
+        Icon::new(IconName::FileText)
+    };
+    let id = artifact.path.to_string_lossy().into_owned();
+    let open = SidebarEvent::OpenArtifact(project.to_owned(), artifact.path.clone());
+    let reveal = artifact.path.clone();
+    let reveal_label: &'static str = if cfg!(target_os = "macos") {
+        "Show in Finder"
+    } else {
+        "Show in folder"
+    };
+    h_flex()
+        .id(ElementId::Name(format!("artifact:{id}").into()))
+        .role(Role::Button)
+        .aria_label(SharedString::from(artifact.name.clone()))
+        .group("artifact-row")
+        .relative()
+        .w_full()
+        .h(px(ROW_HEIGHT))
+        .gap_2()
+        .pl(px(52.))
+        .pr_2()
+        .rounded_md()
+        .cursor_pointer()
+        .hover(|style| style.bg(hover_bg))
+        .on_click(cx.listener(move |_, _, _, cx| cx.emit(open.clone())))
+        .child(icon.xsmall().flex_none().text_color(muted))
+        .child(
+            div()
+                .flex_1()
+                .min_w_0()
+                .truncate()
+                .text_sm()
+                .text_color(foreground)
+                .child(artifact.name.clone()),
+        )
+        .child(
+            div()
+                .flex_none()
+                .text_xs()
+                .text_color(muted)
+                .child(relative_time(artifact.modified, now)),
+        )
+        .child(
+            h_flex()
+                .absolute()
+                .top_0()
+                .bottom_0()
+                .right_1()
+                .items_center()
+                .pl_2()
+                .bg(hover_bg)
+                .opacity(0.)
+                .group_hover("artifact-row", |style| style.opacity(1.))
+                .child(
+                    Button::new(ElementId::Name(format!("reveal:{id}").into()))
+                        .quiet(cx)
+                        .xsmall()
+                        .icon(IconName::FolderOpen)
+                        .accessibility_label(reveal_label)
+                        .tooltip(reveal_label)
+                        .on_click(cx.listener(move |_, _, window, cx| {
+                            window.prevent_default();
+                            cx.stop_propagation();
+                            cx.reveal_path(&reveal);
+                        })),
+                ),
+        )
+}
+
+/// Under a project's newest files, when there are more: opens the folder.
+pub fn all_files_row(
+    project: &str,
+    total: usize,
+    cx: &mut Context<Sidebar>,
+) -> impl IntoElement + use<> {
+    let theme = cx.theme();
+    let (muted, hover_bg) = (theme.muted_foreground, theme.secondary_hover);
+    let show = SidebarEvent::ShowArtifacts(project.to_owned());
+    let label = SharedString::from(format!("All {total} files"));
+    h_flex()
+        .id(ElementId::Name(format!("all-files:{project}").into()))
+        .role(Role::Button)
+        .aria_label(label.clone())
+        .w_full()
+        .h(px(ROW_HEIGHT - 4.))
+        .gap_2()
+        .pl(px(52.))
+        .pr_2()
+        .rounded_md()
+        .cursor_pointer()
+        .text_xs()
+        .text_color(muted)
+        .hover(|style| style.bg(hover_bg))
+        .on_click(cx.listener(move |_, _, _, cx| cx.emit(show.clone())))
+        .child(label)
+        .child(Icon::new(IconName::ExternalLink).xsmall())
 }
 
 /// Where the text of a row at `depth` starts (`base` at depth 0).
@@ -286,6 +885,8 @@ fn side_chat_lines(row: &Nested<'_>, base: f32, color: Hsla) -> Vec<Div> {
 
 /// A full-width action at the top of the sidebar ("Skills", "New chat"): icon and label
 /// aligned with the session rows below.
+/// A row with an icon and a label that sends `event` (New chat, Skills, Settings). The top
+/// rows center it with `.justify_center()`.
 pub fn action_row(
     id: &'static str,
     icon: Icon,
@@ -293,7 +894,7 @@ pub fn action_row(
     selected: bool,
     event: SidebarEvent,
     cx: &mut Context<Sidebar>,
-) -> impl IntoElement + use<> {
+) -> Stateful<Div> {
     let theme = cx.theme();
     let (hover_bg, active_bg) = (theme.secondary_hover, theme.accent);
     h_flex()

@@ -30,7 +30,7 @@ turn more on in [Settings → Tools](https://seba2390.github.io/pistachio/settin
 
 - **Easy to use and polished.** A clean, intuitive interface built to the standard of the
   Claude Code and Codex desktop apps: streaming markdown, inline diffs and readable tool calls.
-- **Chat and Code.** Plain chats that can't touch your files, or the agent working in a project
+- **Chat and Code.** Plain chats that can't touch your files, or the agent working in a
   folder, with a terminal, git changes and a file tree beside it.
 - **Local models in one click.** Pistachio scans your computer's hardware, or another device's
   over SSH, and suggests up to four models that run well on it (Tiny, Fast, Balanced, Most
@@ -45,7 +45,7 @@ turn more on in [Settings → Tools](https://seba2390.github.io/pistachio/settin
 - **Image generation.** The agent can make pictures with a model that runs on your computer,
   from one that needs no graphics card to larger ones, and you watch each picture take shape.
 - **Web search and deep research** in chats.
-- **Sandboxing and security.** The agent's commands see only the project and the folders you
+- **Sandboxing and security.** The agent's commands see only the session's folder and the folders you
   allow, never your keys. Pushing, GitHub and signing go through a gate that asks you first,
   and a step the sandbox blocks can be handed to you to do yourself.
 - **Background sessions, branches and side chats**, so several things can run at once. The agent
@@ -88,20 +88,20 @@ use pi, Pistachio finds it and uses your setup.
   - Debian, Ubuntu:
 
     ```bash
-    curl -fLO https://github.com/seba2390/pistachio/releases/download/v0.7.1/pistachio_0.7.1-1_$(dpkg --print-architecture).deb && sudo apt install ./pistachio_0.7.1-1_$(dpkg --print-architecture).deb
+    curl -fLO https://github.com/seba2390/pistachio/releases/download/v0.7.2/pistachio_0.7.2-1_$(dpkg --print-architecture).deb && sudo apt install ./pistachio_0.7.2-1_$(dpkg --print-architecture).deb
     ```
 
   - Fedora and other RPM-based systems:
 
     ```bash
-    sudo dnf install https://github.com/seba2390/pistachio/releases/download/v0.7.1/pistachio-0.7.1-1.$(uname -m).rpm
+    sudo dnf install https://github.com/seba2390/pistachio/releases/download/v0.7.2/pistachio-0.7.2-1.$(uname -m).rpm
     ```
 
   - Any other distribution (installs for your user only, no root, and adds "Pistachio" to your
     app launcher):
 
     ```bash
-    curl -fL https://github.com/seba2390/pistachio/releases/download/v0.7.1/pistachio-v0.7.1-linux-$(uname -m).tar.gz | tar xz && pistachio-v0.7.1-linux-$(uname -m)/install.sh
+    curl -fL https://github.com/seba2390/pistachio/releases/download/v0.7.2/pistachio-v0.7.2-linux-$(uname -m).tar.gz | tar xz && pistachio-v0.7.2-linux-$(uname -m)/install.sh
     ```
 
   Or download the files yourself from [Releases](https://github.com/seba2390/pistachio/releases).

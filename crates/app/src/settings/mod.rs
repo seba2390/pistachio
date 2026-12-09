@@ -95,16 +95,6 @@ impl TextSize {
     }
 }
 
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "lowercase")]
-pub enum StartMode {
-    /// The mode used last.
-    #[default]
-    Last,
-    Chat,
-    Code,
-}
-
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default)]
 #[allow(clippy::struct_excessive_bools)] // independent on/off settings
@@ -115,7 +105,6 @@ pub struct AppSettings {
     /// How a working agent is shown (chat and sidebar).
     pub working_indicator: crate::ui::spinner::IndicatorStyle,
     pub text_size: TextSize,
-    pub start_mode: StartMode,
     /// Open the last session of the start mode (on this computer or an SSH host) at start,
     /// instead of the welcome screen.
     pub reopen_last_session: bool,
@@ -169,7 +158,6 @@ impl Default for AppSettings {
             code_colors: crate::code_colors::CodeColors::default(),
             working_indicator: crate::ui::spinner::IndicatorStyle::default(),
             text_size: TextSize::default(),
-            start_mode: StartMode::default(),
             reopen_last_session: false,
             background_notifications: true,
             request_attention: true,
@@ -421,7 +409,6 @@ mod tests {
         let settings = AppSettings {
             text_size: TextSize::Large,
             code_colors: crate::code_colors::CodeColors::Gruvbox,
-            start_mode: StartMode::Code,
             skipped_version: Some("0.3.0".into()),
             ..AppSettings::default()
         };

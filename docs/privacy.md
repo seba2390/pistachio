@@ -47,8 +47,9 @@ advertising, used to train AI models, or given to anyone else.
 of your shared projects' files in the projects' folders on your computer.
 
 **Removing access.** Remove Pistachio's access at any time on
-[your Google account's connections page](https://myaccount.google.com/connections). Deleting
-`~/.pi/agent/pistachio/google/` removes the token from your computer. The project folders in
+[your Google account's connections page](https://myaccount.google.com/connections). **Sign
+out**, in Pistachio's Settings → General → Shared projects, removes the token from your
+computer, as does deleting `~/.pi/agent/pistachio/google/`. The project folders in
 your Drive stay yours to keep or delete.
 
 Pistachio's use and transfer of information received from Google APIs adheres to the

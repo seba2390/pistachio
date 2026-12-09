@@ -6,6 +6,41 @@ All notable changes to PI-gui are listed here. The format follows
 
 ## [Unreleased]
 
+## [0.7.2] - 2026-12-10
+
+### Added
+
+- **Projects.** A project keeps conversations about one thing together, in Chat and Code alike,
+  with a shared artifacts folder. The sidebar's new Projects tab (⌘3), next to Chat and Code,
+  lists them: each folds open to its newest files (and a button that opens the folder) and its
+  chats and Code sessions. Start a conversation in a project with its buttons, or move one in
+  with the box button on its row. Code sessions in a project save the documents, pictures and
+  data they make for you in its artifacts folder and find there what its other conversations
+  made; the sandbox lets them change that folder. New project opens a page in the middle of the
+  window, like the welcome screen: pick Local or Shared, name the project and create it.
+- **Shared projects.** Pick Shared on the New project page and sign in with Google's own "Sign
+  in with Google" button (the page waits for the browser, with Cancel, then shows your account):
+  the project's folder is made in your Google Drive, and the + under the project invites people
+  by email. Google sends the invitation; its link opens Pistachio, which joins the project.
+  Every member's Pistachio keeps the project's files the same as Drive's every 30 seconds, also
+  while the others are offline; a file changed by two people at once is kept twice. Faces under
+  the project show who is in it (outlined while invited). No Google Drive app is needed. A
+  project that can't sync shows a warning with the reason and Try again (or Sign in). Settings →
+  General → Shared projects shows the account, with Sign out and Use another account. On Windows
+  and Linux too, an invitation link goes to the Pistachio that is already open.
+
+### Changed
+
+- **Chat, Code and Projects at the top of the sidebar open their start page**: Start a chat,
+  Start a coding session, or New project, also when that tab is already selected. They no
+  longer reopen the conversation last shown there; one still working goes on in the background.
+- **Pistachio always starts in Chat**, on Start a chat. The Open in setting is gone.
+- **A serif π on the start screens** (Start a chat, Start a coding session, New project): a
+  Baskerville italic π instead of the thin outline.
+- **"Folder" instead of "project" for the folder a Code session works in**, everywhere: the
+  Skills page, Settings → Sandboxing & Security, the sandbox's questions ("Always for this
+  folder") and the documentation. "Project" now means only the new Projects.
+
 ## [0.7.1] - 2026-12-09
 
 ### Added
@@ -1195,7 +1230,8 @@ chats, skills and model management. Changes since the last private build:
 - A corrupt `hosts.json` is kept as a backup.
 - A remembered terminal height can no longer squeeze out the chat.
 
-[Unreleased]: https://github.com/seba2390/pistachio/compare/v0.7.1...HEAD
+[Unreleased]: https://github.com/seba2390/pistachio/compare/v0.7.2...HEAD
+[0.7.2]: https://github.com/seba2390/pistachio/compare/v0.7.1...v0.7.2
 [0.7.1]: https://github.com/seba2390/pistachio/compare/v0.7.0...v0.7.1
 [0.7.0]: https://github.com/seba2390/pistachio/compare/v0.6.9...v0.7.0
 [0.6.9]: https://github.com/seba2390/pistachio/compare/v0.6.8...v0.6.9

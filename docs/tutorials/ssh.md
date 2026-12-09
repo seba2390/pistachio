@@ -1,6 +1,6 @@
 # Running pi on another machine over SSH
 
-Work on a project that lives on another machine (a server, a workstation with a big graphics
+Work in a folder that lives on another machine (a server, a workstation with a big graphics
 card, a cloud VM) as if it were here. pi runs **on the host**: its tools, `AGENTS.md`, skills and
 sessions are all there. Pistachio connects with your system `ssh`, so your `~/.ssh/config`, keys,
 ssh-agent and `known_hosts` apply.

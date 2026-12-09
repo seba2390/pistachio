@@ -6,7 +6,7 @@ exclude = ["vendor"]
 default-members = ["crates/app"]
 
 [workspace.package]
-version = "0.7.1"
+version = "0.7.2"
 edition = "2024"
 rust-version = "1.98"
 publish = false
@@ -23,6 +23,8 @@ pi-config = { path = "crates/pi-config" }
 pi-install = { path = "crates/pi-install" }
 pi-rpc = { path = "crates/pi-rpc" }
 pi-sessions = { path = "crates/pi-sessions" }
+google = { path = "crates/google" }
+projects = { path = "crates/projects" }
 platform = { path = "crates/platform" }
 python-env = { path = "crates/python-env" }
 python-tool = { path = "crates/python-tool" }
