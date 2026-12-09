@@ -46,6 +46,9 @@ html_title = "Pistachio"
 html_logo = "../crates/app/assets/app-icon/icon.svg"
 html_favicon = "../crates/app/assets/app-icon/icon.svg"
 html_static_path = ["_static"]
+# Copied to the site's root as they are: join.html, the page an invitation to a shared project
+# links to, which opens Pistachio.
+html_extra_path = ["_extra"]
 html_css_files = ["custom.css"]
 html_copy_source = False
 html_show_sourcelink = False

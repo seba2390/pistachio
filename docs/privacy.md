@@ -1,0 +1,61 @@
+# Privacy policy
+
+Last updated: 9 December 2026.
+
+Pistachio is a desktop app that runs on your computer. Its makers run no server for it: nothing
+you do in Pistachio is sent to them, and they collect no data about you.
+
+## What stays on your computer
+
+Your conversations, projects, settings and files are kept on your computer, in pi's folder
+(`~/.pi/agent/`). Pistachio sends your messages only to the AI model providers you choose in
+pi, the way pi itself does, under those providers' own terms. Pistachio also connects to:
+
+- GitHub, to check for new versions of Pistachio;
+- the search engines and web pages its web tools read, when you turn them on;
+- the sites models and tools are downloaded from (such as Hugging Face), when you download
+  them.
+
+After a crash, Pistachio offers to report it as a GitHub issue that you read and post
+yourself; the app sends nothing.
+
+## Google accounts and Google Drive
+
+Shared projects use your Google account and your Google Drive. Pistachio uses them only for
+your shared projects, and only after you sign in.
+
+**What Pistachio accesses.** When you sign in with Google, you allow Pistachio to:
+
+- see your name and email address, to show who is in a shared project and to name you in it;
+- see, create, change and delete files in your Google Drive (scope
+  `https://www.googleapis.com/auth/drive`), so that it can make a shared project's folder,
+  keep its files the same as the ones on your computer, read the files other members add, and
+  share the folder with the people you invite.
+
+**What Pistachio does with it.** Pistachio only works in the folders of your shared projects:
+it makes a "Pistachio" folder in your Drive and works in the project folders in it, and in
+project folders other people shared with you that you joined. It doesn't read or change your
+other files. When you invite someone, Pistachio asks Google to share the project's folder with
+them, and Google emails them the invitation.
+
+**Where it goes.** Your Google data goes only between your computer and Google. Pistachio has
+no server, so the makers of Pistachio never receive, store or see it. It isn't sold, used for
+advertising, used to train AI models, or given to anyone else.
+
+**How it is kept.** Pistachio keeps the token that lets it reach your Drive on your computer
+(`~/.pi/agent/pistachio/google/account.json`), readable only by your user account, and copies
+of your shared projects' files in the projects' folders on your computer.
+
+**Removing access.** Remove Pistachio's access at any time on
+[your Google account's connections page](https://myaccount.google.com/connections). Deleting
+`~/.pi/agent/pistachio/google/` removes the token from your computer. The project folders in
+your Drive stay yours to keep or delete.
+
+Pistachio's use and transfer of information received from Google APIs adheres to the
+[Google API Services User Data Policy](https://developers.google.com/terms/api-services-user-data-policy),
+including the Limited Use requirements.
+
+## Changes and contact
+
+Changes to this policy are listed here with a new date. Ask questions or report problems on
+[GitHub](https://github.com/seba2390/pistachio/issues).
