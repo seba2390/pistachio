@@ -136,14 +136,15 @@ fn bind(dir: &Path) -> io::Result<(Listener, String)> {
 /// 32 hex characters; std seeds each `RandomState` from the OS random source.
 #[cfg(not(unix))]
 fn random_token() -> String {
+    use std::fmt::Write as _;
     use std::hash::{BuildHasher as _, Hasher as _};
-    (0..2)
-        .map(|_| {
-            let mut hasher = std::collections::hash_map::RandomState::new().build_hasher();
-            hasher.write_u32(std::process::id());
-            format!("{:016x}", hasher.finish())
-        })
-        .collect()
+    let mut token = String::new();
+    for _ in 0..2 {
+        let mut hasher = std::collections::hash_map::RandomState::new().build_hasher();
+        hasher.write_u32(std::process::id());
+        let _ = write!(token, "{:016x}", hasher.finish());
+    }
+    token
 }
 
 #[cfg(test)]
