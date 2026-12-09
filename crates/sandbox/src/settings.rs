@@ -332,6 +332,7 @@ mod tests {
             home: Some(home.clone()),
             temp: Vec::new(),
             agent_dir: None,
+            artifacts: None,
             path: vec![
                 home.join(".nvm/versions/node/v24/bin"),
                 home.join(".local/bin"),

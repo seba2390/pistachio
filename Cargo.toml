@@ -23,6 +23,7 @@ pi-config = { path = "crates/pi-config" }
 pi-install = { path = "crates/pi-install" }
 pi-rpc = { path = "crates/pi-rpc" }
 pi-sessions = { path = "crates/pi-sessions" }
+projects = { path = "crates/projects" }
 platform = { path = "crates/platform" }
 python-env = { path = "crates/python-env" }
 python-tool = { path = "crates/python-tool" }
