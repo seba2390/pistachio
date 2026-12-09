@@ -325,6 +325,7 @@ pub fn projects_header(cx: &mut Context<Sidebar>) -> impl IntoElement + use<> {
 /// collapses or expands it.
 pub fn project_row(
     project: &projects::Project,
+    mode: pi_sessions::Mode,
     count: usize,
     open: bool,
     cx: &mut Context<Sidebar>,
@@ -335,7 +336,6 @@ pub fn project_row(
         theme.muted_foreground,
         theme.secondary_hover,
     );
-    let mode = cx.entity().read(cx).mode;
     let project_id = project.id.clone();
     let id = SharedString::from(format!("project:{project_id}"));
     let accessible_name = SharedString::from(format!(

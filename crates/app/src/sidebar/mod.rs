@@ -865,7 +865,13 @@ impl Sidebar {
         list = list.child(rows::projects_header(cx));
         for (project, sessions) in shown {
             let open = searching || !collapsed.contains(&project_key(&project.id));
-            list = list.child(rows::project_row(project, sessions.len(), open, cx));
+            list = list.child(rows::project_row(
+                project,
+                self.mode,
+                sessions.len(),
+                open,
+                cx,
+            ));
             if !open {
                 continue;
             }
