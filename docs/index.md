@@ -163,4 +163,5 @@ GitHub <https://github.com/seba2390/pistachio>
 Releases <https://github.com/seba2390/pistachio/releases>
 Changelog <https://github.com/seba2390/pistachio/blob/main/CHANGELOG.md>
 Contributing <https://github.com/seba2390/pistachio/blob/main/CONTRIBUTING.md>
+Privacy policy <privacy>
 ```
