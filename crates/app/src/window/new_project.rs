@@ -321,8 +321,8 @@ impl Render for NewProjectPage {
             .on_click(cx.listener(|this, index: &usize, window, cx| {
                 this.set_shared(*index == 1, window, cx);
             }))
-            .child(Tab::new().icon(AppIcon::Laptop).label("Local").flex_1())
-            .child(Tab::new().icon(AppIcon::Users).label("Shared").flex_1());
+            .child(kind_tab(AppIcon::Laptop, "Local"))
+            .child(kind_tab(AppIcon::Users, "Shared"));
         let account = (self.shared && matches!(step, Step::Create | Step::Creating))
             .then(|| self.render_account(cx))
             .flatten();
@@ -333,7 +333,7 @@ impl Render for NewProjectPage {
             .justify_center()
             .gap_3()
             .px_6()
-            .child(Icon::from(AppIcon::FolderPlus).size_12().text_color(accent))
+            .child(Icon::from(AppIcon::PiLogo).size_12().text_color(accent))
             .child(div().text_xl().text_color(foreground).child("New project"))
             .child(
                 div()
@@ -367,6 +367,18 @@ impl Render for NewProjectPage {
                     })),
             )
     }
+}
+
+/// A tab of the Local/Shared switch: its icon and name. (A tab's own `icon` shows the icon
+/// alone.)
+fn kind_tab(icon: AppIcon, label: &'static str) -> Tab {
+    Tab::new().aria_label(label).flex_1().child(
+        h_flex()
+            .gap_1p5()
+            .items_center()
+            .child(Icon::from(icon).small())
+            .child(label),
+    )
 }
 
 impl Focusable for NewProjectPage {
