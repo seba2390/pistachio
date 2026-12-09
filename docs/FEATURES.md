@@ -47,6 +47,15 @@ Everything Pistachio does, in detail. For installation see the [README](../READM
   you there, and with the sandbox on may change it (`PISTACHIO_PROJECT_ARTIFACTS`); chats are
   told the project's name. Kept in `~/.pi/agent/pistachio/projects/<id>/` (`project.json`,
   `artifacts/`).
+- **Shared projects**: New project → Shared, after signing in with Google (desktop OAuth with
+  PKCE and a loopback port; the refresh token in `~/.pi/agent/pistachio/google/account.json`,
+  readable only by the user). The project's folder (`artifacts/`, `members/`) is made in the
+  user's Drive under `Pistachio/`; the + under the project shares it (Drive's
+  `permissions.create`, so Google emails the invitation, its message linking to `join.html`
+  on the docs site, which opens `pistachio://join?project=<folder id>`). Every 30 seconds each
+  member's artifacts folder syncs both ways with Drive (MD5s against the last round's state in
+  `sync.json`; deletions travel; a conflict keeps both copies). Faces under the project show
+  its members, outlined while invited. No Drive for desktop.
 - Left sidebar with a **Chat | Code | Projects** switch (⌘1 / ⌘2 / ⌘3):
   - **Code**: the coding agent in a folder; sessions are grouped under their folder
     (collapsible, "+" for a new session there), including ones started from the terminal. A new

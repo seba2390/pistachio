@@ -55,6 +55,24 @@ files they share: its artifacts.
 
 Projects are kept on this computer, in `~/.pi/agent/pistachio/projects/`.
 
+### Shared projects
+
+A shared project's files are shared with the people you invite, through your Google Drive.
+Nobody needs the Google Drive app.
+
+- In **New project**, pick **Shared**. The first time, **Sign in with Google** opens Google's
+  sign-in page in your browser; allow Pistachio to see and change your Drive files. Pistachio
+  stays signed in.
+- The project's folder is made in a **Pistachio** folder in your Drive.
+- Under a shared project, a face per member shows who is in it; an outlined face is invited but
+  hasn't joined yet. The **+** invites people: paste one or more email addresses. Google emails
+  them the invitation, with a link that opens Pistachio and joins the project.
+- Pistachio keeps the project's files the same as Drive's every 30 seconds while it is open, so
+  everyone's changes arrive even when the others are offline. A file deleted by one member is
+  deleted for all (Drive keeps it in its trash for 30 days). A file changed by two members at
+  once is kept twice: the second copy is named `name (conflict, who).ext`.
+- Conversations stay on each member's computer; only the project's files are shared.
+
 ## The conversation
 
 - Answers stream in as Markdown. Thinking is collapsed ("Thought for 4s"), and each turn ends

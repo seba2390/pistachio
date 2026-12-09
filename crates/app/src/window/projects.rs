@@ -1,19 +1,27 @@
 //! Projects in the window: making, renaming and trashing them, starting a conversation in one,
 //! and moving conversations in and out (see [`crate::projects`]).
 
+use std::cell::{Cell, RefCell};
 use std::path::{Path, PathBuf};
+use std::rc::Rc;
 
 use gpui_kit::component::button::{Button, ButtonVariants as _};
 use gpui_kit::component::input::{Input, InputState};
 use gpui_kit::component::notification::Notification;
-use gpui_kit::component::{WindowExt as _, h_flex};
+use gpui_kit::component::tab::{Tab, TabBar};
+use gpui_kit::component::{
+    ActiveTheme as _, Disableable as _, Icon, Sizable as _, WindowExt as _, h_flex, v_flex,
+};
 use gpui_kit::*;
 use pi_sessions::Mode;
 
 use super::MainWindow;
 use crate::chat::ChatView;
 use crate::config::AppConfig;
+use crate::google::Google;
 use crate::projects::Projects;
+use crate::shared_projects;
+use crate::ui::AppIcon;
 use crate::ui::dialog::{on_submit, open_form_dialog};
 
 impl MainWindow {
@@ -50,26 +58,103 @@ impl MainWindow {
             input
         });
         let renaming = id.is_some();
-        let submit = on_submit(&input, window, cx, move |name, window, cx| {
-            if projects::clean_name(&name).is_none() {
-                return;
-            }
-            window.close_dialog(cx);
-            match &id {
-                Some(id) => Projects::rename(cx, id, &name),
-                None => {
-                    if let Err(error) = Projects::create(cx, &name) {
-                        window.push_notification(
-                            Notification::error(format!("Could not make the project: {error}")),
-                            cx,
-                        );
+        // Local or Shared (only for a new project, in a build that can sign in to Google).
+        let can_share = !renaming && cx.global::<Google>().available();
+        let shared = Rc::new(Cell::new(false));
+        let submit = on_submit(&input, window, cx, {
+            let shared = shared.clone();
+            move |name, window, cx| {
+                if projects::clean_name(&name).is_none() {
+                    return;
+                }
+                if shared.get() {
+                    // Signed out: the button signs in first, and the dialog stays.
+                    if cx.global::<Google>().account().is_none() {
+                        Google::sign_in(cx);
+                        return;
+                    }
+                    window.close_dialog(cx);
+                    let handle = window.window_handle();
+                    shared_projects::create(cx, &name, move |result, cx| {
+                        if let Err(error) = result {
+                            let _ = handle.update(cx, |_, window, cx| {
+                                window.push_notification(
+                                    Notification::error(format!(
+                                        "Couldn't share the project: {error}"
+                                    )),
+                                    cx,
+                                );
+                            });
+                        }
+                    });
+                    return;
+                }
+                window.close_dialog(cx);
+                match &id {
+                    Some(id) => Projects::rename(cx, id, &name),
+                    None => {
+                        if let Err(error) = Projects::create(cx, &name) {
+                            window.push_notification(
+                                Notification::error(format!("Could not make the project: {error}")),
+                                cx,
+                            );
+                        }
                     }
                 }
             }
         });
         let focus = input.focus_handle(cx);
-        open_form_dialog(Some(focus), window, cx, move |dialog, _, _| {
+        open_form_dialog(Some(focus), window, cx, move |dialog, _, cx| {
             let submit = submit.clone();
+            let is_shared = shared.get();
+            let google = cx.global::<Google>();
+            let (account, signing_in, error) = (
+                google.account().cloned(),
+                google.signing_in(),
+                google.error().map(str::to_owned),
+            );
+            let muted = cx.theme().muted_foreground;
+            let danger = cx.theme().danger;
+            let switch = can_share.then(|| {
+                let shared = shared.clone();
+                TabBar::new("project-kind")
+                    .segmented()
+                    .small()
+                    .w_full()
+                    .selected_index(usize::from(is_shared))
+                    .on_click(move |index, window, _| {
+                        shared.set(*index == 1);
+                        window.refresh();
+                    })
+                    .child(Tab::new().label("Local").flex_1())
+                    .child(Tab::new().label("Shared").flex_1())
+            });
+            // Who it is shared as, or why signing in is needed.
+            let account_line = (is_shared).then(|| {
+                let text = match (&account, signing_in) {
+                    (Some(account), _) => format!("{} · {}", account.label(), account.email),
+                    (None, true) => "Finish signing in in your browser…".to_owned(),
+                    (None, false) => {
+                        "Sign in with Google to share with people you invite.".to_owned()
+                    }
+                };
+                h_flex()
+                    .gap_1p5()
+                    .text_xs()
+                    .text_color(muted)
+                    .child(Icon::from(AppIcon::Users).xsmall())
+                    .child(text)
+            });
+            let error_line = is_shared
+                .then_some(error)
+                .flatten()
+                .map(|error| div().text_xs().text_color(danger).child(error));
+            let primary = match (renaming, is_shared, account.is_some(), signing_in) {
+                (true, ..) => "Rename",
+                (false, true, false, false) => "Sign in with Google",
+                (false, true, false, true) => "Waiting for the browser…",
+                _ => "Create",
+            };
             dialog
                 .title(if renaming {
                     "Rename project"
@@ -77,21 +162,117 @@ impl MainWindow {
                     "New project"
                 })
                 .w(px(420.))
-                .child(Input::new(&input))
+                .child(
+                    v_flex()
+                        .gap_3()
+                        .children(switch)
+                        .child(Input::new(&input))
+                        .children(account_line)
+                        .children(error_line),
+                )
+                .footer(
+                    h_flex()
+                        .w_full()
+                        .justify_end()
+                        .gap_2()
+                        .child(Button::new("project-name-cancel").label("Cancel").on_click(
+                            |_, window, cx| {
+                                if cx.global::<Google>().signing_in() {
+                                    Google::cancel_sign_in(cx);
+                                }
+                                window.close_dialog(cx);
+                            },
+                        ))
+                        .child(
+                            Button::new("project-name-ok")
+                                .primary()
+                                .label(primary)
+                                .disabled(is_shared && signing_in)
+                                .on_click(move |_, window, cx| submit(window, cx)),
+                        ),
+                )
+        });
+    }
+
+    /// Asks for addresses and invites them to the shared project `id` (Google emails them).
+    pub(super) fn prompt_invite(
+        &mut self,
+        id: String,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let Some(name) = cx
+            .global::<Projects>()
+            .get(&id)
+            .map(|project| project.name.clone())
+        else {
+            return;
+        };
+        let input =
+            cx.new(|cx| InputState::new(window, cx).placeholder("ann@gmail.com, bo@uni.dk"));
+        let problem: Rc<RefCell<Option<String>>> = Rc::default();
+        let submit = on_submit(&input, window, cx, {
+            let problem = problem.clone();
+            move |text, window, cx| {
+                let (emails, invalid) = projects::shared::parse_emails(&text);
+                if let Some(word) = invalid.first() {
+                    *problem.borrow_mut() = Some(format!("\"{word}\" isn't an email address."));
+                    window.refresh();
+                    return;
+                }
+                if emails.is_empty() {
+                    *problem.borrow_mut() = Some("Enter an email address.".into());
+                    window.refresh();
+                    return;
+                }
+                window.close_dialog(cx);
+                let handle = window.window_handle();
+                shared_projects::invite(cx, &id, emails, move |result, cx| {
+                    let notification = match result {
+                        Ok(1) => Notification::success("Invitation sent"),
+                        Ok(count) => Notification::success(format!("{count} invitations sent")),
+                        Err(error) => Notification::error(format!("Couldn't invite: {error}")),
+                    };
+                    let _ = handle.update(cx, |_, window, cx| {
+                        window.push_notification(notification, cx);
+                    });
+                });
+            }
+        });
+        let focus = input.focus_handle(cx);
+        open_form_dialog(Some(focus), window, cx, move |dialog, _, cx| {
+            let submit = submit.clone();
+            let (muted, danger) = (cx.theme().muted_foreground, cx.theme().danger);
+            let problem = problem.borrow().clone();
+            dialog
+                .title(format!("Invite to \"{name}\""))
+                .w(px(420.))
+                .child(
+                    v_flex()
+                        .gap_2()
+                        .child(Input::new(&input))
+                        .child(div().text_xs().text_color(muted).child(
+                            "Google emails them an invitation with a link that opens Pistachio.",
+                        ))
+                        .children(
+                            problem
+                                .map(|problem| div().text_xs().text_color(danger).child(problem)),
+                        ),
+                )
                 .footer(
                     h_flex()
                         .w_full()
                         .justify_end()
                         .gap_2()
                         .child(
-                            Button::new("project-name-cancel")
+                            Button::new("invite-cancel")
                                 .label("Cancel")
                                 .on_click(|_, window, cx| window.close_dialog(cx)),
                         )
                         .child(
-                            Button::new("project-name-ok")
+                            Button::new("invite-ok")
                                 .primary()
-                                .label(if renaming { "Rename" } else { "Create" })
+                                .label("Invite")
                                 .on_click(move |_, window, cx| submit(window, cx)),
                         ),
                 )

@@ -19,8 +19,10 @@ fi
 mkdir -p "$bin" "$(dirname "$icon")" "$(dirname "$desktop")"
 install -m 755 "$here/pistachio" "$bin/pistachio"
 install -m 644 "$here/pistachio.png" "$icon"
-sed "s|^Exec=.*|Exec=$bin/pistachio|" "$here/pistachio.desktop" > "$desktop"
+sed "s|^Exec=.*|Exec=$bin/pistachio %u|" "$here/pistachio.desktop" > "$desktop"
 command -v update-desktop-database >/dev/null 2>&1 && update-desktop-database "$data/applications" || true
+# pistachio:// addresses (a shared project's invitation) open Pistachio.
+command -v xdg-mime >/dev/null 2>&1 && xdg-mime default pistachio.desktop x-scheme-handler/pistachio || true
 
 echo "Pistachio installed to $bin/pistachio (find \"Pistachio\" in your app launcher)."
 case ":$PATH:" in

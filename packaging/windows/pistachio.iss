@@ -68,6 +68,12 @@ Source: "..\..\LICENSE-APACHE"; DestDir: "{app}"; Flags: ignoreversion
 Name: "{autoprograms}\Pistachio"; Filename: "{app}\pistachio.exe"; Comment: "The pi coding agent, in a native app"
 Name: "{autodesktop}\Pistachio"; Filename: "{app}\pistachio.exe"; Tasks: desktopicon
 
+[Registry]
+; pistachio:// addresses (a shared project's invitation) open Pistachio.
+Root: HKA; Subkey: "Software\Classes\pistachio"; ValueType: string; ValueName: ""; ValueData: "URL:Pistachio"; Flags: uninsdeletekey
+Root: HKA; Subkey: "Software\Classes\pistachio"; ValueType: string; ValueName: "URL Protocol"; ValueData: ""
+Root: HKA; Subkey: "Software\Classes\pistachio\shell\open\command"; ValueType: string; ValueName: ""; ValueData: """{app}\pistachio.exe"" ""%1"""
+
 [Run]
 Filename: "{app}\pistachio.exe"; Description: "{cm:LaunchProgram,Pistachio}"; Flags: nowait postinstall skipifsilent
 

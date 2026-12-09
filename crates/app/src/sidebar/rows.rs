@@ -430,6 +430,9 @@ pub fn project_row(
                 .text_color(foreground)
                 .child(project.name.clone()),
         )
+        .when(project.shared.is_some(), |this| {
+            this.child(Icon::from(AppIcon::Users).xsmall().text_color(muted))
+        })
         .child(
             div()
                 .flex_none()
@@ -438,6 +441,108 @@ pub fn project_row(
                 .child(count.to_string()),
         )
         .child(buttons)
+}
+
+/// A shared project's people, under its header: a face per member (their initial; outlined
+/// while they are only invited), and + to invite more.
+pub fn members_row(
+    project: &projects::Project,
+    cx: &mut Context<Sidebar>,
+) -> impl IntoElement + use<> {
+    let theme = cx.theme();
+    let (foreground, muted, border, dark) = (
+        theme.foreground,
+        theme.muted_foreground,
+        theme.border,
+        theme.mode.is_dark(),
+    );
+    let members = project
+        .shared
+        .as_ref()
+        .map_or_default(|shared| shared.members.clone());
+    let faces = members.into_iter().enumerate().map(move |(index, member)| {
+        let hue = face_hue(&member.email);
+        let tip = SharedString::from(match (member.owner, member.joined) {
+            (true, _) => format!("{} · owner", member.label()),
+            (false, true) => member.label().to_owned(),
+            (false, false) => format!("{} · invited", member.label()),
+        });
+        div()
+            .id(ElementId::Name(
+                format!("member:{index}:{}", member.email).into(),
+            ))
+            .role(Role::Image)
+            .aria_label(tip.clone())
+            .flex_none()
+            .size(px(20.))
+            .rounded_full()
+            .flex()
+            .items_center()
+            .justify_center()
+            .text_size(px(10.))
+            .font_weight(FontWeight::MEDIUM)
+            .map(|this| {
+                if member.joined {
+                    this.bg(hsla(hue, 0.55, if dark { 0.35 } else { 0.85 }, 1.))
+                        .text_color(hsla(hue, 0.6, if dark { 0.88 } else { 0.28 }, 1.))
+                } else {
+                    this.border_1()
+                        .border_dashed()
+                        .border_color(border)
+                        .text_color(muted)
+                }
+            })
+            .tooltip(move |window, cx| {
+                component::tooltip::Tooltip::new(tip.clone()).build(window, cx)
+            })
+            .child(member.initial())
+    });
+    let invite = SidebarEvent::InviteToProject(project.id.clone());
+    h_flex()
+        .id(ElementId::Name(
+            format!("project-members:{}", project.id).into(),
+        ))
+        .w_full()
+        .h(px(ROW_HEIGHT))
+        .gap_1()
+        .pl(px(30.))
+        .pr_2()
+        .children(faces)
+        .child(
+            div()
+                .id(ElementId::Name(format!("invite:{}", project.id).into()))
+                .role(Role::Button)
+                .aria_label("Invite people")
+                .flex_none()
+                .size(px(20.))
+                .rounded_full()
+                .flex()
+                .items_center()
+                .justify_center()
+                .border_1()
+                .border_dashed()
+                .border_color(border)
+                .text_color(muted)
+                .cursor_pointer()
+                .hover(move |style| style.text_color(foreground).border_color(muted))
+                .tooltip(|window, cx| {
+                    component::tooltip::Tooltip::new("Invite people").build(window, cx)
+                })
+                .on_click(cx.listener(move |_, _, window, cx| {
+                    window.prevent_default();
+                    cx.stop_propagation();
+                    cx.emit(invite.clone());
+                }))
+                .child(Icon::new(IconName::Plus).xsmall()),
+        )
+}
+
+/// A steady hue (0–1) for `email`, so that each member keeps their color.
+fn face_hue(email: &str) -> f32 {
+    let hash = email.bytes().fold(0u32, |hash, byte| {
+        hash.wrapping_mul(31).wrapping_add(u32::from(byte))
+    });
+    f32::from(u16::try_from(hash % 360).unwrap_or_default()) / 360.
 }
 
 /// A project's Files row, under its header: chevron, folder icon, "Files", how many there are;

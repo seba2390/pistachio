@@ -1661,6 +1661,7 @@ impl MainWindow {
             SidebarEvent::NewInProject(id, mode) => {
                 self.new_in_project(id.clone(), *mode, window, cx);
             }
+            SidebarEvent::InviteToProject(id) => self.prompt_invite(id.clone(), window, cx),
             SidebarEvent::RenameProject(id) => {
                 self.prompt_rename_project(id.clone(), window, cx);
             }

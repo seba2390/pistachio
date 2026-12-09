@@ -61,6 +61,8 @@ pub enum SidebarEvent {
     /// A new conversation of this mode in this project.
     NewInProject(String, Mode),
     RenameProject(String),
+    /// Invite people to this shared project (asks for their addresses).
+    InviteToProject(String),
     /// Move this project (and its artifacts) to the trash.
     DeleteProject(String),
     /// Show this project's artifacts folder in the file manager.
@@ -1000,6 +1002,9 @@ impl Sidebar {
             list = list.child(rows::project_row(project, all.len(), open, cx));
             if !open {
                 continue;
+            }
+            if project.shared.is_some() {
+                list = list.child(rows::members_row(project, cx));
             }
             let artifacts = self.artifacts.get(&project.id).cloned().unwrap_or_default();
             let files_open = !collapsed.contains(&files_key(&project.id));

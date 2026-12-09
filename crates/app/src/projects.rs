@@ -56,12 +56,27 @@ impl Projects {
         projects::project_of(&self.list, session, side_chat_of)
     }
 
-    /// The artifacts folder of project `id`.
+    /// The folder of project `id`.
+    pub fn folder(&self, id: &str) -> Option<PathBuf> {
+        self.store.as_ref().map(|store| store.folder(id))
+    }
+
+    /// The shared project whose folder in Google Drive is `folder_id`.
+    pub fn by_drive_folder(&self, folder_id: &str) -> Option<&Project> {
+        self.list.iter().find(|project| {
+            project
+                .shared
+                .as_ref()
+                .is_some_and(|shared| shared.folder_id == folder_id)
+        })
+    }
+
     /// The folder that holds every project.
     pub fn dir(&self) -> Option<PathBuf> {
         self.store.as_ref().map(|store| store.dir().to_path_buf())
     }
 
+    /// The artifacts folder of project `id`.
     pub fn artifacts(&self, id: &str) -> Option<PathBuf> {
         self.store.as_ref().map(|store| store.artifacts(id))
     }
@@ -93,6 +108,11 @@ impl Projects {
             return;
         };
         Self::change(cx, id, |project| project.name = name);
+    }
+
+    /// Makes project `id` shared (or updates what is known of its sharing), or local again.
+    pub fn set_shared(cx: &mut App, id: &str, shared: Option<projects::shared::Shared>) {
+        Self::change(cx, id, |project| project.shared = shared);
     }
 
     /// Adds `session` to project `id` (moving it out of any other project).

@@ -161,7 +161,14 @@ impl Drive {
 
     /// Everything directly in `folder` that isn't in the trash.
     pub fn list_children(&self, folder: &str) -> anyhow::Result<Vec<File>> {
-        let query = format!("'{}' in parents and trashed = false", quote(folder));
+        self.search(&format!(
+            "'{}' in parents and trashed = false",
+            quote(folder)
+        ))
+    }
+
+    /// The files a Drive search `query` finds (see [`quote`] for putting text in one).
+    pub fn search(&self, query: &str) -> anyhow::Result<Vec<File>> {
         let fields = format!("nextPageToken,files({FILE_FIELDS})");
         let mut files = Vec::new();
         let mut page: Option<String> = None;
@@ -170,7 +177,7 @@ impl Drive {
                 .agent
                 .get(format!("{}/files", self.api))
                 .header("Authorization", self.auth()?)
-                .query("q", &query)
+                .query("q", query)
                 .query("fields", &fields)
                 .query("pageSize", "1000")
                 .query("supportsAllDrives", "true")
@@ -226,6 +233,57 @@ impl Drive {
             .query("supportsAllDrives", "true")
             .send(bytes);
         http::json(response).with_context(|| format!("updating Drive file {id}"))
+    }
+
+    /// Uploads the file at `path` as a new file `name` into `parent`, streamed, whatever its
+    /// size (Drive's resumable upload, in one go).
+    pub fn upload_file(
+        &self,
+        name: &str,
+        parent: &str,
+        mime: &str,
+        path: &Path,
+    ) -> anyhow::Result<File> {
+        let metadata = metadata(name, mime, Some(parent), &[]);
+        let response = self
+            .agent
+            .post(format!("{}/files", self.upload_api))
+            .header("Authorization", self.auth()?)
+            .header("Content-Type", "application/json; charset=UTF-8")
+            .header("X-Upload-Content-Type", mime)
+            .query("uploadType", "resumable")
+            .query("supportsAllDrives", "true")
+            .send(metadata.to_string());
+        let session = upload_session(response).with_context(|| format!("uploading {name}"))?;
+        self.send_file(&session, path)
+            .with_context(|| format!("uploading {name}"))
+    }
+
+    /// Uploads the file at `path` over the file `id`, streamed.
+    pub fn update_file(&self, id: &str, mime: &str, path: &Path) -> anyhow::Result<File> {
+        let response = self
+            .agent
+            .patch(format!("{}/files/{}", self.upload_api, segment(id)))
+            .header("Authorization", self.auth()?)
+            .header("Content-Type", "application/json; charset=UTF-8")
+            .header("X-Upload-Content-Type", mime)
+            .query("uploadType", "resumable")
+            .query("supportsAllDrives", "true")
+            .send("{}");
+        let session = upload_session(response).with_context(|| format!("updating {id}"))?;
+        self.send_file(&session, path)
+            .with_context(|| format!("updating Drive file {id}"))
+    }
+
+    /// Sends the file at `path` to an upload session (ureq sets its length).
+    fn send_file(&self, session: &str, path: &Path) -> anyhow::Result<File> {
+        let file = std::fs::File::open(path)?;
+        let separator = if session.contains('?') { '&' } else { '?' };
+        let response = self
+            .agent
+            .put(format!("{session}{separator}fields={FILE_FIELDS}"))
+            .send(file);
+        http::json(response)
     }
 
     /// Renames the file `id`.
@@ -356,6 +414,24 @@ impl Drive {
     }
 }
 
+/// The address of the upload session Drive opened (its `Location`).
+fn upload_session(
+    response: Result<ureq::http::Response<ureq::Body>, ureq::Error>,
+) -> anyhow::Result<String> {
+    let mut response = response?;
+    let status = response.status().as_u16();
+    if !response.status().is_success() {
+        let body = response.body_mut().read_to_string().unwrap_or_default();
+        return Err(http::ApiError::parse(status, &body).into());
+    }
+    response
+        .headers()
+        .get("location")
+        .and_then(|value| value.to_str().ok())
+        .map(str::to_owned)
+        .context("Drive opened no upload session")
+}
+
 /// A new file's metadata.
 fn metadata(
     name: &str,
@@ -390,7 +466,7 @@ fn multipart(boundary: &str, metadata: &serde_json::Value, mime: &str, bytes: &[
 }
 
 /// `text` inside single quotes of a Drive search query.
-fn quote(text: &str) -> String {
+pub fn quote(text: &str) -> String {
     text.replace('\\', "\\\\").replace('\'', "\\'")
 }
 

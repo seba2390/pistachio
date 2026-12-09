@@ -14,7 +14,13 @@ All notable changes to PI-gui are listed here. The format follows
   chats and Code sessions. Start a conversation in a project with its buttons, or move one in
   with the box button on its row. Code sessions in a project save the documents, pictures and data they make for you in
   its artifacts folder and find there what its other conversations made; the sandbox lets them
-  change that folder. Projects are kept on this computer for now; shared projects come later.
+  change that folder.
+- **Shared projects.** Pick Shared in the New project dialog and sign in with Google: the
+  project's folder is made in your Google Drive, and the + under the project invites people by
+  email. Google sends the invitation; its link opens Pistachio, which joins the project. Every
+  member's Pistachio keeps the project's files the same as Drive's every 30 seconds, also while
+  the others are offline; a file changed by two people at once is kept twice. Faces under the
+  project show who is in it (outlined while invited). No Google Drive app is needed.
 - **Qwen4-35B-A3B can be suggested as a local model.** Qwen's new mixture of experts (Apache
   2.0, 3.8B parameters active) beats Qwen3.8-27B and Inkling 2 Mini on Qwen's agentic coding
   benchmarks. It comes as a 4-bit (35 GB) or 3-bit (29 GB) download run by llama.cpp, and the

@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Join a project in Pistachio</title>
+<style>
+  body { font: 16px/1.6 -apple-system, system-ui, "Segoe UI", sans-serif; margin: 0;
+         min-height: 90vh; display: grid; place-items: center; color: #222; background: #fff; }
+  @media (prefers-color-scheme: dark) { body { color: #ddd; background: #1b1b1b; } a { color: #8fd6b3; } }
+  main { max-width: 26rem; padding: 2rem; text-align: center; }
+  h1 { font-size: 1.4rem; font-weight: 600; }
+  a.button { display: inline-block; margin-top: .5rem; padding: .5rem 1.1rem; border-radius: 8px;
+             background: #00664a; color: #fff; text-decoration: none; }
+  p.small { font-size: .9rem; opacity: .75; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Opening Pistachio…</h1>
+  <p id="text">Your browser may ask whether to open Pistachio.</p>
+  <a class="button" id="open" href="#">Open in Pistachio</a>
+  <p class="small">No Pistachio yet? <a href="https://seba2390.github.io/pistachio/">Get it here</a>,
+    then open this link again.</p>
+</main>
+<script>
+  // An invitation links here with ?project=<the project's Google Drive folder id>.
+  var id = new URLSearchParams(location.search).get("project") || "";
+  var open = document.getElementById("open");
+  if (/^[A-Za-z0-9_-]{1,200}$/.test(id)) {
+    var target = "pistachio://join?project=" + id;
+    open.href = target;
+    location.href = target;
+  } else {
+    document.querySelector("h1").textContent = "This invitation link is incomplete";
+    document.getElementById("text").textContent = "Open the link from the invitation email again.";
+    open.style.display = "none";
+  }
+</script>
+</body>
+</html>

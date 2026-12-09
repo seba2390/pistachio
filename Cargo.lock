@@ -7448,6 +7448,7 @@ dependencies = [
  "env_logger",
  "futures",
  "getrandom 0.4.3",
+ "google",
  "gpui-kit",
  "gpui-pre-macos",
  "gpui-pre-sum-tree",
