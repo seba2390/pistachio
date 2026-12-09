@@ -1262,7 +1262,7 @@ impl ModelsDialog {
     fn render_other_device(&self, cx: &mut Context<Self>) -> AnyElement {
         let address = v_flex()
             .gap_1p5()
-            .child(label("Address of the device, or of the server", cx))
+            .child(or_by_address(cx))
             .child(
                 h_flex()
                     .gap_2()
@@ -1290,63 +1290,89 @@ impl ModelsDialog {
             .into_any_element()
     }
 
-    /// One's other devices, to open: saved SSH hosts and where servers in the file run.
+    /// One's other devices, to open: saved SSH hosts and where servers in the file run, in one
+    /// list that ends with adding another.
     fn render_known(&self, cx: &mut Context<Self>) -> Div {
-        let add = h_flex().w_full().justify_center().child(
-            div().debug_selector(|| "add-device".into()).child(
-                Button::new("add-device")
-                    .quiet(cx)
-                    .small()
-                    .icon(IconName::Plus)
-                    .label("Add device")
-                    .tooltip("Saves a device as an SSH connection, to deploy models on it")
-                    .on_click(cx.listener(|this, _, window, cx| this.add_device(window, cx))),
+        let theme = cx.theme();
+        let (border, hover, muted) = (theme.border, theme.secondary_hover, theme.muted_foreground);
+        let blue = crate::theme::palette(cx).info;
+        let mut rows: Vec<AnyElement> = Vec::new();
+        match &self.known {
+            None => rows.push(
+                h_flex()
+                    .px_3()
+                    .py_2()
+                    .text_sm()
+                    .text_color(muted)
+                    .child("Looking for your devices…")
+                    .into_any_element(),
             ),
-        );
-        let body: AnyElement = match &self.known {
-            None => label("Looking for your devices…", cx).into_any_element(),
-            Some(known) if known.is_empty() => div().into_any_element(),
-            Some(known) => grid(
-                known
-                    .iter()
-                    .enumerate()
-                    .map(|(ix, device)| {
-                        let detail: SharedString = match (&device.host_label, &device.host) {
-                            (Some(host), _) => format!("{host} · {}", device.address).into(),
-                            (None, Some(_)) => format!("SSH · {}", device.address).into(),
-                            (None, None) => device.address.clone().into(),
-                        };
-                        let selector = format!("known:{}", device.label);
-                        let device = device.clone();
-                        div()
+            Some(known) => {
+                for (ix, device) in known.iter().enumerate() {
+                    let detail: SharedString = match (&device.host_label, &device.host) {
+                        (Some(host), _) => format!("{host} · {}", device.address).into(),
+                        (None, Some(_)) => format!("SSH · {}", device.address).into(),
+                        (None, None) => device.address.clone().into(),
+                    };
+                    let selector = format!("known:{}", device.label);
+                    let name = device.label.clone();
+                    let device = device.clone();
+                    rows.push(
+                        h_flex()
+                            .id(("known-device", ix))
                             .debug_selector(|| selector.clone())
-                            .w(relative(0.49))
+                            .px_3()
+                            .py_2()
+                            .gap_2p5()
+                            .cursor_pointer()
+                            .hover(move |style| style.bg(hover))
+                            .when(ix > 0, |this| this.border_t_1().border_color(border))
+                            .child(Icon::from(AppIcon::Server).small().text_color(muted))
+                            .child(div().flex_none().text_sm().child(name))
                             .child(
-                                card(
-                                    format!("known-device-{ix}"),
-                                    AppIcon::Server,
-                                    device.label.clone(),
-                                    detail,
-                                    None,
-                                    false,
-                                    cx,
-                                )
-                                .on_click(cx.listener(
-                                    move |this, _, window, cx| {
-                                        this.open_device(device.clone(), false, window, cx);
-                                    },
-                                )),
+                                div()
+                                    .flex_1()
+                                    .min_w_0()
+                                    .text_xs()
+                                    .text_color(muted)
+                                    .child(FadingText::new(detail)),
                             )
-                    })
-                    .collect(),
-            )
-            .into_any_element(),
-        };
-        v_flex()
-            .gap_1p5()
-            .child(label("Your devices", cx))
-            .child(body)
-            .child(add)
+                            .child(Icon::new(IconName::ChevronRight).small().text_color(muted))
+                            .on_click(cx.listener(move |this, _, window, cx| {
+                                this.open_device(device.clone(), false, window, cx);
+                            }))
+                            .into_any_element(),
+                    );
+                }
+            }
+        }
+        let first = rows.is_empty();
+        rows.push(
+            h_flex()
+                .id("add-device")
+                .debug_selector(|| "add-device".into())
+                .px_3()
+                .py_2()
+                .gap_1p5()
+                .justify_center()
+                .cursor_pointer()
+                .hover(move |style| style.bg(hover))
+                .when(!first, |this| this.border_t_1().border_color(border))
+                .text_sm()
+                .text_color(blue)
+                .child(Icon::new(IconName::Plus).small().text_color(blue))
+                .child("Add device")
+                .on_click(cx.listener(|this, _, window, cx| this.add_device(window, cx)))
+                .into_any_element(),
+        );
+        v_flex().gap_1p5().child(label("Your devices", cx)).child(
+            v_flex()
+                .border_1()
+                .border_color(border)
+                .rounded_md()
+                .overflow_hidden()
+                .children(rows),
+        )
     }
 
     /// A saved SSH host with no provider of its own: the servers on it, and deploying a model
@@ -1528,4 +1554,17 @@ fn connect_button(
         .flex_none()
         .debug_selector(|| id.into())
         .child(Button::new(id).label("Connect").on_click(on_click))
+}
+
+/// The line between one's devices and an address: "or by address", between two rules.
+fn or_by_address(cx: &App) -> Div {
+    let theme = cx.theme();
+    let rule = || div().flex_1().h(px(1.)).bg(theme.border);
+    h_flex()
+        .gap_2()
+        .text_xs()
+        .text_color(theme.muted_foreground)
+        .child(rule())
+        .child("or by address")
+        .child(rule())
 }

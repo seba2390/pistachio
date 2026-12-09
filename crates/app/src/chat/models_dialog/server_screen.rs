@@ -1970,10 +1970,12 @@ fn render_delete(
         format!("Delete from {place}…").into()
     };
     h_flex()
+        .w_full()
         .pt_1()
         .gap_2()
+        .justify_center()
         .when(asked, |this| {
-            this.child(div().flex_1().min_w_0().text_xs().child(format!(
+            this.child(div().min_w_0().text_xs().child(format!(
                 "Stop it, delete its files on {place} and remove it here?"
             )))
         })
