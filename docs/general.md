@@ -33,7 +33,7 @@ A project keeps conversations about one thing together, in Chat and Code alike, 
 files they share: its artifacts.
 
 - **Projects** (⌘3), next to Chat and Code at the top of the sidebar, lists your projects;
-  **New project** at the bottom makes one. A project folds open to show its files and its
+  **New project**, above the search field, makes one. A project folds open to show its files and its
   conversations, chats and Code sessions together, each marked with its icon. Conversations
   in a project no longer show under Chat or Code.
 - **Files** in a project lists the newest files of its artifacts folder. Click one to see it

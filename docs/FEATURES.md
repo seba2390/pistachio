@@ -35,7 +35,7 @@ Everything Pistachio does, in detail. For installation see the [README](../READM
   started from the Dock or a desktop. Programs can tell by `PISTACHIO_RESOLVING_ENVIRONMENT=1`
   that the shell is only asked for it.
 - **Projects**: conversations about one thing, Chat and Code alike, kept together with a shared
-  artifacts folder. The sidebar's Projects tab (⌘3) lists them ("New project" at the bottom
+  artifacts folder. The sidebar's Projects tab (⌘3) lists them ("New project" above the search field
   makes one); each folds open to a Files row (the 3 newest artifacts, shown on click in Pistachio's picture, PDF or text viewer, a
   picture with the project's others to browse; Office documents open in their app; and
   "Open in Finder" for the folder, refreshed by a file watcher) and its conversations of both

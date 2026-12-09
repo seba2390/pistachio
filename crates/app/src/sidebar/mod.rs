@@ -1050,14 +1050,7 @@ impl Sidebar {
                     .child("Keep related chats, coding sessions and files together in a project."),
             );
         }
-        list.child(div().pt_1().child(rows::action_row(
-            "new-project",
-            Icon::new(IconName::Plus),
-            "New project",
-            false,
-            SidebarEvent::NewProject,
-            cx,
-        )))
+        list
     }
 
     pub(super) fn projects_tab(&self) -> bool {
@@ -1262,27 +1255,43 @@ impl Render for Sidebar {
                 ),
             )
             .child(self.render_mode_switch(cx))
+            // The mode's "new" row first, then Skills (Code), then the search.
+            .child(div().px_2().map(|this| {
+                let skills = !projects_tab && self.mode == Mode::Code;
+                let row = if projects_tab {
+                    rows::action_row(
+                        "new-project",
+                        Icon::from(AppIcon::SquarePen),
+                        "New project",
+                        false,
+                        SidebarEvent::NewProject,
+                        cx,
+                    )
+                    .into_any_element()
+                } else {
+                    crate::demo::mark(
+                        "new-chat",
+                        rows::action_row(
+                            "new-chat",
+                            Icon::from(AppIcon::SquarePen),
+                            new_label,
+                            false,
+                            SidebarEvent::NewChat,
+                            cx,
+                        ),
+                    )
+                    .into_any_element()
+                };
+                this.when(!skills, |this| this.pb_2()).child(row)
+            }))
             .when(!projects_tab && self.mode == Mode::Code, |this| {
-                this.child(div().px_2().child(rows::action_row(
+                this.child(div().px_2().pb_2().child(rows::action_row(
                     "show-skills",
                     Icon::from(AppIcon::Sparkles),
                     "Skills",
                     self.skills_active,
                     SidebarEvent::ShowSkills,
                     cx,
-                )))
-            })
-            .when(!projects_tab, |this| {
-                this.child(div().px_2().pb_2().child(crate::demo::mark(
-                    "new-chat",
-                    rows::action_row(
-                        "new-chat",
-                        Icon::from(AppIcon::SquarePen),
-                        new_label,
-                        false,
-                        SidebarEvent::NewChat,
-                        cx,
-                    ),
                 )))
             })
             .child(
