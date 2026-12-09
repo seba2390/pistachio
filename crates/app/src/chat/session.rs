@@ -189,6 +189,8 @@ pub struct PiSession {
     mode: Mode,
     cwd: PathBuf,
     resumed_from: Option<PathBuf>,
+    /// The project this conversation is part of (see [`crate::projects`]): local sessions only.
+    project: Option<String>,
     process: Option<PiProcess>,
     client: Option<PiClient>,
     lifecycle: Lifecycle,
@@ -349,11 +351,21 @@ impl PiSession {
             );
         }
 
+        // A resumed conversation is in the project that lists it; a new one in the project the
+        // window started it for.
+        let project = match (&host, &session_file) {
+            (Some(_), _) => None,
+            (None, Some(file)) => cx
+                .try_global::<crate::projects::Projects>()
+                .and_then(|projects| projects.of(file, None).map(|project| project.id.clone())),
+            (None, None) => crate::projects::Projects::take_next(cx),
+        };
         let mut this = Self {
             host,
             mode,
             cwd,
             resumed_from: session_file,
+            project,
             process: None,
             client: None,
             lifecycle: Lifecycle::Starting,
@@ -425,6 +437,9 @@ impl PiSession {
             optional_tool_args(&code_tools(cx), &mut options);
             help_tool_env(help_tool(cx), &mut options);
         }
+        if let Some(project) = &self.project {
+            crate::projects::spawn_args(cx, project, mode, &mut options);
+        }
         self.start_process(&options, cx);
     }
 
@@ -483,6 +498,7 @@ impl PiSession {
             mode,
             cwd,
             resumed_from: None,
+            project: None,
             process: None,
             client: None,
             lifecycle: Lifecycle::Idle,
@@ -836,6 +852,19 @@ impl PiSession {
         self.show_web_effort(effort, cx);
     }
 
+    /// The project this conversation is part of, by its id.
+    pub fn project(&self) -> Option<&str> {
+        self.project.as_deref()
+    }
+
+    /// Lists a new conversation in its project, once pi has its file (after its first
+    /// message).
+    fn join_project(&self, cx: &mut Context<Self>) {
+        if let (Some(project), Some(file)) = (&self.project, self.session_file()) {
+            crate::projects::Projects::add_session(cx, project, &file);
+        }
+    }
+
     pub fn session_file(&self) -> Option<PathBuf> {
         self.state
             .as_ref()
@@ -959,6 +988,9 @@ impl PiSession {
     /// Names the conversation after the prompt pi just accepted, if it is the first one.
     /// Later prompts never do.
     fn consider_naming(&mut self, sent: &Sending, cx: &mut Context<Self>) {
+        if sent.first {
+            self.join_project(cx);
+        }
         if self.naming == Naming::NotYet {
             self.naming = Naming::Considered;
             if sent.first {

@@ -27,6 +27,28 @@ waiting for pi to start. If pi stops (a crash or a failed start), the chat offer
 pi gets your login shell's environment (API keys, proxies, cloud settings), also when
 Pistachio is started from the Dock or a desktop launcher.
 
+## Projects
+
+A project keeps conversations about one thing together, in Chat and Code alike, with a folder of
+files they share: its artifacts.
+
+- **+** next to **Projects** in the sidebar makes one. A project lists its conversations of the
+  mode you are in; they no longer show in the lists below it.
+- **+** on a project starts a new chat (or Code session) in it. A Code session starts in the
+  folder of the project's latest Code session; with none, in the open session's folder, else
+  Pistachio asks which folder. The conversation joins the project with its first message.
+- The box button on a conversation moves it into a project, to another one or out of its
+  project. Side chats go with their conversation.
+- The agent of a Code session in a project is told about the artifacts folder, saves the
+  documents, pictures and data it makes for you there, and looks there for what other
+  conversations of the project made. With the [sandbox](#sandbox-and-the-git-gate) on, its
+  commands may change that folder. Chats are told which project they are in. A conversation
+  moved into a project learns of it when it is opened again.
+- On a project, the folder button shows its artifacts in the file manager, and the others
+  rename it or move it, with its artifacts, to the trash. Its conversations stay.
+
+Projects are kept on this computer, in `~/.pi/agent/pistachio/projects/`.
+
 ## The conversation
 
 - Answers stream in as Markdown. Thinking is collapsed ("Thought for 4s"), and each turn ends
@@ -352,6 +374,7 @@ Pistachio keeps its own files in `~/.pi/agent/pistachio/`:
 | `settings.json` | The app's settings |
 | `hosts.json` | Saved SSH connections |
 | `chat/` | The empty folder chats run pi in |
+| `projects/` | [Projects](#projects): each one's `project.json` and `artifacts/` folder |
 | `deepsearch/` | Web search settings and prompts |
 | `sandbox/settings.json` | Sandbox settings |
 | `documents/` | Downloaded document parsers |

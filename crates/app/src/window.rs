@@ -44,6 +44,7 @@ use remote::HostId;
 
 mod drafts;
 mod pi_setup;
+mod projects;
 mod side;
 #[cfg(test)]
 mod tests;
@@ -1639,6 +1640,18 @@ impl MainWindow {
             SidebarEvent::DeleteFolder(host, folder) => {
                 self.confirm_delete_folder(host.clone(), folder.clone(), window, cx);
             }
+            SidebarEvent::NewProject => self.prompt_new_project(window, cx),
+            SidebarEvent::NewInProject(id) => self.new_in_project(id.clone(), window, cx),
+            SidebarEvent::RenameProject(id) => {
+                self.prompt_rename_project(id.clone(), window, cx);
+            }
+            SidebarEvent::DeleteProject(id) => {
+                self.confirm_delete_project(id.clone(), window, cx);
+            }
+            SidebarEvent::ShowArtifacts(id) => self.show_artifacts(id, cx),
+            SidebarEvent::MoveToProject(session, id) => {
+                self.move_to_project(session, id.as_deref(), cx);
+            }
         }
     }
 
@@ -1677,8 +1690,18 @@ impl MainWindow {
                 // A new session moves: what is typed in it comes along.
                 ComposerEvent::ChangeFolder(folder) => {
                     let moving = Some(self.chat.entity_id());
+                    // A new session of a project stays in it.
+                    let project = self
+                        .chat
+                        .read(cx)
+                        .session()
+                        .read(cx)
+                        .project()
+                        .map(str::to_owned);
                     let draft = self.take_moving_draft(moving, window, cx);
+                    crate::projects::Projects::set_next(cx, project);
                     self.show_new(None, folder.clone(), draft, window, cx);
+                    crate::projects::Projects::set_next(cx, None);
                 }
                 ComposerEvent::ChooseHost(None) => {
                     if self.chat.read(cx).session().read(cx).host().is_some() {

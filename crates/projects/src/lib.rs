@@ -192,22 +192,20 @@ pub fn project_of<'a>(
         })
 }
 
-/// What the agent is told about the project it works in, appended to pi's system prompt.
+/// What the agent is told about the project it works in, appended to pi's system prompt. Only
+/// an agent with file tools (`can_use_files`, Code) hears of the artifacts folder.
 pub fn system_prompt(name: &str, artifacts: &Path, can_use_files: bool) -> String {
-    let mut text = format!(
-        "This conversation is part of the project \"{name}\". The project's conversations \
-         share an artifacts folder: {}.",
-        artifacts.display()
-    );
-    if can_use_files {
-        text.push_str(
-            " Save what you make for the user that is not part of the working folder's own \
-             files (documents, reports, pictures, data, charts) in the artifacts folder, and \
-             look there first for what earlier conversations in this project made. Tell the \
-             user the file names you saved.",
-        );
+    let text = format!("This conversation is part of the project \"{name}\".");
+    if !can_use_files {
+        return text;
     }
-    text
+    format!(
+        "{text} The project's conversations share an artifacts folder: {}. Save what you make \
+         for the user that is not part of the working folder's own files (documents, reports, \
+         pictures, data, charts) there, and look there first for what earlier conversations \
+         in this project made. Tell the user the file names you saved.",
+        artifacts.display()
+    )
 }
 
 fn invalid(message: &str) -> io::Error {
@@ -306,11 +304,12 @@ mod tests {
     }
 
     #[test]
-    fn the_prompt_names_the_folder_and_asks_for_files_only_with_file_tools() {
+    fn only_an_agent_with_file_tools_hears_of_the_artifacts_folder() {
         let artifacts = Path::new("/p/a/artifacts");
         let chat = system_prompt("Trip", artifacts, false);
-        assert!(chat.contains("\"Trip\"") && chat.contains("/p/a/artifacts"));
-        assert!(!chat.contains("Save"));
-        assert!(system_prompt("Trip", artifacts, true).contains("Save"));
+        assert!(chat.contains("\"Trip\""));
+        assert!(!chat.contains("/p/a/artifacts"));
+        let code = system_prompt("Trip", artifacts, true);
+        assert!(code.contains("/p/a/artifacts") && code.contains("Save"));
     }
 }

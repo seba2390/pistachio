@@ -27,6 +27,7 @@ mod panels;
 mod perf;
 mod persist;
 mod pi_place;
+mod projects;
 mod relay;
 mod remote_ui;
 mod search_server;
@@ -124,6 +125,7 @@ fn main() {
         local_models::init(cx);
         imaging::init(cx);
         settings::apply_pi_program(cx);
+        cx.set_global(projects::Projects::load());
         cx.set_global(ui_state::UiState::load(
             ui_state::UiState::path().as_deref(),
         ));

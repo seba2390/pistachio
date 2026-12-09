@@ -34,6 +34,16 @@ Everything Pistachio does, in detail. For installation see the [README](../READM
 - pi gets your login shell's environment (API keys, proxies, cloud settings), also when the app is
   started from the Dock or a desktop. Programs can tell by `PISTACHIO_RESOLVING_ENVIRONMENT=1`
   that the shell is only asked for it.
+- **Projects**: conversations about one thing, Chat and Code alike, kept together with a shared
+  artifacts folder. The sidebar lists them above the other conversations ("+" makes one); each
+  shows its conversations of the current mode, and has "+" (a new conversation in it, which
+  joins with its first message), its files (the artifacts folder in the file manager), rename
+  and trash (the project and its artifacts; the conversations stay). A conversation's box button
+  moves it into a project or out; side chats go with their conversation. Code sessions in a
+  project are told of the artifacts folder (`--append-system-prompt`), save what they make for
+  you there, and with the sandbox on may change it (`PISTACHIO_PROJECT_ARTIFACTS`); chats are
+  told the project's name. Kept in `~/.pi/agent/pistachio/projects/<id>/` (`project.json`,
+  `artifacts/`).
 - Left sidebar with a **Chat | Code** switch (⌘1 / ⌘2):
   - **Code**: the coding agent in a folder; sessions are grouped under their folder
     (collapsible, "+" for a new session there), including ones started from the terminal. A new
@@ -361,8 +371,8 @@ Linux; Windows is planned, #47).
   rules, checked by a small pi extension. pi itself, its logins and model requests, MCP servers,
   other extensions and your own `!` commands are not sandboxed.
 - **Files:** the home folder is private. Commands and file tools see only the session's folder
-  (and, for a subfolder of a repository, the rest of it), pi's skills, the **tool folders** and the
-  **allowed folders**. Both are lists where each folder has Read and Write to tick (unticking
+  (and, for a subfolder of a repository, the rest of it), the artifacts folder of its project (to
+  change too), pi's skills, the **tool folders** and the **allowed folders**. Both are lists where each folder has Read and Write to tick (unticking
   Read unticks Write; ticking Write ticks Read), a red trash can, and + to add. The tool
   folders start as what this computer has: caches to write (`~/.cargo`, `~/.npm`, `~/.cache`, …),
   programs and settings to read (`~/.nvm`, `~/.local`, `~/.gitconfig`, …) and `$PATH` folders in

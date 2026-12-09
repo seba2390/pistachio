@@ -6,6 +6,9 @@
 //! can be collapsed (remembered in [`UiState`]). Below them, Code mode lists each saved SSH
 //! host's sessions (fetched over the host's shared connection by [`crate::hosts`]), grouped by
 //! host and then folder, with the host's status dot on its header.
+//!
+//! Above them both modes list the user's projects ([`crate::projects`]), each with its
+//! conversations of the current mode; those are left out of the lists below.
 
 mod rows;
 mod typing;
@@ -49,6 +52,17 @@ pub enum SidebarEvent {
     ShowSettings,
     /// Move every session of this folder (on this host) to the trash.
     DeleteFolder(Option<HostId>, PathBuf),
+    /// Make a project (asks for its name).
+    NewProject,
+    /// A new conversation of the current mode in this project.
+    NewInProject(String),
+    RenameProject(String),
+    /// Move this project (and its artifacts) to the trash.
+    DeleteProject(String),
+    /// Show this project's artifacts folder in the file manager.
+    ShowArtifacts(String),
+    /// Put a session (on this computer) in a project, or take it out of its project (`None`).
+    MoveToProject(PathBuf, Option<String>),
 }
 
 /// What a session is doing, as shown next to its row.
@@ -151,6 +165,7 @@ impl Sidebar {
                 this.start_typing(cx);
                 cx.notify();
             }),
+            cx.observe_global::<crate::projects::Projects>(|_, cx| cx.notify()),
         ];
         let mut subscriptions = subscriptions;
         if let Some(names) = crate::naming::names(cx) {
@@ -540,6 +555,8 @@ impl Sidebar {
                 }
                 if result.is_err() {
                     this.refresh(cx);
+                } else {
+                    crate::projects::Projects::remove_sessions(cx, &paths);
                 }
             });
             result
@@ -731,8 +748,19 @@ impl Sidebar {
         let now = SystemTime::now();
         let muted = cx.theme().muted_foreground;
         let searching = !self.filter.read(cx).value().is_empty();
-        let sessions = self.visible_sessions(cx);
+        let all = self.visible_sessions(cx);
+        let projects = cx
+            .try_global::<crate::projects::Projects>()
+            .map_or_default(|projects| projects.list().to_vec());
+        let project_of = |session: &SessionSummary| {
+            projects::project_of(&projects, &session.path, session.side_chat_of.as_deref())
+                .map(|project| project.id.clone())
+        };
+        let (in_projects, sessions): (Vec<&SessionSummary>, Vec<&SessionSummary>) = all
+            .into_iter()
+            .partition(|session| project_of(session).is_some());
         let mut list = v_flex().w_full().gap_0p5().px_2().pb_3();
+        list = self.render_projects(list, &projects, &in_projects, searching, now, cx);
         let remote = if self.mode == Mode::Code {
             self.remote_groups(cx)
         } else {
@@ -740,7 +768,7 @@ impl Sidebar {
         };
 
         if sessions.is_empty() && remote.is_empty() {
-            if self.loaded {
+            if self.loaded && (in_projects.is_empty() || searching) {
                 let text = match (searching, self.mode) {
                     (true, _) => "No matches",
                     (false, Mode::Chat) => "No chats yet",
@@ -799,6 +827,73 @@ impl Sidebar {
             }
         }
         list
+    }
+
+    /// Appends the Projects header and each project with its sessions of the current mode
+    /// (`in_projects`, those matching the search). While searching, only projects with a match
+    /// or a matching name are shown.
+    fn render_projects(
+        &self,
+        mut list: Div,
+        projects: &[projects::Project],
+        in_projects: &[&SessionSummary],
+        searching: bool,
+        now: SystemTime,
+        cx: &mut Context<Self>,
+    ) -> Div {
+        let muted = cx.theme().muted_foreground;
+        let query = self.filter.read(cx).value().to_lowercase();
+        let collapsed = cx.default_global::<UiState>().collapsed.clone();
+        let mut shown = Vec::new();
+        for project in projects {
+            let sessions: Vec<&SessionSummary> = in_projects
+                .iter()
+                .copied()
+                .filter(|session| {
+                    projects::project_of(projects, &session.path, session.side_chat_of.as_deref())
+                        .is_some_and(|of| of.id == project.id)
+                })
+                .collect();
+            if searching && sessions.is_empty() && !project.name.to_lowercase().contains(&query) {
+                continue;
+            }
+            shown.push((project, sessions));
+        }
+        if searching && shown.is_empty() {
+            return list;
+        }
+        list = list.child(rows::projects_header(cx));
+        for (project, sessions) in shown {
+            let open = searching || !collapsed.contains(&project_key(&project.id));
+            list = list.child(rows::project_row(project, sessions.len(), open, cx));
+            if !open {
+                continue;
+            }
+            if sessions.is_empty() {
+                let text = match self.mode {
+                    Mode::Chat => "No chats in this project yet",
+                    Mode::Code => "No coding sessions in this project yet",
+                };
+                list = list.child(
+                    div()
+                        .pl(px(30.))
+                        .py_1()
+                        .text_xs()
+                        .text_color(muted)
+                        .truncate()
+                        .child(text),
+                );
+                continue;
+            }
+            for row in pi_sessions::side_chat::nest(sessions) {
+                list = list.child(rows::session_row(self, &row, 1, None, now, cx));
+            }
+        }
+        list
+    }
+
+    fn toggle_project(&mut self, id: &str, cx: &mut Context<Self>) {
+        self.toggle_folder(&project_key(id), cx);
     }
 
     /// Appends each SSH host's header, its folders and their sessions.
@@ -913,6 +1008,12 @@ fn folder_labels<'a>(
                 .flatten(),
         })
         .collect()
+}
+
+/// The key under which a project is remembered as collapsed (see [`UiState::collapsed`]):
+/// `project://<id>`, which can never clash with a folder's absolute path.
+fn project_key(id: &str) -> PathBuf {
+    PathBuf::from(format!("project://{id}"))
 }
 
 fn search_placeholder(mode: Mode) -> &'static str {

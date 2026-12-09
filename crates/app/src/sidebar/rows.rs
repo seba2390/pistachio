@@ -1,9 +1,10 @@
-//! Sidebar rows: one-line session rows and collapsible Code folder headers.
+//! Sidebar rows: one-line session rows, collapsible Code folder and project headers.
 
 use std::path::Path;
 use std::time::SystemTime;
 
 use gpui_kit::component::button::Button;
+use gpui_kit::component::menu::{DropdownMenu as _, PopupMenu, PopupMenuItem};
 use gpui_kit::component::{ActiveTheme as _, Icon, IconName, Sizable as _, h_flex};
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
@@ -50,6 +51,8 @@ pub fn session_row(
     let open = SidebarEvent::Open(host.clone(), session.clone());
     let delete = SidebarEvent::Delete(host.clone(), session.clone());
     let rename = SidebarEvent::Rename(host.clone(), session.clone());
+    // Side chats go where their conversation goes; sessions on SSH hosts are in no project.
+    let movable = host.is_none() && row.depth == 0;
     let id = SharedString::from(format!(
         "{}{}",
         host.as_ref()
@@ -189,6 +192,9 @@ pub fn session_row(
                 .bg(hover_bg)
                 .opacity(0.)
                 .group_hover("session-row", |style| style.opacity(1.))
+                .when(movable, |this| {
+                    this.child(move_button(&id, &session.path, cx))
+                })
                 .child(
                     Button::new(ElementId::Name(format!("rename:{id}").into()))
                         .quiet(cx)
@@ -222,6 +228,226 @@ pub fn session_row(
         .pl(px(row_start(row.depth, base)))
         .children(lines)
         .child(shown)
+}
+
+/// The session row's "Move to project" button: a menu of the projects (the one it is in
+/// checked), a new one, and taking it out of its project.
+fn move_button(
+    id: &SharedString,
+    session: &Path,
+    cx: &mut Context<Sidebar>,
+) -> impl IntoElement + use<> {
+    let projects: Vec<(String, String)> = cx
+        .try_global::<crate::projects::Projects>()
+        .map_or_default(|projects| {
+            projects
+                .list()
+                .iter()
+                .map(|project| (project.id.clone(), project.name.clone()))
+                .collect()
+        });
+    let current = cx
+        .try_global::<crate::projects::Projects>()
+        .and_then(|projects| projects.of(session, None))
+        .map(|project| project.id.clone());
+    // A built menu is kept by its button's id, so the id says what is in it.
+    let names: Vec<&str> = projects.iter().map(|(_, name)| name.as_str()).collect();
+    let menu_id = format!("move:{id}:{current:?}:{}", names.join("\u{1f}"));
+    let sidebar = cx.weak_entity();
+    let session = session.to_path_buf();
+    Button::new(ElementId::Name(menu_id.into()))
+        .quiet(cx)
+        .xsmall()
+        .icon(Icon::from(AppIcon::Package))
+        .accessibility_label("Move to project")
+        .tooltip("Move to project")
+        .dropdown_menu_with_anchor(Anchor::TopRight, move |menu: PopupMenu, _, _| {
+            let emit = |event: SidebarEvent| {
+                let sidebar = sidebar.clone();
+                move |_: &ClickEvent, _: &mut Window, cx: &mut App| {
+                    let _ = sidebar.update(cx, |_, cx| cx.emit(event.clone()));
+                }
+            };
+            let mut menu = menu;
+            for (project, name) in &projects {
+                let checked = current.as_deref() == Some(project.as_str());
+                menu = menu.item(
+                    PopupMenuItem::new(name.clone())
+                        .checked(checked)
+                        .on_click(emit(SidebarEvent::MoveToProject(
+                            session.clone(),
+                            Some(project.clone()),
+                        ))),
+                );
+            }
+            if !projects.is_empty() {
+                menu = menu.separator();
+            }
+            menu = menu.item(
+                PopupMenuItem::new("New project…")
+                    .icon(IconName::Plus)
+                    .on_click(emit(SidebarEvent::NewProject)),
+            );
+            if current.is_some() {
+                menu = menu.item(
+                    PopupMenuItem::new("Remove from project")
+                        .on_click(emit(SidebarEvent::MoveToProject(session.clone(), None))),
+                );
+            }
+            menu
+        })
+}
+
+/// The "Projects" label above the projects, with "+" (new project).
+pub fn projects_header(cx: &mut Context<Sidebar>) -> impl IntoElement + use<> {
+    let muted = cx.theme().muted_foreground;
+    h_flex()
+        .w_full()
+        .pl_2()
+        .pr_1()
+        .pt_3()
+        .pb_1()
+        .items_center()
+        .child(div().flex_1().text_xs().text_color(muted).child("Projects"))
+        .child(
+            Button::new("new-project")
+                .quiet(cx)
+                .xsmall()
+                .icon(IconName::Plus)
+                .accessibility_label("New project")
+                .tooltip("New project")
+                .on_click(cx.listener(|_, _, _, cx| cx.emit(SidebarEvent::NewProject))),
+        )
+}
+
+/// A project's header: chevron, icon, name, how many of its conversations the current mode
+/// shows; on hover "+" (new conversation in it), its artifacts, rename and trash. Clicking it
+/// collapses or expands it.
+pub fn project_row(
+    project: &projects::Project,
+    count: usize,
+    open: bool,
+    cx: &mut Context<Sidebar>,
+) -> impl IntoElement + use<> {
+    let theme = cx.theme();
+    let (foreground, muted, hover_bg) = (
+        theme.foreground,
+        theme.muted_foreground,
+        theme.secondary_hover,
+    );
+    let mode = cx.entity().read(cx).mode;
+    let project_id = project.id.clone();
+    let id = SharedString::from(format!("project:{project_id}"));
+    let accessible_name = SharedString::from(format!(
+        "Project {}, {count} conversation{}",
+        project.name,
+        if count == 1 { "" } else { "s" }
+    ));
+    let toggle = project_id.clone();
+    let button = |name: &str,
+                  icon: Icon,
+                  label: &'static str,
+                  event: SidebarEvent,
+                  cx: &mut Context<Sidebar>| {
+        Button::new(ElementId::Name(format!("{name}:{project_id}").into()))
+            .quiet(cx)
+            .xsmall()
+            .icon(icon)
+            .accessibility_label(label)
+            .tooltip(label)
+            .on_click(cx.listener(move |_, _, window, cx| {
+                window.prevent_default();
+                cx.stop_propagation();
+                cx.emit(event.clone());
+            }))
+    };
+    let new_label = match mode {
+        pi_sessions::Mode::Chat => "New chat in this project",
+        pi_sessions::Mode::Code => "New session in this project",
+    };
+    let buttons = h_flex()
+        .absolute()
+        .top_0()
+        .bottom_0()
+        .right_1()
+        .items_center()
+        .pl_2()
+        .bg(hover_bg)
+        .opacity(0.)
+        .group_hover("project-row", |style| style.opacity(1.))
+        .child(button(
+            "new-in-project",
+            Icon::new(IconName::Plus),
+            new_label,
+            SidebarEvent::NewInProject(project.id.clone()),
+            cx,
+        ))
+        .child(button(
+            "project-artifacts",
+            Icon::new(IconName::FolderOpen),
+            "Show the project's files",
+            SidebarEvent::ShowArtifacts(project.id.clone()),
+            cx,
+        ))
+        .child(button(
+            "rename-project",
+            Icon::from(AppIcon::SquarePen),
+            "Rename project",
+            SidebarEvent::RenameProject(project.id.clone()),
+            cx,
+        ))
+        .child(button(
+            "delete-project",
+            Icon::new(IconName::Delete),
+            "Move project to trash",
+            SidebarEvent::DeleteProject(project.id.clone()),
+            cx,
+        ));
+    h_flex()
+        .id(ElementId::Name(id))
+        .role(Role::Button)
+        .aria_label(accessible_name)
+        .aria_expanded(open)
+        .group("project-row")
+        .relative()
+        .w_full()
+        .h(px(30.))
+        .mt_1()
+        .gap_1p5()
+        .pl_2()
+        .pr_2()
+        .rounded_md()
+        .cursor_pointer()
+        .hover(|style| style.bg(hover_bg))
+        .on_click(cx.listener(move |this, _, _, cx| this.toggle_project(&toggle, cx)))
+        .child(
+            Icon::new(if open {
+                IconName::ChevronDown
+            } else {
+                IconName::ChevronRight
+            })
+            .xsmall()
+            .text_color(muted),
+        )
+        .child(Icon::from(AppIcon::Package).small().text_color(muted))
+        .child(
+            div()
+                .flex_1()
+                .min_w_0()
+                .truncate()
+                .text_sm()
+                .font_weight(FontWeight::MEDIUM)
+                .text_color(foreground)
+                .child(project.name.clone()),
+        )
+        .child(
+            div()
+                .flex_none()
+                .text_xs()
+                .text_color(muted)
+                .child(count.to_string()),
+        )
+        .child(buttons)
 }
 
 /// Where the text of a row at `depth` starts (`base` at depth 0).
