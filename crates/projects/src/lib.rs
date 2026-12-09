@@ -12,6 +12,7 @@
 
 pub mod drive;
 pub mod shared;
+pub mod sync;
 
 use std::io;
 use std::path::{Path, PathBuf};

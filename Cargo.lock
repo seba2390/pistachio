@@ -3298,6 +3298,23 @@ dependencies = [
 ]
 
 [[package]]
+name = "google"
+version = "0.7.0"
+dependencies = [
+ "anyhow",
+ "base64 0.23.1",
+ "getrandom 0.4.3",
+ "log",
+ "pretty_assertions",
+ "serde",
+ "serde_json",
+ "sha2 0.11.1",
+ "tempfile",
+ "ureq 3.5.2",
+ "url",
+]
+
+[[package]]
 name = "gpu-allocator"
 version = "0.28.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -7734,8 +7751,10 @@ dependencies = [
 name = "projects"
 version = "0.7.0"
 dependencies = [
+ "dirs 7.0.0",
  "fastrand",
  "log",
+ "md-5",
  "pretty_assertions",
  "serde",
  "serde_json",
