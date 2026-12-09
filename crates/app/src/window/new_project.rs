@@ -49,11 +49,15 @@ enum Step {
     WaitingForBrowser,
     /// Drive is making the shared project's folders.
     Creating,
+    /// Shared, in a build that can't sign in to Google (no OAuth client).
+    Unavailable,
 }
 
 /// Where the Google account stands.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Account {
+    /// This build has no Google OAuth client.
+    Unavailable,
     SignedOut,
     SigningIn,
     SignedIn,
@@ -65,6 +69,7 @@ fn step(shared: bool, account: Account, creating: bool) -> Step {
         (false, _) | (true, Account::SignedIn) => Step::Create,
         (true, Account::SigningIn) => Step::WaitingForBrowser,
         (true, Account::SignedOut) => Step::SignIn,
+        (true, Account::Unavailable) => Step::Unavailable,
     }
 }
 
@@ -90,7 +95,9 @@ impl NewProjectPage {
 
     fn current_step(&self, cx: &App) -> Step {
         let google = cx.global::<Google>();
-        let account = if google.account().is_some() {
+        let account = if !google.available() {
+            Account::Unavailable
+        } else if google.account().is_some() {
             Account::SignedIn
         } else if google.signing_in() {
             Account::SigningIn
@@ -134,7 +141,7 @@ impl NewProjectPage {
     /// Enter in the name, or the page's button: makes the project, or signs in first.
     fn submit(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         match self.current_step(cx) {
-            Step::WaitingForBrowser | Step::Creating => {}
+            Step::WaitingForBrowser | Step::Creating | Step::Unavailable => {}
             Step::SignIn => Google::sign_in(cx),
             Step::Create => self.create(window, cx),
         }
@@ -226,6 +233,16 @@ impl NewProjectPage {
             Step::Creating => {
                 waiting("Making the project in your Google Drive…").into_any_element()
             }
+            Step::Unavailable => div()
+                .max_w(FIELD_WIDTH)
+                .text_sm()
+                .text_center()
+                .text_color(muted)
+                .child(
+                    "This copy of Pistachio was built without Google sign-in, so it can't share \
+                     projects.",
+                )
+                .into_any_element(),
         }
     }
 
@@ -286,7 +303,6 @@ impl Render for NewProjectPage {
             self.keep_turning(cx);
         }
         let google = cx.global::<Google>();
-        let can_share = google.available();
         let sign_in_error = (self.shared && step == Step::SignIn)
             .then(|| google.error().map(str::to_owned))
             .flatten();
@@ -294,21 +310,19 @@ impl Render for NewProjectPage {
         let (muted, foreground, danger) = (theme.muted_foreground, theme.foreground, theme.danger);
         let accent = crate::theme::palette(cx).accent;
         let detail = if self.shared {
-            "Its files are shared with the people you invite, through your Google Drive."
+            "Shared with the people you invite, through your Google Drive."
         } else {
-            "Conversations about one thing together, with a folder of files they share."
+            "Conversations and files about one thing, on this computer."
         };
-        let switch = can_share.then(|| {
-            TabBar::new("new-project-kind")
-                .segmented()
-                .w(FIELD_WIDTH)
-                .selected_index(usize::from(self.shared))
-                .on_click(cx.listener(|this, index: &usize, window, cx| {
-                    this.set_shared(*index == 1, window, cx);
-                }))
-                .child(Tab::new().icon(AppIcon::Laptop).label("Local").flex_1())
-                .child(Tab::new().icon(AppIcon::Users).label("Shared").flex_1())
-        });
+        let switch = TabBar::new("new-project-kind")
+            .segmented()
+            .w(FIELD_WIDTH)
+            .selected_index(usize::from(self.shared))
+            .on_click(cx.listener(|this, index: &usize, window, cx| {
+                this.set_shared(*index == 1, window, cx);
+            }))
+            .child(Tab::new().icon(AppIcon::Laptop).label("Local").flex_1())
+            .child(Tab::new().icon(AppIcon::Users).label("Shared").flex_1());
         let account = (self.shared && matches!(step, Step::Create | Step::Creating))
             .then(|| self.render_account(cx))
             .flatten();
@@ -323,23 +337,18 @@ impl Render for NewProjectPage {
             .child(div().text_xl().text_color(foreground).child("New project"))
             .child(
                 div()
-                    .max_w(px(420.))
+                    .max_w(px(460.))
                     .text_sm()
                     .text_center()
                     .text_color(muted)
                     .child(detail),
             )
             .child(
-                v_flex()
-                    .pt_2()
-                    .gap_3()
-                    .items_center()
-                    .children(switch)
-                    .child(
-                        div()
-                            .w(FIELD_WIDTH)
-                            .child(Input::new(&self.name).disabled(self.creating)),
-                    ),
+                v_flex().pt_2().gap_3().items_center().child(switch).child(
+                    div()
+                        .w(FIELD_WIDTH)
+                        .child(Input::new(&self.name).disabled(self.creating)),
+                ),
             )
             .child(
                 v_flex()
@@ -384,5 +393,8 @@ mod tests {
         assert_eq!(step(true, Account::SignedIn, false), Step::Create);
         // While Drive makes the folders, nothing else.
         assert_eq!(step(true, Account::SignedIn, true), Step::Creating);
+        // A build without Google's client: Local works, Shared says why it can't.
+        assert_eq!(step(false, Account::Unavailable, false), Step::Create);
+        assert_eq!(step(true, Account::Unavailable, false), Step::Unavailable);
     }
 }

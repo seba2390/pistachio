@@ -138,8 +138,8 @@ fn summary(folder: &Path, file: &Path) -> SessionSummary {
     }
 }
 
-/// A new session comes back, with what was typed in it, when its mode does; so does one in a
-/// folder left for another, and switching modes never mixes them up.
+/// A mode's tab shows its start screen, never the session left there; a new session comes back,
+/// with what was typed in it, when its folder is opened again, and folders never mix drafts up.
 #[gpui_kit::test]
 fn a_new_session_comes_back_with_its_draft(cx: &mut TestAppContext) {
     let (a, b) = (tempfile::tempdir().unwrap(), tempfile::tempdir().unwrap());
@@ -166,7 +166,10 @@ fn a_new_session_comes_back_with_its_draft(cx: &mut TestAppContext) {
     act(&window, cx, |this, window, cx| {
         this.switch_to_mode(Mode::Code, window, cx);
     });
-    assert!(!cx.read(|cx| window.read(cx).welcome_visible()));
+    assert!(cx.read(|cx| window.read(cx).welcome_visible()));
+    act(&window, cx, |this, window, cx| {
+        this.new_chat_in(a.path().into(), window, cx);
+    });
     assert_eq!(shown_folder(&window, cx), a.path());
     assert_eq!(typed(&window, cx), "draft in a ");
 
@@ -201,15 +204,11 @@ fn a_new_session_comes_back_with_its_draft(cx: &mut TestAppContext) {
     });
     assert_eq!(typed(&window, cx), "draft in b");
 
-    // Without a draft, the new session itself still comes back.
-    type_text(&window, "", cx);
-    for mode in [Mode::Chat, Mode::Code] {
-        act(&window, cx, |this, window, cx| {
-            this.switch_to_mode(mode, window, cx);
-        });
-    }
-    assert_eq!(shown_folder(&window, cx), b.path());
-    assert_eq!(typed(&window, cx), "");
+    // Clicking the tab of the mode already shown also goes to its start screen.
+    act(&window, cx, |this, window, cx| {
+        this.switch_to_mode(Mode::Code, window, cx);
+    });
+    assert!(cx.read(|cx| window.read(cx).welcome_visible()));
 }
 
 /// Each session keeps its own draft; deleting the session drops it.
@@ -322,7 +321,7 @@ fn restarting_pi_keeps_the_draft(cx: &mut TestAppContext) {
 }
 
 /// A message sent in a new session is not lost, nor the session, when its mode is left at
-/// once; and what is typed while it works in the background is kept.
+/// once: it works on in the background while the start screen shows.
 #[gpui_kit::test]
 fn a_working_new_session_comes_back(cx: &mut TestAppContext) {
     let dir = tempfile::tempdir().unwrap();
@@ -342,8 +341,14 @@ fn a_working_new_session_comes_back(cx: &mut TestAppContext) {
         assert_eq!(window.read(cx).background.len(), 1);
         window.update(cx, |this, cx| this.switch_to_mode(Mode::Code, w, cx));
     });
-    assert_eq!(cx.read(|cx| window.read(cx).chat.clone()), chat);
-    assert_eq!(typed(&window, cx), "next");
+    assert!(cx.read(|cx| window.read(cx).welcome_visible()));
+    assert!(cx.read(|cx| {
+        window
+            .read(cx)
+            .background
+            .iter()
+            .any(|(working, _)| *working == chat)
+    }));
 }
 
 /// Renaming a session that is not open starts a pi for it, sends the name and lets that pi go,

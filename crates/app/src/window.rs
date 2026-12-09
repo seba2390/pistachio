@@ -163,14 +163,6 @@ struct RemoteTarget {
     file: Option<PathBuf>,
 }
 
-/// The conversation last shown in a mode, to come back to when switching to that mode.
-#[derive(Debug, Clone)]
-struct LastShown {
-    chat: EntityId,
-    /// Where it was, if nothing was sent in it yet: a new session there takes its place.
-    new: Option<(Option<HostId>, PathBuf)>,
-}
-
 /// How long pi may take to start and rename a session that is not open.
 const RENAME_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(60);
 
@@ -183,9 +175,6 @@ pub struct MainWindow {
     background: Vec<(Entity<ChatView>, Subscription)>,
     /// What was typed but not sent in chats that were let go.
     drafts: Drafts,
-    /// Each mode's conversation when it was last switched away from (in this run only;
-    /// [`UiState`] remembers the sessions pi has written).
-    last_shown: HashMap<Mode, LastShown>,
     /// The new session whose composer opened the connect (or "Add SSH connection") dialog:
     /// its draft moves to the session started there.
     moving: Option<EntityId>,
@@ -435,7 +424,6 @@ impl MainWindow {
             chat,
             background: Vec::new(),
             drafts: Drafts::default(),
-            last_shown: HashMap::new(),
             moving: None,
             renames: HashMap::new(),
             right_panel,
@@ -1000,18 +988,14 @@ impl MainWindow {
         cx.notify();
     }
 
-    /// Shows `mode`: the conversation last open in it, or a new one. Chat has no project
-    /// folder, so the terminal and side panel close.
+    /// Shows `mode`'s start screen ("Start a chat", "Start a coding session"), never an older
+    /// conversation; one still working keeps working in the background. Chat has no folder, so
+    /// the terminal and side panel close.
     fn switch_to_mode(&mut self, mode: Mode, window: &mut Window, cx: &mut Context<Self>) {
         self.sidebar.update(cx, |sidebar, cx| {
             sidebar.set_projects_tab(false, window, cx);
             sidebar.set_mode(mode, window, cx);
         });
-        if self.mode(cx) == mode {
-            // Already this mode: back to its chat from the Skills or Settings page.
-            self.close_pages(cx);
-            return;
-        }
         if mode == Mode::Chat {
             self.terminal_open = false;
             self.set_right_open(false, cx);
@@ -1019,72 +1003,11 @@ impl MainWindow {
                 self.close_skills(cx);
             }
         }
-        if self.show_last_shown(mode, window, cx) {
+        if self.welcome && self.mode(cx) == mode {
+            self.close_pages(cx);
             return;
         }
-        let last = cx
-            .default_global::<UiState>()
-            .last_sessions
-            .get(&mode)
-            .cloned();
-        match last {
-            // A remote session resumes on its host.
-            Some(LastSession {
-                file,
-                host: Some(host),
-                folder: Some(folder),
-            }) if crate::hosts::hosts(cx)
-                .read(cx)
-                .get(&HostId(host.clone()))
-                .is_some() =>
-            {
-                let target = RemoteTarget {
-                    host: HostId(host),
-                    folder,
-                    file: Some(file),
-                };
-                self.open_remote(target, window, cx);
-            }
-            Some(LastSession {
-                file, host: None, ..
-            }) if let Some(summary) = self.sidebar.read(cx).summary(&file) => {
-                drop(self.open_session(None, &summary, window, cx));
-            }
-            // Nothing to come back to: the welcome screen for that mode.
-            _ => self.show_welcome(mode, window, cx),
-        }
-    }
-
-    /// Shows the conversation last shown in `mode` if only this run knows it: one still
-    /// working in the background, or a new one nothing was sent in. Returns whether it did.
-    fn show_last_shown(&mut self, mode: Mode, window: &mut Window, cx: &mut Context<Self>) -> bool {
-        let Some(last) = self.last_shown.get(&mode).cloned() else {
-            return false;
-        };
-        let working = self
-            .background
-            .iter()
-            .find(|(chat, _)| chat.entity_id() == last.chat);
-        if let Some((chat, _)) = working {
-            self.show_chat(chat.clone(), window, cx);
-            return true;
-        }
-        match last.new {
-            Some((Some(host), folder)) if crate::hosts::hosts(cx).read(cx).get(&host).is_some() => {
-                let target = RemoteTarget {
-                    host,
-                    folder,
-                    file: None,
-                };
-                self.open_remote(target, window, cx);
-                true
-            }
-            Some((None, folder)) if mode == Mode::Chat || folder.is_dir() => {
-                self.new_chat_in(folder, window, cx);
-                true
-            }
-            _ => false,
-        }
+        self.show_welcome(mode, window, cx);
     }
 
     fn show_chat_mode(&mut self, _: &ShowChatMode, window: &mut Window, cx: &mut Context<Self>) {
@@ -1095,13 +1018,15 @@ impl MainWindow {
         self.switch_to_mode(Mode::Code, window, cx);
     }
 
-    /// Shows the sidebar's Projects tab (and the sidebar, if it was hidden).
+    /// Shows the sidebar's Projects tab (and the sidebar, if it was hidden) and the New project
+    /// page.
     fn show_projects(&mut self, _: &ShowProjects, window: &mut Window, cx: &mut Context<Self>) {
         if !self.sidebar_open {
             self.toggle_sidebar(&ToggleSidebar, window, cx);
         }
         self.sidebar
             .update(cx, |sidebar, cx| sidebar.set_projects_tab(true, window, cx));
+        self.prompt_new_project(window, cx);
     }
 
     /// Replaces the visible chat, keeping the old one alive if it is still working. Otherwise
@@ -1141,7 +1066,6 @@ impl MainWindow {
             }
         }
         if previous.entity_id() != chat.entity_id() {
-            self.remember_last_shown(&previous, cx);
             if !keeps_working(&previous, cx) {
                 self.keep_draft(&previous, window, cx);
             } else if !self
@@ -1183,23 +1107,6 @@ impl MainWindow {
         // Back to a chat whose restart waited while it worked in the background.
         self.run_pending_reload(window, cx);
         cx.notify();
-    }
-
-    /// Remembers where `previous` was, as its mode's conversation to come back to.
-    fn remember_last_shown(&mut self, previous: &Entity<ChatView>, cx: &App) {
-        let session = previous.read(cx).session().read(cx);
-        if session.is_idle() {
-            self.last_shown.remove(&session.mode());
-            return;
-        }
-        let new = session
-            .is_new()
-            .then(|| (session.host().cloned(), session.cwd().to_path_buf()));
-        let last = LastShown {
-            chat: previous.entity_id(),
-            new,
-        };
-        self.last_shown.insert(session.mode(), last);
     }
 
     /// Keeps the draft of `chat`, which is let go, for its session.

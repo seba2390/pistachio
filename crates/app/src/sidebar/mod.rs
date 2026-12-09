@@ -284,12 +284,11 @@ impl Sidebar {
         cx.notify();
     }
 
+    /// A mode's tab: its list, and its start screen in the window (also when already there).
     fn switch_mode(&mut self, mode: Mode, window: &mut Window, cx: &mut Context<Self>) {
-        if self.mode != mode || self.projects_tab {
-            self.set_projects_tab(false, window, cx);
-            self.set_mode(mode, window, cx);
-            cx.emit(SidebarEvent::ModeChanged(mode));
-        }
+        self.set_projects_tab(false, window, cx);
+        self.set_mode(mode, window, cx);
+        cx.emit(SidebarEvent::ModeChanged(mode));
     }
 
     /// Reads every project's newest files again, in the background.
@@ -831,7 +830,10 @@ impl Sidebar {
                 })
                 .on_click(cx.listener(move |this, _, window, cx| match target {
                     Some(mode) => this.switch_mode(mode, window, cx),
-                    None => this.set_projects_tab(true, window, cx),
+                    None => {
+                        this.set_projects_tab(true, window, cx);
+                        cx.emit(SidebarEvent::NewProject);
+                    }
                 }))
                 .child(Icon::from(icon).small())
                 .child(label)

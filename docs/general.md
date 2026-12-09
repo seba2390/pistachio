@@ -32,7 +32,8 @@ Pistachio is started from the Dock or a desktop launcher.
 A project keeps conversations about one thing together, in Chat and Code alike, with a folder of
 files they share: its artifacts.
 
-- **Projects** (⌘3), next to Chat and Code at the top of the sidebar, lists your projects.
+- **Projects** (⌘3), next to Chat and Code at the top of the sidebar, lists your projects and
+  opens the New project page (Chat and Code likewise open their start screens).
   **New project**, above the search field, opens a page in the middle of the window: pick
   **Local** or **Shared**, name the project and click **Create project** (or press Enter).
   **Back** leaves the page without making one. A project folds open to show its files and its
