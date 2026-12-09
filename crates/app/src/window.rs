@@ -43,6 +43,7 @@ use crate::ui_state::{LastSession, UiState};
 use remote::HostId;
 
 mod drafts;
+mod new_project;
 mod pi_setup;
 mod projects;
 mod side;
@@ -214,6 +215,8 @@ pub struct MainWindow {
     skills_open: bool,
     /// The Settings page, shown in the chat column while set.
     settings: Option<(Entity<SettingsView>, Subscription)>,
+    /// The New project page, shown in the chat column while set.
+    new_project: Option<(Entity<new_project::NewProjectPage>, Subscription)>,
     /// Set while pi restarts for the Skills page, so showing the new chat keeps the page.
     keep_skills: bool,
     /// The welcome screen is showing (no session open yet; `chat` is an idle placeholder).
@@ -451,6 +454,7 @@ impl MainWindow {
             skills: None,
             skills_open: false,
             settings: None,
+            new_project: None,
             keep_skills: false,
             sidebar_open: true,
             right_open: false,
@@ -1115,6 +1119,7 @@ impl MainWindow {
         remember(&previous, cx);
         remember(&chat, cx);
         self.close_settings(cx);
+        self.close_new_project(cx);
         if self.skills_open {
             if self.keep_skills {
                 let session = chat.read(cx).session().clone();
@@ -1985,6 +1990,7 @@ impl MainWindow {
             return;
         }
         self.close_settings(cx);
+        self.close_new_project(cx);
         let session = self.chat.read(cx).session().clone();
         let reuse = self.skills.as_ref().is_some_and(|(skills, _)| {
             let current = skills.read(cx).session_entity();
@@ -2049,14 +2055,15 @@ impl MainWindow {
 
     /// Whether the chat column shows a page (Skills or Settings) instead of the chat.
     fn page_open(&self) -> bool {
-        self.skills_open || self.settings.is_some()
+        self.skills_open || self.settings.is_some() || self.new_project.is_some()
     }
 
-    /// Back from the Skills or Settings page to the chat behind it.
+    /// Back from the Skills, Settings or New project page to the chat behind it.
     fn close_pages(&mut self, cx: &mut Context<Self>) {
         if self.page_open() {
             self.close_skills(cx);
             self.close_settings(cx);
+            self.close_new_project(cx);
             cx.notify();
         }
     }
@@ -2072,6 +2079,7 @@ impl MainWindow {
         if self.skills_open {
             self.close_skills(cx);
         }
+        self.close_new_project(cx);
         // The page is about this computer's models.
         let models = if self.models_host(cx).is_none() {
             self.chat
@@ -3118,6 +3126,8 @@ impl MainWindow {
         let session = self.chat.read(cx).session().read(cx);
         let title = if self.settings.is_some() {
             "Settings".to_owned()
+        } else if self.new_project.is_some() {
+            "New project".to_owned()
         } else if self.skills_open {
             "Skills".to_owned()
         } else if self.welcome {
@@ -3240,6 +3250,20 @@ impl MainWindow {
                             .label("Back")
                             .on_click(cx.listener(|this, _, window, cx| {
                                 this.toggle_settings(window, cx);
+                            })),
+                    )
+                })
+                .when(self.new_project.is_some(), |this| {
+                    this.child(
+                        Button::new("close-new-project")
+                            .quiet(cx)
+                            .small()
+                            .icon(IconName::ArrowLeft)
+                            .label("Back")
+                            .on_click(cx.listener(|this, _, window, cx| {
+                                this.close_new_project(cx);
+                                focus_chat(&this.chat, window, cx);
+                                cx.notify();
                             })),
                     )
                 })
@@ -3667,6 +3691,11 @@ impl Render for MainWindow {
             .as_ref()
             .filter(|_| self.skills_open && settings.is_none())
             .map(|(skills, _)| skills.clone());
+        let new_project = self
+            .new_project
+            .as_ref()
+            .filter(|_| settings.is_none() && skills.is_none())
+            .map(|(page, _)| page.clone());
         let page_open = self.page_open();
         let chat_column = v_flex()
             .size_full()
@@ -3696,6 +3725,24 @@ impl Render for MainWindow {
             })
             .when_some(skills, |this, skills| {
                 this.child(div().flex_1().min_h_0().child(skills.cached(full())))
+            })
+            .when_some(new_project, |this, page| {
+                this.child(
+                    div()
+                        .relative()
+                        .flex_1()
+                        .min_h_0()
+                        .overflow_hidden()
+                        .child(
+                            div()
+                                .absolute()
+                                .top_0()
+                                .left_0()
+                                .size_full()
+                                .child(self.pi_field.clone().cached(full())),
+                        )
+                        .child(page),
+                )
             })
             .when(self.welcome && !page_open, |this| {
                 this.child(self.render_welcome(cx))

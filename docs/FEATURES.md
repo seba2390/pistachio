@@ -36,7 +36,7 @@ Everything Pistachio does, in detail. For installation see the [README](../READM
   that the shell is only asked for it.
 - **Projects**: conversations about one thing, Chat and Code alike, kept together with a shared
   artifacts folder. The sidebar's Projects tab (⌘3) lists them ("New project" above the search field
-  makes one); each folds open to a Files row (the 3 newest artifacts, shown on click in Pistachio's picture, PDF or text viewer, a
+  opens a page in the chat column, like the welcome screen: Local or Shared, a name, Create); each folds open to a Files row (the 3 newest artifacts, shown on click in Pistachio's picture, PDF or text viewer, a
   picture with the project's others to browse; Office documents open in their app; and
   "Open in Finder" for the folder, refreshed by a file watcher) and its conversations of both
   modes, marked with an icon; those leave the Chat and Code lists. A project has buttons for a
@@ -47,7 +47,8 @@ Everything Pistachio does, in detail. For installation see the [README](../READM
   you there, and with the sandbox on may change it (`PISTACHIO_PROJECT_ARTIFACTS`); chats are
   told the project's name. Kept in `~/.pi/agent/pistachio/projects/<id>/` (`project.json`,
   `artifacts/`).
-- **Shared projects**: New project → Shared, after signing in with Google (desktop OAuth with
+- **Shared projects**: New project → Shared, after signing in with Google (Google's own button
+  images, light or dark, at 1x/2x/3x; desktop OAuth with
   PKCE and a loopback port; the refresh token in `~/.pi/agent/pistachio/google/account.json`,
   readable only by the user). The project's folder (`artifacts/`, `members/`) is made in the
   user's Drive under `Pistachio/`; the + under the project shares it (Drive's

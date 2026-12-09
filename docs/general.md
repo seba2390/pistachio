@@ -32,8 +32,10 @@ Pistachio is started from the Dock or a desktop launcher.
 A project keeps conversations about one thing together, in Chat and Code alike, with a folder of
 files they share: its artifacts.
 
-- **Projects** (⌘3), next to Chat and Code at the top of the sidebar, lists your projects;
-  **New project**, above the search field, makes one. A project folds open to show its files and its
+- **Projects** (⌘3), next to Chat and Code at the top of the sidebar, lists your projects.
+  **New project**, above the search field, opens a page in the middle of the window: pick
+  **Local** or **Shared**, name the project and click **Create project** (or press Enter).
+  **Back** leaves the page without making one. A project folds open to show its files and its
   conversations, chats and Code sessions together, each marked with its icon. Conversations
   in a project no longer show under Chat or Code.
 - **Files** in a project lists the newest files of its artifacts folder. Click one to see it
@@ -60,9 +62,10 @@ Projects are kept on this computer, in `~/.pi/agent/pistachio/projects/`.
 A shared project's files are shared with the people you invite, through your Google Drive.
 Nobody needs the Google Drive app.
 
-- In **New project**, pick **Shared**. The first time, **Sign in with Google** opens Google's
-  sign-in page in your browser; allow Pistachio to see and change your Drive files. Pistachio
-  stays signed in.
+- On the **New project** page, pick **Shared**. The first time, **Sign in with Google** opens
+  Google's sign-in page in your browser; allow Pistachio to see and change your Drive files.
+  The page waits for the browser meanwhile (**Cancel** stops waiting). Signed in, it shows your
+  Google account; **Create shared project** makes the project. Pistachio stays signed in.
 - The project's folder is made in a **Pistachio** folder in your Drive.
 - Under a shared project, a face per member shows who is in it; an outlined face is invited but
   hasn't joined yet. The **+** invites people: paste one or more email addresses. Google emails

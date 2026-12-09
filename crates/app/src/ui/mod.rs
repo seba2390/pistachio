@@ -7,6 +7,7 @@ pub mod dialog;
 pub mod download;
 mod drag;
 mod fading_text;
+pub mod google_button;
 pub mod hardware;
 mod hover_switch;
 mod icons;
