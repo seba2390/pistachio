@@ -6,6 +6,8 @@ All notable changes to PI-gui are listed here. The format follows
 
 ## [Unreleased]
 
+## [0.7.2] - 2026-12-10
+
 ### Added
 
 - **Projects.** A project keeps conversations about one thing together, in Chat and Code alike,
@@ -1228,7 +1230,8 @@ chats, skills and model management. Changes since the last private build:
 - A corrupt `hosts.json` is kept as a backup.
 - A remembered terminal height can no longer squeeze out the chat.
 
-[Unreleased]: https://github.com/seba2390/pistachio/compare/v0.7.1...HEAD
+[Unreleased]: https://github.com/seba2390/pistachio/compare/v0.7.2...HEAD
+[0.7.2]: https://github.com/seba2390/pistachio/compare/v0.7.1...v0.7.2
 [0.7.1]: https://github.com/seba2390/pistachio/compare/v0.7.0...v0.7.1
 [0.7.0]: https://github.com/seba2390/pistachio/compare/v0.6.9...v0.7.0
 [0.6.9]: https://github.com/seba2390/pistachio/compare/v0.6.8...v0.6.9
