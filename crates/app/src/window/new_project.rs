@@ -357,6 +357,15 @@ impl Render for NewProjectPage {
                     .items_center()
                     .children(account)
                     .child(self.render_action(step, window, cx))
+                    .when(self.shared && step == Step::Create, |this| {
+                        this.child(
+                            Button::new("new-project-other-account")
+                                .quiet(cx)
+                                .small()
+                                .label("Use another account")
+                                .on_click(|_, _, cx| Google::use_another_account(cx)),
+                        )
+                    })
                     .children(problem.map(|problem| {
                         div()
                             .max_w(FIELD_WIDTH)

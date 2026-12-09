@@ -22,7 +22,10 @@ All notable changes to PI-gui are listed here. The format follows
   email. Google sends the invitation; its link opens Pistachio, which joins the project. Every
   member's Pistachio keeps the project's files the same as Drive's every 30 seconds, also while
   the others are offline; a file changed by two people at once is kept twice. Faces under the
-  project show who is in it (outlined while invited). No Google Drive app is needed.
+  project show who is in it (outlined while invited). No Google Drive app is needed. A project
+  that can't sync shows a warning with the reason and Try again (or Sign in). Settings →
+  General → Shared projects shows the account, with Sign out and Use another account. On
+  Windows and Linux too, an invitation link goes to the Pistachio that is already open.
 - **Qwen4-35B-A3B can be suggested as a local model.** Qwen's new mixture of experts (Apache
   2.0, 3.8B parameters active) beats Qwen3.8-27B and Inkling 2 Mini on Qwen's agentic coding
   benchmarks. It comes as a 4-bit (35 GB) or 3-bit (29 GB) download run by llama.cpp, and the

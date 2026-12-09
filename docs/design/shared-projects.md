@@ -66,7 +66,5 @@ confidential: Google expects it to be in the app.
 ## Not yet
 
 - Conversations stay on each member's computer; only the artifacts are shared.
-- Signing out, and showing sync problems, have no place in the UI yet.
-- On Windows and Linux, an invitation link opened while Pistachio runs starts a second copy.
 - Removing a member, and leaving a project, are Drive's for now (the folder's sharing
   settings).

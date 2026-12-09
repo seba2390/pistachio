@@ -138,10 +138,6 @@ impl Google {
     }
 
     /// Forgets the account here, and tells Google to forget Pistachio's tokens.
-    #[allow(
-        dead_code,
-        reason = "the Settings row that signs out is still to be designed"
-    )]
     pub fn sign_out(cx: &mut App) {
         let this = cx.default_global::<Self>();
         let session = this.session.take();
@@ -159,6 +155,13 @@ impl Google {
             .detach();
         }
         cx.refresh_windows();
+    }
+
+    /// Signs out, then opens Google's sign-in page, which asks which account to use.
+    pub fn use_another_account(cx: &mut App) {
+        Self::sign_out(cx);
+        cx.default_global::<Self>().error = None;
+        Self::sign_in(cx);
     }
 
     /// After a call failed: when Google signed the account out, forget it too.

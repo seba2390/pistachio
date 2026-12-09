@@ -338,6 +338,9 @@ pub fn project_row(
         if count == 1 { "" } else { "s" }
     ));
     let toggle = project_id.clone();
+    let project_id_for_tip = project_id.clone();
+    let problem = crate::shared_projects::problem(project, cx);
+    let warning = crate::theme::palette(cx).warning;
     let button = |name: &str,
                   icon: Icon,
                   label: &'static str,
@@ -433,6 +436,24 @@ pub fn project_row(
         .when(project.shared.is_some(), |this| {
             this.child(Icon::from(AppIcon::Users).xsmall().text_color(muted))
         })
+        // Not syncing: a warning, with why under the pointer (and under the header).
+        .when_some(problem, |this, problem| {
+            this.child(
+                div()
+                    .id(ElementId::Name(
+                        format!("sync-problem:{project_id_for_tip}").into(),
+                    ))
+                    .flex_none()
+                    .child(
+                        Icon::new(IconName::TriangleAlert)
+                            .xsmall()
+                            .text_color(warning),
+                    )
+                    .tooltip(move |window, cx| {
+                        component::tooltip::Tooltip::new(problem.text.clone()).build(window, cx)
+                    }),
+            )
+        })
         .child(
             div()
                 .flex_none()
@@ -441,6 +462,52 @@ pub fn project_row(
                 .child(count.to_string()),
         )
         .child(buttons)
+}
+
+/// Why a shared project isn't syncing, under its header, with what fixes it: Sign in (opens
+/// Settings, where Google's button is) or Try again.
+pub fn sync_problem_row(
+    project_id: &str,
+    problem: crate::shared_projects::Problem,
+    cx: &mut Context<Sidebar>,
+) -> impl IntoElement + use<> {
+    use crate::shared_projects::Fix;
+    let warning = crate::theme::palette(cx).warning;
+    let label = match problem.fix {
+        Fix::SignIn => "Sign in",
+        Fix::TryAgain => "Try again",
+    };
+    let fix = problem.fix;
+    h_flex()
+        .w_full()
+        .pl(px(30.))
+        .pr_1()
+        .py_0p5()
+        .gap_1p5()
+        .items_center()
+        .child(
+            Icon::new(IconName::TriangleAlert)
+                .xsmall()
+                .text_color(warning),
+        )
+        .child(
+            div()
+                .flex_1()
+                .min_w_0()
+                .text_xs()
+                .text_color(warning)
+                .child(problem.text),
+        )
+        .child(
+            Button::new(ElementId::Name(format!("sync-fix:{project_id}").into()))
+                .quiet(cx)
+                .xsmall()
+                .label(label)
+                .on_click(cx.listener(move |_, _, _, cx| match fix {
+                    Fix::SignIn => cx.emit(SidebarEvent::ShowSettings),
+                    Fix::TryAgain => crate::shared_projects::sync_now(cx),
+                })),
+        )
 }
 
 /// A shared project's people, under its header: a face per member (their initial; outlined

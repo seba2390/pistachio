@@ -67,6 +67,10 @@ Nobody needs the Google Drive app.
   Google's sign-in page in your browser; allow Pistachio to see and change your Drive files.
   The page waits for the browser meanwhile (**Cancel** stops waiting). Signed in, it shows your
   Google account; **Create shared project** makes the project. Pistachio stays signed in.
+- **Settings → General → Shared projects** shows the Google account in use. **Sign out**
+  stops syncing until you sign in again; **Use another account** signs out and opens Google's
+  sign-in page to pick another one (it sees only the projects it was invited to). The New
+  project page offers **Use another account** too.
 - The project's folder is made in a **Pistachio** folder in your Drive.
 - Under a shared project, a face per member shows who is in it; an outlined face is invited but
   hasn't joined yet. The **+** invites people: paste one or more email addresses. Google emails
@@ -75,6 +79,11 @@ Nobody needs the Google Drive app.
   everyone's changes arrive even when the others are offline. A file deleted by one member is
   deleted for all (Drive keeps it in its trash for 30 days). A file changed by two members at
   once is kept twice: the second copy is named `name (conflict, who).ext`.
+- When a shared project can't sync (no network, signed out, its Drive folder gone), a warning
+  sign shows next to its name, and under it the reason with **Try again** (or **Sign in**,
+  which opens Settings). A notification says so once, when it starts failing.
+- Clicking an invitation link while Pistachio is open hands it to the open Pistachio, on every
+  system.
 - Conversations stay on each member's computer; only the project's files are shared.
 
 ## The conversation

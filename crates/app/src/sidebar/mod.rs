@@ -180,6 +180,9 @@ impl Sidebar {
                 this.refresh_artifacts(cx);
                 cx.notify();
             }),
+            // A shared project's sync problem, and the account it syncs as.
+            cx.observe_global::<crate::shared_projects::SharedProjects>(|_, cx| cx.notify()),
+            cx.observe_global::<crate::google::Google>(|_, cx| cx.notify()),
         ];
         let mut subscriptions = subscriptions;
         if let Some(names) = crate::naming::names(cx) {
@@ -1000,6 +1003,9 @@ impl Sidebar {
             }
             if project.shared.is_some() {
                 list = list.child(rows::members_row(project, cx));
+            }
+            if let Some(problem) = crate::shared_projects::problem(project, cx) {
+                list = list.child(rows::sync_problem_row(&project.id, problem, cx));
             }
             let artifacts = self.artifacts.get(&project.id).cloned().unwrap_or_default();
             let files_open = !collapsed.contains(&files_key(&project.id));

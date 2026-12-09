@@ -56,7 +56,11 @@ Everything Pistachio does, in detail. For installation see the [README](../READM
   on the docs site, which opens `pistachio://join?project=<folder id>`). Every 30 seconds each
   member's artifacts folder syncs both ways with Drive (MD5s against the last round's state in
   `sync.json`; deletions travel; a conflict keeps both copies). Faces under the project show
-  its members, outlined while invited. No Drive for desktop.
+  its members, outlined while invited. No Drive for desktop. A project that can't sync gets a
+  warning with the reason and Try again / Sign in; Settings → General → Shared projects shows
+  the account, with Sign out and Use another account. On Windows and Linux a link opened while
+  Pistachio runs goes to it over a socket in the app folder (a loopback port and token on
+  Windows) instead of starting a second copy.
 - Left sidebar with a **Chat | Code | Projects** switch (⌘1 / ⌘2 / ⌘3):
   - **Code**: the coding agent in a folder; sessions are grouped under their folder
     (collapsible, "+" for a new session there), including ones started from the terminal. A new

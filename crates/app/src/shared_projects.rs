@@ -30,13 +30,50 @@ pub struct SharedProjects {
     errors: HashMap<String, String>,
     /// An invitation opened while signed out: joined once signed in.
     pending_join: Option<String>,
+    /// The account the errors are about (another one starts afresh).
+    account: Option<String>,
+}
+
+/// What stops a shared project from syncing, and what the user can do about it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Problem {
+    pub text: String,
+    pub fix: Fix,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Fix {
+    /// Sign in to Google (in Settings, where Google's button is).
+    SignIn,
+    /// Sync again now.
+    TryAgain,
+}
+
+/// Why shared project `project` isn't syncing, if it isn't: signed out (in a build that can
+/// sign in), or its last round failed.
+pub fn problem(project: &projects::Project, cx: &App) -> Option<Problem> {
+    project.shared.as_ref()?;
+    let google = cx.try_global::<Google>()?;
+    if google.available() && google.account().is_none() {
+        if google.signing_in() {
+            return None;
+        }
+        return Some(Problem {
+            text: "Sign in with Google to sync this project.".into(),
+            fix: Fix::SignIn,
+        });
+    }
+    let text = cx.try_global::<SharedProjects>()?.error(&project.id)?;
+    Some(Problem {
+        text: text.to_owned(),
+        fix: Fix::TryAgain,
+    })
 }
 
 impl Global for SharedProjects {}
 
 impl SharedProjects {
-    /// Why project `id`'s last sync failed, if it did.
-    #[allow(dead_code, reason = "showing sync problems is still to be designed")]
+    /// Why project `id`'s last sync failed, if it did, said plainly.
     pub fn error(&self, id: &str) -> Option<&str> {
         self.errors.get(id).map(String::as_str)
     }
@@ -48,12 +85,24 @@ pub fn init(cx: &mut App) {
     if cfg!(test) {
         return;
     }
-    // Signing in finishes an invitation opened while signed out.
+    // Signing in finishes an invitation opened while signed out. Another account starts
+    // afresh: the last one's problems are no longer about it, and it syncs at once.
     cx.observe_global::<Google>(|cx| {
-        if cx.global::<Google>().account().is_some()
-            && let Some(folder) = cx.default_global::<SharedProjects>().pending_join.take()
-        {
-            join(cx, &folder);
+        let email = cx
+            .global::<Google>()
+            .account()
+            .map(|account| account.email.clone());
+        let this = cx.default_global::<SharedProjects>();
+        if this.account == email {
+            return;
+        }
+        this.account.clone_from(&email);
+        this.errors.clear();
+        if email.is_some() {
+            if let Some(folder) = cx.default_global::<SharedProjects>().pending_join.take() {
+                join(cx, &folder);
+            }
+            sync_all(cx);
         }
     })
     .detach();
@@ -235,9 +284,18 @@ fn synced(results: Vec<Outcome>, cx: &mut App) {
             Err(error) => {
                 log::warn!("syncing project {id}: {error:#}");
                 Google::check_signed_out(&error, cx);
-                cx.default_global::<SharedProjects>()
+                let problem = sync_problem(&error);
+                let new = cx
+                    .default_global::<SharedProjects>()
                     .errors
-                    .insert(id, format!("{error:#}"));
+                    .insert(id.clone(), problem.clone())
+                    .is_none();
+                // Said once, when the project starts failing; the sidebar shows it until a
+                // round succeeds.
+                if new && let Some(project) = cx.global::<Projects>().get(&id) {
+                    let text = format!("Couldn't sync \"{}\": {problem}", project.name);
+                    notify(cx, Notification::warning(text));
+                }
             }
         }
     }
@@ -435,6 +493,22 @@ pub fn invite(
     .detach();
 }
 
+/// Why a sync round failed, said plainly.
+fn sync_problem(error: &anyhow::Error) -> String {
+    if google::is_signed_out(error) {
+        "Google signed you out. Sign in again to sync.".into()
+    } else if google::is_unreachable(error) {
+        "Can't reach Google Drive. Pistachio keeps trying.".into()
+    } else {
+        friendly(error)
+    }
+}
+
+/// Syncs every shared project now ("Try again").
+pub fn sync_now(cx: &mut App) {
+    sync_all(cx);
+}
+
 /// A Drive error said plainly where it can be.
 fn friendly(error: &anyhow::Error) -> String {
     let api = error
@@ -577,6 +651,21 @@ pub fn open_url(cx: &mut App, url: &str) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn says_why_a_sync_failed_plainly() {
+        let offline = anyhow::Error::from(ureq::Error::HostNotFound).context("listing");
+        assert_eq!(
+            sync_problem(&offline),
+            "Can't reach Google Drive. Pistachio keeps trying."
+        );
+        let gone = anyhow::Error::from(google::ApiError {
+            status: 404,
+            reason: "notFound".into(),
+            message: "File not found".into(),
+        });
+        assert!(sync_problem(&gone).starts_with("Google Drive can't find this project."));
+    }
 
     #[test]
     fn tells_drive_the_type() {

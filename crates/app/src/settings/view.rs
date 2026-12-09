@@ -12,7 +12,9 @@ use gpui_kit::component::menu::{DropdownMenu as _, PopupMenuItem};
 use gpui_kit::component::setting::{
     RenderOptions, SelectIndex, SettingField, SettingGroup, SettingItem, SettingPage, Settings,
 };
-use gpui_kit::component::{ActiveTheme as _, Disableable as _, IconName, Sizable as _, h_flex};
+use gpui_kit::component::{
+    ActiveTheme as _, Disableable as _, IconName, Sizable as _, h_flex, v_flex,
+};
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
 use pi_config::settings::{StartupDefaults, THINKING_LEVELS};
@@ -162,6 +164,8 @@ impl SettingsView {
                 }
             }),
             cx.observe(&crate::hosts::hosts(cx), |_, _, cx| cx.notify()),
+            // The Google account row.
+            cx.observe_global::<crate::google::Google>(|_, cx| cx.notify()),
             // The chosen search service's field.
             cx.observe_global_in::<WebSearchState>(window, |_, window, cx| {
                 check_searxng(false, cx);
@@ -431,6 +435,21 @@ impl SettingsView {
                         ),
                     )
                     .description("Instead of the welcome screen, also for sessions on SSH hosts."),
+                ),
+            )
+            .group(
+                SettingGroup::new().title("Shared projects").item(
+                    SettingItem::new(
+                        "Google account",
+                        SettingField::render(|_, window, cx| google_account(window, cx)),
+                    )
+                    .description(
+                        "Shared projects sync through this account's Google Drive. Another \
+                         account sees only the projects it was invited to.",
+                    )
+                    .keywords([
+                        "google", "sign in", "sign out", "log out", "account", "drive",
+                    ]),
                 ),
             )
             .group(
@@ -1644,6 +1663,90 @@ fn write_pi_settings(path: &Path, defaults: &StartupDefaults) -> std::io::Result
         std::fs::set_permissions(&tmp, meta.permissions())?;
     }
     std::fs::rename(tmp, path)
+}
+
+/// The Google account shared projects use: who is signed in, with Use another account and
+/// Sign out; Google's button when signed out; Cancel while the browser's sign-in page is open.
+fn google_account(window: &mut Window, cx: &mut App) -> AnyElement {
+    use crate::google::Google;
+    let theme = cx.theme();
+    let (muted, danger) = (theme.muted_foreground, theme.danger);
+    let Some(google) = cx.try_global::<Google>() else {
+        return div().into_any_element();
+    };
+    if !google.available() {
+        return div()
+            .text_sm()
+            .text_color(muted)
+            .child("This copy of Pistachio was built without Google sign-in.")
+            .into_any_element();
+    }
+    if let Some(account) = google.account() {
+        let has_name = !account.name.trim().is_empty();
+        return v_flex()
+            .items_end()
+            .gap_2()
+            .child(
+                v_flex()
+                    .items_end()
+                    .child(div().text_sm().child(account.label().to_owned()))
+                    .when(has_name, |this| {
+                        this.child(
+                            div()
+                                .text_xs()
+                                .text_color(muted)
+                                .child(account.email.clone()),
+                        )
+                    }),
+            )
+            .child(
+                h_flex()
+                    .gap_2()
+                    .child(
+                        Button::new("google-use-another-account")
+                            .small()
+                            .label("Use another account")
+                            .on_click(|_, _, cx| Google::use_another_account(cx)),
+                    )
+                    .child(
+                        Button::new("google-sign-out")
+                            .small()
+                            .label("Sign out")
+                            .on_click(|_, _, cx| Google::sign_out(cx)),
+                    ),
+            )
+            .into_any_element();
+    }
+    if google.signing_in() {
+        return h_flex()
+            .gap_2()
+            .text_sm()
+            .text_color(muted)
+            .child("Finish signing in in your browser…")
+            .child(
+                Button::new("google-cancel-sign-in")
+                    .small()
+                    .label("Cancel")
+                    .on_click(|_, _, cx| Google::cancel_sign_in(cx)),
+            )
+            .into_any_element();
+    }
+    let error = google.error().map(str::to_owned);
+    v_flex()
+        .items_end()
+        .gap_1()
+        .child(
+            crate::ui::google_button::sign_in_with_google("settings-google-sign-in", window, cx)
+                .on_click(|_, _, cx| Google::sign_in(cx)),
+        )
+        .children(error.map(|error| {
+            div()
+                .max_w(px(260.))
+                .text_xs()
+                .text_color(danger)
+                .child(error)
+        }))
+        .into_any_element()
 }
 
 #[cfg(test)]

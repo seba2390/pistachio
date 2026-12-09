@@ -74,3 +74,29 @@ impl std::error::Error for SignedOut {}
 pub fn is_signed_out(error: &anyhow::Error) -> bool {
     error.downcast_ref::<SignedOut>().is_some()
 }
+
+/// Whether `error` (from any call here) means Google couldn't be reached at all: no network, a
+/// name that didn't resolve, a timeout. Google's own refusals are not.
+pub fn is_unreachable(error: &anyhow::Error) -> bool {
+    error
+        .chain()
+        .any(|cause| cause.downcast_ref::<ureq::Error>().is_some())
+}
+
+#[cfg(test)]
+mod unreachable_tests {
+    use super::{is_signed_out, is_unreachable};
+
+    #[test]
+    fn tells_an_unreachable_google_from_its_refusals() {
+        let offline = anyhow::Error::from(ureq::Error::HostNotFound).context("listing a folder");
+        assert!(is_unreachable(&offline));
+        assert!(!is_signed_out(&offline));
+        let refused = anyhow::Error::from(crate::http::ApiError {
+            status: 404,
+            reason: "notFound".into(),
+            message: "File not found".into(),
+        });
+        assert!(!is_unreachable(&refused));
+    }
+}
