@@ -3433,7 +3433,7 @@ impl MainWindow {
             .gap_3()
             .px_6()
             .child(
-                component::Icon::from(AppIcon::PiLogo)
+                component::Icon::from(AppIcon::PiSerif)
                     .size_12()
                     .text_color(accent),
             )

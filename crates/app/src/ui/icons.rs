@@ -38,6 +38,8 @@ pub enum AppIcon {
     Pencil,
     Pin,
     PiLogo,
+    /// The start screens' large π: Baskerville italic, outlined (so no font is needed).
+    PiSerif,
     Play,
     Plug,
     Radar,
@@ -84,6 +86,7 @@ impl AppIcon {
             Self::Pencil => "icons/pencil.svg",
             Self::Pin => "icons/pin.svg",
             Self::PiLogo => "icons/pi-logo.svg",
+            Self::PiSerif => "icons/pi-serif.svg",
             Self::Play => "icons/play.svg",
             Self::RotateCcw => "icons/rotate-ccw.svg",
             Self::Server => "icons/server.svg",

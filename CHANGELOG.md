@@ -35,6 +35,8 @@ All notable changes to PI-gui are listed here. The format follows
   Start a coding session, or New project, also when that tab is already selected. They no
   longer reopen the conversation last shown there; one still working goes on in the background.
 - **Pistachio always starts in Chat**, on Start a chat. The Open in setting is gone.
+- **A serif π on the start screens** (Start a chat, Start a coding session, New project): a
+  Baskerville italic π instead of the thin outline.
 - **"Folder" instead of "project" for the folder a Code session works in**, everywhere: the
   Skills page, Settings → Sandboxing & Security, the sandbox's questions ("Always for this
   folder") and the documentation. "Project" now means only the new Projects.

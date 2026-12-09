@@ -34,6 +34,7 @@ static EMBEDDED: &[(&str, &[u8])] = embedded![
     "icons/paperclip.svg",
     "icons/pencil.svg",
     "icons/pi-logo.svg",
+    "icons/pi-serif.svg",
     "icons/play.svg",
     "icons/rotate-ccw.svg",
     "icons/square-pen.svg",

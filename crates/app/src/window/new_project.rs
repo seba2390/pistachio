@@ -333,7 +333,7 @@ impl Render for NewProjectPage {
             .justify_center()
             .gap_3()
             .px_6()
-            .child(Icon::from(AppIcon::PiLogo).size_12().text_color(accent))
+            .child(Icon::from(AppIcon::PiSerif).size_12().text_color(accent))
             .child(div().text_xl().text_color(foreground).child("New project"))
             .child(
                 div()
