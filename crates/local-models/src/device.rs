@@ -1,0 +1,847 @@
+//! Models on another device, reached over SSH: the same catalog, suggestions and folders as on
+//! this computer, set up there by POSIX `sh` scripts (with `curl` and `tar`), since nothing of
+//! Pistachio runs on the device.
+//!
+//! Only engines that come as a pinned release archive ([`runs_on_device`]) are set up this way:
+//! Python engines and builds from source need more than a shell. Every download is checked
+//! against its SHA-256 there, as here. The folders are those of [`crate::install`], below
+//! `~/.pistachio/local-models` on the device ([`ROOT`]); `setups.json` records what was set up
+//! with its port, and `run/<port>.pid` the engine that runs. An engine runs detached from the
+//! SSH connection, listening on the device's network (pi reaches it at the device's address),
+//! and keeps running until the device restarts or it is stopped there.
+//!
+//! The scripts print lines that the `parse_*` functions here read; the app runs them.
+
+use std::collections::BTreeMap;
+use std::fmt::Write as _;
+
+use crate::catalog::{Build, Catalog, Engine, Format, Install, Model};
+use crate::hardware::{self, Hardware, Os};
+use crate::install::{build_folder, engine_folder};
+use crate::recommend::{Choice, Suggestion, choices, suggest_among};
+use crate::setups::Setup;
+
+/// Where models go on the device, below its `$HOME`.
+pub const ROOT: &str = ".pistachio/local-models";
+
+/// Ports from here on are given to setups on a device, as on this computer.
+const FIRST_PORT: u16 = 39_280;
+
+/// Whether `engine` can be set up on a device by a script: a release archive.
+pub fn runs_on_device(engine: &Engine) -> bool {
+    matches!(engine.install, Install::Archive { .. })
+}
+
+/// Suggestions for a device's `hardware`, among the engines a script sets up there.
+pub fn suggest(hardware: &Hardware, catalog: &'static Catalog) -> Vec<Suggestion> {
+    let all = choices(hardware, catalog)
+        .into_iter()
+        .filter(|choice| runs_on_device(choice.engine))
+        .collect();
+    suggest_among(catalog, all)
+}
+
+/// `engines/<id>-<version>`, relative to [`ROOT`].
+pub fn engine_path(engine: &Engine) -> String {
+    format!("engines/{}", engine_folder(engine))
+}
+
+/// `models/<model>/<build>-<revision>`, relative to [`ROOT`].
+pub fn model_path(model: &Model, build: &Build) -> String {
+    format!("models/{}/{}", model.id, build_folder(build))
+}
+
+/// `s` as one word for `sh`.
+fn quote(s: &str) -> String {
+    if !s.is_empty()
+        && s.chars()
+            .all(|c| c.is_ascii_alphanumeric() || "-_./:=@%+,".contains(c))
+    {
+        return s.to_owned();
+    }
+    format!("'{}'", s.replace('\'', r"'\''"))
+}
+
+/// The start of every script: into the folder, creating it.
+const PREAMBLE: &str = r#"R="$HOME/.pistachio/local-models"
+mkdir -p "$R" && cd "$R" || { echo "error cannot create $R"; exit 1; }
+"#;
+
+/// What is installed and runs, after [`PREAMBLE`]: `@installed` folders, `@running` ports
+/// (`ready <port>` or `loading <port>`) and `@setups` (`setups.json`).
+const STATUS: &str = r#"echo "@installed"
+for f in engines/*/.installed models/*/*/.installed; do [ -f "$f" ] && echo "${f%/.installed}"; done
+echo "@running"
+for f in run/*.pid; do
+  [ -f "$f" ] || continue
+  p=${f#run/}; p=${p%.pid}
+  if kill -0 "$(cat "$f")" 2>/dev/null; then
+    if curl -fs -m 2 -o /dev/null "http://127.0.0.1:$p/health"; then echo "ready $p"; else echo "loading $p"; fi
+  fi
+done
+echo "@setups"
+cat setups.json 2>/dev/null
+echo
+"#;
+
+/// Looks at the device: its system, processor, memory, graphics, free disk and tools, then
+/// [`status_script`]'s report. Read with [`parse_scan`].
+pub fn scan_script() -> String {
+    format!(
+        r#"{PREAMBLE}echo "@uname $(uname -s) $(uname -m)"
+case "$(uname -s)" in
+Darwin)
+  echo "@cpu $(sysctl -n machdep.cpu.brand_string 2>/dev/null)"
+  echo "@ram $(sysctl -n hw.memsize 2>/dev/null)"
+  echo "@macos $(sw_vers -productVersion 2>/dev/null)"
+  echo "@ioreg"; ioreg -rc AGXAccelerator -d1 2>/dev/null | grep gpu-core-count
+  ;;
+*)
+  echo "@cpuinfo"; grep -m1 '^model name' /proc/cpuinfo; grep -m1 -c ' avx512f' /proc/cpuinfo
+  echo "@lscpu"; lscpu 2>/dev/null | grep -m1 '^Model name'
+  echo "@meminfo"; grep -m1 '^MemTotal' /proc/meminfo
+  echo "@nvidia"; nvidia-smi --query-gpu=name,memory.total,driver_version --format=csv,noheader,nounits 2>/dev/null | head -n 1
+  ;;
+esac
+echo "@df"; df -k "$R" 2>/dev/null
+echo "@tools"; for t in cmake c++ swift; do command -v $t >/dev/null 2>&1 && echo $t; done
+echo "@missing"; for t in curl tar; do command -v $t >/dev/null 2>&1 || echo $t; done
+{STATUS}"#
+    )
+}
+
+/// What is installed on the device and what runs. Read with [`parse_status`].
+pub fn status_script() -> String {
+    format!("{PREAMBLE}{STATUS}")
+}
+
+/// The lines of each `@section` (its first line's rest is the section's first line).
+fn sections(text: &str) -> BTreeMap<&str, Vec<&str>> {
+    let mut map: BTreeMap<&str, Vec<&str>> = BTreeMap::new();
+    let mut current = "";
+    for line in text.lines() {
+        if let Some(rest) = line.strip_prefix('@') {
+            let (name, value) = rest.split_once(' ').unwrap_or((rest, ""));
+            current = name;
+            let lines = map.entry(name).or_default();
+            if !value.trim().is_empty() {
+                lines.push(value.trim());
+            }
+        } else if !current.is_empty() {
+            map.entry(current).or_default().push(line);
+        }
+    }
+    map
+}
+
+/// What is set up on a device.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct State {
+    /// Folders with an `.installed` marker, like `engines/llama-cpp-b13030`.
+    pub installed: Vec<String>,
+    /// Ports whose engine runs, and whether it answers yet.
+    pub running: Vec<(u16, bool)>,
+    pub setups: Vec<Setup>,
+}
+
+impl State {
+    pub fn engine_installed(&self, engine: &Engine) -> bool {
+        self.installed.contains(&engine_path(engine))
+    }
+
+    pub fn model_installed(&self, model: &Model, build: &Build) -> bool {
+        self.installed.contains(&model_path(model, build))
+    }
+
+    pub fn setup(&self, key: &str) -> Option<&Setup> {
+        self.setups.iter().find(|setup| setup.key() == key)
+    }
+
+    /// Whether the engine on `port` runs: `Some(true)` once it answers.
+    pub fn runs(&self, port: u16) -> Option<bool> {
+        self.running
+            .iter()
+            .find(|(running, _)| *running == port)
+            .map(|(_, ready)| *ready)
+    }
+
+    /// Bytes `choice` still needs to download there.
+    pub fn missing(&self, choice: &Choice) -> u64 {
+        let engine = if self.engine_installed(choice.engine) {
+            0
+        } else {
+            crate::recommend::engine_download(choice.engine, &choice.platform)
+        };
+        let model = if self.model_installed(choice.model, choice.build) {
+            0
+        } else {
+            choice.build.size
+        };
+        engine + model
+    }
+
+    /// A port no setup has, of those [`port_script`] may pick.
+    pub fn taken_ports(&self) -> Vec<u16> {
+        self.setups.iter().map(|setup| setup.port).collect()
+    }
+}
+
+/// Reads what [`status_script`] printed.
+pub fn parse_status(text: &str) -> State {
+    let map = sections(text);
+    let lines = |name: &str| map.get(name).cloned().unwrap_or_default();
+    State {
+        installed: lines("installed")
+            .into_iter()
+            .map(|line| line.trim().to_owned())
+            .filter(|line| !line.is_empty())
+            .collect(),
+        running: lines("running")
+            .into_iter()
+            .filter_map(|line| {
+                let (state, port) = line.trim().split_once(' ')?;
+                Some((port.parse().ok()?, state == "ready"))
+            })
+            .collect(),
+        setups: serde_json::from_str(&lines("setups").join("\n")).unwrap_or_default(),
+    }
+}
+
+/// What a scan of a device found.
+#[derive(Debug, Clone)]
+pub struct Scan {
+    pub hardware: Hardware,
+    pub state: State,
+    /// Tools the scripts need that the device lacks (`curl`, `tar`).
+    pub missing_tools: Vec<String>,
+}
+
+/// Reads what [`scan_script`] printed.
+pub fn parse_scan(text: &str) -> Result<Scan, String> {
+    let map = sections(text);
+    let first = |name: &str| map.get(name).and_then(|lines| lines.first()).copied();
+    let all = |name: &str| {
+        map.get(name)
+            .map_or_else(String::new, |lines| lines.join("\n"))
+    };
+    let uname = first("uname").ok_or("the device did not say what it is")?;
+    let (system, machine) = uname.split_once(' ').unwrap_or((uname, ""));
+    let os = match system {
+        "Darwin" => Os::Macos,
+        "Linux" => Os::Linux,
+        other => return Err(format!("models are not set up on {other} devices")),
+    };
+    let mut hardware = Hardware {
+        os,
+        arm64: matches!(machine.trim(), "aarch64" | "arm64"),
+        os_version: None,
+        cpu: String::new(),
+        apple: None,
+        gpu_cores: None,
+        ram: 0,
+        gpu: None,
+        avx512: false,
+        free_disk: hardware::parse_df(&all("df")),
+        tools: map.get("tools").map_or_else(Vec::new, |lines| {
+            lines.iter().map(|line| line.trim().to_owned()).collect()
+        }),
+    };
+    match os {
+        Os::Macos => {
+            first("cpu")
+                .unwrap_or_default()
+                .clone_into(&mut hardware.cpu);
+            hardware.apple = hardware::parse_apple_chip(&hardware.cpu);
+            hardware.ram = first("ram")
+                .and_then(|ram| ram.trim().parse().ok())
+                .unwrap_or_default();
+            hardware.os_version = first("macos").and_then(hardware::parse_version);
+            hardware.gpu_cores = hardware::parse_gpu_cores(&all("ioreg"));
+        }
+        Os::Linux | Os::Windows => {
+            let cpuinfo = all("cpuinfo");
+            hardware.cpu = hardware::parse_cpuinfo_name(&cpuinfo);
+            if hardware.cpu.is_empty() {
+                // ARM processors name no model there.
+                hardware.cpu = all("lscpu")
+                    .split_once(':')
+                    .map_or_else(String::new, |(_, name)| name.trim().to_owned());
+            }
+            hardware.avx512 = cpuinfo
+                .lines()
+                .any(|line| line.trim().parse::<u32>().is_ok_and(|count| count > 0));
+            hardware.ram = hardware::parse_meminfo(&all("meminfo")).unwrap_or_default();
+            hardware.gpu = hardware::parse_nvidia_smi(&all("nvidia")).map(|mut gpu| {
+                if gpu.unified {
+                    gpu.vram = hardware.ram;
+                }
+                gpu
+            });
+        }
+    }
+    if hardware.ram == 0 {
+        return Err("the device did not say how much memory it has".into());
+    }
+    Ok(Scan {
+        hardware,
+        state: parse_status(text),
+        missing_tools: map.get("missing").map_or_else(Vec::new, |lines| {
+            lines
+                .iter()
+                .map(|line| line.trim().to_owned())
+                .filter(|line| !line.is_empty())
+                .collect()
+        }),
+    })
+}
+
+/// A file name of the catalog, safe as a path below a folder.
+fn safe_name(name: &str) -> Result<&str, String> {
+    let safe = !name.is_empty()
+        && !name.starts_with('/')
+        && name
+            .split('/')
+            .all(|part| !part.is_empty() && part != "." && part != "..");
+    if safe {
+        Ok(name)
+    } else {
+        Err(format!("odd file name {name}"))
+    }
+}
+
+/// The helpers the install script uses: `sha`, `size`, `unpack` and `fetch URL FILE SIZE SHA256
+/// BEFORE STAGE`, which downloads (going on with what arrived), prints `progress STAGE BYTES`
+/// every second, and checks the file.
+const INSTALL_HELPERS: &str = r#"for t in curl tar; do command -v $t >/dev/null 2>&1 || { echo "error $t is not installed there"; exit 1; }; done
+sha() { if command -v sha256sum >/dev/null 2>&1; then sha256sum "$1"; else shasum -a 256 "$1"; fi | cut -d' ' -f1; }
+size() { if [ -f "$1" ]; then wc -c < "$1" | tr -d ' '; else echo 0; fi; }
+unpack() { case "$1" in *.zip) unzip -q -o "$1" -d "$2" ;; *) tar -xzf "$1" -C "$2" ;; esac; }
+pid=
+trap '[ -n "$pid" ] && kill $pid 2>/dev/null' EXIT
+trap 'exit 1' HUP INT PIPE TERM
+fetch() {
+  if [ "$(size "$2")" = "$3" ] && [ "$(sha "$2")" = "$4" ]; then return 0; fi
+  [ "$(size "$2")" -ge "$3" ] && rm -f "$2"
+  mkdir -p "$(dirname "$2")"
+  curl -fsSL --retry 3 -C - -o "$2" "$1" &
+  pid=$!
+  while kill -0 $pid 2>/dev/null; do echo "progress $6 $(( $5 + $(size "$2") ))"; sleep 1; done
+  wait $pid; s=$?; pid=
+  [ $s -eq 0 ] || { echo "error downloading $(basename "$2") failed (curl exit $s)"; exit 1; }
+  [ "$(sha "$2")" = "$4" ] || { rm -f "$2"; echo "error $(basename "$2") does not match its checksum"; exit 1; }
+}
+"#;
+
+/// Downloads what `choice` needs on the device: its engine (a release archive, with the
+/// libraries it needs next to its program) and its model, each checked, and put in place only
+/// when complete. Downloads go on where a cancelled one stopped. Prints `progress <engine|model>
+/// <bytes>` lines (of everything it downloads, the engine first), then `done`, or `error
+/// <message>` and fails. Read with [`parse_line`].
+pub fn install_script(choice: &Choice) -> Result<String, String> {
+    let engine = choice.engine;
+    let Install::Archive { binary, assets, .. } = &engine.install else {
+        return Err(format!("{} is not set up on other devices", engine.name));
+    };
+    let asset = assets
+        .get(&choice.platform)
+        .ok_or_else(|| format!("{} has no download for that device", engine.name))?;
+    if choice.build.format == Format::Gturbo {
+        return Err("this model is not set up on other devices".into());
+    }
+    let binary_name = binary.rsplit('/').next().unwrap_or(binary);
+    let mut script = format!("{PREAMBLE}{INSTALL_HELPERS}base=0\n");
+    let e = quote(&engine_path(engine));
+    let _ = writeln!(
+        script,
+        r#"E={e}
+if [ ! -f "$E/.installed" ]; then
+  rm -rf "$E.partial"; mkdir -p "$E.partial/files" downloads || exit 1
+  fetch {url} downloads/{name} {size} {sha} 0 engine
+  unpack downloads/{name} "$E.partial/files" || {{ echo "error {name} could not be unpacked"; exit 1; }}
+  bin=$(find "$E.partial/files" -name {bin} ! -type d | awk -F/ '{{print NF, $0}}' | sort -n | head -n 1 | cut -d' ' -f2-)
+  [ -n "$bin" ] || {{ echo "error {bin} is not in {name}"; exit 1; }}
+  chmod +x "$bin"; dir=$(dirname "$bin")"#,
+        url = quote(&asset.url),
+        name = quote(&safe_name(&asset.name)?.replace('/', "_")),
+        size = asset.size,
+        sha = quote(&asset.sha256),
+        bin = quote(binary_name),
+    );
+    let mut before = asset.size;
+    for (ix, extra) in asset.extras.iter().enumerate() {
+        let _ = writeln!(
+            script,
+            r#"  fetch {url} downloads/{name} {size} {sha} {before} engine
+  rm -rf "$E.partial/extra"; mkdir -p "$E.partial/extra"
+  unpack downloads/{name} "$E.partial/extra" || {{ echo "error {name} could not be unpacked"; exit 1; }}
+  find "$E.partial/extra" ! -type d -exec mv -f {{}} "$dir/" \;
+  rm -rf "$E.partial/extra" # extra {ix}"#,
+            url = quote(&extra.url),
+            name = quote(&safe_name(&extra.name)?.replace('/', "_")),
+            size = extra.size,
+            sha = quote(&extra.sha256),
+        );
+        before += extra.size;
+    }
+    let _ = writeln!(
+        script,
+        r#"  printf '{{"version":"%s","binary":"%s"}}' {version} "${{bin#$E.partial/}}" > "$E.partial/.installed"
+  rm -rf "$E" && mv "$E.partial" "$E" || exit 1
+  rm -f downloads/{name}{extras}
+  base={before}
+fi"#,
+        version = quote(engine.version()),
+        name = quote(&asset.name.replace('/', "_")),
+        extras = asset.extras.iter().fold(String::new(), |mut all, extra| {
+            let _ = write!(all, " downloads/{}", quote(&extra.name.replace('/', "_")));
+            all
+        }),
+    );
+    let m = quote(&model_path(choice.model, choice.build));
+    let _ = writeln!(
+        script,
+        r#"M={m}
+if [ ! -f "$M/.installed" ]; then
+  mkdir -p "$M.partial" || exit 1"#
+    );
+    let mut done = 0;
+    for file in &choice.build.files {
+        let _ = writeln!(
+            script,
+            r#"  fetch {url} "$M.partial"/{name} {size} {sha} $((base + {done})) model"#,
+            url = quote(&file.url),
+            name = quote(safe_name(&file.name)?),
+            size = file.size,
+            sha = quote(&file.sha256),
+        );
+        done += file.size;
+    }
+    let _ = writeln!(
+        script,
+        r#"  printf '%s' {revision} > "$M.partial/.installed"
+  rm -rf "$M" && mv "$M.partial" "$M" || exit 1
+fi
+echo done"#,
+        revision = quote(choice.build.revision.as_deref().unwrap_or_default()),
+    );
+    Ok(script)
+}
+
+/// Picks a port on the device that no setup has (`taken`) and nothing listens on. Prints
+/// `port <port>`. Read with [`parse_line`].
+pub fn port_script(taken: &[u16]) -> String {
+    let taken = taken.iter().fold(String::new(), |mut all, port| {
+        let _ = write!(all, " {port}");
+        all
+    });
+    format!(
+        r#"{PREAMBLE}for p in $(seq {FIRST_PORT} {last}); do
+  case "{taken} " in *" $p "*) continue ;; esac
+  curl -s -m 1 -o /dev/null "http://127.0.0.1:$p/"
+  [ $? -eq 7 ] && {{ echo "port $p"; exit 0; }}
+done
+echo "error no free port"; exit 1
+"#,
+        last = FIRST_PORT + 199,
+    )
+}
+
+/// Writes `setups` as the device's `setups.json`.
+pub fn save_setups_script(setups: &[Setup]) -> Result<String, String> {
+    Ok(format!("{PREAMBLE}{}", write_setups(setups)?))
+}
+
+/// The lines that write `setups` as `setups.json`, after [`PREAMBLE`].
+fn write_setups(setups: &[Setup]) -> Result<String, String> {
+    let text = serde_json::to_string_pretty(setups).map_err(|error| error.to_string())?;
+    Ok(format!(
+        "cat > setups.json.tmp <<'PISTACHIO_SETUPS'\n{text}\nPISTACHIO_SETUPS\nmv setups.json.tmp setups.json\n"
+    ))
+}
+
+/// Stops `setup`'s engine on the device, forgets it (`others` are the setups that stay) and
+/// deletes its model and its engine, each unless one of `others` uses it too. Prints `done`.
+pub fn remove_script(catalog: &Catalog, setup: &Setup, others: &[Setup]) -> Result<String, String> {
+    let mut delete = String::new();
+    let shares_model = others
+        .iter()
+        .any(|other| other.model == setup.model && other.build == setup.build);
+    if !shares_model
+        && let Some(model) = catalog.model(&setup.model)
+        && let Some(build) = model.build(&setup.build)
+    {
+        let _ = writeln!(
+            delete,
+            "rm -rf {}; rmdir {} 2>/dev/null",
+            quote(&model_path(model, build)),
+            quote(&format!("models/{}", safe_name(&model.id)?))
+        );
+    }
+    let shares_engine = others.iter().any(|other| other.engine == setup.engine);
+    if !shares_engine && let Some(engine) = catalog.engine(&setup.engine) {
+        let _ = writeln!(delete, "rm -rf {}", quote(&engine_path(engine)));
+    }
+    Ok(format!(
+        r#"{PREAMBLE}P={port}; F="run/$P.pid"
+if [ -f "$F" ]; then
+  pid=$(cat "$F"); kill "$pid" 2>/dev/null; n=0
+  while kill -0 "$pid" 2>/dev/null && [ $n -lt 10 ]; do sleep 1; n=$((n + 1)); done
+  kill -9 "$pid" 2>/dev/null; rm -f "$F"
+fi
+rm -f "logs/$P.log"
+{setups}{delete}echo done
+"#,
+        port = setup.port,
+        setups = write_setups(others)?,
+    ))
+}
+
+/// The command line `setup` runs with, as `sh` words: the engine's launch with the device's
+/// paths, listening on the device's network rather than only on itself.
+fn launch(catalog: &Catalog, setup: &Setup) -> Result<String, String> {
+    let engine = catalog
+        .engine(&setup.engine)
+        .ok_or("its engine is no longer in the catalog")?;
+    let model = catalog
+        .model(&setup.model)
+        .ok_or("its model is no longer in the catalog")?;
+    let build = model
+        .build(&setup.build)
+        .ok_or("its build is no longer in the catalog")?;
+    let dir = model_path(model, build);
+    let file = if build.format == Format::Gguf {
+        // The first part of a split GGUF; the engine finds the rest.
+        let mut ggufs: Vec<_> = build
+            .files
+            .iter()
+            .filter(|f| f.name.to_ascii_lowercase().ends_with(".gguf"))
+            .map(|f| f.name.as_str())
+            .collect();
+        ggufs.sort_unstable();
+        ggufs.first().map(|name| format!("{dir}/{name}"))
+    } else {
+        None
+    };
+    let path = |relative: &str| format!("\"$R\"/{}", quote(relative));
+    let fill = |arg: &str| -> String {
+        // Placeholders become shell expansions, the rest is quoted.
+        let mut word = String::new();
+        let mut rest = arg;
+        while let Some(start) = rest.find('{') {
+            let Some(len) = rest[start..].find('}') else {
+                break;
+            };
+            let (before, name) = (&rest[..start], &rest[start + 1..start + len]);
+            if !before.is_empty() {
+                word.push_str(&quote(before));
+            }
+            let value = match name {
+                "bin" => "\"$BIN\"".to_owned(),
+                "model" => path(file.as_deref().unwrap_or(&dir)),
+                "model_dir" => path(&dir),
+                "upstream" => quote(&build.repo),
+                "id" => quote(&model.id),
+                "port" => setup.port.to_string(),
+                "ctx" => setup.context.to_string(),
+                other => quote(&format!("{{{other}}}")),
+            };
+            word.push_str(&value);
+            rest = &rest[start + len + 1..];
+        }
+        if !rest.is_empty() || word.is_empty() {
+            word.push_str(&quote(rest));
+        }
+        word
+    };
+    let mut words = Vec::new();
+    let mut host_next = false;
+    for arg in engine.launch.iter().chain(model.mtp_args(engine)) {
+        if host_next && arg == "127.0.0.1" {
+            words.push("0.0.0.0".to_owned());
+        } else {
+            words.push(fill(arg));
+        }
+        host_next = arg == "--host";
+    }
+    Ok(words.join(" "))
+}
+
+/// Starts `setup`'s engine on the device, detached from the connection, unless it runs, and
+/// waits until it answers: prints `loading` every second, then `ready`, or `error <the engine's
+/// last words>` and fails. Read with [`parse_line`].
+pub fn run_script(catalog: &Catalog, setup: &Setup) -> Result<String, String> {
+    let engine = catalog
+        .engine(&setup.engine)
+        .ok_or("its engine is no longer in the catalog")?;
+    let model = catalog
+        .model(&setup.model)
+        .ok_or("its model is no longer in the catalog")?;
+    let build = model
+        .build(&setup.build)
+        .ok_or("its build is no longer in the catalog")?;
+    let command = launch(catalog, setup)?;
+    Ok(format!(
+        r#"{PREAMBLE}E={e}; M={m}; P={port}
+[ -f "$E/.installed" ] || {{ echo "error its engine is not installed"; exit 1; }}
+[ -f "$M/.installed" ] || {{ echo "error its model is not downloaded"; exit 1; }}
+BIN="$R/$E/$(sed -n 's/.*"binary":"\([^"]*\)".*/\1/p' "$E/.installed")"
+mkdir -p run logs
+F="$R/run/$P.pid"; L="$R/logs/$P.log"
+if ! {{ [ -f "$F" ] && kill -0 "$(cat "$F")" 2>/dev/null; }}; then
+  cd "$R/$E" || exit 1
+  export HF_HUB_OFFLINE=1
+  if command -v setsid >/dev/null 2>&1; then
+    setsid {command} >"$L" 2>&1 </dev/null &
+  else
+    nohup {command} >"$L" 2>&1 </dev/null &
+  fi
+  echo $! > "$F"
+  cd "$R"
+fi
+pid=$(cat "$F"); n=0
+while :; do
+  if curl -fs -m 2 -o /dev/null "http://127.0.0.1:$P{health}"; then echo ready; exit 0; fi
+  if ! kill -0 "$pid" 2>/dev/null; then
+    echo "error $(grep -v '^[[:space:]]*$' "$L" | tail -n 1)"; rm -f "$F"; exit 1
+  fi
+  n=$((n + 1)); [ $n -gt 600 ] && {{ echo "error it does not answer"; exit 1; }}
+  echo loading; sleep 1
+done
+"#,
+        e = quote(&engine_path(engine)),
+        m = quote(&model_path(model, build)),
+        port = setup.port,
+        health = quote(&engine.health),
+    ))
+}
+
+/// A line a script printed.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Line {
+    /// Bytes downloaded so far, of the engine or the model.
+    Progress {
+        model: bool,
+        bytes: u64,
+    },
+    Port(u16),
+    Loading,
+    Ready,
+    Done,
+    Error(String),
+}
+
+pub fn parse_line(line: &str) -> Option<Line> {
+    let line = line.trim();
+    let (word, rest) = line.split_once(' ').unwrap_or((line, ""));
+    Some(match word {
+        "progress" => {
+            let (stage, bytes) = rest.split_once(' ')?;
+            Line::Progress {
+                model: stage == "model",
+                bytes: bytes.trim().parse().ok()?,
+            }
+        }
+        "port" => Line::Port(rest.trim().parse().ok()?),
+        "loading" => Line::Loading,
+        "ready" => Line::Ready,
+        "done" => Line::Done,
+        "error" => Line::Error(if rest.trim().is_empty() {
+            "it stopped".to_owned()
+        } else {
+            rest.trim().to_owned()
+        }),
+        _ => return None,
+    })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::catalog::catalog;
+    use crate::hardware::Vendor;
+
+    const SPARK: &str = "@uname Linux aarch64
+@cpuinfo
+0
+@lscpu
+Model name:                              Cortex-X925
+@meminfo
+MemTotal:       127535316 kB
+@nvidia
+NVIDIA GB10, [N/A], 580.159.03
+@df
+Filesystem     1K-blocks      Used Available Use% Mounted on
+/dev/nvme0n1p3 969449876 871294048  48836816  95% /
+@tools
+cmake
+c++
+@missing
+@installed
+engines/llama-cpp-b13030
+@running
+ready 39280
+loading 39281
+@setups
+[{\"model\": \"m\", \"build\": \"b\", \"engine\": \"llama-cpp\", \"port\": 39280, \"context\": 32768}]
+";
+
+    #[test]
+    fn reads_a_device() {
+        let scan = parse_scan(SPARK).unwrap();
+        let hardware = &scan.hardware;
+        assert_eq!(hardware.os, Os::Linux);
+        assert!(hardware.arm64);
+        assert_eq!(hardware.cpu, "Cortex-X925");
+        assert!(!hardware.avx512);
+        assert_eq!(hardware.ram, 127_535_316 * 1024);
+        let gpu = hardware.gpu.as_ref().unwrap();
+        assert_eq!(gpu.vendor, Vendor::Nvidia);
+        assert!(gpu.unified);
+        assert_eq!(gpu.vram, hardware.ram);
+        assert_eq!(hardware.free_disk, Some(48_836_816 * 1024));
+        assert_eq!(hardware.tools, ["cmake", "c++"]);
+        assert_eq!(scan.missing_tools, Vec::<String>::new());
+        assert_eq!(scan.state.installed, ["engines/llama-cpp-b13030"]);
+        assert_eq!(scan.state.running, [(39280, true), (39281, false)]);
+        assert_eq!(scan.state.setups.len(), 1);
+        assert_eq!(scan.state.runs(39280), Some(true));
+        assert_eq!(scan.state.runs(39282), None);
+        // The spark runs CUDA builds of llama.cpp.
+        let suggestions = suggest(hardware, catalog());
+        assert!(!suggestions.is_empty());
+        for suggestion in &suggestions {
+            for choice in suggestion.default.iter().chain(&suggestion.specialized) {
+                assert!(runs_on_device(choice.engine));
+            }
+        }
+        assert!(
+            suggestions
+                .iter()
+                .filter_map(|s| s.default.as_ref())
+                .any(|c| c.platform == "linux-arm64-cuda")
+        );
+    }
+
+    #[test]
+    fn a_device_that_says_nothing_is_not_guessed() {
+        assert!(parse_scan("").is_err());
+        assert!(parse_scan("@uname Linux x86_64\n").is_err());
+        assert!(parse_scan("@uname FreeBSD amd64\n").is_err());
+    }
+
+    #[test]
+    fn reads_script_lines() {
+        assert_eq!(
+            parse_line("progress model 1234"),
+            Some(Line::Progress {
+                model: true,
+                bytes: 1234
+            })
+        );
+        assert_eq!(parse_line("port 39281"), Some(Line::Port(39281)));
+        assert_eq!(parse_line("ready"), Some(Line::Ready));
+        assert_eq!(
+            parse_line("error curl is not installed there"),
+            Some(Line::Error("curl is not installed there".into()))
+        );
+        assert_eq!(parse_line("error "), Some(Line::Error("it stopped".into())));
+        assert_eq!(parse_line("something else"), None);
+    }
+
+    #[test]
+    fn launches_on_the_device_network_with_its_paths() {
+        let setup = Setup {
+            model: "minicpm5-2b".into(),
+            build: "gguf-q4_k_m".into(),
+            engine: "llama-cpp".into(),
+            port: 39280,
+            context: 32768,
+        };
+        let command = launch(catalog(), &setup).unwrap();
+        assert!(command.starts_with("\"$BIN\" --model \"$R\"/models/minicpm5-2b/"));
+        assert!(command.contains("--host 0.0.0.0 --port 39280"));
+        assert!(command.contains("--ctx-size 32768"));
+        assert!(!command.contains('{'));
+        let script = run_script(catalog(), &setup).unwrap();
+        assert!(script.contains("setsid \"$BIN\""));
+    }
+
+    #[test]
+    fn installs_pinned_archives_only() {
+        let catalog = catalog();
+        let hardware = parse_scan(SPARK).unwrap().hardware;
+        let choice = choices(&hardware, catalog)
+            .into_iter()
+            .find(|choice| runs_on_device(choice.engine) && choice.build.files.len() == 1)
+            .unwrap();
+        let script = install_script(&choice).unwrap();
+        let Install::Archive { assets, .. } = &choice.engine.install else {
+            unreachable!()
+        };
+        let asset = &assets[&choice.platform];
+        assert!(script.contains(&asset.sha256));
+        assert!(script.contains(&choice.build.files[0].sha256));
+        assert!(script.contains(&format!("base={}", asset.download())));
+        assert!(script.trim_end().ends_with("echo done"));
+        assert_eq!(safe_name("../x"), Err("odd file name ../x".into()));
+        assert_eq!(safe_name("a/b.gguf"), Ok("a/b.gguf"));
+    }
+
+    #[test]
+    fn removes_what_no_other_setup_uses() {
+        let catalog = catalog();
+        let hardware = parse_scan(SPARK).unwrap().hardware;
+        let choice = choices(&hardware, catalog)
+            .into_iter()
+            .find(|choice| runs_on_device(choice.engine))
+            .unwrap();
+        let setup = Setup {
+            model: choice.model.id.clone(),
+            build: choice.build.id.clone(),
+            engine: choice.engine.id.clone(),
+            port: 39280,
+            context: choice.context,
+        };
+        let model = model_path(choice.model, choice.build);
+        let engine = engine_path(choice.engine);
+        let alone = remove_script(catalog, &setup, &[]).unwrap();
+        assert!(alone.contains("P=39280; F=\"run/$P.pid\""));
+        assert!(alone.contains(&format!("rm -rf {model};")));
+        assert!(alone.contains(&format!("rm -rf {engine}\n")));
+        assert!(alone.contains("[]\nPISTACHIO_SETUPS"));
+        // Another model on the same engine keeps the engine.
+        let other = Setup {
+            model: "other".into(),
+            build: "b".into(),
+            port: 39281,
+            ..setup.clone()
+        };
+        let shared = remove_script(catalog, &setup, std::slice::from_ref(&other)).unwrap();
+        assert!(shared.contains(&format!("rm -rf {model};")));
+        assert!(!shared.contains(&format!("rm -rf {engine}")));
+        assert!(shared.contains("\"port\": 39281"));
+        assert!(shared.trim_end().ends_with("echo done"));
+    }
+
+    #[test]
+    fn quotes_for_sh() {
+        assert_eq!(quote("plain-1.2/x"), "plain-1.2/x");
+        assert_eq!(quote("it's"), r"'it'\''s'");
+        assert_eq!(quote(""), "''");
+        let setups = vec![Setup {
+            model: "m".into(),
+            build: "b".into(),
+            engine: "e".into(),
+            port: 1,
+            context: 2,
+        }];
+        let script = save_setups_script(&setups).unwrap();
+        let state = parse_status(&format!(
+            "@setups\n{}\n",
+            serde_json::to_string_pretty(&setups).unwrap()
+        ));
+        assert_eq!(state.setups, setups);
+        assert!(script.contains("<<'PISTACHIO_SETUPS'"));
+        assert!(port_script(&[39280]).contains("case \" 39280 \" in"));
+    }
+}

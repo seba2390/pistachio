@@ -27,6 +27,10 @@ pub struct Connected {
     available: HashMap<String, usize>,
     /// Whether the server of a provider answers, once that is known.
     online: HashMap<String, bool>,
+    /// Of a provider on another device: how many of its models' servers answer, once known.
+    up: HashMap<String, usize>,
+    /// Of a provider on a saved SSH host: whether the device answers over SSH, once known.
+    device_online: HashMap<String, bool>,
     /// The servers were asked: once, when the list is first drawn.
     asked: bool,
     /// The provider whose trash button was pressed: removing it waits for a yes.
@@ -95,6 +99,8 @@ impl Connected {
             Err(error) => (Vec::new(), Some(error.into())),
         };
         self.online.clear();
+        self.up.clear();
+        self.device_online.clear();
         self.asked = false;
         self.removing = None;
     }
@@ -106,10 +112,20 @@ impl Connected {
             return;
         };
         self._tasks.clear();
-        for provider in &self.providers {
+        let hosts = crate::hosts::hosts(cx);
+        let saved = hosts.read(cx).hosts().to_vec();
+        let ssh: HashMap<_, _> = saved
+            .iter()
+            .filter_map(|host| Some((host.id.clone(), hosts.read(cx).ssh(&host.id)?)))
+            .collect();
+        for provider in self.providers.clone() {
+            let provider = &provider;
             let urls = addresses(provider);
             if urls.is_empty() {
                 continue;
+            }
+            if Group::of(provider) == Group::OtherDevices {
+                self.ask_device(provider, &saved, &ssh, &place, cx);
             }
             let (id, place) = (provider.id.clone(), place.clone());
             self._tasks.push(cx.spawn(async move |this, cx| {
@@ -128,6 +144,64 @@ impl Connected {
     }
 }
 
+impl Connected {
+    /// Whether the device of `provider` (on another device) answers over SSH, when it is a
+    /// saved host, and how many of its models' servers answer.
+    fn ask_device(
+        &mut self,
+        provider: &ProviderInfo,
+        saved: &[remote::SavedHost],
+        ssh: &HashMap<remote::HostId, std::sync::Arc<remote::Ssh>>,
+        place: &PiPlace,
+        cx: &mut Context<SettingsView>,
+    ) {
+        let (provider, saved, ssh, place) =
+            (provider.clone(), saved.to_vec(), ssh.clone(), place.clone());
+        let id = provider.id.clone();
+        self._tasks.push(cx.spawn(async move |this, cx| {
+            let (up, device_online) = cx
+                .background_executor()
+                .spawn(async move {
+                    let mut urls: Vec<String> = provider
+                        .models
+                        .iter()
+                        .filter_map(|model| model.base_url.clone().or(provider.base_url.clone()))
+                        .collect();
+                    urls.sort();
+                    urls.dedup();
+                    let answering: Vec<String> = urls
+                        .into_iter()
+                        .filter(|url| models_dialog::answers(&place, url))
+                        .collect();
+                    let up = provider
+                        .models
+                        .iter()
+                        .filter(|model| {
+                            model
+                                .base_url
+                                .as_ref()
+                                .or(provider.base_url.as_ref())
+                                .is_some_and(|url| answering.contains(url))
+                        })
+                        .count();
+                    let device = crate::devices::of_provider(&saved, &provider);
+                    let online = device
+                        .and_then(|device| ssh.get(device.host.as_ref()?).cloned())
+                        .map(|ssh| crate::devices::reach(&ssh).is_ok());
+                    (up, online)
+                })
+                .await;
+            let _ = this.update(cx, |this, cx| {
+                this.connected.up.insert(id.clone(), up);
+                if let Some(online) = device_online {
+                    this.connected.device_online.insert(id, online);
+                }
+                cx.notify();
+            });
+        }));
+    }
+}
+
 fn read(cx: &App) -> Result<ModelsFile, String> {
     let Some(place) = PiPlace::for_host(None, cx) else {
         return Ok(ModelsFile::default());
@@ -139,19 +213,7 @@ fn read(cx: &App) -> Result<ModelsFile, String> {
 
 /// Where a provider's models are: its address, and those of models that have their own.
 fn addresses(provider: &ProviderInfo) -> Vec<String> {
-    let mut urls: Vec<String> = provider
-        .base_url
-        .iter()
-        .chain(
-            provider
-                .models
-                .iter()
-                .filter_map(|model| model.base_url.as_ref()),
-        )
-        .cloned()
-        .collect();
-    urls.dedup();
-    urls
+    crate::devices::addresses(provider)
 }
 
 /// The providers, and the buttons to add and edit.
@@ -259,14 +321,38 @@ fn row(
     let (icon, detail) = models_dialog::describe(provider, &connected.available);
     // A model Pistachio runs here is as its engine is; it is not asked.
     let run = run_state(provider, cx);
-    let (color, state) = match (&run, connected.online.get(&provider.id)) {
-        (Some((_, RunState::Running)), _) => (Some(palette.success), "Running"),
-        (Some((_, RunState::Starting)), _) => (Some(palette.warning), "Starting…"),
-        (Some((_, RunState::Stopped)), _) => (Some(muted), "Stopped"),
-        (None, Some(true)) => (Some(palette.success), "Online"),
-        (None, Some(false)) => (Some(palette.error), "Offline"),
-        (None, None) => (None, ""),
-    };
+    // A saved SSH host is online when it answers over SSH, whatever runs on it.
+    let device = connected.device_online.get(&provider.id).copied();
+    let (color, state): (Option<Hsla>, String) =
+        match (&run, device, connected.online.get(&provider.id)) {
+            (Some((_, RunState::Running)), ..) => (Some(palette.success), "Running".into()),
+            (Some((_, RunState::Starting)), ..) => (Some(palette.warning), "Starting…".into()),
+            (Some((_, RunState::Stopped)), ..) => (Some(muted), "Stopped".into()),
+            (None, Some(online), _) => {
+                let models = provider.models.len();
+                let up = connected.up.get(&provider.id).map(|up| {
+                    if models == 1 {
+                        if *up == 1 {
+                            " · running"
+                        } else {
+                            " · not running"
+                        }
+                        .to_owned()
+                    } else {
+                        format!(" · {up} of {models} running")
+                    }
+                });
+                let (color, word) = if online {
+                    (palette.success, "Online")
+                } else {
+                    (palette.error, "Offline")
+                };
+                (Some(color), format!("{word}{}", up.unwrap_or_default()))
+            }
+            (None, None, Some(true)) => (Some(palette.success), "Online".into()),
+            (None, None, Some(false)) => (Some(palette.error), "Offline".into()),
+            (None, None, None) => (None, String::new()),
+        };
     let id = provider.id.clone();
     let open = {
         let (weak, id) = (weak.clone(), id.clone());

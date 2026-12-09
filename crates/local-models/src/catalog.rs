@@ -75,6 +75,10 @@ pub struct Engine {
     /// Its command line; `{bin}`, `{python}`, `{model}`, `{model_dir}`, `{upstream}`, `{id}` (the
     /// model's id, the name pi sees), `{port}` and `{ctx}` are filled in.
     pub launch: Vec<String>,
+    /// Added to `launch` for a model with an MTP layer ([`Model::mtp_speedup`]), to run
+    /// speculative decoding with it. Never for other models: the engine may refuse them.
+    #[serde(default)]
+    pub mtp_args: Vec<String>,
     /// Answers 200 once the model is loaded.
     pub health: String,
     /// Share of the memory bandwidth it turns into decoding, by accelerator (`metal`, `cuda`,
@@ -220,6 +224,14 @@ pub struct Model {
     pub params: String,
     pub total_params_b: f64,
     pub active_params_b: f64,
+    /// The part of `total_params_b` in n-gram lookup tables (per-layer embeddings): each token
+    /// looks up a few rows of them instead of reading them through. 0 for most models.
+    #[serde(default)]
+    pub table_params_b: f64,
+    /// Above 0 when it has a multi-token prediction (MTP) layer that engines with `mtp_args`
+    /// draft the next tokens with: how much faster it then decodes code, as measured.
+    #[serde(default)]
+    pub mtp_speedup: f64,
     pub context: u64,
     /// Curated rank of how useful it is for an agent (0-100). Only compared, never shown.
     pub quality: u32,
@@ -240,6 +252,20 @@ pub struct Model {
 impl Model {
     pub fn build(&self, id: &str) -> Option<&Build> {
         self.builds.iter().find(|build| build.id == id)
+    }
+
+    /// The parameters a token reads through: all but the lookup tables.
+    pub fn read_params_b(&self) -> f64 {
+        (self.total_params_b - self.table_params_b).max(self.active_params_b)
+    }
+
+    /// The engine arguments that turn on its MTP layer, if it has one and the engine can.
+    pub fn mtp_args<'a>(&self, engine: &'a Engine) -> &'a [String] {
+        if self.mtp_speedup > 0. {
+            &engine.mtp_args
+        } else {
+            &[]
+        }
     }
 
     pub fn is_moe(&self) -> bool {
@@ -366,6 +392,17 @@ mod tests {
         }
         for model in &catalog.models {
             assert!(!model.builds.is_empty(), "{}", model.id);
+            if model.mtp_speedup > 0. {
+                assert!((1. ..=3.).contains(&model.mtp_speedup), "{}", model.id);
+                let engines = model.builds.iter().flat_map(|build| &build.engines);
+                assert!(
+                    engines
+                        .filter_map(|id| catalog.engine(id))
+                        .any(|engine| !model.mtp_args(engine).is_empty()),
+                    "{} has an MTP layer that none of its engines uses",
+                    model.id
+                );
+            }
             for build in &model.builds {
                 for id in &build.engines {
                     assert!(catalog.engine(id).is_some(), "{} names {id}", model.id);

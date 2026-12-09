@@ -244,7 +244,14 @@ Everything Pistachio does, in detail. For installation see the [README](../READM
   where faster, a specialized engine built on the computer. Download asks first and lists exactly
   what is downloaded, then shows its progress (speed and time left), and the × beside the bar
   cancels it; everything is pinned and checked, runs for this computer only, starts when a
-  chat sends to it and stops when the app quits. The catalog of models and engines comes from
+  chat sends to it and stops when the app quits. **Another device** lists your devices (saved
+  SSH hosts, and where servers in `models.json` run); a device that is a saved SSH host has
+  **Deploy new model** at the bottom of its page, which scans that device over SSH, suggests
+  models for its hardware (ready-made engines only: llama.cpp, BigMoeOnEdge, Splash) and
+  downloads, checks and runs the one picked there, detached and on the device's network, adding
+  it to the device's server in pi as soon as it answers. A model deployed this way can be
+  deleted from the device again (stopped, its files deleted, removed from pi); **Add device**
+  saves another device as an SSH connection from the same page. The catalog of models and engines comes from
   local-llm-radar (`crates/local-models/catalog.json`). **API provider model** lists pi's own
   providers, which need only an API key (checked with the provider first, where it allows that) or
   a sign-in; then all their models are in the menu. **More providers** also has TokenRouter, an
@@ -254,7 +261,8 @@ Everything Pistachio does, in detail. For installation see the [README](../READM
   no **off** for other thinking models, which nothing known turns off there). An online service that lists no models for
   its key gets a hint that the key may be limited to certain models. What is connected already is listed below the
   two choices. Settings → pi & models groups what is connected into **This device**, **Other
-  devices** and **API connections**, each with a trash button that removes it after asking; a
+  devices** (a saved SSH host shows whether the device answers over SSH and how many of its
+  models run; opened, each model has its own light) and **API connections**, each with a trash button that removes it after asking; a
   model Pistachio downloaded is also stopped and deleted, with its engine unless another local
   model uses it. A server is asked which models it has, and they are ticked in a list; their
   context, longest answer and whether they think or see pictures are filled in as far as the

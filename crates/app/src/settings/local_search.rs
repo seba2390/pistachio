@@ -401,6 +401,7 @@ fn setup_details(problem: &str) -> Details {
     let platform = catalog::platform();
     let size = |of: fn(&catalog::Platform) -> u64| platform.as_ref().map_or(0, of);
     Details {
+        on: None,
         intro: format!(
             "{problem}Pistachio can download SearXNG and run it on this computer: a private search \
              engine that needs no account, no key and no Docker."

@@ -34,7 +34,7 @@ use remote::HostId;
 pub use probe::answers;
 pub use start_screen::describe;
 
-use self::hosted_screen::{DeployStep, Device, Scan, Way};
+use self::hosted_screen::{DeployStep, Device, DeviceScreen, Scan, Way};
 use self::key_screen::KeyScreen;
 use self::server_screen::ServerScreen;
 use self::start_screen::Back;
@@ -49,6 +49,8 @@ pub enum ModelsDialogEvent {
         select: Option<(String, String)>,
         note: Option<SharedString>,
     },
+    /// `models.json` was saved and the dialog stays open; restart pi and select `select`.
+    Changed { select: Option<(String, String)> },
     /// Sign in to a provider with pi's `/login`.
     SignIn(String),
 }
@@ -112,6 +114,13 @@ enum Screen {
     Providers,
     Key(KeyScreen),
     Server(Box<ServerScreen>),
+    /// Another device that is a saved SSH host: its servers, or deploying a model on it.
+    Device(Box<DeviceScreen>),
+    /// Saving another device as an SSH host; the subscription opens it once saved.
+    AddDevice(
+        Entity<crate::remote_ui::AddHost>,
+        #[allow(dead_code)] Subscription,
+    ),
     Json,
 }
 
@@ -144,6 +153,8 @@ pub struct ModelsDialog {
     this_device: Option<Scan>,
     /// The known servers on the other device last asked for.
     other_device: Option<Scan>,
+    /// One's other devices (saved SSH hosts, and where servers in the file run), once known.
+    known: Option<Vec<crate::devices::Device>>,
     /// The address of another device or server.
     address: Entity<InputState>,
     /// The port of another server on this device.
@@ -246,6 +257,7 @@ impl ModelsDialog {
             expanded: Vec::new(),
             this_device: None,
             other_device: None,
+            known: None,
             address,
             port,
             address_error: None,
@@ -317,6 +329,7 @@ impl ModelsDialog {
             Open::Server(address) => {
                 self.screen = Screen::Hosted;
                 self.device = Some(Device::Other);
+                self.load_known(cx);
                 self.address
                     .update(cx, |input, cx| input.set_value(address, window, cx));
                 self.connect_to_address(window, cx);
@@ -324,7 +337,31 @@ impl ModelsDialog {
         }
     }
 
-    fn back(&mut self, cx: &mut Context<Self>) {
+    fn back(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        if matches!(self.screen, Screen::AddDevice(..)) {
+            self.screen = Screen::Hosted;
+            self.device = Some(Device::Other);
+            cx.notify();
+            return;
+        }
+        // Deploying on a device goes back to its servers: the provider's, or the device's page.
+        if let Screen::Device(screen) = &mut self.screen {
+            match (screen.deploying, screen.device.provider.clone()) {
+                (true, Some(provider)) => self.open_provider(&provider, window, cx),
+                (true, None) => {
+                    screen.deploying = false;
+                    self.address_error = None;
+                    cx.notify();
+                }
+                (false, _) => {
+                    self.screen = Screen::Hosted;
+                    self.device = Some(Device::Other);
+                    self.address_error = None;
+                    cx.notify();
+                }
+            }
+            return;
+        }
         // The pages of a locally hosted model: attaching or deploying, then this device or
         // another, then the device's choice.
         if matches!(self.screen, Screen::Hosted) && self.device.is_some() {
@@ -423,7 +460,13 @@ impl ModelsDialog {
     /// What went wrong on the screen that shows.
     fn set_error(&mut self, error: Option<SharedString>) {
         match &mut self.screen {
-            Screen::Start | Screen::Hosted | Screen::Providers => self.address_error = error,
+            Screen::Start
+            | Screen::Hosted
+            | Screen::Providers
+            | Screen::Device(_)
+            | Screen::AddDevice(..) => {
+                self.address_error = error;
+            }
             Screen::Key(key) => key.error = error,
             Screen::Server(server) => server.error = error,
             Screen::Json => self.json_error = error,
@@ -527,7 +570,7 @@ impl ModelsDialog {
                         .small()
                         .icon(IconName::ArrowLeft)
                         .accessibility_label("Back")
-                        .on_click(cx.listener(|this, _, _, cx| this.back(cx))),
+                        .on_click(cx.listener(|this, _, window, cx| this.back(window, cx))),
                 ),
             )
             .child(
@@ -560,6 +603,12 @@ impl Render for ModelsDialog {
             (Some(Ok(_)), Screen::Providers) => self.render_providers(cx),
             (Some(Ok(_)), Screen::Key(key)) => self.render_key(key, cx),
             (Some(Ok(_)), Screen::Server(server)) => self.render_server(server, cx),
+            (Some(Ok(_)), Screen::Device(screen)) => self.render_device(screen, cx),
+            (Some(Ok(_)), Screen::AddDevice(add, _)) => v_flex()
+                .gap_3()
+                .child(Self::render_top("Add device", None, cx))
+                .child(add.clone())
+                .into_any_element(),
             (Some(Ok(_)), Screen::Json) => self.render_json(cx),
         };
         self.keep_moving(cx);

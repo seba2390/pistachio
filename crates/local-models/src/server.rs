@@ -134,7 +134,12 @@ impl Server {
                 .replace("{port}", &setup.port.to_string())
                 .replace("{ctx}", &setup.context.to_string())
         };
-        let mut args: Vec<String> = engine.launch.iter().map(|arg| fill(arg)).collect();
+        let mut args: Vec<String> = engine
+            .launch
+            .iter()
+            .chain(model.mtp_args(engine))
+            .map(|arg| fill(arg))
+            .collect();
         if engine.id == RAPID_MLX {
             let python = python_env::python_in(&binary);
             args.extend(rapid_mlx_parsers(

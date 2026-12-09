@@ -57,7 +57,8 @@ Use this when a model server runs on another machine you can reach: a desktop wi
 card, a home server, a machine on your VPN.
 
 1. Open **Add or change models…** and choose **Locally hosted model**.
-2. Choose another device and give its address, like `192.168.1.89`.
+2. Choose **Another device**, then one of **Your devices** (your saved SSH connections, and the
+   devices your servers run on), or give its address, like `192.168.1.89`.
 3. Pistachio looks for Ollama, LM Studio, llama.cpp, MLX, vLLM, Jan, Docker Model Runner,
    SGLang, Lemonade and KoboldCpp on their usual ports. Any other server can be connected by its
    port or full address; Pistachio finds out whether it speaks OpenAI's, Anthropic's or
@@ -71,6 +72,11 @@ Many servers listen only to their own computer by default. If Pistachio finds no
 that the server accepts connections from other machines, and that a firewall doesn't block its
 port.
 :::
+
+With no server there yet, Pistachio can set one up for you on a device you reach over SSH: open
+it under **Your devices** (**Add device** saves a new one) and choose **Deploy new model**. It
+works as on this computer, below, but scans that device and runs the model there. See
+[pi & models](../settings/pi-and-models.md).
 
 ## A model on this computer
 

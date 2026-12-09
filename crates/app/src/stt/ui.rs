@@ -106,6 +106,7 @@ pub fn ask_to_download(model: &'static Model, window: &mut Window, cx: &mut App)
 
 fn details(model: &Model) -> Details {
     Details {
+        on: None,
         intro: format!(
             "{} by {} turns what you say into text on this computer. {} · {}.",
             model.name,

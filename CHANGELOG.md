@@ -6,6 +6,42 @@ All notable changes to PI-gui are listed here. The format follows
 
 ## [Unreleased]
 
+## [0.7.1] - 2026-12-09
+
+### Added
+
+- **Deploy a model on another device.** A device that is one of your saved SSH hosts has a
+  **Deploy new model** button at the bottom of its page in the Models dialog (opened from
+  Settings → pi & models → Other devices, or from Add models → Locally hosted model → Another
+  device). It scans that device's hardware over SSH, suggests models for it, and downloads,
+  checks and runs the one you pick there, where it keeps running on the device's network; pi is
+  connected to it at the device's address as soon as it answers. **Delete from** the device, in
+  the model's details, stops it, deletes its files there and removes it from pi.
+- **Another device lists your devices**: your saved SSH hosts, and the devices servers in
+  `models.json` run on, as one when they are the same machine. **Add device** saves another
+  device as an SSH connection.
+- **Qwen4-35B-A3B can be suggested as a local model.** Qwen's new mixture of experts (Apache
+  2.0, 3.8B parameters active) beats Qwen3.8-27B and Inkling 2 Mini on Qwen's agentic coding
+  benchmarks. It comes as a 4-bit (35 GB) or 3-bit (29 GB) download run by llama.cpp, and the
+  Models dialog suggests it as Balanced where it fits with room to spare, such as on a DGX
+  Spark or a 128 GB Mac.
+
+### Changed
+
+- **Other devices show whether the device is there.** A server on a saved SSH host shows whether
+  the device answers over SSH, and how many of its models run, rather than "Offline" when only
+  its models are stopped. Opened, each model has a light of its own.
+- **llama.cpp b13030** (was b12815), which runs Qwen4.
+- **Qwen4 downloads with Qwen's updated MTP layer** (7 Dec), which guesses further ahead
+  correctly. Only the first file of each download changed.
+- **The catalog can turn on a model's MTP layer.** An engine can list the arguments that run
+  speculative decoding with a model's own multi-token prediction layer (for llama.cpp,
+  `--spec-type draft-mtp`), and a model with such a layer gives its measured speed-up, which
+  the launch and the speed estimate then use. No model has it turned on yet.
+- **Speed estimates leave out n-gram tables.** Qwen4 and Qwen3.8-Flash-Next keep a large lookup
+  table in their files, of which each token reads only a few rows. It still counts for memory,
+  but no longer makes the speed estimate look about twice as slow as measured.
+
 ## [0.7.0] - 2026-12-04
 
 ### Added
@@ -1159,7 +1195,8 @@ chats, skills and model management. Changes since the last private build:
 - A corrupt `hosts.json` is kept as a backup.
 - A remembered terminal height can no longer squeeze out the chat.
 
-[Unreleased]: https://github.com/seba2390/pistachio/compare/v0.7.0...HEAD
+[Unreleased]: https://github.com/seba2390/pistachio/compare/v0.7.1...HEAD
+[0.7.1]: https://github.com/seba2390/pistachio/compare/v0.7.0...v0.7.1
 [0.7.0]: https://github.com/seba2390/pistachio/compare/v0.6.9...v0.7.0
 [0.6.9]: https://github.com/seba2390/pistachio/compare/v0.6.8...v0.6.9
 [0.6.8]: https://github.com/seba2390/pistachio/compare/v0.6.7...v0.6.8

@@ -37,6 +37,8 @@ pub struct Details {
     pub disk_size: u64,
     /// Where it goes, and its license.
     pub note: String,
+    /// The device it goes to, when it is not this computer.
+    pub on: Option<String>,
 }
 
 impl Details {
@@ -103,7 +105,10 @@ impl Details {
                             .pt_2()
                             .text_xs()
                             .text_color(muted)
-                            .child("Missing on this computer"),
+                            .child(format!(
+                                "Missing on {}",
+                                self.on.as_deref().unwrap_or("this computer")
+                            )),
                     )
                     .children(parts)
                     .child(
@@ -547,6 +552,7 @@ mod tests {
             let started_by = started.clone();
             cx.update(|window, cx| {
                 let details = Details {
+                    on: None,
                     intro: "A model.".into(),
                     parts: vec![Part {
                         link: None,
