@@ -15,6 +15,8 @@ mod code_highlight;
 mod config;
 mod crash;
 mod demo;
+mod device_models;
+mod devices;
 mod document_parsers;
 mod hosts;
 mod imaging;

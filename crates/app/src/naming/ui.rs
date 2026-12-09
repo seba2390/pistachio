@@ -32,6 +32,7 @@ pub fn ask_to_download(model: &'static Model, window: &mut Window, cx: &mut App)
 fn details(model: &Model) -> Details {
     let (weights, tokenizer) = (&model.weights, &model.tokenizer);
     Details {
+        on: None,
         intro: format!(
             "{} by {} names new conversations on this computer. {}.",
             model.name, model.maker, model.languages

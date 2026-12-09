@@ -391,7 +391,11 @@ fn measured(
 /// Up to four suggestions in [`Tier::ALL`]'s order (Tiny, then the fastest first); a tier no
 /// model reaches, or none better than Tiny, is left out.
 pub fn suggest(hardware: &Hardware, catalog: &'static Catalog) -> Vec<Suggestion> {
-    let all = choices(hardware, catalog);
+    suggest_among(catalog, choices(hardware, catalog))
+}
+
+/// [`suggest`] from the ways in `all` only ([`choices`], fastest first).
+pub fn suggest_among(catalog: &'static Catalog, all: Vec<Choice>) -> Vec<Suggestion> {
     let mut taken: Vec<&str> = Vec::new();
     // Tiny first: the most capable small model that runs here.
     let tiny = catalog

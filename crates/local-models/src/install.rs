@@ -75,18 +75,27 @@ struct Marker {
 }
 
 pub fn engine_dir(root: &Path, engine: &Engine) -> PathBuf {
-    root.join("engines")
-        .join(format!("{}-{}", engine.id, engine.version()))
+    root.join("engines").join(engine_folder(engine))
 }
 
 pub fn model_dir(root: &Path, model: &Model, build: &Build) -> PathBuf {
+    root.join("models")
+        .join(&model.id)
+        .join(build_folder(build))
+}
+
+/// The engine's folder in `engines/`: `<id>-<version>`.
+pub fn engine_folder(engine: &Engine) -> String {
+    format!("{}-{}", engine.id, engine.version())
+}
+
+/// The build's folder in `models/<model>/`: `<build>-<revision>`.
+pub fn build_folder(build: &Build) -> String {
     let revision = build
         .revision
         .as_deref()
         .map_or("engine", |rev| &rev[..12.min(rev.len())]);
-    root.join("models")
-        .join(&model.id)
-        .join(format!("{}-{revision}", build.id))
+    format!("{}-{revision}", build.id)
 }
 
 /// The installed engine's program, if it is installed.

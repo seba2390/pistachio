@@ -17,6 +17,7 @@
 //! - `setups.json`: what was set up (model, build, engine, port), so it can be started again.
 
 pub mod catalog;
+pub mod device;
 pub mod hardware;
 pub mod install;
 pub mod recommend;

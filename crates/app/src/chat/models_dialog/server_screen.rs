@@ -1,5 +1,6 @@
 //! A model server: what it offers, which of its models pi uses, and how pi connects to it.
 
+use std::collections::HashMap;
 use std::time::Duration;
 
 use gpui_kit::component::button::{Button, ButtonVariants as _};
@@ -18,7 +19,8 @@ use pi_config::{ModelSpec, ProviderInfo, ProviderSpec, SavedModel};
 
 use super::probe::{self, Connection};
 use super::{ModelsDialog, Screen, bottom, count, field, grouped, label};
-use crate::ui::{FadingText, QuietButton as _, described_item, light};
+use crate::devices::{self, Device};
+use crate::ui::{AppIcon, FadingText, QuietButton as _, described_item, light};
 
 /// The most rows drawn at once; searching finds the others.
 const MOST_ROWS: usize = 150;
@@ -50,7 +52,7 @@ pub(super) struct ServerScreen {
     urls: Vec<String>,
     pub(super) base_url: Entity<InputState>,
     pub(super) key: Entity<InputState>,
-    name: Entity<InputState>,
+    pub(super) name: Entity<InputState>,
     id: Entity<InputState>,
     search: Entity<InputState>,
     pub(super) by_id: Entity<InputState>,
@@ -63,6 +65,12 @@ pub(super) struct ServerScreen {
     /// "Remove" was pressed once.
     removing: bool,
     pub(super) error: Option<SharedString>,
+    /// The other device its servers run on, once known.
+    pub(super) device: Option<Device>,
+    /// Whether that device answers over SSH, once known (when it is a saved host).
+    reach: Option<Result<(), SharedString>>,
+    /// Whether each of its servers answers, by address, once known.
+    answering: HashMap<String, bool>,
     _subscriptions: Vec<Subscription>,
 }
 
@@ -210,10 +218,7 @@ impl Row {
 /// What the catalog knows of the model a server Pistachio runs here offers: its name, whether it
 /// thinks here and the context it was started with, which the server may not say.
 fn local_facts(base_url: &str, offer: &mut Offer, cx: &App) {
-    let Some(models) = crate::local_models::local_models(cx) else {
-        return;
-    };
-    let Some((model, engine, context)) = models.read(cx).chosen_at(base_url) else {
+    let Some((model, engine, context)) = chosen_at(base_url, cx) else {
         return;
     };
     for offered in offer
@@ -234,12 +239,26 @@ fn local_thinking(
     base_url: &str,
     cx: &App,
 ) -> Option<(String, Option<local_models::thinking::PiThinking>)> {
-    let models = crate::local_models::local_models(cx)?;
-    let (model, engine, _) = models.read(cx).chosen_at(base_url)?;
+    let (model, engine, _) = chosen_at(base_url, cx)?;
     Some((
         model.id.clone(),
         local_models::thinking::pi_thinking(model, engine),
     ))
+}
+
+/// The model, its context and the engine of a server Pistachio runs at `base_url`: on this
+/// computer, or deployed on another device.
+fn chosen_at(
+    base_url: &str,
+    cx: &App,
+) -> Option<(
+    &'static local_models::catalog::Model,
+    &'static local_models::catalog::Engine,
+    u64,
+)> {
+    crate::local_models::local_models(cx)
+        .and_then(|models| models.read(cx).chosen_at(base_url))
+        .or_else(|| crate::device_models::chosen_at(base_url, cx))
 }
 
 /// The models in the file, then the others the server offers: those for conversations first.
@@ -338,6 +357,9 @@ impl ServerScreen {
             options: false,
             removing: false,
             error: None,
+            device: None,
+            reach: None,
+            answering: HashMap::new(),
             _subscriptions: subscriptions,
         }
     }
@@ -351,6 +373,26 @@ impl ServerScreen {
         }
         let url = text(&self.base_url, cx);
         server::short_address(&url).to_owned().into()
+    }
+
+    /// Whether each model shows whether its server answers: servers on one's own devices.
+    fn lights(&self, cx: &App) -> bool {
+        self.existing.is_some()
+            && server::location(&text(&self.base_url, cx)) != server::Location::Online
+    }
+
+    /// The address of a row's server.
+    fn url_of(&self, row: &Row, cx: &App) -> String {
+        row.base_url
+            .clone()
+            .unwrap_or_else(|| pi_base_url(&text(&self.base_url, cx), &self.api))
+    }
+
+    /// The device is a saved SSH host: it is checked, and models can be deployed on it.
+    fn on_host(&self) -> bool {
+        self.device
+            .as_ref()
+            .is_some_and(|device| device.host.is_some())
     }
 
     /// How many models would be added and removed.
@@ -432,7 +474,156 @@ impl ModelsDialog {
         if !url.is_empty() {
             self.connect_to(vec![url], cx);
         }
+        self.check_device(cx);
+        self.check_servers(cx);
         cx.notify();
+    }
+
+    /// Finds the other device the servers run on and, when it is a saved host, whether it
+    /// answers over SSH.
+    fn check_device(&mut self, cx: &mut Context<Self>) {
+        let Screen::Server(screen) = &self.screen else {
+            return;
+        };
+        let Some(provider) = screen.existing.clone() else {
+            return;
+        };
+        if devices::other_device_of(&provider).is_none() {
+            return;
+        }
+        let hosts = crate::hosts::hosts(cx);
+        let saved = hosts.read(cx).hosts().to_vec();
+        let ssh: HashMap<_, _> = saved
+            .iter()
+            .filter_map(|host| Some((host.id.clone(), hosts.read(cx).ssh(&host.id)?)))
+            .collect();
+        let id = provider.id.clone();
+        let task = cx.spawn(async move |this, cx| {
+            let device = cx
+                .background_spawn(async move { devices::of_provider(&saved, &provider) })
+                .await;
+            let ssh = device
+                .as_ref()
+                .and_then(|device| ssh.get(device.host.as_ref()?).cloned());
+            fn same<'a>(this: &'a mut ModelsDialog, id: &str) -> Option<&'a mut ServerScreen> {
+                match &mut this.screen {
+                    Screen::Server(screen)
+                        if screen.existing.as_ref().is_some_and(|p| p.id == id) =>
+                    {
+                        Some(screen)
+                    }
+                    _ => None,
+                }
+            }
+            let _ = this.update(cx, |this, cx| {
+                if let Some(screen) = same(this, &id) {
+                    screen.device = device;
+                    screen.reach = None;
+                    cx.notify();
+                }
+            });
+            let Some(ssh) = ssh else {
+                return;
+            };
+            let reach = cx
+                .background_spawn(async move { devices::reach(&ssh) })
+                .await;
+            let _ = this.update(cx, |this, cx| {
+                if let Some(screen) = same(this, &id) {
+                    screen.reach = Some(reach.map_err(SharedString::from));
+                    cx.notify();
+                }
+            });
+        });
+        self._tasks.push(task);
+    }
+
+    /// Asks each server of the provider whether it answers, for the light of each model.
+    fn check_servers(&mut self, cx: &mut Context<Self>) {
+        let (Some(place), Screen::Server(screen)) = (self.place.clone(), &mut self.screen) else {
+            return;
+        };
+        if !screen.lights(cx) {
+            return;
+        }
+        screen.answering.clear();
+        let mut urls: Vec<String> = screen
+            .rows
+            .iter()
+            .map(|row| screen.url_of(row, cx))
+            .collect();
+        urls.sort();
+        urls.dedup();
+        for url in urls {
+            let place = place.clone();
+            let task = cx.spawn(async move |this, cx| {
+                let answers = cx
+                    .background_spawn({
+                        let url = url.clone();
+                        async move { probe::answers(&place.pi, &url) }
+                    })
+                    .await;
+                let _ = this.update(cx, |this, cx| {
+                    if let Screen::Server(screen) = &mut this.screen {
+                        screen.answering.insert(url, answers);
+                        cx.notify();
+                    }
+                });
+            });
+            self._tasks.push(task);
+        }
+    }
+
+    /// Adds the models of the server at `url` (deployed on the provider's device) to the
+    /// provider that shows, ticked, each with its own address.
+    pub(super) fn add_models_at(&mut self, url: String, cx: &mut Context<Self>) {
+        let Some(place) = self.place.clone() else {
+            return;
+        };
+        let task = cx.spawn(async move |this, cx| {
+            let connection = cx
+                .background_spawn({
+                    let url = url.clone();
+                    async move { probe::connect(&place.pi, &[url], None) }
+                })
+                .await;
+            let _ = this.update(cx, |this, cx| {
+                let Connection::Online {
+                    base_url,
+                    mut offer,
+                } = connection
+                else {
+                    this.set_error(Some(
+                        format!("The new model does not answer at {url} yet.").into(),
+                    ));
+                    cx.notify();
+                    return;
+                };
+                local_facts(&base_url, &mut offer, cx);
+                let Screen::Server(screen) = &mut this.screen else {
+                    return;
+                };
+                for model in offer.models.into_iter().filter(|model| !model.not_chat) {
+                    match screen.rows.iter_mut().find(|row| row.spec.id == model.id) {
+                        Some(row) => {
+                            row.ticked = true;
+                            if !row.saved {
+                                row.base_url = Some(base_url.clone());
+                            }
+                        }
+                        None => {
+                            let mut row = Row::offered(model);
+                            row.ticked = true;
+                            row.base_url = Some(base_url.clone());
+                            screen.rows.insert(0, row);
+                        }
+                    }
+                }
+                screen.answering.insert(base_url, true);
+                cx.notify();
+            });
+        });
+        self._tasks.push(task);
     }
 
     fn saved_server(
@@ -515,7 +706,10 @@ impl ModelsDialog {
             return;
         };
         match server::base_urls(&text(&screen.base_url, cx)) {
-            Ok(urls) => self.connect_to(urls, cx),
+            Ok(urls) => {
+                self.connect_to(urls, cx);
+                self.check_servers(cx);
+            }
             Err(error) => {
                 screen.error = Some(error.to_string().into());
                 cx.notify();
@@ -768,8 +962,6 @@ impl ModelsDialog {
             screen.api.clone()
         };
         let base_url = text(&screen.base_url, cx);
-        // A model Pistachio runs here gets the thinking its catalog entry says.
-        let local = local_thinking(&base_url, cx).map(|(id, _)| id);
         let key = place.key(screen.key.read(cx).value().as_ref());
         let kind = screen.kind;
         // Online services take pi's levels as they are: the check is for the servers people run
@@ -782,7 +974,9 @@ impl ModelsDialog {
                     && row.spec.reasoning
                     && !row.thinking_checked
                     && !(row.saved && row.saved_reasoning)
-                    && local.as_ref() != Some(&row.spec.id)
+                    // A model Pistachio runs gets the thinking its catalog entry says.
+                    && local_thinking(row.base_url.as_deref().unwrap_or(&base_url), cx)
+                        .is_none_or(|(id, _)| id != row.spec.id)
             })
             .map(|row| {
                 let url = row.base_url.clone().unwrap_or_else(|| base_url.clone());
@@ -872,12 +1066,18 @@ impl ModelsDialog {
             };
             let mut added = None;
             let mut notes = Vec::new();
-            let local = local_thinking(&spec.base_url, cx);
             for row in &screen.rows {
                 if row.ticked {
                     let model = row.spec(cx)?;
                     file.set_model(&id, &model)
                         .map_err(|error| error.to_string())?;
+                    // A model with a server of its own (deployed on the provider's device).
+                    if let Some(url) = row.base_url.as_ref().filter(|_| !row.saved) {
+                        file.set_model_field(&id, &model.id, "baseUrl", Some(url.clone().into()))
+                            .map_err(|error| error.to_string())?;
+                    }
+                    let local =
+                        local_thinking(row.base_url.as_deref().unwrap_or(&spec.base_url), cx);
                     // A model Pistachio runs here gets the thinking its template takes.
                     if let Some((catalog_id, thinking)) = &local
                         && *catalog_id == model.id
@@ -963,6 +1163,28 @@ impl ModelsDialog {
         cx: &mut Context<Self>,
     ) -> AnyElement {
         let status = render_state(screen, cx);
+        let deploy = screen
+            .device
+            .clone()
+            .filter(|device| device.host.is_some())
+            .map(|device| {
+                let accent = crate::theme::palette(cx).accent_icon;
+                div().debug_selector(|| "deploy-on-device".into()).child(
+                    Button::new("deploy-on-device")
+                        .quiet(cx)
+                        .small()
+                        .icon(Icon::from(AppIcon::Download).text_color(accent))
+                        .label("Deploy new model")
+                        .tooltip(format!(
+                            "Suggests models for {} and runs one there",
+                            device.label
+                        ))
+                        .disabled(self.saving)
+                        .on_click(cx.listener(move |this, _, window, cx| {
+                            this.open_device(device.clone(), true, window, cx);
+                        })),
+                )
+            });
         let needs_key = matches!(screen.state, State::NeedsKey { .. });
         let problem = match &screen.state {
             State::NeedsKey { refused: false } => Some("This server wants an API key.".into()),
@@ -971,8 +1193,14 @@ impl ModelsDialog {
                 "It does not say which models it has. {message} If they are there all the same, \
                  add them by their ID."
             ))),
+            // On a device that answers, each model's light tells which of its servers runs.
+            State::Offline(_) if screen.on_host() => None,
             State::Offline(message) => Some(message.clone()),
             State::NoAddress | State::Connecting | State::Online | State::Elsewhere => None,
+        };
+        let problem = match &screen.reach {
+            Some(Err(error)) => Some(error.clone()),
+            _ => problem,
         };
         let warning = crate::theme::palette(cx).warning;
         let muted = cx.theme().muted_foreground;
@@ -1078,6 +1306,7 @@ impl ModelsDialog {
                                 })),
                         ),
                     )
+                    .children(deploy)
                     .child(
                         bottom(screen.error.as_ref(), cx)
                             .when(can_try, |this| {
@@ -1338,20 +1567,30 @@ fn set(input: &Entity<InputState>, text: &str, window: &mut Window, cx: &mut App
 fn render_state(screen: &ServerScreen, cx: &App) -> AnyElement {
     let palette = crate::theme::palette(cx);
     let muted = cx.theme().muted_foreground;
-    let (color, text): (Hsla, SharedString) = match &screen.state {
-        State::NoAddress => return div().into_any_element(),
-        State::Connecting => (muted, "Connecting…".into()),
-        State::Online => (
-            palette.success,
-            match screen.kind.label() {
-                Some(kind) => format!("Connected · {kind}").into(),
-                None => "Connected".into(),
-            },
-        ),
-        State::Elsewhere => (palette.success, "Connected".into()),
-        State::NeedsKey { .. } => (palette.warning, "Needs a key".into()),
-        State::NoList(_) => (palette.warning, "Answers".into()),
-        State::Offline(_) => (palette.error, "Offline".into()),
+    let device = screen
+        .device
+        .as_ref()
+        .filter(|device| device.host.is_some());
+    let (color, text): (Hsla, SharedString) = match (&screen.reach, &screen.state) {
+        // A device one deploys on is as its SSH connection is; each model has its own light.
+        (None, _) if device.is_some() => (muted, "Checking the device…".into()),
+        (Some(Ok(())), _) => (palette.success, "Device online".into()),
+        (Some(Err(_)), _) => (palette.error, "Device offline".into()),
+        (None, state) => match state {
+            State::NoAddress => return div().into_any_element(),
+            State::Connecting => (muted, "Connecting…".into()),
+            State::Online => (
+                palette.success,
+                match screen.kind.label() {
+                    Some(kind) => format!("Connected · {kind}").into(),
+                    None => "Connected".into(),
+                },
+            ),
+            State::Elsewhere => (palette.success, "Connected".into()),
+            State::NeedsKey { .. } => (palette.warning, "Needs a key".into()),
+            State::NoList(_) => (palette.warning, "Answers".into()),
+            State::Offline(_) => (palette.error, "Offline".into()),
+        },
     };
     h_flex()
         .flex_none()
@@ -1410,6 +1649,19 @@ fn render_row(ix: usize, screen: &ServerScreen, cx: &mut Context<ModelsDialog>) 
     };
     let id = row.spec.id.clone();
     let ticked = row.ticked;
+    let server_light = screen.lights(cx).then(|| {
+        let (color, tip) = match screen.answering.get(&screen.url_of(row, cx)) {
+            Some(true) => (palette.success, "Its server answers"),
+            Some(false) => (palette.error, "Its server does not answer"),
+            None => (muted, "Asking its server…"),
+        };
+        div()
+            .id(("model-light", ix))
+            .flex_none()
+            .debug_selector(move || format!("light:{ix}"))
+            .child(light(color))
+            .tooltip(move |window, cx| component::tooltip::Tooltip::new(tip).build(window, cx))
+    });
     let title = h_flex()
         .id(("model-row", ix))
         .flex_1()
@@ -1461,6 +1713,7 @@ fn render_row(ix: usize, screen: &ServerScreen, cx: &mut Context<ModelsDialog>) 
                             })),
                     ),
                 )
+                .children(server_light)
                 .child(title)
                 .child(
                     div()

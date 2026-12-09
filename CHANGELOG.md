@@ -8,6 +8,15 @@ All notable changes to PI-gui are listed here. The format follows
 
 ### Added
 
+- **Deploy a model on another device.** A device that is one of your saved SSH hosts has a
+  **Deploy new model** button at the bottom of its page in the Models dialog (opened from
+  Settings → pi & models → Other devices, or from Add models → Locally hosted model → Another
+  device). It scans that device's hardware over SSH, suggests models for it, and downloads,
+  checks and runs the one you pick there, where it keeps running on the device's network; pi is
+  connected to it at the device's address.
+- **Another device lists your devices**: your saved SSH hosts, and the devices servers in
+  `models.json` run on, as one when they are the same machine.
+
 - **Qwen4-35B-A3B can be suggested as a local model.** Qwen's new mixture of experts (Apache
   2.0, 3.8B parameters active) beats Qwen3.8-27B and Inkling 2 Mini on Qwen's agentic coding
   benchmarks. It comes as a 4-bit (35 GB) or 3-bit (29 GB) download run by llama.cpp, and the
@@ -15,6 +24,10 @@ All notable changes to PI-gui are listed here. The format follows
   Spark or a 128 GB Mac.
 
 ### Changed
+
+- **Other devices show whether the device is there.** A server on a saved SSH host shows whether
+  the device answers over SSH, and how many of its models run, rather than "Offline" when only
+  its models are stopped. Opened, each model has a light of its own.
 
 - **llama.cpp b13030** (was b12815), which runs Qwen4.
 - **Qwen4 downloads with Qwen's updated MTP layer** (7 Dec), which guesses further ahead

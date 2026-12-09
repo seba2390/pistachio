@@ -374,6 +374,7 @@ fn details(parser: Parser) -> Option<Details> {
         size: download.platform.uv_size,
     });
     Some(Details {
+        on: None,
         intro: parser.strengths().into(),
         parts,
         size: download.size(),

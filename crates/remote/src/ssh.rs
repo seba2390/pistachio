@@ -563,8 +563,9 @@ impl Ssh {
     }
 
     /// `ssh … -- sh -c <script>`: runs a POSIX script on the host whatever the login shell.
-    /// Fails when the connection is turned off.
-    pub(crate) fn script_command(&self, script: &str) -> Result<Command, RemoteError> {
+    /// Fails when the connection is turned off. For a script whose output is read as it comes;
+    /// [`Ssh::exec`] waits for all of it.
+    pub fn script_command(&self, script: &str) -> Result<Command, RemoteError> {
         self.check_open()?;
         let mut command = self.ssh_command();
         command
