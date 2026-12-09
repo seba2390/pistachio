@@ -208,6 +208,76 @@ pub fn system_prompt(name: &str, artifacts: &Path, can_use_files: bool) -> Strin
     )
 }
 
+/// A file in a project's artifacts folder.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Artifact {
+    pub path: PathBuf,
+    /// Its path in the artifacts folder (`charts/q3.png`).
+    pub name: String,
+    pub modified: SystemTime,
+}
+
+/// The newest files of an artifacts folder.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct Artifacts {
+    /// Newest first, at most the number asked for.
+    pub recent: Vec<Artifact>,
+    /// How many files there are in all.
+    pub total: usize,
+}
+
+/// The `limit` newest files in `dir` and its subfolders, leaving out hidden files and
+/// folders (`.DS_Store`, `.git`). It stops looking after [`MAX_SCANNED`] entries.
+pub fn recent_artifacts(dir: &Path, limit: usize) -> Artifacts {
+    let mut files = Vec::new();
+    let mut pending = vec![dir.to_path_buf()];
+    let mut scanned = 0;
+    while let Some(folder) = pending.pop() {
+        let Ok(entries) = std::fs::read_dir(&folder) else {
+            continue;
+        };
+        for entry in entries.filter_map(Result::ok) {
+            scanned += 1;
+            if scanned > MAX_SCANNED {
+                break;
+            }
+            if entry.file_name().to_string_lossy().starts_with('.') {
+                continue;
+            }
+            let Ok(kind) = entry.file_type() else { continue };
+            let path = entry.path();
+            if kind.is_dir() {
+                pending.push(path);
+            } else if kind.is_file() {
+                let modified = entry
+                    .metadata()
+                    .and_then(|meta| meta.modified())
+                    .unwrap_or(UNIX_EPOCH);
+                let name = path
+                    .strip_prefix(dir)
+                    .unwrap_or(&path)
+                    .to_string_lossy()
+                    .into_owned();
+                files.push(Artifact {
+                    path,
+                    name,
+                    modified,
+                });
+            }
+        }
+    }
+    let total = files.len();
+    files.sort_by(|a, b| b.modified.cmp(&a.modified).then_with(|| a.name.cmp(&b.name)));
+    files.truncate(limit);
+    Artifacts {
+        recent: files,
+        total,
+    }
+}
+
+/// How many folder entries [`recent_artifacts`] looks at, at most.
+pub const MAX_SCANNED: usize = 20_000;
+
 fn invalid(message: &str) -> io::Error {
     io::Error::new(io::ErrorKind::InvalidInput, message)
 }
@@ -311,5 +381,34 @@ mod tests {
         assert!(!chat.contains("/p/a/artifacts"));
         let code = system_prompt("Trip", artifacts, true);
         assert!(code.contains("/p/a/artifacts") && code.contains("Save"));
+    }
+
+    #[test]
+    fn lists_the_newest_artifacts_without_hidden_files() {
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path();
+        std::fs::create_dir_all(root.join("charts")).unwrap();
+        std::fs::create_dir_all(root.join(".git")).unwrap();
+        let write = |name: &str, secs: u64| {
+            let path = root.join(name);
+            std::fs::write(&path, "x").unwrap();
+            let time = UNIX_EPOCH + std::time::Duration::from_secs(secs);
+            std::fs::File::options()
+                .write(true)
+                .open(&path)
+                .unwrap()
+                .set_modified(time)
+                .unwrap();
+        };
+        write("old.md", 100);
+        write("charts/q3.png", 300);
+        write("new.csv", 200);
+        write(".DS_Store", 400);
+        write(".git/HEAD", 500);
+        let artifacts = recent_artifacts(root, 2);
+        assert_eq!(artifacts.total, 3);
+        let names: Vec<&str> = artifacts.recent.iter().map(|a| a.name.as_str()).collect();
+        assert_eq!(names, ["charts/q3.png", "new.csv"]);
+        assert_eq!(recent_artifacts(&root.join("missing"), 3), Artifacts::default());
     }
 }
