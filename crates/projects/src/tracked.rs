@@ -335,10 +335,15 @@ mod tests {
         }
     }
 
-    /// Writes `text` to `path`, dated a minute ago (so it isn't still settling).
+    /// Writes `text` to `path`, dated about a minute ago (so it isn't still settling). Each
+    /// write gets a later time than the one before: two writes of the same length within one
+    /// millisecond would otherwise look unchanged, as they did on a fast CI runner.
     fn write(path: &Path, text: &str) {
+        use std::sync::atomic::{AtomicU64, Ordering};
+        static WRITES: AtomicU64 = AtomicU64::new(0);
         std::fs::write(path, text).unwrap();
-        let old = SystemTime::now() - Duration::from_secs(60);
+        let nth = WRITES.fetch_add(1, Ordering::Relaxed);
+        let old = SystemTime::now() - Duration::from_secs(60) + Duration::from_millis(10 * nth);
         std::fs::File::options()
             .write(true)
             .open(path)

@@ -868,13 +868,6 @@ pub fn join(cx: &mut App, folder_id: &str) {
         return;
     }
     show_projects(cx);
-    if let Some(project) = cx.global::<Projects>().by_drive_folder(folder_id) {
-        notify(
-            cx,
-            Notification::info(format!("You're already in \"{}\".", project.name)),
-        );
-        return;
-    }
     let google = cx.global::<Google>();
     if !google.available() {
         notify(
@@ -892,6 +885,22 @@ pub fn join(cx: &mut App, folder_id: &str) {
         Google::sign_in(cx);
         return;
     };
+    // Already in with this account. Another account on this computer joins on its own (the
+    // link doesn't say who opened it, so say how).
+    if let Some(project) = cx
+        .global::<Projects>()
+        .by_drive_folder(folder_id, &me.email)
+    {
+        notify(
+            cx,
+            Notification::info(format!(
+                "{} is already in \"{}\". To join with another Google account, log out (by \
+                 your name at the bottom of the sidebar) and open the invitation again.",
+                me.email, project.name
+            )),
+        );
+        return;
+    }
     // Asked first: any page or message can open a join link, and joining downloads the
     // project's files (and shares what is added to it).
     let folder_id = folder_id.to_owned();
@@ -1113,6 +1122,42 @@ mod tests {
         });
         // Still hidden after a restart, until someone signs in.
         assert!(dir.path().join("google").join("signed-out").exists());
+    }
+
+    #[gpui_kit::test]
+    fn each_account_has_its_own_copy_of_a_drive_folder(cx: &mut gpui_kit::TestAppContext) {
+        let dir = tempfile::tempdir().unwrap();
+        let store = projects::Store::new(dir.path().join("projects"));
+        cx.update(|cx| {
+            cx.set_global(Projects::with_store(Some(store)));
+            let ann = Projects::create(cx, "Lightning").unwrap();
+            let bo = Projects::create(cx, "Lightning").unwrap();
+            assert_ne!(ann.id, bo.id);
+            let shared = |account: &str| Shared {
+                folder_id: "folder".into(),
+                account: account.into(),
+                ..Shared::default()
+            };
+            Projects::set_shared(cx, &ann.id, Some(shared("ann@x.dk")));
+            let projects = cx.global::<Projects>();
+            let found = |email: &str| {
+                projects
+                    .by_drive_folder("folder", email)
+                    .map(|project| project.id.clone())
+            };
+            assert_eq!(found("ann@x.dk"), Some(ann.id.clone()));
+            // Bo on the same computer isn't in it yet, so his link joins him.
+            assert_eq!(found("bo@x.dk"), None);
+            Projects::set_shared(cx, &bo.id, Some(shared("bo@x.dk")));
+            let projects = cx.global::<Projects>();
+            let found = |email: &str| {
+                projects
+                    .by_drive_folder("folder", email)
+                    .map(|project| project.id.clone())
+            };
+            assert_eq!(found("bo@x.dk"), Some(bo.id.clone()));
+            assert_eq!(found("ann@x.dk"), Some(ann.id.clone()));
+        });
     }
 
     #[gpui_kit::test]
