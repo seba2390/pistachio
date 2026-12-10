@@ -116,12 +116,31 @@ fn receive(stream: Stream, token: &str, on_link: &impl Fn(String)) -> io::Result
 fn bind(dir: &Path) -> io::Result<(Listener, String)> {
     fs::create_dir_all(dir)?;
     let path = address_file(dir);
-    // A socket file left by a Pistachio that crashed: nothing answers on it.
-    if path.exists() && Stream::connect(&path).is_err() {
-        fs::remove_file(&path)?;
+    let mut tries = 0;
+    loop {
+        // A socket file left by a Pistachio that crashed: nothing answers on it.
+        if path.exists() && Stream::connect(&path).is_err() {
+            match fs::remove_file(&path) {
+                Err(error) if error.kind() != io::ErrorKind::NotFound => return Err(error),
+                _ => {}
+            }
+        }
+        match Listener::bind(&path) {
+            Ok(listener) => return Ok((listener, String::new())),
+            // Something answered on the old socket for a moment: a closed listener can live on
+            // briefly in a process that is just starting (seen in CI). Look again shortly.
+            Err(error) if error.kind() == io::ErrorKind::AddrInUse && tries < BIND_TRIES => {
+                tries += 1;
+                thread::sleep(Duration::from_millis(20));
+            }
+            Err(error) => return Err(error),
+        }
     }
-    Ok((Listener::bind(&path)?, String::new()))
 }
+
+/// How often `bind` looks again at a socket that answered: 20 ms apart, so 400 ms in all.
+#[cfg(unix)]
+const BIND_TRIES: u32 = 20;
 
 #[cfg(not(unix))]
 fn bind(dir: &Path) -> io::Result<(Listener, String)> {
@@ -187,6 +206,28 @@ mod tests {
         assert!(hand_over(
             dir.path(),
             &["pistachio://join?project=b".into()]
+        ));
+        assert!(rx.recv_timeout(Duration::from_secs(3)).is_ok());
+    }
+
+    /// An old socket that still answers for a moment (a closed listener held by a process
+    /// that is just starting) is replaced once it stops.
+    #[cfg(unix)]
+    #[test]
+    fn a_socket_that_answers_for_a_moment_is_replaced() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("instance.sock");
+        let old = std::os::unix::net::UnixListener::bind(&path).unwrap();
+        let closer = std::thread::spawn(move || {
+            std::thread::sleep(Duration::from_millis(60));
+            drop(old);
+        });
+        let (tx, rx) = mpsc::channel();
+        listen(dir.path(), move |link| tx.send(link).unwrap()).unwrap();
+        closer.join().unwrap();
+        assert!(hand_over(
+            dir.path(),
+            &["pistachio://join?project=c".into()]
         ));
         assert!(rx.recv_timeout(Duration::from_secs(3)).is_ok());
     }
