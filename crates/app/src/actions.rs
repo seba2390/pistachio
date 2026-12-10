@@ -35,6 +35,15 @@ actions!(
     ]
 );
 
+/// The Models dialog at one model's fields, to raise its longest answer: from a reply that ran
+/// out of room for its answer.
+#[derive(Action, Debug, Clone, PartialEq, Eq)]
+#[action(namespace = pistachio, no_json)]
+pub struct OpenModelLimits {
+    pub provider: String,
+    pub model: String,
+}
+
 /// `/login` and `/logout`: pi's own sign-in, which only works in a terminal.
 #[derive(Action, Debug, Clone, PartialEq, Eq)]
 #[action(namespace = pistachio, no_json)]

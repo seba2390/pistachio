@@ -196,6 +196,13 @@ the message box are set up from what it finds; levels that do the same thing sho
 model that thinks a little at any effort, or can't stop, shows **lowest** instead of **off**.
 **Test** ticks **Thinks before it answers** when the model's reply thinks.
 
+When a reply runs out of room (it reaches the model's longest answer, often while thinking hard
+before writing a long file), the reply says so in yellow: its text stops mid-way, or pi doesn't
+run the tool call it was writing. For a model on a server, **Raise the longest answer…** opens
+that model's fields here, with the cursor in **Longest answer, in tokens**; raise it (for example
+to 16,384), save, and ask again. A provider pi knows has no such field: the note suggests asking
+for less at a time, or a lower thinking level.
+
 **Edit models.json…** opens the file as text, with validation. The previous version is kept as
 `models.json.bak-pistachio`.
 

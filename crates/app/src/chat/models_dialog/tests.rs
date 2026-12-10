@@ -309,6 +309,46 @@ fn an_anthropic_server_is_saved_without_v1(cx: &mut TestAppContext) {
     );
 }
 
+/// From a reply that ran out of room: the model's fields are open, the cursor in its longest
+/// answer, and what is typed there is saved.
+#[gpui_kit::test]
+fn opens_at_a_models_longest_answer(cx: &mut TestAppContext) {
+    let dir = tempfile::tempdir().unwrap();
+    let text = r#"{"providers":{"spark":{"baseUrl":"http://127.0.0.1:9/v1","api":"openai-completions",
+        "apiKey":"k","models":[{"id":"a"},{"id":"b","maxTokens":8192}]}}}"#;
+    let (dialog, cx) = open(dir.path(), text, cx);
+    cx.update(|window, cx| {
+        dialog.update(cx, |dialog, cx| {
+            dialog.open = Open::Model {
+                provider: "spark".into(),
+                model: "b".into(),
+            };
+            let file = dialog.loaded.clone().unwrap().unwrap();
+            dialog.file_loaded(file, window, cx);
+        });
+    });
+    settle(&dialog, cx);
+    cx.update(|window, cx| {
+        let Screen::Server(screen) = &dialog.read(cx).screen else {
+            panic!("no server");
+        };
+        let row = screen.rows.iter().find(|row| row.spec.id == "b").unwrap();
+        let fields = row.fields.as_ref().expect("its fields are open");
+        let max_tokens = fields.max_tokens.clone();
+        assert!(max_tokens.focus_handle(cx).is_focused(window));
+        assert_eq!(max_tokens.read(cx).value().to_string(), "8,192");
+        max_tokens.update(cx, |input, cx| input.set_value("16,384", window, cx));
+    });
+    click("save-server", cx);
+    let provider = &saved(dir.path()).providers()[0];
+    let model = provider
+        .models
+        .iter()
+        .find(|model| model.spec.id == "b")
+        .unwrap();
+    assert_eq!(model.spec.max_tokens, Some(16_384));
+}
+
 /// What the form does not know of a model stays; a model that is not ticked any more goes.
 #[gpui_kit::test]
 fn changes_what_is_connected(cx: &mut TestAppContext) {

@@ -112,8 +112,10 @@ The script refuses to release without `--docs-review`. It runs CI's checks, sets
 into `main` and turns on auto-merge. Then GitHub does the rest: it merges once the required checks
 pass, `tag-release.yml` tags the merge and starts `release.yml`, and that builds the downloads,
 publishes the release and updates the Homebrew cask. If a required check fails, nothing is
-released: push a fix to the branch. If `release.yml` fails, run it again on the tag (Actions →
-Release → Run workflow). If the merge got no tag at all (GitHub sometimes doesn't start a push's
+released: push a fix to the branch. A build job that never got a runner (GitHub cancels it
+without running a step) is re-run by `release-retry.yml`, up to 10 attempts, and the publish
+follows. If `release.yml` fails otherwise, run it again on the tag (Actions → Release → Run
+workflow). If the merge got no tag at all (GitHub sometimes doesn't start a push's
 workflows, as with 0.6.9), run Tag release by hand on `main` (Actions → Tag release → Run
 workflow).
 
@@ -212,6 +214,13 @@ plays the storyboard in the app's demo mode (`PISTACHIO_DEMO=<storyboard.toml>`,
 on their own: `setup.sh`, `record.sh` and `post.sh` in `script/demo/`. GitHub only plays videos
 uploaded to it, so after re-recording, drag the new `demo.mp4` into a comment box on github.com
 (without posting) and put the link it creates at the top of the README.
+
+**Demo videos.** `video/video_generation.md` says how the longer demo videos are recorded and
+edited, with the recorder, helpers and per-video scripts beside it. Two switches help:
+`PISTACHIO_TEXT_MASK=<file>` replaces text as it is drawn (`from<TAB>to` pairs of the same byte
+length, see [vendor/README.md](vendor/README.md)), so host names, users and folders show generic
+stand-ins, and `PISTACHIO_DEMO_START_DIR=<path>` is where the remote "Open a folder" dialog starts
+when the host has no recent folders. Keep the real mask file out of the repository.
 
 ## Tests against real hosts
 

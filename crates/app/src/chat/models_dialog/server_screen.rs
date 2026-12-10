@@ -98,7 +98,7 @@ enum State {
 
 #[allow(clippy::struct_excessive_bools)] // independent flags
 pub(super) struct Row {
-    spec: ModelSpec,
+    pub(super) spec: ModelSpec,
     /// It is in the file.
     saved: bool,
     ticked: bool,
@@ -133,7 +133,7 @@ impl Row {
 pub(super) struct Fields {
     name: Entity<InputState>,
     pub(super) context_window: Entity<InputState>,
-    max_tokens: Entity<InputState>,
+    pub(super) max_tokens: Entity<InputState>,
     _enter: Vec<Subscription>,
 }
 
@@ -873,6 +873,27 @@ impl ModelsDialog {
             self.toggle_open(ix, window, cx);
         }
         cx.notify();
+    }
+
+    /// Opens the fields of a model on the server screen and puts the cursor in its longest
+    /// answer.
+    pub(super) fn open_model(&mut self, id: &str, window: &mut Window, cx: &mut Context<Self>) {
+        let Screen::Server(screen) = &self.screen else {
+            return;
+        };
+        let Some(ix) = screen.rows.iter().position(|row| row.spec.id == id) else {
+            return;
+        };
+        if !screen.rows[ix].open {
+            self.toggle_open(ix, window, cx);
+        }
+        if let Screen::Server(screen) = &self.screen
+            && let Some(fields) = &screen.rows[ix].fields
+        {
+            fields
+                .max_tokens
+                .update(cx, |input, cx| input.focus(window, cx));
+        }
     }
 
     /// Shows or hides the fields of a model.

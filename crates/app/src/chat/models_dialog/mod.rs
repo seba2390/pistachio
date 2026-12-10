@@ -65,6 +65,12 @@ pub enum Open {
     /// Connects to a server.
     Server(String),
     Json,
+    /// A model of a provider in models.json, its fields open with the cursor in its longest
+    /// answer.
+    Model {
+        provider: String,
+        model: String,
+    },
 }
 
 /// The models.json pi reads, where pi runs.
@@ -325,6 +331,11 @@ impl ModelsDialog {
             Open::Provider(id) => {
                 self.back_to = Back::Start;
                 self.open_provider(&id, window, cx);
+            }
+            Open::Model { provider, model } => {
+                self.back_to = Back::Start;
+                self.open_provider(&provider, window, cx);
+                self.open_model(&model, window, cx);
             }
             Open::Server(address) => {
                 self.screen = Screen::Hosted;
@@ -691,7 +702,7 @@ fn card(
 }
 
 /// `12345` as `12,345`.
-fn grouped(number: u64) -> String {
+pub(crate) fn grouped(number: u64) -> String {
     let digits = number.to_string();
     let mut text = String::with_capacity(digits.len() + digits.len() / 3);
     for (ix, digit) in digits.chars().enumerate() {

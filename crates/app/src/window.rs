@@ -818,6 +818,17 @@ impl MainWindow {
                     let open = ModelsOpen::Provider(other["models-provider:".len()..].to_owned());
                     self.open_models_dialog(open, None, window, cx);
                 }
+                // `models-model:<provider>/<model>`: that model's fields.
+                other if other.starts_with("models-model:") => {
+                    let rest = &other["models-model:".len()..];
+                    if let Some((provider, model)) = rest.split_once('/') {
+                        let open = ModelsOpen::Model {
+                            provider: provider.to_owned(),
+                            model: model.to_owned(),
+                        };
+                        self.open_models_dialog(open, None, window, cx);
+                    }
+                }
                 other if other.starts_with("models-server:") => {
                     let open = ModelsOpen::Server(other["models-server:".len()..].to_owned());
                     self.open_models_dialog(open, None, window, cx);
@@ -2242,6 +2253,22 @@ impl MainWindow {
         if self.settings.is_none() {
             self.toggle_settings(window, cx);
         }
+    }
+
+    /// The Models dialog at the model a reply ran out of room with, where pi of the visible
+    /// session reads models.json.
+    fn open_model_limits(
+        &mut self,
+        open: &crate::actions::OpenModelLimits,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let open = ModelsOpen::Model {
+            provider: open.provider.clone(),
+            model: open.model.clone(),
+        };
+        let host = self.models_host(cx);
+        self.open_models_dialog(open, host, window, cx);
     }
 
     /// Settings → Sandboxing & Security (from a session's sandbox badge).
@@ -4104,6 +4131,7 @@ impl Render for MainWindow {
             .on_action(cx.listener(Self::open_login))
             .on_action(cx.listener(Self::open_settings))
             .on_action(cx.listener(Self::open_security_settings))
+            .on_action(cx.listener(Self::open_model_limits))
             .on_action(cx.listener(|this, _: &CheckForUpdates, window, cx| {
                 this.check_for_updates(true, window, cx);
             }))
