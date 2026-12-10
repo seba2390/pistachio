@@ -29,8 +29,8 @@ Pistachio is started from the Dock or a desktop launcher.
 
 ## Projects
 
-A project keeps conversations about one thing together, in Chat and Code alike, with a folder of
-files they share: its artifacts.
+A project keeps conversations about one thing together, in Chat and Code alike, with the files
+that belong to them.
 
 - **Projects** (⌘3), next to Chat and Code at the top of the sidebar, lists your projects and
   opens the New project page (Chat and Code likewise open their start screens).
@@ -39,21 +39,32 @@ files they share: its artifacts.
   **Back** leaves the page without making one. A project folds open to show its files and its
   conversations, chats and Code sessions together, each marked with its icon. Conversations
   in a project no longer show under Chat or Code.
-- **Files** in a project lists the newest files of its artifacts folder. Click one to see it
-  in Pistachio: a picture in the picture viewer (← and → go through the project's other
-  pictures), a PDF in the PDF viewer, text in the text viewer. Office documents open in their
-  own app. **Open in Finder** on the row (or **All files**) opens the folder.
+- **Files** in a project lists its newest files. Click one to see it in Pistachio: a picture in
+  the picture viewer (← and → go through the project's other pictures), a PDF in the PDF viewer,
+  text in the text viewer. Office documents open in their own app. **Open in Finder** on the row
+  (or **All files**) opens the folder. PDFs and pictures always open in Pistachio's viewer, also
+  from a link in an answer.
+- To add a file to a project, point at its link in an answer and click the share button that
+  appears on its left, or use the share button on a file in the **Files** tab. **Share all
+  files**, under the Files tab's list, adds every file of the folder (git's ignored files left
+  out), after telling you how many and how big.
+- An added file is followed: when you change it, the project's copy changes too; when you rename
+  it, the copy is renamed. Deleting it on your computer keeps it in the project, shown as
+  "deleted here". Only **Remove from the project** (the trash can on its row, under Files)
+  takes it out.
+- What joins a project by itself is its sharing mode, in its settings: **Files** adds what the
+  agent writes or edits, and documents its commands make in the folder (a PDF from LaTeX, a
+  chart), when it finishes; **By hand** (the default) adds only what you add.
 - The chat and code buttons on a project start a new chat or Code session in it. A Code session starts in the
   folder of the project's latest Code session; with none, in the open session's folder, else
   Pistachio asks which folder. The conversation joins the project with its first message.
 - The box button on a conversation moves it into a project, to another one or out of its
   project. Side chats go with their conversation.
-- The agent of a Code session in a project is told about the artifacts folder, saves the
-  documents, pictures and data it makes for you there, and looks there for what other
-  conversations of the project made. With the [sandbox](#sandbox-and-the-git-gate) on, its
-  commands may change that folder. Chats are told which project they are in. A conversation
-  moved into a project learns of it when it is opened again.
-- The other buttons on a project rename it or move it, with its artifacts, to the trash. Its
+- The agent is told only which project it is in. It works in its folder as usual; Pistachio
+  takes care of the project's files. A conversation moved into a project learns of it when it
+  is opened again.
+- The gear on a project opens its settings: its name, its sharing mode, its members (shared) and
+  **Delete project**. The other buttons rename it or move it, with its files, to the trash. Its
   conversations stay.
 
 Projects are kept on this computer, in `~/.pi/agent/pistachio/projects/`.
@@ -74,9 +85,17 @@ Nobody needs the Google Drive app.
   sign-in page to pick another one (it sees only the projects it was invited to). The New
   project page offers **Use another account** too.
 - The project's folder is made in a **Pistachio** folder in your Drive.
+- After **Create shared project**, a card asks how it shares by itself: **Everything** (your
+  conversations and the files they make), **Files only**, or **Only what I share** (share
+  buttons only). The project's settings change it later.
 - Under a shared project, a face per member shows who is in it; an outlined face is invited but
-  hasn't joined yet. The **+** invites people: paste one or more email addresses. Google emails
-  them the invitation, with a link that opens Pistachio and joins the project.
+  hasn't joined yet. The **+** invites people: type their addresses (a comma or space after one
+  makes it a chip) and pick their access beside them: **Read and write**, or **Read** (they get
+  the files but share nothing). Google emails them the invitation, with a link that opens
+  Pistachio and joins the project. The people with access are listed below; the project's owner
+  can change their access or remove them there, or in the project's settings.
+- Each file under **Files** shows where it is: a spinner while it uploads, a green light once
+  it is shared, a red one when syncing fails (point at it for why).
 - Pistachio keeps the project's files the same as Drive's every 30 seconds while it is open, so
   everyone's changes arrive even when the others are offline. A file deleted by one member is
   deleted for all (Drive keeps it in its trash for 30 days). A file changed by two members at
@@ -86,7 +105,10 @@ Nobody needs the Google Drive app.
   which opens Settings). A notification says so once, when it starts failing.
 - Clicking an invitation link while Pistachio is open hands it to the open Pistachio, on every
   system.
-- Conversations stay on each member's computer; only the project's files are shared.
+- With **Everything**, your conversations in the project are shared too. The others see them
+  under the project with your initial, and read them; **Copy to continue** makes a conversation
+  of their own from one, in the same project. Turning Everything off takes yours out of Drive.
+  Otherwise conversations stay on each member's computer.
 
 ## The conversation
 

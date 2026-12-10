@@ -6,8 +6,9 @@ crates/
   transcript/   pure reducer: pi events / stored messages → renderable transcript (no UI, no I/O)
                 and the tokens-per-second meter, calibrated per model on its finished replies
   pi-sessions/  index of pi's session files for the sidebar; writes the file a side chat starts from
-  projects/     Projects: named groups of conversations (their session files) that share an
-                artifacts folder; saving and loading them, and what the agent is told about one
+  projects/     Projects: named groups of conversations (their session files) that share a
+                files folder; saving and loading them, the files added from elsewhere and followed
+                (tracked.json), and syncing files and conversations with Google Drive
   pi-config/    editing pi's config: models.json, SKILL.md front matter, the trust store; what a
                 model server offers and how it takes thinking levels (the requests, and reading the answers);
                 what public lists say of an online service's models (tokenrouter.json)

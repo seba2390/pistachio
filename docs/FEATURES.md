@@ -42,11 +42,17 @@ Everything Pistachio does, in detail. For installation see the [README](../READM
   modes, marked with an icon; those leave the Chat and Code lists. A project has buttons for a
   new chat or Code session in it (which joins with its first message), rename
   and trash (the project and its artifacts; the conversations stay). A conversation's box button
-  moves it into a project or out; side chats go with their conversation. Code sessions in a
-  project are told of the artifacts folder (`--append-system-prompt`), save what they make for
-  you there, and with the sandbox on may change it (`PISTACHIO_PROJECT_ARTIFACTS`); chats are
-  told the project's name. Kept in `~/.pi/agent/pistachio/projects/<id>/` (`project.json`,
-  `artifacts/`).
+  moves it into a project or out; side chats go with their conversation. The agent is told only
+  the project's name, never of its files folder: Pistachio copies files in itself. A file joins
+  from the share button left of a file link in an answer (on hover), from the Files tab (a
+  button per file, and Share all files, which asks with the count and size), or by itself, as
+  the project's sharing mode says (Everything, Files, or By hand, the default): what the agent
+  wrote or edited in a run, and documents its commands made in the folder, when the run ends.
+  A joined file is followed (`tracked.json`: copied again when it changes, renamed with it, kept
+  when deleted here and shown "deleted here"); Remove from the project, on its sidebar row,
+  takes it out. The gear on a project opens its settings: name, sharing mode, members with their
+  access, Delete. PDFs and pictures always open in Pistachio's viewer. Kept in
+  `~/.pi/agent/pistachio/projects/<id>/` (`project.json`, `artifacts/`, `tracked.json`).
 - **Shared projects**: New project → Shared, after signing in with Google (Google's own button
   images, light or dark, at 1x/2x/3x; desktop OAuth with
   PKCE and a loopback port; the refresh token in `~/.pi/agent/pistachio/google/account.json`,
@@ -56,7 +62,16 @@ Everything Pistachio does, in detail. For installation see the [README](../READM
   on the docs site, which opens `pistachio://join?project=<folder id>`). Every 30 seconds each
   member's artifacts folder syncs both ways with Drive (MD5s against the last round's state in
   `sync.json`; deletions travel; a conflict keeps both copies). Faces under the project show
-  its members, outlined while invited. No Drive for desktop. A project that can't sync gets a
+  its members, outlined while invited. A file's row shows a spinner while it uploads, a green
+  light once in Drive, a red one when syncing fails. After Create, a card over the blurred window
+  asks for the sharing mode. Invites are Read and write (Drive `writer`) or Read (`reader`: their
+  sync only downloads, and they get no share or remove buttons); the invite dialog takes
+  addresses as chips, with the access in a menu beside them and the members below, where the
+  owner changes access (`permissions.update`) or removes them. With Everything, each member's
+  conversations sync to `conversations/<email>/` in Drive; the others get them down only, list
+  them under the project with the author's initial and show them read only, with Copy to
+  continue (a copy with a new id in the user's chat folder, in the same project). No Drive for
+  desktop. A project that can't sync gets a
   warning with the reason and Try again / Sign in; Settings → General → Shared projects shows
   the account, with Sign out and Use another account. On Windows and Linux a link opened while
   Pistachio runs goes to it over a socket in the app folder (a loopback port and token on
@@ -402,8 +417,7 @@ Linux; Windows is planned, #47).
   rules, checked by a small pi extension. pi itself, its logins and model requests, MCP servers,
   other extensions and your own `!` commands are not sandboxed.
 - **Files:** the home folder is private. Commands and file tools see only the session's folder
-  (and, for a subfolder of a repository, the rest of it), the artifacts folder of its project (to
-  change too), pi's skills, the **tool folders** and the **allowed folders**. Both are lists where each folder has Read and Write to tick (unticking
+  (and, for a subfolder of a repository, the rest of it), pi's skills, the **tool folders** and the **allowed folders**. Both are lists where each folder has Read and Write to tick (unticking
   Read unticks Write; ticking Write ticks Read), a red trash can, and + to add. The tool
   folders start as what this computer has: caches to write (`~/.cargo`, `~/.npm`, `~/.cache`, …),
   programs and settings to read (`~/.nvm`, `~/.local`, `~/.gitconfig`, …) and `$PATH` folders in

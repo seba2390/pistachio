@@ -12,6 +12,30 @@ All notable changes to PI-gui are listed here. The format follows
   another device (also from a session on an SSH host), has a light before its name: yellow
   while Pistachio checks whether its server answers, green when it does, red when it doesn't.
   Opening the menu checks again.
+- **Sharing files in a project.** Point at a file link in an answer and click the share button
+  at its left, or use the share button on a file in the Files tab, or Share all files under it
+  (it asks first, with the count and size). In a shared project the file is shared; in a local
+  one it joins the project. Added files are followed: changes and renames reach the project,
+  and deleting one on your computer keeps it there ("deleted here"). Remove from the project,
+  on its row in the sidebar, takes it out (and out of Drive).
+- **A file's state in a shared project.** Its row shows a spinner while it uploads, a green
+  light once it is shared and a red one when syncing fails.
+- **Sharing modes.** After creating a shared project, a card asks what it shares by itself:
+  Everything (your conversations and the files they make), Files only, or Only what I share.
+  With Files or Everything, what the agent writes, and documents its commands make (a PDF from
+  LaTeX), join when it finishes.
+- **Shared conversations.** With Everything, the others see your conversations under the
+  project, read only, and Copy to continue makes one of their own from them.
+- **Read or Read and write.** The new invite dialog takes addresses as chips, with the access
+  they get beside them and the people with access below; the owner can change someone's access
+  or remove them. Readers get the files but share nothing.
+- **Project settings.** A gear on a project opens its name, sharing mode, members and Delete.
+
+### Changed
+
+- The agent is no longer told about a project's files folder, and the sandbox no longer opens
+  it to commands: Pistachio copies files in itself.
+- PDFs and pictures always open in Pistachio's viewer, also from links in Code sessions.
 
 ## [0.7.3] - 2026-12-10
 

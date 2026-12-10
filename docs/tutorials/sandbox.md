@@ -16,8 +16,9 @@ all.
 Files
 : The session's folder (for a subfolder of a repository, the whole repository), the folders tools
   like cargo, npm and git use, and the folders you allow. The rest of your home folder is hidden.
-  Changes are allowed only in the session's folder, temporary folders and the folders you allow to change,
-  and in the artifacts folder of the session's [project](../general.md#projects), if it is in one.
+  Changes are allowed only in the session's folder, temporary folders and the folders you allow to
+  change. A [project](../general.md#projects)'s files folder stays hidden: Pistachio copies files
+  into it itself.
 
 Secrets
 : Never. `~/.ssh`, `~/.aws`, `~/.gnupg`, `~/.config/gh`, `~/.netrc`, keychains, pi's `auth.json`
