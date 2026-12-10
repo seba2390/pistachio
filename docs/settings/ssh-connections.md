@@ -59,6 +59,10 @@ remove the old key and confirm the new one.
 On macOS, the first connection to your local network asks whether Pistachio may reach devices
 there. The connection is retried for about 15 seconds, so it goes through once you allow it.
 
+When connecting fails, a box under the connection says why and what to do, with **Connect
+again**. If macOS may be blocking the local network, it shows the way there (System Settings →
+Privacy & Security → Local Network, Pistachio on) and **Open Local Network settings**.
+
 ## pi on the host
 
 If the host has no pi, Pistachio installs it, with no root access, into `~/.pistachio/server`

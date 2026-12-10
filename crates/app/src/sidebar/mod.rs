@@ -33,7 +33,7 @@ use crate::ui::{AppIcon, TOP_BAR_HEIGHT, TRAFFIC_LIGHT_INSET, WindowDrag};
 use crate::ui_state::UiState;
 
 /// How many of a project's newest files its Files row lists.
-const RECENT_ARTIFACTS: usize = 3;
+const RECENT_ARTIFACTS: usize = 5;
 
 /// Session events carry the SSH host the session lives on (`None`: this computer).
 #[derive(Debug, Clone)]
@@ -61,6 +61,8 @@ pub enum SidebarEvent {
     /// A new conversation of this mode in this project.
     NewInProject(String, Mode),
     RenameProject(String),
+    /// Open this project's settings.
+    ProjectSettings(String),
     /// Invite people to this shared project (asks for their addresses).
     InviteToProject(String),
     /// Move this project (and its artifacts) to the trash.
@@ -69,6 +71,10 @@ pub enum SidebarEvent {
     ShowArtifacts(String),
     /// Show this file of this project's in Pistachio's viewer.
     OpenArtifact(String, PathBuf),
+    /// Take this file (its name in the project) out of this project (asks first).
+    RemoveProjectFile(String, String),
+    /// Show a teammate's conversation of this project (its file, whose it is), read only.
+    OpenTheirs(String, PathBuf, String),
     /// Put a session (on this computer) in a project, or take it out of its project (`None`).
     MoveToProject(PathBuf, Option<String>),
 }
@@ -126,6 +132,8 @@ pub struct Sidebar {
     projects_tab: bool,
     /// Each project's newest files, by project id; read in the background.
     artifacts: HashMap<String, projects::Artifacts>,
+    /// Teammates' conversations of shared projects, by project: whose (email) and the session.
+    theirs: HashMap<String, Vec<(String, SessionSummary)>>,
     /// Sessions that are working, waiting for an answer or finished unseen, by host and file.
     activity: HashMap<(Option<HostId>, PathBuf), Activity>,
     spinner: Option<Task<()>>,
@@ -133,6 +141,8 @@ pub struct Sidebar {
     typed: HashMap<(Option<HostId>, PathBuf), TypedName>,
     /// The typing animation's repaint loop is running (only while a name is being typed).
     typing_ticking: bool,
+    /// A shared project's file is on its way to Drive: its spinner turns.
+    sharing_ticking: bool,
     sessions: Vec<SessionSummary>,
     /// Session files being moved to the trash: hidden from the list right away, also from
     /// scans that finish before the trash does.
@@ -197,10 +207,12 @@ impl Sidebar {
             mode,
             projects_tab,
             artifacts: HashMap::new(),
+            theirs: HashMap::new(),
             activity: HashMap::new(),
             spinner: None,
             typed: HashMap::new(),
             typing_ticking: false,
+            sharing_ticking: false,
             sessions: Vec::new(),
             trashing: HashSet::new(),
             active: None,
@@ -292,28 +304,102 @@ impl Sidebar {
         let Some(projects) = cx.try_global::<crate::projects::Projects>() else {
             return;
         };
-        let folders: Vec<(String, PathBuf)> = projects
+        let folders: Vec<(String, PathBuf, PathBuf, bool)> = projects
             .list()
             .iter()
-            .filter_map(|project| Some((project.id.clone(), projects.artifacts(&project.id)?)))
+            .filter_map(|project| {
+                Some((
+                    project.id.clone(),
+                    projects.artifacts(&project.id)?,
+                    projects.folder(&project.id)?,
+                    project.shared.is_some(),
+                ))
+            })
             .collect();
+        let me = cx
+            .try_global::<crate::google::Google>()
+            .and_then(|google| google.account())
+            .map_or_else(String::new, |account| account.email.clone());
         self._artifacts_refresh = cx.spawn(async move |this, cx| {
-            let artifacts = cx
+            let (artifacts, theirs) = cx
                 .background_executor()
                 .spawn(async move {
-                    folders
-                        .into_iter()
-                        .map(|(id, dir)| (id, projects::recent_artifacts(&dir, RECENT_ARTIFACTS)))
-                        .collect::<HashMap<_, _>>()
+                    let mut all = HashMap::new();
+                    let mut theirs = HashMap::new();
+                    for (id, dir, folder, shared) in folders {
+                        let mut artifacts = projects::recent_artifacts(&dir, RECENT_ARTIFACTS);
+                        projects::with_states(&folder, shared, &mut artifacts);
+                        if shared {
+                            let mut sessions: Vec<(String, SessionSummary)> =
+                                projects::conversations::theirs(&folder, &me)
+                                    .into_iter()
+                                    .filter_map(|theirs| {
+                                        let summary =
+                                            pi_sessions::read_summary(&theirs.path).ok()??;
+                                        Some((theirs.email, summary))
+                                    })
+                                    .collect();
+                            sessions
+                                .sort_by_key(|(_, session)| std::cmp::Reverse(session.modified));
+                            if !sessions.is_empty() {
+                                theirs.insert(id.clone(), sessions);
+                            }
+                        }
+                        all.insert(id, artifacts);
+                    }
+                    (all, theirs)
                 })
                 .await;
             let _ = this.update(cx, |this, cx| {
-                if this.artifacts != artifacts {
+                if this.artifacts != artifacts || this.theirs != theirs {
                     this.artifacts = artifacts;
+                    this.theirs = theirs;
+                    this.tick_while_sharing(cx);
                     cx.notify();
                 }
             });
         });
+    }
+
+    /// Whether a shared project's file shown in the list is on its way to Drive.
+    fn sharing(&self, cx: &App) -> bool {
+        let Some(projects) = cx.try_global::<crate::projects::Projects>() else {
+            return false;
+        };
+        self.artifacts.iter().any(|(id, artifacts)| {
+            projects
+                .get(id)
+                .is_some_and(|project| project.shared.is_some())
+                && artifacts
+                    .recent
+                    .iter()
+                    .any(|artifact| !artifact.state.synced)
+        })
+    }
+
+    /// Repaints every frame while a file's spinner shows.
+    fn tick_while_sharing(&mut self, cx: &mut Context<Self>) {
+        if self.sharing_ticking || !self.sharing(cx) {
+            return;
+        }
+        self.sharing_ticking = true;
+        cx.spawn(async move |this, cx| {
+            loop {
+                cx.background_executor()
+                    .timer(crate::ui::spinner::FRAME)
+                    .await;
+                let more = this.update(cx, |this, cx| {
+                    let more = this.sharing(cx);
+                    this.sharing_ticking = more;
+                    cx.notify();
+                    more
+                });
+                if !matches!(more, Ok(true)) {
+                    break;
+                }
+            }
+        })
+        .detach();
     }
 
     /// Lists projects' files again whenever something in the projects folder changes.
@@ -979,6 +1065,9 @@ impl Sidebar {
         let mut list = v_flex().w_full().gap_0p5().px_2().pb_3();
         let mut shown = 0;
         for project in &projects {
+            if !crate::shared_projects::shown(project, cx) {
+                continue;
+            }
             let all: Vec<&SessionSummary> = self
                 .sessions
                 .iter()
@@ -1016,8 +1105,36 @@ impl Sidebar {
                 cx,
             ));
             if files_open {
+                let problem = crate::shared_projects::problem(project, cx);
+                let me = cx
+                    .try_global::<crate::google::Google>()
+                    .and_then(|google| google.account())
+                    .map(|account| account.email.to_lowercase());
+                let owner = project
+                    .shared
+                    .as_ref()
+                    .map(|shared| shared.owner.to_lowercase());
                 for artifact in &artifacts.recent {
-                    list = list.child(rows::artifact_row(&project.id, artifact, now, cx));
+                    let status = match &project.shared {
+                        None => rows::FileStatus::Local,
+                        Some(_) if artifact.state.synced => rows::FileStatus::Shared,
+                        Some(_) => match &problem {
+                            Some(problem) => rows::FileStatus::Failed(problem.text.clone()),
+                            None => rows::FileStatus::Sharing,
+                        },
+                    };
+                    // A shared project's file is removed by who added it, or by the owner.
+                    let removable = project.shared.is_none()
+                        || (crate::shared_projects::can_write(project, cx)
+                            && (artifact.state.tracked || (me.is_some() && me == owner)));
+                    list = list.child(rows::artifact_row(
+                        &project.id,
+                        artifact,
+                        status,
+                        removable,
+                        now,
+                        cx,
+                    ));
                 }
                 if artifacts.total > artifacts.recent.len() {
                     list = list.child(rows::all_files_row(&project.id, artifacts.total, cx));
@@ -1025,7 +1142,17 @@ impl Sidebar {
                     list = list.child(hint("No files yet").pl(px(52.)));
                 }
             }
-            if sessions.is_empty() {
+            // Teammates' conversations, read only, under one's own.
+            let theirs: Vec<&(String, SessionSummary)> = self
+                .theirs
+                .get(&project.id)
+                .into_iter()
+                .flatten()
+                .filter(|(_, session)| {
+                    !searching || session.title().to_lowercase().contains(&query)
+                })
+                .collect();
+            if sessions.is_empty() && theirs.is_empty() {
                 if !searching {
                     list = list.child(hint("No conversations yet"));
                 }
@@ -1033,6 +1160,22 @@ impl Sidebar {
             }
             for row in pi_sessions::side_chat::nest(sessions) {
                 list = list.child(rows::session_row(self, &row, 1, None, now, cx));
+            }
+            for (email, session) in theirs {
+                let author = project
+                    .shared
+                    .as_ref()
+                    .and_then(|shared| shared.members.iter().find(|member| &member.email == email))
+                    .map_or_else(|| email.clone(), |member| member.label().to_owned());
+                let active = self.is_active(None, &session.path);
+                list = list.child(rows::their_session_row(
+                    &project.id,
+                    session,
+                    author,
+                    active,
+                    now,
+                    cx,
+                ));
             }
         }
         if searching && shown == 0 {
@@ -1233,6 +1376,11 @@ impl Render for Sidebar {
             self.render_list(cx)
         };
         let projects_tab = self.projects_tab;
+        // `None` in a build that can't sign in to Google; else the account, if signed in.
+        let account = cx
+            .try_global::<crate::google::Google>()
+            .filter(|google| google.available())
+            .map(|google| (google.account().cloned(), google.signing_in()));
 
         v_flex()
             .size_full()
@@ -1335,6 +1483,9 @@ impl Render for Sidebar {
                     .py_2()
                     .border_t_1()
                     .border_color(cx.theme().border)
+                    .when_some(account, |this, (account, signing_in)| {
+                        this.child(rows::account_row(account.as_ref(), signing_in, cx))
+                    })
                     .child(crate::demo::mark(
                         "show-settings",
                         rows::action_row(
@@ -1344,7 +1495,9 @@ impl Render for Sidebar {
                             self.settings_active,
                             SidebarEvent::ShowSettings,
                             cx,
-                        ),
+                        )
+                        // Centered, under the account.
+                        .justify_center(),
                     )),
             )
     }

@@ -12,7 +12,7 @@ use std::sync::{Arc, Mutex, PoisonError};
 use std::time::Instant;
 
 use gpui_kit::{App, AppContext as _, Context, Entity, EventEmitter, Global, Task, Window};
-use local_models::device::{self, Line, State};
+use local_models::device::{self, Line, State, Stopped};
 use local_models::install::Stage;
 use local_models::{Choice, Progress, Setup, catalog};
 use pi_config::server;
@@ -61,6 +61,10 @@ pub struct DeviceModels {
     /// Setups being started (by key).
     starting: Vec<String>,
     error: Option<String>,
+    /// The end of the engine's log, when it stopped before it answered.
+    error_log: Option<String>,
+    /// Why the device's graphics aren't used, from the last scan.
+    graphics_note: Option<device::GraphicsNote>,
 }
 
 impl EventEmitter<DeviceModelsEvent> for DeviceModels {}
@@ -99,6 +103,8 @@ pub fn for_host(host: &HostId, label: &str, address: &str, cx: &mut App) -> Enti
         job: None,
         starting: Vec::new(),
         error: None,
+        error_log: None,
+        graphics_note: None,
     });
     cx.default_global::<Registry>()
         .0
@@ -188,6 +194,15 @@ impl DeviceModels {
         self.error.as_deref()
     }
 
+    pub fn graphics_note(&self) -> Option<&device::GraphicsNote> {
+        self.graphics_note.as_ref()
+    }
+
+    /// The end of the engine's log that goes with [`Self::error`], if it stopped.
+    pub fn error_log(&self) -> Option<&str> {
+        self.error_log.as_deref()
+    }
+
     pub fn is_busy(&self) -> bool {
         self.job.is_some()
     }
@@ -255,6 +270,7 @@ impl DeviceModels {
                             ));
                         }
                         this.state = scan.state;
+                        this.graphics_note = scan.graphics_note;
                         this.scan = Scan::Done {
                             hardware: scan.hardware,
                             suggestions,
@@ -420,16 +436,7 @@ impl DeviceModels {
                             .map_err(|error| error.to_string())?,
                     );
                     if new {
-                        let text = ssh
-                            .exec(&device::port_script(&state.taken_ports()))
-                            .map_err(|error| error.to_string())?;
-                        let port = text
-                            .lines()
-                            .find_map(|line| match device::parse_line(line) {
-                                Some(Line::Port(port)) => Some(port),
-                                _ => None,
-                            })
-                            .ok_or("no free port on the device")?;
+                        let port = free_port(&ssh, &state.taken_ports())?;
                         setups.clone_from(&state.setups);
                         setups.push(Setup {
                             model: choice.model.id.clone(),
@@ -487,31 +494,46 @@ impl DeviceModels {
             Err(error) => return self.fail(format!("The model could not start: {error}"), cx),
         };
         self.error = None;
+        self.error_log = None;
         self.starting.push(key.to_owned());
         cx.notify();
         let ssh = self.ssh.clone();
         let key = key.to_owned();
+        let setups = self.state.setups.clone();
         cx.spawn(async move |this, cx| {
             let result = cx
-                .background_spawn(async move {
-                    run_script(&ssh, &script, &Running::default(), &mut |_| {})
-                })
+                .background_spawn(async move { start_on_device(&ssh, script, setup, setups) })
                 .await;
             let _ = this.update(cx, |this, cx| {
                 this.starting.retain(|starting| *starting != key);
                 match result {
-                    Ok(()) => {
+                    Ok((setup, setups)) => {
+                        if let Some(setups) = setups {
+                            this.state.setups = setups;
+                        }
                         this.state.running.retain(|(port, _)| *port != setup.port);
                         this.state.running.push((setup.port, true));
                         cx.emit(DeviceModelsEvent::Ready {
                             url: this.base_url(setup.port),
                         });
                     }
-                    Err(error) => {
-                        this.fail(
-                            format!("The model could not start on {}: {error}", this.label),
-                            cx,
-                        );
+                    Err(failure) => {
+                        let label = this.label.clone();
+                        let why = match failure.stopped {
+                            Some(Stopped::PortTaken) => format!(
+                                "the ports Pistachio tried there are taken by other programs \
+                                 ({})",
+                                failure.ports
+                            ),
+                            Some(Stopped::OutOfMemory) => format!(
+                                "it ran out of memory. Close other programs on {label}, or \
+                                 pick a smaller model"
+                            ),
+                            Some(Stopped::Said(said)) => said,
+                            None => failure.message,
+                        };
+                        this.fail(format!("The model could not start on {label}: {why}"), cx);
+                        this.error_log = failure.log;
                     }
                 }
                 cx.notify();
@@ -590,7 +612,94 @@ impl DeviceModels {
     fn fail(&mut self, error: String, cx: &mut Context<Self>) {
         log::warn!("{error}");
         self.error = Some(error);
+        self.error_log = None;
         cx.notify();
+    }
+}
+
+/// A port on the device that nothing listens on and no setup has (`taken`).
+fn free_port(ssh: &Ssh, taken: &[u16]) -> Result<u16, String> {
+    let text = ssh
+        .exec(&device::port_script(taken))
+        .map_err(|error| error.to_string())?;
+    text.lines()
+        .find_map(|line| match device::parse_line(line) {
+            Some(Line::Port(port)) => Some(port),
+            _ => None,
+        })
+        .ok_or_else(|| "no free port on the device".to_owned())
+}
+
+/// Why starting a model on the device failed.
+#[derive(Debug, Default)]
+struct StartFailure {
+    /// Read from the engine's log, when the engine stopped.
+    stopped: Option<Stopped>,
+    /// The end of that log.
+    log: Option<String>,
+    /// Otherwise, what went wrong.
+    message: String,
+    /// The ports tried, for [`Stopped::PortTaken`] (`39280 and 39281`).
+    ports: String,
+}
+
+/// Runs `script` ([`device::run_script`] for `setup`). When the engine finds its port taken,
+/// `setup` moves to a free port (saved in the device's `setups`) and starts there once more.
+/// Returns the setup that runs, with the device's setups when they changed.
+fn start_on_device(
+    ssh: &Ssh,
+    script: String,
+    mut setup: Setup,
+    mut setups: Vec<Setup>,
+) -> Result<(Setup, Option<Vec<Setup>>), StartFailure> {
+    let once = |script: &str| -> Result<(), StartFailure> {
+        let (mut log, mut exited) = (Vec::new(), false);
+        let result = run_script(ssh, script, &Running::default(), &mut |line| match line {
+            Line::Log(text) => log.push(text),
+            Line::Exited => exited = true,
+            _ => {}
+        });
+        result.map_err(|message| {
+            if exited {
+                StartFailure {
+                    stopped: Some(device::why_stopped(&log)),
+                    log: Some(log.join("\n")),
+                    ..StartFailure::default()
+                }
+            } else {
+                StartFailure {
+                    message,
+                    ..StartFailure::default()
+                }
+            }
+        })
+    };
+    match once(&script) {
+        Err(failure) if failure.stopped == Some(Stopped::PortTaken) => {
+            let first = setup.port;
+            let other = |message: String| StartFailure {
+                message,
+                ..StartFailure::default()
+            };
+            let taken: Vec<u16> = setups.iter().map(|s| s.port).chain([first]).collect();
+            let port = free_port(ssh, &taken).map_err(other)?;
+            log::info!("port {first} is taken on the device; starting on {port}");
+            let key = setup.key();
+            for saved in setups.iter_mut().filter(|saved| saved.key() == key) {
+                saved.port = port;
+            }
+            ssh.exec(&device::save_setups_script(&setups).map_err(other)?)
+                .map_err(|error| other(error.to_string()))?;
+            setup.port = port;
+            let script = device::run_script(catalog(), &setup).map_err(other)?;
+            once(&script)
+                .map_err(|failure| StartFailure {
+                    ports: format!("{first} and {port}"),
+                    ..failure
+                })
+                .map(|()| (setup, Some(setups)))
+        }
+        result => result.map(|()| (setup, None)),
     }
 }
 

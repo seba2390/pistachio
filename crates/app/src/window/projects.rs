@@ -1,14 +1,12 @@
 //! Projects in the window: making, renaming and trashing them, starting a conversation in one,
 //! and moving conversations in and out (see [`crate::projects`]).
 
-use std::cell::RefCell;
 use std::path::{Path, PathBuf};
-use std::rc::Rc;
 
 use gpui_kit::component::button::{Button, ButtonVariants as _};
 use gpui_kit::component::input::{Input, InputState};
 use gpui_kit::component::notification::Notification;
-use gpui_kit::component::{ActiveTheme as _, WindowExt as _, h_flex, v_flex};
+use gpui_kit::component::{WindowExt as _, h_flex};
 use gpui_kit::*;
 use pi_sessions::Mode;
 
@@ -19,7 +17,6 @@ use crate::chat::ChatView;
 use crate::config::AppConfig;
 use crate::google::Google;
 use crate::projects::Projects;
-use crate::shared_projects;
 use crate::ui::dialog::{on_submit, open_form_dialog};
 
 impl MainWindow {
@@ -35,8 +32,28 @@ impl MainWindow {
             &page,
             window,
             |this, _, event: &NewProjectEvent, window, cx| match event {
-                NewProjectEvent::Done { error } => {
+                NewProjectEvent::Done {
+                    project,
+                    error,
+                    shared,
+                } => {
                     this.close_new_project(cx);
+                    // Its start screen: a coding session or a chat in it.
+                    let mode = this.mode(cx);
+                    this.show_welcome(mode, window, cx);
+                    this.welcome_project = Some(project.clone());
+                    // Shared: how it shares by itself.
+                    if let Some((project, name)) = shared.clone() {
+                        this.show_prompt(
+                            super::update_prompt::Prompt::Sharing {
+                                project,
+                                name,
+                                choice: ::projects::Sharing::default(),
+                            },
+                            window,
+                            cx,
+                        );
+                    }
                     if let Some(error) = error {
                         window.push_notification(
                             Notification::error(format!(
@@ -117,91 +134,6 @@ impl MainWindow {
         });
     }
 
-    /// Asks for addresses and invites them to the shared project `id` (Google emails them).
-    pub(super) fn prompt_invite(
-        &mut self,
-        id: String,
-        window: &mut Window,
-        cx: &mut Context<Self>,
-    ) {
-        let Some(name) = cx
-            .global::<Projects>()
-            .get(&id)
-            .map(|project| project.name.clone())
-        else {
-            return;
-        };
-        let input =
-            cx.new(|cx| InputState::new(window, cx).placeholder("ann@gmail.com, bo@uni.dk"));
-        let problem: Rc<RefCell<Option<String>>> = Rc::default();
-        let submit = on_submit(&input, window, cx, {
-            let problem = problem.clone();
-            move |text, window, cx| {
-                let (emails, invalid) = projects::shared::parse_emails(&text);
-                if let Some(word) = invalid.first() {
-                    *problem.borrow_mut() = Some(format!("\"{word}\" isn't an email address."));
-                    window.refresh();
-                    return;
-                }
-                if emails.is_empty() {
-                    *problem.borrow_mut() = Some("Enter an email address.".into());
-                    window.refresh();
-                    return;
-                }
-                window.close_dialog(cx);
-                let handle = window.window_handle();
-                shared_projects::invite(cx, &id, emails, move |result, cx| {
-                    let notification = match result {
-                        Ok(1) => Notification::success("Invitation sent"),
-                        Ok(count) => Notification::success(format!("{count} invitations sent")),
-                        Err(error) => Notification::error(format!("Couldn't invite: {error}")),
-                    };
-                    let _ = handle.update(cx, |_, window, cx| {
-                        window.push_notification(notification, cx);
-                    });
-                });
-            }
-        });
-        let focus = input.focus_handle(cx);
-        open_form_dialog(Some(focus), window, cx, move |dialog, _, cx| {
-            let submit = submit.clone();
-            let (muted, danger) = (cx.theme().muted_foreground, cx.theme().danger);
-            let problem = problem.borrow().clone();
-            dialog
-                .title(format!("Invite to \"{name}\""))
-                .w(px(420.))
-                .child(
-                    v_flex()
-                        .gap_2()
-                        .child(Input::new(&input))
-                        .child(div().text_xs().text_color(muted).child(
-                            "Google emails them an invitation with a link that opens Pistachio.",
-                        ))
-                        .children(
-                            problem
-                                .map(|problem| div().text_xs().text_color(danger).child(problem)),
-                        ),
-                )
-                .footer(
-                    h_flex()
-                        .w_full()
-                        .justify_end()
-                        .gap_2()
-                        .child(
-                            Button::new("invite-cancel")
-                                .label("Cancel")
-                                .on_click(|_, window, cx| window.close_dialog(cx)),
-                        )
-                        .child(
-                            Button::new("invite-ok")
-                                .primary()
-                                .label("Invite")
-                                .on_click(move |_, window, cx| submit(window, cx)),
-                        ),
-                )
-        });
-    }
-
     /// Asks, then moves project `id` and its artifacts to the trash. Its conversations stay.
     pub(super) fn confirm_delete_project(
         &mut self,
@@ -236,6 +168,42 @@ impl MainWindow {
                             cx,
                         );
                     }
+                    true
+                })
+        });
+    }
+
+    /// Asks, then takes the file `name` out of project `id` (and, shared, out of Drive).
+    pub(super) fn confirm_remove_project_file(
+        &mut self,
+        id: String,
+        name: String,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let Some(shared) = cx
+            .global::<Projects>()
+            .get(&id)
+            .map(|project| project.shared.is_some())
+        else {
+            return;
+        };
+        let description = if shared {
+            "It is no longer shared: it goes to the trash in Google Drive (kept there 30 days), \
+             also for the other members. The file on this computer stays where it is."
+        } else {
+            "It leaves the project's files. The file on this computer stays where it is."
+        };
+        window.open_alert_dialog(cx, move |alert, _, _| {
+            let (id, name) = (id.clone(), name.clone());
+            alert
+                .title(format!("Remove “{name}” from the project?"))
+                .description(description)
+                .confirm()
+                .ok_text("Remove")
+                .ok_variant(component::button::ButtonVariant::Danger)
+                .on_ok(move |_, _, cx| {
+                    crate::project_files::remove(cx, &id, name.clone());
                     true
                 })
         });
@@ -276,6 +244,29 @@ impl MainWindow {
                 .spawn(async move { read_pictures(&dir, &path) })
                 .await;
             let _ = this.update_in(cx, |_, window, cx| {
+                crate::chat::files::open_pictures(pictures, start, window, cx);
+            });
+        })
+        .detach();
+    }
+
+    /// Shows `path`, a PDF or a picture, in Pistachio's viewer over the window.
+    pub(super) fn open_viewable(
+        &mut self,
+        path: PathBuf,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        if crate::chat::files::picture_mime(&path).is_none() {
+            crate::chat::files::view_document(path, window, cx);
+            return;
+        }
+        cx.spawn_in(window, async move |_, cx| {
+            let (pictures, start) = cx
+                .background_executor()
+                .spawn(async move { read_picture_files(std::slice::from_ref(&path), &path) })
+                .await;
+            let _ = cx.update(|window, cx| {
                 crate::chat::files::open_pictures(pictures, start, window, cx);
             });
         })
@@ -323,7 +314,7 @@ impl MainWindow {
         })
     }
 
-    fn choose_folder_for_project(
+    pub(super) fn choose_folder_for_project(
         &mut self,
         id: String,
         window: &mut Window,
@@ -349,7 +340,7 @@ impl MainWindow {
 
     /// Shows a new local conversation in `folder` that joins project `id` with its first
     /// message.
-    fn start_in_project(
+    pub(super) fn start_in_project(
         &mut self,
         id: String,
         folder: PathBuf,
@@ -382,7 +373,6 @@ const MAX_PICTURE_BYTES: u64 = 40 * 1024 * 1024;
 /// where `clicked` is among them.
 fn read_pictures(dir: &Path, clicked: &Path) -> (Vec<(transcript::Image, String)>, usize) {
     use crate::chat::files::picture_mime;
-    use base64::Engine as _;
     let mut paths: Vec<PathBuf> = projects::recent_artifacts(dir, usize::MAX)
         .recent
         .into_iter()
@@ -393,14 +383,24 @@ fn read_pictures(dir: &Path, clicked: &Path) -> (Vec<(transcript::Image, String)
     if !paths.iter().any(|path| path == clicked) {
         paths.insert(0, clicked.to_path_buf());
     }
+    read_picture_files(&paths, clicked)
+}
+
+/// The pictures at `paths` (small enough ones), and where `clicked` is among them.
+fn read_picture_files(
+    paths: &[PathBuf],
+    clicked: &Path,
+) -> (Vec<(transcript::Image, String)>, usize) {
+    use crate::chat::files::picture_mime;
+    use base64::Engine as _;
     let mut pictures = Vec::new();
     let mut start = 0;
     for path in paths {
-        let Some(mime) = picture_mime(&path) else {
+        let Some(mime) = picture_mime(path) else {
             continue;
         };
-        let small = std::fs::metadata(&path).is_ok_and(|meta| meta.len() <= MAX_PICTURE_BYTES);
-        let Some(bytes) = small.then(|| std::fs::read(&path).ok()).flatten() else {
+        let small = std::fs::metadata(path).is_ok_and(|meta| meta.len() <= MAX_PICTURE_BYTES);
+        let Some(bytes) = small.then(|| std::fs::read(path).ok()).flatten() else {
             continue;
         };
         if path == clicked {

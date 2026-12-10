@@ -39,6 +39,15 @@ pub enum Lifecycle {
     },
 }
 
+/// A teammate's conversation, shown read only.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Theirs {
+    /// The project it is in.
+    pub project: String,
+    /// Who had it (their name, else their email).
+    pub author: String,
+}
+
 /// What a view may want to react to.
 #[derive(Debug, Clone)]
 pub enum SessionEvent {
@@ -191,6 +200,10 @@ pub struct PiSession {
     resumed_from: Option<PathBuf>,
     /// The project this conversation is part of (see [`crate::projects`]): local sessions only.
     project: Option<String>,
+    /// What the agent wrote in the run under way, for a project whose files join by themselves.
+    made: crate::project_files::Made,
+    /// A teammate's conversation in a shared project: shown, never run.
+    theirs: Option<Theirs>,
     process: Option<PiProcess>,
     client: Option<PiClient>,
     lifecycle: Lifecycle,
@@ -366,6 +379,8 @@ impl PiSession {
             cwd,
             resumed_from: session_file,
             project,
+            made: crate::project_files::Made::default(),
+            theirs: None,
             process: None,
             client: None,
             lifecycle: Lifecycle::Starting,
@@ -438,7 +453,7 @@ impl PiSession {
             help_tool_env(help_tool(cx), &mut options);
         }
         if let Some(project) = &self.project {
-            crate::projects::spawn_args(cx, project, mode, &mut options);
+            crate::projects::spawn_args(cx, project, &mut options);
         }
         self.start_process(&options, cx);
     }
@@ -499,6 +514,8 @@ impl PiSession {
             cwd,
             resumed_from: None,
             project: None,
+            made: crate::project_files::Made::default(),
+            theirs: None,
             process: None,
             client: None,
             lifecycle: Lifecycle::Idle,
@@ -546,6 +563,24 @@ impl PiSession {
 
     pub fn is_idle(&self) -> bool {
         self.lifecycle == Lifecycle::Idle
+    }
+
+    /// A teammate's conversation (`file`, of project `project`, by `author`): its history is
+    /// shown; pi never runs it.
+    pub fn theirs(file: PathBuf, project: String, author: String, cx: &mut Context<Self>) -> Self {
+        let cwd = file
+            .parent()
+            .map_or_else(std::env::temp_dir, Path::to_path_buf);
+        let mut this = Self::idle(cwd, Mode::Chat);
+        this.resumed_from = Some(file);
+        this.theirs = Some(Theirs { project, author });
+        this.show_preview(cx);
+        this
+    }
+
+    /// Whose conversation this is, when it is a teammate's.
+    pub fn their(&self) -> Option<&Theirs> {
+        self.theirs.as_ref()
     }
 
     // ---- reads ---------------------------------------------------------------
@@ -2305,6 +2340,7 @@ impl PiSession {
                         super::token_rate::TokenRates::save(cx);
                     }
                 }
+                self.made.apply(&event, &self.cwd);
                 match *event {
                     pi_rpc::protocol::Event::AgentStart => {
                         self.runs_started += 1;
@@ -2321,6 +2357,11 @@ impl PiSession {
                             self.queued.clear();
                         }
                         self.refresh_stats(cx);
+                        // The files the run made join its project, if they do by themselves.
+                        if let (Some(project), None) = (&self.project, &self.host) {
+                            let made = std::mem::take(&mut self.made);
+                            crate::project_files::add_made(cx, project, &self.cwd, made);
+                        }
                         cx.emit(SessionEvent::Settled);
                     }
                     pi_rpc::protocol::Event::CompactionStart {
@@ -2695,6 +2736,12 @@ pub(crate) fn code_tools(cx: &gpui_kit::App) -> Vec<String> {
 /// ones are passed. Code sessions on this computer only: there the sandbox checks them, like
 /// `read`.
 pub(crate) fn optional_tool_args(tools: &[String], options: &mut SpawnOptions) {
+    // The image tool's extension offers it only when switched on.
+    let images = tools.iter().any(|tool| tool == image_gen::TOOL);
+    options.env.push((
+        image_gen::CODE_ENV.into(),
+        if images { "on" } else { "off" }.into(),
+    ));
     let added = tools
         .iter()
         .filter(|tool| pi_config::tools::OPTIONAL_CODE_TOOLS.contains(&tool.as_str()))

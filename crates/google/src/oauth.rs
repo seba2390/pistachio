@@ -30,6 +30,10 @@ pub const DRIVE_SCOPE: &str = "https://www.googleapis.com/auth/drive";
 /// one Allow. Drive tells who signed in ([`user_info`]).
 pub const SCOPES: &[&str] = &[DRIVE_SCOPE];
 
+/// Sending email as the user: Pistachio's own invitation, from their address. Asked for on its
+/// own, at the first invitation, so that signing in stays one Allow.
+pub const GMAIL_SEND_SCOPE: &str = "https://www.googleapis.com/auth/gmail.send";
+
 /// `bytes` random bytes, URL-safe base64.
 pub fn random_string(bytes: usize) -> String {
     let mut buf = vec![0; bytes];
@@ -87,19 +91,47 @@ pub struct SignIn {
     state: String,
     pkce: Pkce,
     url: String,
+    /// Whether this asks for Drive (signing in), not for sending email.
+    drive: bool,
 }
 
 impl SignIn {
     /// Starts listening for Google's answer. `login_hint` picks an account in advance (for
     /// signing in again as the same one).
     pub fn start(client: &Client, login_hint: Option<&str>) -> anyhow::Result<Self> {
+        Self::start_for(client, login_hint, SCOPES)
+    }
+
+    /// Asks the signed-in account (`email`) to let Pistachio send email as it, on top of what
+    /// it already allows.
+    pub fn start_gmail(client: &Client, email: &str) -> anyhow::Result<Self> {
+        Self::start_for(client, Some(email), &[GMAIL_SEND_SCOPE])
+    }
+
+    fn start_for(
+        client: &Client,
+        login_hint: Option<&str>,
+        scopes: &[&str],
+    ) -> anyhow::Result<Self> {
         let listener =
             TcpListener::bind(("127.0.0.1", 0)).context("listening for Google's answer")?;
         let port = listener.local_addr()?.port();
         let redirect_uri = format!("http://127.0.0.1:{port}");
         let state = random_string(16);
         let pkce = Pkce::generate();
-        let url = auth_url(client, &redirect_uri, &state, &pkce, login_hint);
+        let drive = scopes.contains(&DRIVE_SCOPE);
+        let url = auth_url_with(
+            &AuthRequest {
+                redirect_uri: &redirect_uri,
+                state: &state,
+                pkce: &pkce,
+                login_hint,
+                scopes,
+                // Adding to the account just signed in to: no account chooser.
+                again: !drive,
+            },
+            &client.id,
+        );
         Ok(Self {
             listener,
             client_id: client.id.clone(),
@@ -107,6 +139,7 @@ impl SignIn {
             state,
             pkce,
             url,
+            drive,
         })
     }
 
@@ -162,13 +195,14 @@ impl SignIn {
         let result = redirect_result(&url, &self.state);
         // Drive left out (an older consent page's checkbox): ask again rather than finish a
         // sign-in that can't share anything.
-        if result.is_ok() && !drive_granted(&url) {
+        if self.drive && result.is_ok() && !drive_granted(&url) {
             let again = auth_url_with(
                 &AuthRequest {
                     redirect_uri: &self.redirect_uri,
                     state: &self.state,
                     pkce: &self.pkce,
                     login_hint: None,
+                    scopes: SCOPES,
                     again: true,
                 },
                 &self.client_id,
@@ -177,8 +211,16 @@ impl SignIn {
             return None;
         }
         let page = match &result {
+            Ok(_) if !self.drive => page(
+                "Pistachio can send your invitations",
+                "You can close this tab and go back to Pistachio.",
+            ),
             Ok(_) => page(
                 "You're signed in",
+                "You can close this tab and go back to Pistachio.",
+            ),
+            Err(error) if error.is::<Cancelled>() && !self.drive => page(
+                "Google Drive sends your invitations instead",
                 "You can close this tab and go back to Pistachio.",
             ),
             Err(error) if error.is::<Cancelled>() => page(
@@ -206,6 +248,7 @@ pub fn auth_url(
             state,
             pkce,
             login_hint,
+            scopes: SCOPES,
             again: false,
         },
         &client.id,
@@ -217,7 +260,8 @@ struct AuthRequest<'a> {
     state: &'a str,
     pkce: &'a Pkce,
     login_hint: Option<&'a str>,
-    /// Asking again for Drive, in the account just picked (no account chooser).
+    scopes: &'a [&'a str],
+    /// Asking again, in the account just picked (no account chooser).
     again: bool,
 }
 
@@ -229,7 +273,7 @@ fn auth_url_with(request: &AuthRequest<'_>, client_id: &str) -> String {
             .append_pair("client_id", client_id)
             .append_pair("redirect_uri", request.redirect_uri)
             .append_pair("response_type", "code")
-            .append_pair("scope", &SCOPES.join(" "))
+            .append_pair("scope", &request.scopes.join(" "))
             .append_pair("code_challenge", &request.pkce.challenge)
             .append_pair("code_challenge_method", "S256")
             .append_pair("state", request.state)
@@ -477,6 +521,23 @@ mod tests {
         assert_eq!(get("access_type"), "offline");
         assert_eq!(get("login_hint"), "a@b.c");
         assert_eq!(get("state"), "s");
+    }
+
+    #[test]
+    fn asks_the_signed_in_account_for_gmail_alone() {
+        let sign_in = SignIn::start_gmail(&client(), "a@b.c").unwrap();
+        let url = url::Url::parse(sign_in.url()).unwrap();
+        let get = |key: &str| {
+            url.query_pairs()
+                .find(|(k, _)| k == key)
+                .unwrap()
+                .1
+                .into_owned()
+        };
+        assert_eq!(get("scope"), GMAIL_SEND_SCOPE);
+        assert_eq!(get("include_granted_scopes"), "true");
+        assert_eq!(get("prompt"), "consent");
+        assert_eq!(get("login_hint"), "a@b.c");
     }
 
     #[test]

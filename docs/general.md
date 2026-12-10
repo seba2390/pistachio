@@ -29,64 +29,94 @@ Pistachio is started from the Dock or a desktop launcher.
 
 ## Projects
 
-A project keeps conversations about one thing together, in Chat and Code alike, with a folder of
-files they share: its artifacts.
+A project keeps the chats, Code sessions and files about one thing together. It stays on this
+computer, or you share it with other people through Google Drive
+([shared projects](#shared-projects)).
 
-- **Projects** (⌘3), next to Chat and Code at the top of the sidebar, lists your projects and
-  opens the New project page (Chat and Code likewise open their start screens).
-  **New project**, above the search field, opens a page in the middle of the window: pick
-  **Local** or **Shared**, name the project and click **Create project** (or press Enter).
-  **Back** leaves the page without making one. A project folds open to show its files and its
-  conversations, chats and Code sessions together, each marked with its icon. Conversations
-  in a project no longer show under Chat or Code.
-- **Files** in a project lists the newest files of its artifacts folder. Click one to see it
-  in Pistachio: a picture in the picture viewer (← and → go through the project's other
-  pictures), a PDF in the PDF viewer, text in the text viewer. Office documents open in their
-  own app. **Open in Finder** on the row (or **All files**) opens the folder.
-- The chat and code buttons on a project start a new chat or Code session in it. A Code session starts in the
-  folder of the project's latest Code session; with none, in the open session's folder, else
-  Pistachio asks which folder. The conversation joins the project with its first message.
-- The box button on a conversation moves it into a project, to another one or out of its
-  project. Side chats go with their conversation.
-- The agent of a Code session in a project is told about the artifacts folder, saves the
-  documents, pictures and data it makes for you there, and looks there for what other
-  conversations of the project made. With the [sandbox](#sandbox-and-the-git-gate) on, its
-  commands may change that folder. Chats are told which project they are in. A conversation
-  moved into a project learns of it when it is opened again.
-- The other buttons on a project rename it or move it, with its artifacts, to the trash. Its
-  conversations stay.
+### Make a project
 
-Projects are kept on this computer, in `~/.pi/agent/pistachio/projects/`.
+1. Click **Projects** (⌘3) at the top of the sidebar, then **New project**.
+2. Pick **Local** or **Shared**, type a name and click **Create project**.
+3. On the project's start screen, **New session** starts a Code session (pick its folder) and
+   **New chat** starts a chat. Both belong to the project.
+
+### Work in a project
+
+In the sidebar, a project folds open to show its **Files** and its conversations. A conversation
+in a project is listed there only, not under Chat or Code. Pointing at a project shows buttons
+for a new chat, a new Code session, renaming it, its settings and moving it to the trash.
+
+- **Move a conversation** into a project, to another one or out of it with the box button on its
+  row. Its side chats go with it.
+- **Open a file** by clicking it under **Files**: pictures, PDFs and text open in Pistachio (← and
+  → go through a project's pictures); Office documents open in their own app. **Open in Finder**
+  on a file, or **All files**, opens the folder.
+- **Add a file** with the share button beside a file link in an answer or a picture the agent
+  made, or beside a file in the **Files** tab of the side panel. **Share all files**, under that tab, adds the whole folder
+  (except what git ignores) after showing how many files and how big.
+- **Added files stay up to date**: when you change or rename the original, the project's copy
+  follows. If you delete the original, the project keeps its copy, marked "deleted here". To
+  take a file out, click the trash can on its row (**Remove from the project**).
+- **Let files join by themselves** in the project's settings (the gear): **Agent's files** adds
+  what the agent writes or edits, and documents its commands make (a PDF from LaTeX, a chart),
+  when it finishes. **Only what I add** is the default.
+
+The agent is only told which project it is in. It works in its folder as usual, and Pistachio
+looks after the project's files.
+
+**Delete project**, in the project's settings, moves the project and its files to the trash.
+Its conversations stay, outside any project. Projects are kept in
+`~/.pi/agent/pistachio/projects/`.
 
 ### Shared projects
 
-A shared project's files are shared with the people you invite, through your Google Drive.
-Nobody needs the Google Drive app.
+A shared project's files, and if you like its conversations, are shared with the people you
+invite. Pistachio keeps them in a folder in your Google Drive and keeps everyone's copy the
+same. Everyone needs Pistachio and a Google account, but not the Google Drive app.
 
-- On the **New project** page, pick **Shared**. The first time, **Sign in with Google** opens
-  Google's sign-in page in your browser; allow Pistachio to see and change your Drive files
-  (the only thing it asks for). If Drive access was left out, the browser asks for it again
-  before you go back to Pistachio.
-  The page waits for the browser meanwhile (**Cancel** stops waiting). Signed in, it shows your
-  Google account; **Create shared project** makes the project. Pistachio stays signed in.
-- **Settings → General → Shared projects** shows the Google account in use. **Sign out**
-  stops syncing until you sign in again; **Use another account** signs out and opens Google's
-  sign-in page to pick another one (it sees only the projects it was invited to). The New
-  project page offers **Use another account** too.
-- The project's folder is made in a **Pistachio** folder in your Drive.
-- Under a shared project, a face per member shows who is in it; an outlined face is invited but
-  hasn't joined yet. The **+** invites people: paste one or more email addresses. Google emails
-  them the invitation, with a link that opens Pistachio and joins the project.
-- Pistachio keeps the project's files the same as Drive's every 30 seconds while it is open, so
-  everyone's changes arrive even when the others are offline. A file deleted by one member is
-  deleted for all (Drive keeps it in its trash for 30 days). A file changed by two members at
-  once is kept twice: the second copy is named `name (conflict, who).ext`.
-- When a shared project can't sync (no network, signed out, its Drive folder gone), a warning
-  sign shows next to its name, and under it the reason with **Try again** (or **Sign in**,
-  which opens Settings). A notification says so once, when it starts failing.
-- Clicking an invitation link while Pistachio is open hands it to the open Pistachio, on every
-  system.
-- Conversations stay on each member's computer; only the project's files are shared.
+**Sign in.** The first time you make a shared project, click **Sign in with Google**. Google's
+page opens in your browser: allow Pistachio to use your Google Drive. Pistachio then stays
+signed in. Your account is shown at the bottom of the sidebar, above Settings.
+
+**Choose what is shared.** After **Create shared project**, pick one (you can change it later
+in the project's settings):
+
+- **Everything**: your conversations in the project and the files they make. The others can
+  read your conversations, and **Copy to continue** gives them their own copy to carry on in.
+- **Files only**: the files the agent makes. Your conversations stay on your computer.
+- **Only what I share**: nothing, until you share a file or a conversation yourself.
+
+**Share one conversation.** With **Files only** or **Only what I share**, point at a chat or
+Code session in the sidebar and click the share icon, or click **Share** at the top right of
+the window. A shared conversation has a green people icon; **Shared** → **Stop sharing** takes
+it out of Drive.
+
+**Invite people.** Under a shared project, a face shows each member (an outlined face has been
+invited but hasn't joined). Click **+**, type the email addresses and pick **Read and write**
+or **Read** (they get the files but share nothing). Pistachio emails each person an invitation
+from your Gmail. The first time, Google asks whether Pistachio may send email for you; if you
+say no, or the person has no Google account, Google Drive sends the invitation instead. The
+project's owner can change someone's access or remove them in the project's settings.
+
+**Join a project.** Click **Open in Pistachio** in the invitation. Pistachio shows who shared
+the project and asks before joining, because joining downloads its files to your computer.
+
+**Syncing.** While Pistachio is open, it syncs shared projects every 30 seconds, so changes
+arrive even when the others are offline. Each file shows a spinner while it uploads, a green
+light once it is shared and a red one if it failed (point at it to see why). A file deleted by
+one member is deleted for everyone (Google Drive keeps it in its trash for 30 days). If two
+people change the same file at once, both versions are kept, the second as
+`name (conflict, who).ext`. When a project can't sync (no network, signed out, its folder gone),
+a warning sign appears by its name, with the reason and **Try again** or **Sign in**.
+
+**Accounts.** Point at your name at the bottom of the sidebar to see your address and a log-out
+icon. Logging out hides that account's shared projects until you sign in again; nothing is
+deleted. Signed out, a **Sign in with Google** button takes its place. **Settings → General →
+Shared projects** has **Sign out** and **Use another account**. Each account sees only its own
+shared projects.
+
+**Deleting** a shared project removes it from this computer. Its folder in Google Drive stays
+there for you to keep or delete.
 
 ## The conversation
 
@@ -114,6 +144,7 @@ Nobody needs the Google Drive app.
   it to jump there.
 - **Find in chat** (⌘F) searches prompts, replies, thinking and tool output, collapsed rows
   included. Enter / Shift+Enter (or ⌘G / ⌘⇧G) go to the next / previous match, Esc closes it.
+- Esc closes the picture, PDF and text viewers.
 - Ctrl+T expands all thinking, Ctrl+O all tool output.
 - **Tokens per second.** While a reply streams, a pill slides down under the top bar: a line of
   the model's speed over the last seconds and its speed now ("~31 tok/s"). When the reply ends it
@@ -236,6 +267,8 @@ needs a model from [Settings → Image generation](settings/image-generation.md)
 without one offers one. In the conversation the picture forms in a card in the middle: each
 step's preview sharpens out of large pixels, with a progress bar and **Stop**. Click the finished
 picture to open it in the picture viewer, or the card's line to see the prompt the model sent.
+In a conversation in a project, a share button beside the picture's corner button adds it to
+the project (shares it, in a shared one).
 
 ## Sandbox and the git gate
 
@@ -274,6 +307,12 @@ connects a locally hosted model (Ollama, LM Studio, llama.cpp, vLLM and others, 
 or another) or an API provider. It can also deploy a new model, on this device or on another one
 saved as an SSH connection: it scans that device's hardware, suggests models that run well on
 it, and downloads and runs one there on request. The startup model and thinking level are set there too.
+
+In the model menu, a model you host yourself (on this computer or another device of yours) has
+a light before its name: yellow while Pistachio checks whether its server answers, then green
+when it does or red when it doesn't. The picked model shows its light beside its name under the
+message box too. Opening the menu checks again, as does picking another model. For a session on
+an SSH host, the check runs from that host.
 
 ## Settings → General
 

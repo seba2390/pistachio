@@ -1,5 +1,5 @@
 //! The Google Drive v3 calls a shared project makes: folders, listing, uploading and
-//! downloading files, and sharing (Google sends the invitation email).
+//! downloading files, and sharing.
 
 use std::collections::BTreeMap;
 use std::io;
@@ -344,8 +344,9 @@ impl Drive {
         result.with_context(|| format!("downloading Drive file {id} to {}", dest.display()))
     }
 
-    /// Shares the file `id` with `email` as `role` (`writer` for a member). Google emails them
-    /// the invitation, with `message` in it.
+    /// Shares the file `id` with `email` as `role` (`writer` for a member). With `message`,
+    /// Google emails them its sharing email with `message` in it; without, no email (see
+    /// [`needs_email`]).
     pub fn share(
         &self,
         id: &str,
@@ -358,7 +359,10 @@ impl Drive {
             .post(format!("{}/files/{}/permissions", self.api, segment(id)))
             .header("Authorization", self.auth()?)
             .header("Content-Type", "application/json; charset=UTF-8")
-            .query("sendNotificationEmail", "true")
+            .query(
+                "sendNotificationEmail",
+                if message.is_some() { "true" } else { "false" },
+            )
             .query("fields", "id,type,role,emailAddress,displayName")
             .query("supportsAllDrives", "true");
         if let Some(message) = message {
@@ -393,6 +397,25 @@ impl Drive {
                 _ => return Ok(permissions),
             }
         }
+    }
+
+    /// Changes the role `permission` gives on the file `id` (`reader`, `writer`).
+    pub fn set_role(&self, id: &str, permission: &str, role: &str) -> anyhow::Result<()> {
+        let response = self
+            .agent
+            .patch(format!(
+                "{}/files/{}/permissions/{}",
+                self.api,
+                segment(id),
+                segment(permission)
+            ))
+            .header("Authorization", self.auth()?)
+            .header("Content-Type", "application/json; charset=UTF-8")
+            .query("supportsAllDrives", "true")
+            .send(json!({ "role": role }).to_string());
+        http::text(response)
+            .map(drop)
+            .context("changing a member's access to a Drive file")
     }
 
     /// Stops sharing the file `id` through `permission` (removes a member).
@@ -480,6 +503,15 @@ fn segment(id: &str) -> String {
             _ => format!("%{byte:02X}"),
         })
         .collect()
+}
+
+/// Whether sharing without an email failed because Google must send one: the address has no
+/// Google account, so Drive's email is how they get in.
+pub fn needs_email(error: &anyhow::Error) -> bool {
+    error
+        .chain()
+        .filter_map(|cause| cause.downcast_ref::<http::ApiError>())
+        .any(|api| api.reason == "invalidSharingRequest")
 }
 
 #[cfg(test)]

@@ -48,6 +48,18 @@ pub enum RemoteError {
     Io(#[from] std::io::Error),
 }
 
+/// What [`RemoteError::LocalNetwork`] says after ssh's own message.
+const LOCAL_NETWORK_TAIL: &str = ". If it is on, macOS may be blocking local network access: \
+     check System Settings → Privacy & Security → Local Network, then connect again.";
+
+/// When `message` is a [`RemoteError::LocalNetwork`]'s text: ssh's own message in it, so that
+/// it can be shown with the way to allow Pistachio laid out.
+pub fn local_network_detail(message: &str) -> Option<&str> {
+    message
+        .strip_prefix("Could not reach the host: ")?
+        .strip_suffix(LOCAL_NETWORK_TAIL)
+}
+
 /// Turns the stderr of a failed `ssh` invocation into a [`RemoteError`].
 ///
 /// Pure; matches the messages OpenSSH prints for host-key, authentication and network
@@ -129,6 +141,15 @@ fn strip_ssh_prefix(line: &str) -> &str {
 mod tests {
     use super::*;
     use pretty_assertions::assert_eq;
+
+    #[test]
+    fn reads_back_a_local_network_error() {
+        let detail = "Could not resolve hostname alice.local: nodename nor servname provided";
+        let message = RemoteError::LocalNetwork(detail.to_owned()).to_string();
+        assert_eq!(local_network_detail(&message), Some(detail));
+        let other = RemoteError::Unreachable(detail.to_owned()).to_string();
+        assert_eq!(local_network_detail(&other), None);
+    }
 
     #[test]
     fn unknown_host_key() {

@@ -333,7 +333,7 @@ impl MarkdownPlugin for FileLinkPlugin {
         &self,
         node: &MarkdownNode,
         context: &InlineRenderContext,
-        _: &mut Window,
+        window: &mut Window,
         cx: &mut App,
     ) -> Option<InlineElement> {
         let link = node.data::<FileLink>()?;
@@ -361,6 +361,20 @@ impl MarkdownPlugin for FileLinkPlugin {
             )
             .into(),
         );
+        // In a conversation in a project: a share button at the link's left under the pointer.
+        let share = crate::project_files::share_target(window.window_handle().window_id(), cx)
+            .and_then(|project| crate::project_files::add_label(project, cx))
+            .map(|label| {
+                let action = super::ShareFile {
+                    path: link.path.clone(),
+                };
+                let group = SharedString::from(format!(
+                    "file-link-group:{}:{}",
+                    node.source_range().map_or(0, |range| range.start),
+                    link.path
+                ));
+                (group, label, action)
+            });
         let element = div()
             .id(id)
             .text_size(context.font_size())
@@ -381,8 +395,47 @@ impl MarkdownPlugin for FileLinkPlugin {
                 window.dispatch_action(Box::new(action.clone()), cx);
             })
             .child(node.as_text().to_owned());
-        Some(InlineElement::new(element))
+        let Some((group, label, share)) = share else {
+            return Some(InlineElement::new(element));
+        };
+        let (background, muted, hover) = (theme_background(cx), theme_muted(cx), chip_hover);
+        let button = div()
+            .id(ElementId::Name(format!("{group}:share").into()))
+            .absolute()
+            .top_0()
+            .bottom_0()
+            .right_full()
+            .mr(px(2.))
+            .px(px(3.))
+            .flex()
+            .items_center()
+            .rounded(px(4.))
+            .bg(background)
+            .text_color(muted)
+            .cursor_pointer()
+            .opacity(0.)
+            .group_hover(group.clone(), |style| style.opacity(1.))
+            .hover(move |style| style.opacity(1.).bg(hover))
+            .tooltip(move |window, cx| component::tooltip::Tooltip::new(label).build(window, cx))
+            .on_click(move |_, window, cx| {
+                cx.stop_propagation();
+                window.dispatch_action(Box::new(share.clone()), cx);
+            })
+            .child(
+                component::Icon::from(crate::ui::AppIcon::Share).size(context.font_size() * 0.9),
+            );
+        Some(InlineElement::new(
+            div().relative().group(group).child(element).child(button),
+        ))
     }
+}
+
+fn theme_background(cx: &App) -> Hsla {
+    cx.theme().background
+}
+
+fn theme_muted(cx: &App) -> Hsla {
+    cx.theme().muted_foreground
 }
 
 /// The markdown extensions every chat text view uses: drawing file links and formulas.

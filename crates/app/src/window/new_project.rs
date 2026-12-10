@@ -4,6 +4,7 @@
 
 use gpui_kit::component::button::Button;
 use gpui_kit::component::input::{Input, InputEvent, InputState};
+use gpui_kit::component::notification::Notification;
 use gpui_kit::component::tab::{Tab, TabBar};
 use gpui_kit::component::{ActiveTheme as _, Icon, Sizable as _, h_flex, v_flex};
 use gpui_kit::prelude::FluentBuilder as _;
@@ -19,9 +20,14 @@ use crate::ui::{AppIcon, QuietButton as _};
 const FIELD_WIDTH: Pixels = px(280.);
 
 pub enum NewProjectEvent {
-    /// Made (or given up on): back to what was shown before. `error` says why sharing failed;
-    /// the project is then made, but only on this computer.
-    Done { error: Option<String> },
+    /// Made: its start screen shows. `project` is its id; `error` says why sharing failed (the
+    /// project is then made, but only on this computer). `shared`: the shared project made
+    /// (id, name).
+    Done {
+        project: String,
+        error: Option<String>,
+        shared: Option<(String, String)>,
+    },
 }
 
 impl EventEmitter<NewProjectEvent> for NewProjectPage {}
@@ -157,7 +163,11 @@ impl NewProjectPage {
         };
         if !self.shared {
             match Projects::create(cx, &name) {
-                Ok(_) => cx.emit(NewProjectEvent::Done { error: None }),
+                Ok(project) => cx.emit(NewProjectEvent::Done {
+                    project: project.id,
+                    error: None,
+                    shared: None,
+                }),
                 Err(error) => {
                     self.problem = Some(format!("Couldn't make the project: {error}"));
                     cx.notify();
@@ -168,14 +178,42 @@ impl NewProjectPage {
         self.creating = true;
         self.problem = None;
         cx.notify();
-        let page = cx.weak_entity();
-        shared_projects::create(cx, &name, move |result, cx| {
-            let error = result.err();
-            let _ = page.update(cx, |page, cx| {
-                page.creating = false;
-                cx.emit(NewProjectEvent::Done { error });
-            });
+        // Made here: the page gives way at once (the sharing card asks how it shares) while
+        // its folder is made in Drive. Not made at all (signed out): the page says why.
+        let made = std::cell::Cell::new(None);
+        let early: std::rc::Rc<std::cell::RefCell<Option<String>>> = std::rc::Rc::default();
+        let returned = std::rc::Rc::new(std::cell::Cell::new(false));
+        shared_projects::create(cx, &name, |id, name, _| made.set(Some((id, name))), {
+            let (early, returned) = (early.clone(), returned.clone());
+            move |result, cx| {
+                let Err(error) = result else {
+                    return;
+                };
+                if returned.get() {
+                    shared_projects::notify(
+                        cx,
+                        Notification::error(format!(
+                            "Made the project on this computer, but couldn't share it: \
+                                 {error}"
+                        )),
+                    );
+                } else {
+                    *early.borrow_mut() = Some(error);
+                }
+            }
         });
+        returned.set(true);
+        self.creating = false;
+        if let Some((id, name)) = made.take() {
+            cx.emit(NewProjectEvent::Done {
+                project: id.clone(),
+                error: None,
+                shared: Some((id, name)),
+            });
+        } else if let Some(error) = early.borrow_mut().take() {
+            self.problem = Some(error);
+        }
+        cx.notify();
     }
 
     fn set_shared(&mut self, shared: bool, window: &mut Window, cx: &mut Context<Self>) {

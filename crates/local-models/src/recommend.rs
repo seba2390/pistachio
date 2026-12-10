@@ -453,6 +453,63 @@ pub fn suggest_among(catalog: &'static Catalog, all: Vec<Choice>) -> Vec<Suggest
     picks
 }
 
+/// Why there are fewer than four `suggestions` for `hardware` (none of the faster tiers is
+/// reached by a model better than Tiny's), as a title and a sentence; `None` with all four,
+/// or with none at all.
+pub fn fewer_note(hardware: &Hardware, suggestions: &[Suggestion]) -> Option<(String, String)> {
+    let count = suggestions.len();
+    if count == 0 || count >= Tier::ALL.len() {
+        return None;
+    }
+    let has = |tier: Tier| suggestions.iter().any(|s| s.tier == tier);
+    let missing: Vec<Tier> = [Tier::Fast, Tier::Balanced, Tier::Capable]
+        .into_iter()
+        .filter(|tier| !has(*tier))
+        .collect();
+    // The loosest speeds among the tiers left out: no model reached even those.
+    let loosest = missing
+        .iter()
+        .copied()
+        .max_by(|a, b| a.max_first_reply().total_cmp(&b.max_first_reply()))?;
+    let names: Vec<&str> = missing.iter().map(|tier| tier.label()).collect();
+    let left_out = match names.as_slice() {
+        [one] => format!("{one} is"),
+        [a, b] => format!("{a} and {b} are"),
+        _ => format!("{} are", names.join(", ")),
+    };
+    let than = suggestions
+        .iter()
+        .find(|s| s.tier == Tier::Tiny)
+        .map_or_else(String::new, |tiny| {
+            format!(" better than {}", tiny.model.name)
+        });
+    let within = match loosest.max_first_reply() {
+        seconds if seconds.is_infinite() => String::new(),
+        seconds if seconds <= 60. => format!(" within {seconds:.0} seconds"),
+        seconds => format!(" within {:.0} minutes", seconds / 60.),
+    };
+    let processor = hardware.gpu.is_none() && hardware.apple.is_none();
+    let body = format!(
+        "{}no model{than} reads an agent's first message{within} and writes at least {:.0} \
+         tokens a second, so {left_out} left out.{}",
+        if processor {
+            "With models running on the processor, "
+        } else {
+            "Here, "
+        },
+        loosest.min_tps(),
+        if processor {
+            " Graphics that models can use would make room for them."
+        } else {
+            ""
+        }
+    );
+    Some((
+        format!("{count} suggestions, not {}", Tier::ALL.len()),
+        body,
+    ))
+}
+
 /// `model` for `tier`: the ways fast enough for it.
 fn suggestion(tier: Tier, model: &'static Model, all: &[Choice], floor: f64) -> Suggestion {
     let fits: Vec<&Choice> = all
@@ -546,6 +603,19 @@ mod tests {
             free_disk: Some(500_000_000_000),
             tools: vec!["cmake".into(), "c++".into()],
         }
+    }
+
+    #[test]
+    fn says_why_a_processor_gets_fewer_suggestions() {
+        let mut thinkpad = pc(None, 33);
+        thinkpad.cpu = "13th Gen Intel(R) Core(TM) i7-1360P".into();
+        let suggestions = suggest(&thinkpad, catalog());
+        assert!(suggestions.len() < 4);
+        let (title, body) = fewer_note(&thinkpad, &suggestions).unwrap();
+        assert_eq!(title, format!("{} suggestions, not 4", suggestions.len()));
+        assert!(body.starts_with("With models running on the processor, no model better than"));
+        assert!(body.contains("Balanced"), "{body}");
+        assert!(body.contains("within 60 seconds"), "{body}");
     }
 
     fn check(suggestions: &[Suggestion]) {

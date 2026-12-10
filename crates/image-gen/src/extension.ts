@@ -179,6 +179,19 @@ export default function (pi: any) {
         return { block: true, reason: "Image generation is turned off in Pistachio's settings." };
       }
     });
+  } else if (process.env.PISTACHIO_IMAGES_CODE !== undefined) {
+    // Code sessions: offered only when its switch in Settings → Tools is on (pi would offer
+    // every extension's tool otherwise).
+    const on = process.env.PISTACHIO_IMAGES_CODE === "on";
+    pi.on("session_start", async () => {
+      const others = pi.getActiveTools().filter((name: string) => name !== TOOL);
+      pi.setActiveTools(on ? [...others, TOOL] : others);
+    });
+    pi.on("tool_call", async (event: any) => {
+      if (event.toolName === TOOL && !on) {
+        return { block: true, reason: "Image generation is turned off for Code in Pistachio's settings." };
+      }
+    });
   }
 
   const properties: Record<string, unknown> = {

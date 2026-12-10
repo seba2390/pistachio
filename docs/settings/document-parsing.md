@@ -73,7 +73,7 @@ Code sessions
 
 ## Viewers
 
-Click an attached file to open it in the app.
+Click an attached file to open it in the app. Esc closes a viewer.
 
 - **PDF viewer**: pages drawn as you scroll, light or dark pages (the sun or moon button), links,
   zoom with the buttons, ⌘+ / ⌘- / ⌘0 or a pinch. Another button opens the file in your usual app.

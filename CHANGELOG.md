@@ -6,6 +6,91 @@ All notable changes to PI-gui are listed here. The format follows
 
 ## [Unreleased]
 
+## [0.7.4] - 2026-12-10
+
+### Added
+
+- **Connection lights in the model menu.** A model you host yourself, on this computer or
+  another device (also from a session on an SSH host), has a light before its name: yellow
+  while Pistachio checks whether its server answers, green when it does, red when it doesn't.
+  Opening the menu checks again. The picked model shows its light under the message box too.
+- **Share a generated picture.** In a conversation in a project, a picture made with
+  generate_image has a share button beside its corner button.
+- **Sharing files in a project.** Point at a file link in an answer and click the share button
+  at its left, or use the share button on a file in the Files tab, or Share all files under it
+  (it asks first, with the count and size). In a shared project the file is shared; in a local
+  one it joins the project. Added files are followed: changes and renames reach the project,
+  and deleting one on your computer keeps it there ("deleted here"). Remove from the project,
+  on its row in the sidebar, takes it out (and out of Drive).
+- **A file's state in a shared project.** Its row shows a spinner while it uploads, a green
+  light once it is shared and a red one when syncing fails.
+- **Sharing modes.** After creating a shared project, a card asks what it shares by itself:
+  Everything (your conversations and the files they make), Files only, or Only what I share.
+  With Files or Everything, what the agent writes, and documents its commands make (a PDF from
+  LaTeX), join when it finishes.
+- **Shared conversations.** With Everything, the others see your conversations under the
+  project, read only, and Copy to continue makes one of their own from them.
+- **Read or Read and write.** The new invite dialog takes addresses as chips, with the access
+  they get beside them and the people with access below; the owner can change someone's access
+  or remove them. Readers get the files but share nothing.
+- **Project settings.** A gear on a project opens its name, sharing mode, members and Delete.
+- **Share one conversation.** In a shared project that doesn't share everything, a chat or Code
+  session is shared on its own with the share icon on its sidebar row or **Share** at the top
+  right of the window. Shared ones show a green people icon; **Shared** → **Stop sharing**
+  takes one out of Drive.
+
+### Changed
+
+- **Your Google account at the bottom of the sidebar.** Its face and name, centered above
+  Settings; point at it for its address and a **Log out** icon. Logging out hides the account's shared projects until it signs in
+  again, and another account lists only its own.
+- **Removing someone from a shared project is instant.** They leave the list at once; Drive
+  follows in the background, and they come back if it fails.
+- **Pistachio asks before joining a shared project** from a link, saying who shared it and
+  that its files download to your computer: any web page or email can open a join link.
+- **Release builds give secrets only to the steps that use them**, and every GitHub Action is
+  pinned to an exact commit.
+- **One set of names for what a project shares.** A shared project's settings now say
+  **Everything**, **Files only** and **Only what I share**, as the card after making one does;
+  a local project's say **Agent's files** and **Only what I add**.
+- **The Projects documentation is rewritten** to be shorter and in the order you meet things.
+- **Sign in from the sidebar.** Signed out, a **Sign in with Google** button takes the
+  account's place.
+- **A new project starts with a session or a chat.** Its start screen shows **New session**
+  and **New chat** side by side under one π, each starting a conversation in the project.
+- **An invitation opens Pistachio in Projects.**
+- **Clearer problems, in a box that says what to do.** A saved SSH connection that fails shows
+  why under it, in full, with **Connect again**; when macOS may be blocking the local network,
+  the box shows the way to the setting and opens it. The connect dialog and the Deploy new model
+  page use the same box.
+- **Why fewer than four models are suggested.** A note above the suggestions says which tiers
+  are left out and why, such as a device whose models run on the processor alone.
+- **Invitations come from Pistachio.** Inviting someone to a shared project sends them an email
+  from your Gmail with the Pistachio logo and an **Open in Pistachio** button, instead of Google
+  Drive's sharing email with its button to Drive. The first invite asks, in your browser, to
+  allow Pistachio to send email as you. Without that, or for an address with no Google account,
+  Google Drive's email carries the link as before.
+- The agent is no longer told about a project's files folder, and the sandbox no longer opens
+  it to commands: Pistachio copies files in itself.
+- PDFs and pictures always open in Pistachio's viewer, also from links in Code sessions.
+
+### Fixed
+
+- **Sign in under a shared project signs in.** It opened Settings, or closed them when they were
+  open, so pressing it again only switched back and forth; it now opens Google's sign-in page.
+  After a failed sign-in, the line says why it failed.
+- **A model that doesn't start on another device says why.** Pistachio showed the last line of
+  the engine's log ("exiting due to HTTP server error"); it now reads the cause from the end of
+  the log and says it plainly, with **Copy engine log**. When the port is taken by another
+  program, the model moves to a free port and starts again by itself, and free ports are
+  checked on all of the device's addresses.
+- **The scan of another device says why its graphics aren't used.** An NVIDIA card whose driver
+  isn't installed or doesn't answer was reported as no graphics at all; the scan now names the
+  card and says what to do.
+- Esc closes the picture and text viewers, like the PDF viewer.
+- generate_image's switch for Code in Settings → Tools now decides whether Code sessions get it;
+  before, they had it whatever the switch said.
+
 ## [0.7.3] - 2026-12-10
 
 ### Fixed
@@ -1241,7 +1326,8 @@ chats, skills and model management. Changes since the last private build:
 - A corrupt `hosts.json` is kept as a backup.
 - A remembered terminal height can no longer squeeze out the chat.
 
-[Unreleased]: https://github.com/seba2390/pistachio/compare/v0.7.3...HEAD
+[Unreleased]: https://github.com/seba2390/pistachio/compare/v0.7.4...HEAD
+[0.7.4]: https://github.com/seba2390/pistachio/compare/v0.7.3...v0.7.4
 [0.7.3]: https://github.com/seba2390/pistachio/compare/v0.7.2...v0.7.3
 [0.7.2]: https://github.com/seba2390/pistachio/compare/v0.7.1...v0.7.2
 [0.7.1]: https://github.com/seba2390/pistachio/compare/v0.7.0...v0.7.1

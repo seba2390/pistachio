@@ -17,7 +17,22 @@ pub const TOOLBAR: f32 = 44.;
 
 /// Opens `viewer` with the keyboard on `focus`. Esc or a click outside closes it.
 pub fn open<V: Render>(viewer: Entity<V>, focus: FocusHandle, window: &mut Window, cx: &mut App) {
+    // Esc closes it wherever the keyboard is (a text editor, a canvas, nowhere while the file
+    // loads), before anything else gets the key. Kept as long as the dialog is.
+    let this_window = window.window_handle().window_id();
+    let escape = std::rc::Rc::new(cx.intercept_keystrokes(move |event, window, cx| {
+        let key = &event.keystroke;
+        if window.window_handle().window_id() == this_window
+            && key.key == "escape"
+            && !key.modifiers.modified()
+            && window.has_active_dialog(cx)
+        {
+            cx.stop_propagation();
+            window.close_dialog(cx);
+        }
+    }));
     window.open_dialog(cx, move |dialog, window, cx| {
+        let _escape = &escape;
         dialog
             .w(dialog_size(window, cx).width)
             .centered()

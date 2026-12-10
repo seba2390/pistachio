@@ -4,12 +4,16 @@
 
 use std::collections::{HashMap, HashSet};
 use std::path::Path;
+use std::sync::Arc;
 use std::time::Duration;
 
-use google::{Account, Drive};
+use google::gmail::{Email, Inline};
+use google::oauth::{self, Cancelled, SignIn};
+use google::{Account, Drive, Gmail, Session};
 use gpui_kit::component::WindowExt as _;
 use gpui_kit::component::notification::Notification;
 use gpui_kit::{App, AppContext as _, Global};
+use projects::invitation::{self, LOGO_ID, LOGO_PNG};
 use projects::remote::{Remote, RemoteEntry, Round, run_round};
 use projects::shared::{self, DRIVE_MARK, MEMBERS, Member, MemberFile, Shared};
 use projects::sync::Direction;
@@ -19,6 +23,10 @@ use crate::projects::Projects;
 
 /// How often shared projects sync while Pistachio is open.
 const SYNC_EVERY: Duration = Duration::from_secs(30);
+
+/// How long Google's page asking to send invitations from Gmail may take; after that, Google
+/// Drive sends them.
+const GMAIL_CONSENT_TIMEOUT: Duration = Duration::from_mins(3);
 
 #[derive(Default)]
 pub struct SharedProjects {
@@ -58,8 +66,18 @@ pub fn problem(project: &projects::Project, cx: &App) -> Option<Problem> {
         if google.signing_in() {
             return None;
         }
+        // After a failed sign-in, or when Google signed the account out, why.
+        let text = google.error().map_or_else(
+            || "Sign in with Google to sync this project.".into(),
+            |error| {
+                let mut chars = error.chars();
+                chars
+                    .next()
+                    .map_or_else(String::new, |c| c.to_uppercase().chain(chars).collect())
+            },
+        );
         return Some(Problem {
-            text: "Sign in with Google to sync this project.".into(),
+            text,
             fix: Fix::SignIn,
         });
     }
@@ -192,6 +210,10 @@ struct Job {
     shared: Shared,
     artifacts: std::path::PathBuf,
     state: std::path::PathBuf,
+    /// The project's folder here.
+    folder: std::path::PathBuf,
+    /// Its conversations, when this member shares them.
+    conversations: Option<Vec<std::path::PathBuf>>,
 }
 
 /// Starts a sync round of every shared project (or asks for another after the one under way).
@@ -206,9 +228,16 @@ pub fn sync_all(cx: &mut App) {
         .iter()
         .filter_map(|project| {
             let shared = project.shared.clone()?;
+            // Another account's projects wait until it signs in again.
+            if !shared.belongs_to(&me.email) {
+                return None;
+            }
+            let folder = projects.folder(&project.id)?;
             Some(Job {
                 artifacts: projects.artifacts(&project.id)?,
-                state: projects.folder(&project.id)?.join(shared::SYNC_STATE),
+                state: folder.join(shared::SYNC_STATE),
+                folder,
+                conversations: project.shared_conversations(),
                 id: project.id.clone(),
                 shared,
             })
@@ -249,9 +278,33 @@ fn sync_one(drive: &Drive, job: &Job, me: &Account) -> anyhow::Result<(Round, Ve
         &job.artifacts,
         &job.shared.artifacts_id,
         &job.state,
-        Direction::Both,
+        // Who only reads gets the files; what they change here isn't shared.
+        if job.shared.can_write(&me.email) {
+            Direction::Both
+        } else {
+            Direction::Down
+        },
         me.label(),
     )?;
+    let can_write = job.shared.can_write(&me.email);
+    let talks = projects::conversations::sync(
+        &remote,
+        &job.folder,
+        &job.shared.folder_id,
+        &me.email,
+        job.conversations.as_deref(),
+        can_write,
+        me.label(),
+    )
+    .map_err(|error| error.context("sharing conversations"))?;
+    if talks.changed() {
+        log::info!(
+            "synced project {}'s conversations: {} up, {} down",
+            job.id,
+            talks.uploaded,
+            talks.downloaded
+        );
+    }
     if round.changed() {
         log::info!(
             "synced project {}: {} up, {} down, {} deleted, {} conflicts",
@@ -341,6 +394,7 @@ fn members(drive: &Drive, shared: &Shared) -> anyhow::Result<Vec<Member>> {
             let owner = permission.role == "owner";
             Some(Member {
                 joined: owner || joined.contains(&email),
+                reader: shared::Access::of_role(&permission.role) == shared::Access::Read,
                 name: permission.display_name.unwrap_or_default(),
                 email,
                 owner,
@@ -409,15 +463,20 @@ fn make_folders(drive: &Drive, name: &str, me: &Account) -> anyhow::Result<Share
             name: me.name.clone(),
             joined: true,
             owner: true,
+            reader: false,
         }],
+        account: me.email.to_lowercase(),
     })
 }
 
-/// Makes a shared project named `name`: here first, then its folder in Drive. `done` hears
-/// the project's id, or why it couldn't be shared (then it stays a local project).
+/// Makes a shared project named `name`: here first, then its folder in Drive. `made` hears
+/// its id and name as soon as it is made here; `done` hears the id once it is shared, or why
+/// it couldn't be (then it stays a local project, or isn't made at all when `made` wasn't
+/// called).
 pub fn create(
     cx: &mut App,
     name: &str,
+    made: impl FnOnce(String, String, &mut App),
     done: impl FnOnce(Result<String, String>, &mut App) + 'static,
 ) {
     let google = cx.global::<Google>();
@@ -430,6 +489,7 @@ pub fn create(
         Err(error) => return done(Err(error), cx),
     };
     let (id, name) = (project.id.clone(), project.name.clone());
+    made(id.clone(), name.clone(), cx);
     cx.spawn(async move |cx| {
         let result = cx
             .background_spawn(async move { make_folders(&drive, &name, &me) })
@@ -449,15 +509,182 @@ pub fn create(
     .detach();
 }
 
-/// Shares project `id` with `emails`; Google emails them the invitation. `done` hears how
-/// many were invited, or the first failure.
+/// Whether `project` is listed: a shared one only with the Google account it belongs to, and
+/// none after signing out, until someone signs in. When Google signed the account out, they
+/// stay, with Sign in.
+pub fn shown(project: &projects::Project, cx: &App) -> bool {
+    let (Some(shared), Some(google)) = (&project.shared, cx.try_global::<Google>()) else {
+        return true;
+    };
+    match google.account() {
+        Some(me) => shared.belongs_to(&me.email),
+        None => !google.logged_out(),
+    }
+}
+
+/// How conversation `session` (on this computer) is shared, when it is in a shared project
+/// this account may write to.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct SessionShare {
+    pub project: String,
+    pub project_name: String,
+    pub shared: bool,
+    /// The project shares every conversation (Everything): this one can't be shared alone.
+    pub everything: bool,
+}
+
+pub fn session_share(session: &Path, cx: &App) -> Option<SessionShare> {
+    let project = cx.try_global::<Projects>()?.of(session, None)?;
+    if project.shared.is_none()
+        || !project.contains(session)
+        || !shown(project, cx)
+        || !can_write(project, cx)
+    {
+        return None;
+    }
+    Some(SessionShare {
+        project: project.id.clone(),
+        project_name: project.name.clone(),
+        shared: project.shares(session),
+        everything: project.sharing.conversations(),
+    })
+}
+
+/// Shares conversation `session` of project `id` with its members (or stops), and syncs.
+pub fn share_session(cx: &mut App, id: &str, session: &Path, shared: bool) {
+    Projects::set_session_shared(cx, id, session, shared);
+    sync_all(cx);
+    cx.refresh_windows();
+}
+
+/// Whether this Google account may change shared project `id`'s files (yes for a project
+/// that isn't shared).
+pub fn can_write(project: &projects::Project, cx: &App) -> bool {
+    let Some(shared) = &project.shared else {
+        return true;
+    };
+    cx.try_global::<Google>()
+        .and_then(|google| google.account())
+        .is_none_or(|me| shared.can_write(&me.email))
+}
+
+/// Gives member `email` of shared project `id` `access`. `done` hears how it went.
+pub fn set_access(
+    cx: &mut App,
+    id: &str,
+    email: String,
+    access: shared::Access,
+    done: impl FnOnce(Result<(), String>, &mut App) + 'static,
+) {
+    change_member(cx, id, email, done, move |drive, folder, permission| {
+        drive.set_role(folder, permission, access.role())
+    });
+}
+
+/// Takes member `email` out of shared project `id` (their access to the Drive folder ends).
+/// They leave the list at once; Drive follows in the background, and they come back if it
+/// refuses.
+pub fn remove_member(
+    cx: &mut App,
+    id: &str,
+    email: String,
+    done: impl FnOnce(Result<(), String>, &mut App) + 'static,
+) {
+    let before = cx
+        .global::<Projects>()
+        .get(id)
+        .and_then(|project| project.shared.as_ref())
+        .map(|shared| shared.members.clone());
+    if let Some(before) = &before {
+        let rest = before
+            .iter()
+            .filter(|member| member.email != email)
+            .cloned()
+            .collect();
+        set_members(cx, id, rest);
+    }
+    let project = id.to_owned();
+    let done = move |result: Result<(), String>, cx: &mut App| {
+        if result.is_err()
+            && let Some(before) = before
+        {
+            set_members(cx, &project, before);
+        }
+        done(result, cx);
+    };
+    change_member(cx, id, email, done, |drive, folder, permission| {
+        drive.unshare(folder, permission)
+    });
+}
+
+/// Does `change` to member `email`'s permission on project `id`'s Drive folder, then reads the
+/// members again.
+fn change_member(
+    cx: &mut App,
+    id: &str,
+    email: String,
+    done: impl FnOnce(Result<(), String>, &mut App) + 'static,
+    change: impl FnOnce(&Drive, &str, &str) -> anyhow::Result<()> + Send + 'static,
+) {
+    let Some(drive) = cx.global::<Google>().drive() else {
+        done(Err("Sign in with Google first.".into()), cx);
+        return;
+    };
+    let Some(shared) = cx
+        .global::<Projects>()
+        .get(id)
+        .and_then(|project| project.shared.clone())
+    else {
+        return;
+    };
+    let id = id.to_owned();
+    cx.spawn(async move |cx| {
+        let result = cx
+            .background_spawn(async move {
+                let permission = drive
+                    .permissions(&shared.folder_id)?
+                    .into_iter()
+                    .find(|permission| {
+                        permission
+                            .email_address
+                            .as_deref()
+                            .and_then(shared::email_key)
+                            .as_deref()
+                            == Some(email.as_str())
+                    })
+                    .ok_or_else(|| anyhow::anyhow!("{email} isn't in the project"))?;
+                change(&drive, &shared.folder_id, &permission.id)?;
+                members(&drive, &shared)
+            })
+            .await;
+        cx.update(|cx| match result {
+            Ok(members) => {
+                set_members(cx, &id, members);
+                done(Ok(()), cx);
+            }
+            Err(error) => {
+                Google::check_signed_out(&error, cx);
+                done(Err(friendly(&error)), cx);
+            }
+        });
+    })
+    .detach();
+}
+
+/// Shares project `id` with `emails`, with `access`, and emails them Pistachio's invitation
+/// from the inviter's Gmail (the first time, Google's page asks them to allow it), else Google
+/// Drive's sharing email. `done` hears how many were invited, or the first failure.
 pub fn invite(
     cx: &mut App,
     id: &str,
     emails: Vec<String>,
+    access: shared::Access,
     done: impl FnOnce(Result<usize, String>, &mut App) + 'static,
 ) {
-    let Some(drive) = cx.global::<Google>().drive() else {
+    let google = cx.global::<Google>();
+    let (Some(drive), Some(session), Some(client)) =
+        (google.drive(), google.session(), google.client())
+    else {
         done(Err("Sign in with Google first.".into()), cx);
         return;
     };
@@ -470,11 +697,49 @@ pub fn invite(
     };
     let id = id.to_owned();
     cx.spawn(async move |cx| {
+        let gmail = gmail_session(session, client, cx).await;
         let result = cx
             .background_spawn(async move {
+                let sender = gmail.as_ref().map(|session| {
+                    (
+                        Gmail::new(session.clone()),
+                        session.account().label().to_owned(),
+                        session.account().email.clone(),
+                    )
+                });
+                let mut gmail = sender.as_ref().map(|(gmail, name, from)| {
+                    let letter = invitation::invitation(
+                        &project.name,
+                        &shared.folder_id,
+                        name,
+                        from,
+                        access,
+                    );
+                    (gmail, letter)
+                });
                 let message = shared::invite_message(&project.name, &shared.folder_id);
+                let (folder, role) = (shared.folder_id.as_str(), access.role());
                 for email in &emails {
-                    drive.share(&shared.folder_id, email, "writer", Some(&message))?;
+                    let Some((sender, letter)) = &gmail else {
+                        drive.share(folder, email, role, Some(&message))?;
+                        continue;
+                    };
+                    let permission = match drive.share(folder, email, role, None) {
+                        Ok(permission) => permission,
+                        // No Google account: only Drive's email lets them in.
+                        Err(error) if google::drive::needs_email(&error) => {
+                            drive.share(folder, email, role, Some(&message))?;
+                            continue;
+                        }
+                        Err(error) => return Err(error),
+                    };
+                    if let Err(error) = sender.send(&invitation_email(email, letter)) {
+                        log::warn!("the invitation from Gmail failed, Drive sends it: {error:#}");
+                        gmail = None;
+                        // Shared again with Drive's email, which only a new share sends.
+                        drive.unshare(folder, &permission.id)?;
+                        drive.share(folder, email, role, Some(&message))?;
+                    }
                 }
                 Ok::<_, anyhow::Error>((emails.len(), members(&drive, &shared)?))
             })
@@ -491,6 +756,79 @@ pub fn invite(
         });
     })
     .detach();
+}
+
+/// The session to send invitations from Gmail with, asking the account to allow it the first
+/// time (in the browser); `None` when Google Drive sends them instead.
+async fn gmail_session(
+    session: Arc<Session>,
+    client: google::Client,
+    cx: &mut gpui_kit::AsyncApp,
+) -> Option<Arc<Session>> {
+    if session.account().gmail_declined {
+        return None;
+    }
+    let granted = {
+        let session = session.clone();
+        cx.background_spawn(async move { session.granted(oauth::GMAIL_SEND_SCOPE) })
+            .await
+    };
+    match granted {
+        Ok(true) => return Some(session),
+        Ok(false) => {}
+        Err(error) => {
+            log::warn!("can't tell whether Pistachio may send email: {error:#}");
+            return None;
+        }
+    }
+    let sign_in = SignIn::start_gmail(&client, &session.account().email)
+        .inspect_err(|error| log::warn!("asking to send email: {error:#}"))
+        .ok()?;
+    cx.update(|cx| {
+        cx.open_url(sign_in.url());
+        notify(
+            cx,
+            Notification::info(
+                "To send your invitation from your Gmail, allow it on Google's page in your browser.",
+            ),
+        );
+    });
+    let allowed = cx
+        .background_spawn(
+            async move { session.allow_gmail(sign_in, GMAIL_CONSENT_TIMEOUT, || false) },
+        )
+        .await;
+    match allowed {
+        Ok(session) => {
+            let session = Arc::new(session);
+            cx.update(|cx| Google::update_session(session.clone(), cx));
+            Some(session)
+        }
+        Err(error) if error.is::<Cancelled>() => {
+            cx.update(Google::decline_gmail);
+            None
+        }
+        Err(error) => {
+            log::warn!("allowing Pistachio to send email: {error:#}");
+            None
+        }
+    }
+}
+
+/// `letter`, to `to`, with the logo in it.
+fn invitation_email(to: &str, letter: &invitation::Invitation) -> Email {
+    Email {
+        to: to.to_owned(),
+        subject: letter.subject.clone(),
+        text: letter.text.clone(),
+        html: letter.html.clone(),
+        inline: vec![Inline {
+            id: LOGO_ID.to_owned(),
+            mime: "image/png".to_owned(),
+            file_name: "pistachio.png".to_owned(),
+            bytes: LOGO_PNG.to_vec(),
+        }],
+    }
 }
 
 /// Why a sync round failed, said plainly.
@@ -529,6 +867,7 @@ pub fn join(cx: &mut App, folder_id: &str) {
     if !shared::is_drive_id(folder_id) {
         return;
     }
+    show_projects(cx);
     if let Some(project) = cx.global::<Projects>().by_drive_folder(folder_id) {
         notify(
             cx,
@@ -553,7 +892,82 @@ pub fn join(cx: &mut App, folder_id: &str) {
         Google::sign_in(cx);
         return;
     };
+    // Asked first: any page or message can open a join link, and joining downloads the
+    // project's files (and shares what is added to it).
     let folder_id = folder_id.to_owned();
+    cx.spawn(async move |cx| {
+        let looked_up = {
+            let (drive, folder_id) = (drive.clone(), folder_id.clone());
+            cx.background_spawn(async move { invitation_of(&drive, &folder_id) })
+                .await
+        };
+        cx.update(|cx| match looked_up {
+            Ok((name, owner)) => ask_to_join(cx, name, owner, drive, folder_id, me),
+            Err(error) => {
+                Google::check_signed_out(&error, cx);
+                notify(
+                    cx,
+                    Notification::error(format!("Couldn't join the project. {}", friendly(&error))),
+                );
+            }
+        });
+    })
+    .detach();
+}
+
+/// The name of the Drive folder `folder_id` and its owner's address, if Drive tells.
+fn invitation_of(drive: &Drive, folder_id: &str) -> anyhow::Result<(String, Option<String>)> {
+    let folder = drive.get(folder_id)?;
+    let owner = drive
+        .permissions(folder_id)
+        .ok()
+        .and_then(|permissions| {
+            permissions
+                .into_iter()
+                .find(|permission| permission.role == "owner")
+        })
+        .and_then(|permission| permission.email_address);
+    Ok((folder.name, owner))
+}
+
+/// Asks whether to join the project `name` (shared by `owner`), and joins it on yes.
+fn ask_to_join(
+    cx: &mut App,
+    name: String,
+    owner: Option<String>,
+    drive: Drive,
+    folder_id: String,
+    me: Account,
+) {
+    let Some(handle) = cx
+        .active_window()
+        .or_else(|| cx.windows().into_iter().next())
+    else {
+        return;
+    };
+    let description = format!(
+        "{} shared it with you. Its files download to this computer, and what you add to it is \
+         shared with its members.",
+        owner.as_deref().unwrap_or("Someone")
+    );
+    let _ = handle.update(cx, move |_, window, cx| {
+        window.open_alert_dialog(cx, move |alert, _, _| {
+            let (drive, folder_id, me) = (drive.clone(), folder_id.clone(), me.clone());
+            alert
+                .title(format!("Join \u{201c}{name}\u{201d}?"))
+                .description(description.clone())
+                .confirm()
+                .ok_text("Join")
+                .on_ok(move |_, _, cx| {
+                    join_now(cx, drive.clone(), folder_id.clone(), me.clone());
+                    true
+                })
+        });
+    });
+}
+
+/// Adds `me` to the project in `folder_id` and makes it here.
+fn join_now(cx: &mut App, drive: Drive, folder_id: String, me: Account) {
     cx.spawn(async move |cx| {
         let result = cx
             .background_spawn(async move { joined_folders(&drive, &folder_id, &me) })
@@ -564,7 +978,6 @@ pub fn join(cx: &mut App, folder_id: &str) {
                     Projects::set_shared(cx, &project.id, Some(shared));
                     sync_all(cx);
                     notify(cx, Notification::info(format!("You joined \"{name}\".")));
-                    show_projects(cx);
                 }
                 Err(error) => notify(cx, Notification::error(error)),
             },
@@ -605,6 +1018,7 @@ fn joined_folders(
         artifacts_id,
         members_id,
         members: Vec::new(),
+        account: me.email.to_lowercase(),
     };
     shared.members = members(drive, &shared)?;
     shared.owner = shared
@@ -616,7 +1030,7 @@ fn joined_folders(
 }
 
 /// Shows `notification` in the window in front.
-fn notify(cx: &mut App, notification: Notification) {
+pub(crate) fn notify(cx: &mut App, notification: Notification) {
     let Some(handle) = cx
         .active_window()
         .or_else(|| cx.windows().into_iter().next())
@@ -634,8 +1048,12 @@ fn show_projects(cx: &mut App) {
         .active_window()
         .or_else(|| cx.windows().into_iter().next())
     {
-        let _ = handle.update(cx, |_, window, cx| {
-            window.dispatch_action(Box::new(crate::actions::ShowProjects), cx);
+        // After the next frame: a link that started Pistachio comes before its window is drawn.
+        let _ = handle.update(cx, |_, window, _| {
+            window.on_next_frame(|window, cx| {
+                window.dispatch_action(Box::new(crate::actions::ShowProjects), cx);
+            });
+            window.refresh();
         });
     }
 }
@@ -651,6 +1069,94 @@ pub fn open_url(cx: &mut App, url: &str) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[gpui_kit::test]
+    fn logging_out_hides_the_accounts_shared_projects(cx: &mut gpui_kit::TestAppContext) {
+        let dir = tempfile::tempdir().unwrap();
+        let store = projects::Store::new(dir.path().join("projects"));
+        let account = |email: &str| Account {
+            email: email.into(),
+            name: "Ann".into(),
+            refresh_token: "token".into(),
+            gmail_declined: false,
+        };
+        cx.update(|cx| {
+            cx.set_global(Projects::with_store(Some(store)));
+            cx.set_global(Google::signed_in_for_test(account("ann@x.dk"), dir.path()));
+            let local = Projects::create(cx, "Local").unwrap();
+            let mine = Projects::create(cx, "Mine").unwrap();
+            let theirs = Projects::create(cx, "Theirs").unwrap();
+            let shared = |account: &str| Shared {
+                account: account.into(),
+                ..Shared::default()
+            };
+            Projects::set_shared(cx, &mine.id, Some(shared("ann@x.dk")));
+            Projects::set_shared(cx, &theirs.id, Some(shared("bo@x.dk")));
+            let shown_ids = |cx: &App| -> Vec<String> {
+                let projects = cx.global::<Projects>();
+                projects
+                    .list()
+                    .iter()
+                    .filter(|project| shown(project, cx))
+                    .map(|project| project.id.clone())
+                    .collect()
+            };
+            let mut ids = shown_ids(cx);
+            ids.sort();
+            let mut expected = vec![local.id.clone(), mine.id.clone()];
+            expected.sort();
+            assert_eq!(ids, expected);
+
+            Google::sign_out(cx);
+            assert!(cx.global::<Google>().logged_out());
+            assert_eq!(shown_ids(cx), vec![local.id.clone()]);
+        });
+        // Still hidden after a restart, until someone signs in.
+        assert!(dir.path().join("google").join("signed-out").exists());
+    }
+
+    #[gpui_kit::test]
+    fn a_conversation_is_shared_on_its_own(cx: &mut gpui_kit::TestAppContext) {
+        let dir = tempfile::tempdir().unwrap();
+        let store = projects::Store::new(dir.path().join("projects"));
+        let session = Path::new("/s/1.jsonl");
+        cx.update(|cx| {
+            cx.set_global(Projects::with_store(Some(store)));
+            let ann = Account {
+                email: "ann@x.dk".into(),
+                name: "Ann".into(),
+                refresh_token: "token".into(),
+                gmail_declined: false,
+            };
+            cx.set_global(Google::signed_in_for_test(ann, dir.path()));
+            let project = Projects::create(cx, "Trip").unwrap();
+            Projects::add_session(cx, &project.id, session);
+            // Not shared: nothing to share.
+            assert_eq!(session_share(session, cx), None);
+            Projects::set_shared(
+                cx,
+                &project.id,
+                Some(Shared {
+                    account: "ann@x.dk".into(),
+                    ..Shared::default()
+                }),
+            );
+            let share = session_share(session, cx).unwrap();
+            assert!(!share.shared && !share.everything);
+            Projects::set_session_shared(cx, &project.id, session, true);
+            assert!(session_share(session, cx).unwrap().shared);
+            let shared = cx.global::<Projects>().get(&project.id).unwrap().clone();
+            assert_eq!(
+                shared.shared_conversations(),
+                Some(vec![session.to_path_buf()])
+            );
+            // Out of the project, it is no longer shared.
+            Projects::remove_sessions(cx, &[session.to_path_buf()]);
+            let left = cx.global::<Projects>().get(&project.id).unwrap().clone();
+            assert_eq!(left.shared_sessions, Vec::<std::path::PathBuf>::new());
+            assert_eq!(left.shared_conversations(), None);
+        });
+    }
 
     #[test]
     fn says_why_a_sync_failed_plainly() {

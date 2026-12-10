@@ -404,19 +404,13 @@ impl ConnectFlow {
                         ),
                 )
                 .into_any_element(),
-            HostStatus::Failed(error) => v_flex()
-                .gap_2()
-                .child(message(format!("Could not connect to {label}.")))
-                .child(div().text_xs().text_color(error_color).child(error.clone()))
-                .child(
-                    h_flex().justify_end().child(
-                        Button::new("retry-connect")
-                            .primary()
-                            .label("Retry")
-                            .on_click(cx.listener(|this, _, _, cx| this.retry(false, cx))),
-                    ),
-                )
-                .into_any_element(),
+            HostStatus::Failed(error) => {
+                let this = cx.entity().downgrade();
+                super::failure_notice("connect-failure", &label, error, move |_, cx| {
+                    let _ = this.update(cx, |this, cx| this.retry(false, cx));
+                })
+                .into_any_element()
+            }
         }
     }
 

@@ -101,6 +101,16 @@ Darwin)
   echo "@lscpu"; lscpu 2>/dev/null | grep -m1 '^Model name'
   echo "@meminfo"; grep -m1 '^MemTotal' /proc/meminfo
   echo "@nvidia"; nvidia-smi --query-gpu=name,memory.total,driver_version --format=csv,noheader,nounits 2>/dev/null | head -n 1
+  echo "@nvsmi"
+  if ! command -v nvidia-smi >/dev/null 2>&1; then echo missing
+  elif ! out=$(nvidia-smi -L 2>&1); then echo failed; echo "$out" | grep -v '^[[:space:]]*$' | head -n 2
+  fi
+  echo "@gpus"
+  if command -v lspci >/dev/null 2>&1; then
+    lspci 2>/dev/null | grep -Ei 'vga|3d controller|display controller'
+  else
+    for d in /sys/class/drm/card*/device; do [ -f "$d/vendor" ] && echo "pci $(cat "$d/vendor")"; done | sort -u
+  fi
   ;;
 esac
 echo "@df"; df -k "$R" 2>/dev/null
@@ -214,6 +224,97 @@ pub struct Scan {
     pub state: State,
     /// Tools the scripts need that the device lacks (`curl`, `tar`).
     pub missing_tools: Vec<String>,
+    /// Why the graphics the device has aren't used, when it has some Pistachio doesn't use.
+    pub graphics_note: Option<GraphicsNote>,
+}
+
+/// Why a device's graphics card isn't used for models.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct GraphicsNote {
+    pub title: String,
+    pub body: String,
+    /// Something to fix (a driver), rather than a card Pistachio doesn't use.
+    pub fixable: bool,
+}
+
+/// What the scan saw of a device's graphics cards (`lspci`'s display controllers, else the PCI
+/// vendor ids in `/sys`) and of `nvidia-smi` (`missing`, or `failed` and its words), when
+/// `nvidia-smi` found no card: why none is used.
+fn graphics_note(gpus: &[&str], nvsmi: &[&str]) -> Option<GraphicsNote> {
+    let named = |vendor: &str, ids: &str| -> Option<String> {
+        let line = gpus.iter().find(|line| {
+            let lower = line.to_ascii_lowercase();
+            lower.contains(&vendor.to_ascii_lowercase()) || lower.contains(ids)
+        })?;
+        // `01:00.0 3D controller: NVIDIA Corporation GA107GLM [RTX A500 Laptop GPU] (rev a1)`.
+        let model = line
+            .split_once('[')
+            .and_then(|(_, rest)| rest.split_once(']'))
+            .map(|(model, _)| model.trim())
+            .filter(|model| !model.is_empty());
+        Some(match model {
+            Some(model)
+                if model
+                    .to_ascii_lowercase()
+                    .starts_with(&vendor.to_ascii_lowercase()) =>
+            {
+                model.to_owned()
+            }
+            Some(model) => format!("{vendor} {model}"),
+            None => format!("An {vendor} card"),
+        })
+    };
+    let first = |name: String| {
+        let mut chars = name.chars();
+        chars.next().map_or_else(String::new, |c| {
+            c.to_uppercase().chain(chars).collect::<String>()
+        })
+    };
+    if let Some(card) = named("NVIDIA", "0x10de") {
+        let then = "Then scan again. Until then, models run on the processor.";
+        return match nvsmi.first().map(|line| line.trim()) {
+            Some("missing") => Some(GraphicsNote {
+                title: "An NVIDIA card is there, but its driver isn't installed".to_owned(),
+                body: format!(
+                    "{}. Pistachio reads NVIDIA cards with nvidia-smi, which comes with \
+                     NVIDIA's driver. Install the driver (on Ubuntu: sudo ubuntu-drivers \
+                     install) and restart the device. {then}",
+                    first(card)
+                ),
+                fixable: true,
+            }),
+            Some("failed") => {
+                let said = nvsmi[1..].join(" ");
+                let said = said.trim();
+                Some(GraphicsNote {
+                    title: "An NVIDIA card is there, but its driver doesn't answer".to_owned(),
+                    body: format!(
+                        "{}. {}This usually means the driver was updated without a restart, \
+                         or doesn't match the system's kernel: restart the device, and if that \
+                         doesn't help, update or reinstall NVIDIA's driver. {then}",
+                        first(card),
+                        if said.is_empty() {
+                            String::new()
+                        } else {
+                            format!("nvidia-smi says: \u{201c}{said}\u{201d}. ")
+                        }
+                    ),
+                    fixable: true,
+                })
+            }
+            _ => None,
+        };
+    }
+    let other = named("AMD", "0x1002")
+        .or_else(|| named("Intel", "0x8086"))
+        .or_else(|| named("ATI", "0x1002"))?;
+    Some(GraphicsNote {
+        title: format!("{} isn't used for models", first(other)),
+        body: "On another device, Pistachio runs models on an NVIDIA card or an Apple chip; \
+               with other graphics they run on the processor."
+            .to_owned(),
+        fixable: false,
+    })
 }
 
 /// Reads what [`scan_script`] printed.
@@ -282,9 +383,16 @@ pub fn parse_scan(text: &str) -> Result<Scan, String> {
     if hardware.ram == 0 {
         return Err("the device did not say how much memory it has".into());
     }
+    let graphics_note = if hardware.gpu.is_none() && hardware.apple.is_none() {
+        let lines = |name: &str| map.get(name).cloned().unwrap_or_default();
+        graphics_note(&lines("gpus"), &lines("nvsmi"))
+    } else {
+        None
+    };
     Ok(Scan {
         hardware,
         state: parse_status(text),
+        graphics_note,
         missing_tools: map.get("missing").map_or_else(Vec::new, |lines| {
             lines
                 .iter()
@@ -427,16 +535,27 @@ echo done"#,
     Ok(script)
 }
 
-/// Picks a port on the device that no setup has (`taken`) and nothing listens on. Prints
-/// `port <port>`. Read with [`parse_line`].
+/// Picks a port on the device that no setup has (`taken`) and nothing listens on, on any of
+/// its addresses (`ss`, else `lsof`, besides a connection to it). Prints `port <port>`. Read
+/// with [`parse_line`].
 pub fn port_script(taken: &[u16]) -> String {
     let taken = taken.iter().fold(String::new(), |mut all, port| {
         let _ = write!(all, " {port}");
         all
     });
     format!(
-        r#"{PREAMBLE}for p in $(seq {FIRST_PORT} {last}); do
+        r#"{PREAMBLE}listened() {{
+  if command -v ss >/dev/null 2>&1; then
+    ss -tln 2>/dev/null | awk '{{print $4}}' | grep -q "[:.]$1\$"
+  elif command -v lsof >/dev/null 2>&1; then
+    lsof -nP -iTCP:"$1" -sTCP:LISTEN >/dev/null 2>&1
+  else
+    return 1
+  fi
+}}
+for p in $(seq {FIRST_PORT} {last}); do
   case "{taken} " in *" $p "*) continue ;; esac
+  listened "$p" && continue
   curl -s -m 1 -o /dev/null "http://127.0.0.1:$p/"
   [ $? -eq 7 ] && {{ echo "port $p"; exit 0; }}
 done
@@ -567,8 +686,9 @@ fn launch(catalog: &Catalog, setup: &Setup) -> Result<String, String> {
 }
 
 /// Starts `setup`'s engine on the device, detached from the connection, unless it runs, and
-/// waits until it answers: prints `loading` every second, then `ready`, or `error <the engine's
-/// last words>` and fails. Read with [`parse_line`].
+/// waits until it answers: prints `loading` every second, then `ready`. When the engine stops
+/// instead, prints the end of its log (`log <line>` each) and `exited`, and fails ([`why_stopped`]
+/// reads why). Read with [`parse_line`].
 pub fn run_script(catalog: &Catalog, setup: &Setup) -> Result<String, String> {
     let engine = catalog
         .engine(&setup.engine)
@@ -602,7 +722,8 @@ pid=$(cat "$F"); n=0
 while :; do
   if curl -fs -m 2 -o /dev/null "http://127.0.0.1:$P{health}"; then echo ready; exit 0; fi
   if ! kill -0 "$pid" 2>/dev/null; then
-    echo "error $(grep -v '^[[:space:]]*$' "$L" | tail -n 1)"; rm -f "$F"; exit 1
+    grep -v '^[[:space:]]*$' "$L" | tail -n {LOG_LINES} | sed 's/^/log /'
+    echo exited; rm -f "$F"; exit 1
   fi
   n=$((n + 1)); [ $n -gt 600 ] && {{ echo "error it does not answer"; exit 1; }}
   echo loading; sleep 1
@@ -628,6 +749,107 @@ pub enum Line {
     Ready,
     Done,
     Error(String),
+    /// A line of the engine's log, after it stopped.
+    Log(String),
+    /// The engine stopped before it answered (its log came before).
+    Exited,
+}
+
+/// How many of the log's last lines come back when the engine stops.
+const LOG_LINES: usize = 40;
+
+/// Why an engine stopped before it answered, from the end of its log.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Stopped {
+    /// Its port is in use by another program: another one works.
+    PortTaken,
+    /// It ran out of memory.
+    OutOfMemory,
+    /// The engine's own words: its error lines, plainer.
+    Said(String),
+}
+
+/// Reads why the engine stopped from the end of its `log`.
+pub fn why_stopped(log: &[String]) -> Stopped {
+    let has = |needles: &[&str]| {
+        log.iter().any(|line| {
+            let line = line.to_ascii_lowercase();
+            needles.iter().any(|needle| line.contains(needle))
+        })
+    };
+    if has(&[
+        "couldn't bind",
+        "could not bind",
+        "address already in use",
+        "error while attempting to bind",
+        "errno 98",
+    ]) {
+        return Stopped::PortTaken;
+    }
+    if has(&[
+        "out of memory",
+        "failed to allocate",
+        "unable to allocate",
+        "cannot allocate memory",
+        "std::bad_alloc",
+    ]) {
+        return Stopped::OutOfMemory;
+    }
+    let errors: Vec<&str> = log
+        .iter()
+        .map(|line| plain_log_line(line))
+        .filter(|line| is_error_line(line))
+        .collect();
+    let said = match errors.as_slice() {
+        [] => log.last().map_or("", |line| plain_log_line(line)),
+        // The cause comes first, then what the engine did about it.
+        [.., cause, last] => return Stopped::Said(format!("{cause}; {last}")),
+        [only] => only,
+    };
+    Stopped::Said(if said.is_empty() {
+        "it stopped without saying why".to_owned()
+    } else {
+        said.to_owned()
+    })
+}
+
+/// A log line without llama.cpp's prefix (`0.00.020.422 E srv  server_run: `).
+fn plain_log_line(line: &str) -> &str {
+    let line = line.trim();
+    let mut words = line.splitn(4, char::is_whitespace);
+    let (Some(time), Some(level)) = (words.next(), words.next()) else {
+        return line;
+    };
+    let stamped = !time.is_empty() && time.chars().all(|c| c.is_ascii_digit() || c == '.');
+    if !stamped || !matches!(level, "I" | "W" | "E" | "D") {
+        return line;
+    }
+    let rest = line[time.len()..].trim_start()[level.len()..].trim_start();
+    // The function (`server_run:`), after the part (`srv`) when there is one.
+    let mut words = rest.split_whitespace();
+    let function = match (words.next(), words.next()) {
+        (Some(first), _) if first.ends_with(':') => first,
+        (Some(_), Some(second)) if second.ends_with(':') => second,
+        _ => return rest,
+    };
+    rest.split_once(function)
+        .map_or(rest, |(_, after)| after.trim_start())
+}
+
+fn is_error_line(line: &str) -> bool {
+    let lower = line.to_ascii_lowercase();
+    [
+        "error",
+        "failed",
+        "couldn't",
+        "could not",
+        "cannot",
+        "unable",
+        "exception",
+        "abort",
+    ]
+    .iter()
+    .any(|word| lower.contains(word))
 }
 
 pub fn parse_line(line: &str) -> Option<Line> {
@@ -645,6 +867,8 @@ pub fn parse_line(line: &str) -> Option<Line> {
         "loading" => Line::Loading,
         "ready" => Line::Ready,
         "done" => Line::Done,
+        "exited" => Line::Exited,
+        "log" => Line::Log(rest.to_owned()),
         "error" => Line::Error(if rest.trim().is_empty() {
             "it stopped".to_owned()
         } else {
@@ -730,6 +954,99 @@ loading 39281
     }
 
     #[test]
+    fn tells_why_an_engine_stopped() {
+        let log = |lines: &[&str]| lines.iter().map(|l| (*l).to_owned()).collect::<Vec<_>>();
+        let bound = log(&[
+            "0.00.019.880 I srv  server_run: listening",
+            "0.00.020.400 E srv  start: couldn't bind HTTP server socket, hostname: 0.0.0.0, port: 39280",
+            "0.00.020.422 E srv  server_run_i: exiting due to HTTP server error",
+        ]);
+        assert_eq!(why_stopped(&bound), Stopped::PortTaken);
+        let oom = log(&["ggml_backend_cpu_buffer_type_alloc_buffer: failed to allocate buffer"]);
+        assert_eq!(why_stopped(&oom), Stopped::OutOfMemory);
+        let said = log(&[
+            "0.00.010.000 I main: loading",
+            "0.00.020.000 E llama_model_load: error loading model: tensor 'x' has wrong shape",
+            "0.00.020.100 E main: exiting due to model loading error",
+        ]);
+        assert_eq!(
+            why_stopped(&said),
+            Stopped::Said(
+                "error loading model: tensor 'x' has wrong shape; exiting due to model loading error"
+                    .into()
+            )
+        );
+        assert_eq!(
+            why_stopped(&log(&["Segmentation fault"])),
+            Stopped::Said("Segmentation fault".into())
+        );
+        assert_eq!(
+            why_stopped(&[]),
+            Stopped::Said("it stopped without saying why".into())
+        );
+    }
+
+    #[test]
+    fn says_why_graphics_are_not_used() {
+        let nvidia =
+            "01:00.0 3D controller: NVIDIA Corporation GA107GLM [RTX A500 Laptop GPU] (rev a1)";
+        let intel = "00:02.0 VGA compatible controller: Intel Corporation Raptor Lake-P [Iris Xe Graphics] (rev 04)";
+        let missing = graphics_note(&[intel, nvidia], &["missing"]).unwrap();
+        assert!(missing.title.contains("driver isn't installed"));
+        assert!(missing.body.starts_with("NVIDIA RTX A500 Laptop GPU."));
+        let failed = graphics_note(
+            &[nvidia],
+            &[
+                "failed",
+                "NVIDIA-SMI has failed because it couldn't communicate with the NVIDIA driver.",
+            ],
+        )
+        .unwrap();
+        assert!(failed.title.contains("doesn't answer"));
+        assert!(
+            failed
+                .body
+                .contains("couldn't communicate with the NVIDIA driver")
+        );
+        assert!(failed.fixable);
+        let intel_only = graphics_note(&[intel], &["missing"]).unwrap();
+        assert_eq!(
+            intel_only.title,
+            "Intel Iris Xe Graphics isn't used for models"
+        );
+        assert!(!intel_only.fixable);
+        let sysfs = graphics_note(&["pci 0x10de"], &["missing"]).unwrap();
+        assert!(sysfs.body.starts_with("An NVIDIA card."));
+        assert_eq!(graphics_note(&[], &["missing"]), None);
+        // nvidia-smi answers: the card is read, nothing to say.
+        assert_eq!(graphics_note(&[nvidia], &[]), None);
+    }
+
+    #[test]
+    fn reads_the_graphics_in_a_scan() {
+        let scan = parse_scan(
+            "@uname Linux x86_64\n@cpuinfo\nmodel name\t: Intel i7\n0\n@meminfo\n\
+             MemTotal: 32000000 kB\n@nvidia\n@nvsmi\nmissing\n@gpus\n\
+             01:00.0 3D controller: NVIDIA Corporation GA107GLM [RTX A500 Laptop GPU]\n",
+        )
+        .unwrap();
+        assert!(scan.hardware.gpu.is_none());
+        assert!(
+            scan.graphics_note
+                .unwrap()
+                .title
+                .contains("isn't installed")
+        );
+    }
+
+    #[test]
+    fn the_port_is_checked_on_every_address() {
+        let script = port_script(&[]);
+        assert!(script.contains("ss -tln"));
+        assert!(script.contains("lsof -nP"));
+    }
+
+    #[test]
     fn reads_script_lines() {
         assert_eq!(
             parse_line("progress model 1234"),
@@ -745,6 +1062,11 @@ loading 39281
             Some(Line::Error("curl is not installed there".into()))
         );
         assert_eq!(parse_line("error "), Some(Line::Error("it stopped".into())));
+        assert_eq!(
+            parse_line("log   E srv x"),
+            Some(Line::Log("  E srv x".into()))
+        );
+        assert_eq!(parse_line("exited"), Some(Line::Exited));
         assert_eq!(parse_line("something else"), None);
     }
 

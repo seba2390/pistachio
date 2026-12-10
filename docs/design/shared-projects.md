@@ -12,9 +12,10 @@ Pistachio project in Google Cloud. There is no server in between, and nobody nee
 desktop.
 
 ```text
-My Drive/Pistachio/<project name>/   shared with the members as writers
+My Drive/Pistachio/<project name>/   shared with the members as writers or readers
   artifacts/                         the files the members' conversations share
   members/<email>.json               written by each member when they join
+  conversations/<email>/             a member's conversations, with the sharing mode Everything
 ```
 
 - **Signing in** (`crates/google/src/oauth.rs`): Google's sign-in page opens in the browser, and
@@ -27,7 +28,7 @@ My Drive/Pistachio/<project name>/   shared with the members as writers
 - **Making** a shared project creates the folders above. Its `project.json` keeps their ids and
   the members last seen (`projects::shared::Shared`).
 - **Inviting** shares the project's folder with an address (`permissions.create`, role
-  `writer`). Google sends the email, and its message carries a link to
+  `writer` for Read and write, `reader` for Read). Google sends the email, and its message carries a link to
   `https://seba2390.github.io/pistachio/join.html?project=<folder id>`. That page opens
   `pistachio://join?project=<folder id>`. The scheme is registered by the macOS bundle, the
   Windows installer and the Linux desktop file.
@@ -40,7 +41,22 @@ My Drive/Pistachio/<project name>/   shared with the members as writers
   local copy is renamed `name (conflict, who).ext` and uploaded. Uploads are streamed with
   Drive's resumable upload, so any size works.
 - **Members** come from the folder's permissions. A member is "joined" once their file is in
-  `members/`, and invited until then.
+  `members/`, and invited until then. A reader's rounds only download (`Direction::Down`), so
+  nothing they change here reaches Drive. The owner changes access with `permissions.update`
+  and removes a member with `permissions.delete`.
+- **What joins** (`crates/app/src/project_files.rs`, `projects::tracked`): files come into
+  `artifacts/` only through Pistachio, never from the agent, which is told just the project's
+  name. A file added from elsewhere is recorded in `tracked.json` (its source, MD5, size,
+  time) and checked every few seconds: copied again when it changes, renamed when a file with
+  the same content and size appears in its folder while it is gone, and kept when deleted
+  there. The sharing mode (`project.json`'s `sharing`: `everything`, `files`, `manual`) decides
+  whether the files a run made join when it ends: its `write` and `edit` targets, and documents
+  in the folder changed since it started.
+- **Conversations** (`projects::conversations`): with `everything`, a member's session files
+  are copied into `conversations/<their email>/` in the project's folder here and synced with
+  the same folder in Drive; the other members' folders only come down. A teammate's
+  conversation is shown read only (no pi process); Copy to continue writes a copy with a new id
+  and time, in the user's chat folder, and adds it to the project.
 
 ## Why the full Drive scope
 
@@ -67,6 +83,6 @@ confidential: Google expects it to be in the app.
 
 ## Not yet
 
-- Conversations stay on each member's computer; only the artifacts are shared.
-- Removing a member, and leaving a project, are Drive's for now (the folder's sharing
-  settings).
+- Leaving a project is Drive's for now (the folder's sharing settings).
+- A member's sharing mode is their own: Everything shares their conversations, not the
+  others'.

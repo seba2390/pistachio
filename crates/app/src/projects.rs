@@ -1,6 +1,6 @@
 //! The user's projects (see the `projects` crate), kept as a global: the sidebar lists them,
-//! and a session started from a project or listed in one tells its agent about the project and
-//! may change its artifacts folder.
+//! and a session started from a project or listed in one tells its agent the project's name.
+//! Its files are Pistachio's to keep: the agent never hears of them.
 //!
 //! A new conversation joins its project once pi accepted its first message (then pi has
 //! written its file). Until then the window marks the conversation it is about to start
@@ -115,6 +115,25 @@ impl Projects {
         Self::change(cx, id, |project| project.shared = shared);
     }
 
+    /// Sets what joins project `id` by itself.
+    #[allow(
+        dead_code,
+        reason = "the project settings page that sets it is being designed"
+    )]
+    pub fn set_sharing(cx: &mut App, id: &str, sharing: projects::Sharing) {
+        Self::change(cx, id, |project| project.sharing = sharing);
+    }
+
+    /// Shares conversation `session` of project `id` with its members, or stops sharing it.
+    pub fn set_session_shared(cx: &mut App, id: &str, session: &Path, shared: bool) {
+        Self::change(cx, id, |project| {
+            project.shared_sessions.retain(|path| path != session);
+            if shared && project.contains(session) {
+                project.shared_sessions.push(session.to_path_buf());
+            }
+        });
+    }
+
     /// Adds `session` to project `id` (moving it out of any other project).
     pub fn add_session(cx: &mut App, id: &str, session: &Path) {
         let elsewhere: Vec<String> = cx
@@ -127,6 +146,7 @@ impl Projects {
         for other in elsewhere {
             Self::change(cx, &other, |project| {
                 project.sessions.retain(|path| path != session);
+                project.shared_sessions.retain(|path| path != session);
             });
         }
         Self::change(cx, id, |project| {
@@ -148,6 +168,9 @@ impl Projects {
         for id in ids {
             Self::change(cx, &id, |project| {
                 project.sessions.retain(|path| !sessions.contains(path));
+                project
+                    .shared_sessions
+                    .retain(|path| !sessions.contains(path));
             });
         }
     }
@@ -184,28 +207,19 @@ impl Projects {
     }
 }
 
-/// pi's options for a session in project `id`: what the agent is told about it and, where it
-/// has file tools, the artifacts folder its sandboxed commands may change.
-pub fn spawn_args(cx: &App, id: &str, mode: pi_sessions::Mode, options: &mut pi_rpc::SpawnOptions) {
-    let Some(projects) = cx.try_global::<Projects>() else {
+/// pi's options for a session in project `id`: the agent is told the project's name, and
+/// nothing about its files.
+pub fn spawn_args(cx: &App, id: &str, options: &mut pi_rpc::SpawnOptions) {
+    let Some(project) = cx
+        .try_global::<Projects>()
+        .and_then(|projects| projects.get(id))
+    else {
         return;
     };
-    let (Some(project), Some(artifacts)) = (projects.get(id), projects.artifacts(id)) else {
-        return;
-    };
-    let code = mode == pi_sessions::Mode::Code;
-    if let Err(error) = std::fs::create_dir_all(&artifacts) {
-        log::warn!("could not create {}: {error}", artifacts.display());
-    }
     options.extra_args.extend([
         "--append-system-prompt".into(),
-        projects::system_prompt(&project.name, &artifacts, code).into(),
+        projects::system_prompt(&project.name).into(),
     ]);
-    if code {
-        options
-            .env
-            .push((sandbox::ARTIFACTS_ENV.into(), artifacts.into()));
-    }
 }
 
 #[cfg(test)]

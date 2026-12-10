@@ -23,6 +23,14 @@ pub struct Google {
     signing_in: Option<Arc<AtomicBool>>,
     /// Why the last sign-in failed.
     error: Option<String>,
+    /// Set from signing out until signing in again: shared projects are hidden meanwhile.
+    logged_out: bool,
+}
+
+/// Kept while signed out (`<app dir>/google/signed-out`), so shared projects stay hidden after a
+/// restart.
+fn logged_out_marker(file: &AccountFile) -> Option<std::path::PathBuf> {
+    Some(file.path().parent()?.join("signed-out"))
 }
 
 impl Global for Google {}
@@ -38,12 +46,32 @@ impl Google {
             .clone()
             .zip(file.as_ref().and_then(AccountFile::load))
             .map(|(client, account)| Arc::new(Session::new(client, account)));
+        let logged_out = file
+            .as_ref()
+            .and_then(logged_out_marker)
+            .is_some_and(|marker| marker.exists());
         Self {
             client,
             file,
             session,
             signing_in: None,
             error: None,
+            logged_out,
+        }
+    }
+
+    /// Signed in as `account`, keeping it in `dir`: for tests.
+    #[cfg(test)]
+    pub fn signed_in_for_test(account: Account, dir: &std::path::Path) -> Self {
+        let client = Client {
+            id: "test".into(),
+            secret: "test".into(),
+        };
+        Self {
+            session: Some(Arc::new(Session::new(client.clone(), account))),
+            client: Some(client),
+            file: Some(AccountFile::in_app_dir(dir)),
+            ..Self::default()
         }
     }
 
@@ -56,6 +84,44 @@ impl Google {
         self.session.as_deref().map(Session::account)
     }
 
+    /// The signed-in account's session.
+    pub fn session(&self) -> Option<Arc<Session>> {
+        self.session.clone()
+    }
+
+    pub fn client(&self) -> Option<Client> {
+        self.client.clone()
+    }
+
+    /// Takes `session` (the same account, now allowing more) in place of the current one, if
+    /// that account is still the one signed in.
+    pub fn update_session(session: Arc<Session>, cx: &mut App) {
+        let this = cx.default_global::<Self>();
+        if this.account().map(|account| &account.email) != Some(&session.account().email) {
+            return;
+        }
+        if let Some(file) = &this.file
+            && let Err(error) = file.save(session.account())
+        {
+            log::warn!("could not save the Google account: {error}");
+        }
+        this.session = Some(session);
+    }
+
+    /// They said no to sending invitations from Gmail: remember it, so Google Drive sends
+    /// them from now on without asking.
+    pub fn decline_gmail(cx: &mut App) {
+        let this = cx.default_global::<Self>();
+        let (Some(session), Some(client)) = (&this.session, &this.client) else {
+            return;
+        };
+        let account = Account {
+            gmail_declined: true,
+            ..session.account().clone()
+        };
+        Self::update_session(Arc::new(Session::new(client.clone(), account)), cx);
+    }
+
     /// Drive, as the signed-in account.
     pub fn drive(&self) -> Option<Drive> {
         let session: Arc<dyn google::TokenSource> = self.session.clone()?;
@@ -64,6 +130,11 @@ impl Google {
 
     pub fn signing_in(&self) -> bool {
         self.signing_in.is_some()
+    }
+
+    /// Whether the account was signed out here (not by Google), and no one signed in since.
+    pub fn logged_out(&self) -> bool {
+        self.logged_out
     }
 
     pub fn error(&self) -> Option<&str> {
@@ -118,6 +189,10 @@ impl Google {
                     }
                     log::info!("signed in to Google");
                     this.session = Some(Arc::new(session));
+                    this.logged_out = false;
+                    if let Some(marker) = this.file.as_ref().and_then(logged_out_marker) {
+                        let _ = std::fs::remove_file(marker);
+                    }
                 }
                 Err(error) if error.is::<Cancelled>() => {}
                 Err(error) => {
@@ -139,14 +214,23 @@ impl Google {
 
     /// Forgets the account here, and tells Google to forget Pistachio's tokens.
     pub fn sign_out(cx: &mut App) {
+        log::info!("signed out of Google");
         let this = cx.default_global::<Self>();
         let session = this.session.take();
-        if let Some(file) = &this.file
-            && let Err(error) = file.remove()
-        {
-            log::warn!("could not remove the Google account: {error}");
+        this.logged_out = true;
+        if let Some(file) = &this.file {
+            if let Err(error) = file.remove() {
+                log::warn!("could not remove the Google account: {error}");
+            }
+            if let Some(marker) = logged_out_marker(file)
+                && let Some(dir) = marker.parent()
+            {
+                let _ = std::fs::create_dir_all(dir).and_then(|()| std::fs::write(marker, ""));
+            }
         }
-        if let Some(session) = session {
+        if let Some(session) = session
+            && !cfg!(test)
+        {
             cx.background_spawn(async move {
                 if let Ok(session) = Arc::try_unwrap(session) {
                     session.sign_out();
@@ -167,6 +251,7 @@ impl Google {
     /// After a call failed: when Google signed the account out, forget it too.
     pub fn check_signed_out(error: &anyhow::Error, cx: &mut App) {
         if google::is_signed_out(error) {
+            log::warn!("Google signed the account out: {error:#}");
             let this = cx.default_global::<Self>();
             this.session = None;
             this.error = Some("Google signed you out. Sign in again to keep sharing.".into());

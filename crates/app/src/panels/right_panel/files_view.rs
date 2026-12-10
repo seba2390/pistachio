@@ -10,7 +10,7 @@ use std::path::{Path, PathBuf};
 
 use gpui_kit::component::button::Button;
 use gpui_kit::component::scroll::Scrollbar;
-use gpui_kit::component::{ActiveTheme as _, Icon, IconName, Sizable as _, h_flex};
+use gpui_kit::component::{ActiveTheme as _, Icon, IconName, Sizable as _, h_flex, v_flex};
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
 
@@ -140,7 +140,16 @@ impl FilesView {
         }
     }
 
-    fn render_rows(&mut self, range: Range<usize>, cx: &mut Context<Self>) -> Vec<AnyElement> {
+    fn render_rows(
+        &mut self,
+        range: Range<usize>,
+        window: &Window,
+        cx: &mut Context<Self>,
+    ) -> Vec<AnyElement> {
+        // In a conversation in a project: a share button on each file.
+        let share_label =
+            crate::project_files::share_target(window.window_handle().window_id(), cx)
+                .and_then(|project| crate::project_files::add_label(project, cx));
         let theme = cx.theme();
         let (foreground, muted, hover, selected_bg) = (
             theme.foreground,
@@ -159,6 +168,8 @@ impl FilesView {
                     RowKind::Node { node, expanded, .. } => {
                         let selected = self.selected.as_deref() == Some(node.path.as_path());
                         let (clicked, inserted) = (node.clone(), node.clone());
+                        let shared = node.path.clone();
+                        let share = share_label.filter(|_| !node.is_dir);
                         let (chevron, icon) = if node.is_dir {
                             let chevron = if *expanded {
                                 IconName::ChevronDown
@@ -200,9 +211,31 @@ impl FilesView {
                                     .child(node.name.clone()),
                             )
                             .child(
-                                div()
+                                h_flex()
                                     .opacity(0.)
                                     .group_hover("file-row", |style| style.opacity(1.))
+                                    .when_some(share, |this, label| {
+                                        this.child(
+                                            Button::new(("file-share", ix))
+                                                .quiet(cx)
+                                                .xsmall()
+                                                .icon(crate::ui::AppIcon::Share)
+                                                .accessibility_label(label)
+                                                .tooltip(label)
+                                                .on_click(cx.listener(move |_, _, window, cx| {
+                                                    window.prevent_default();
+                                                    cx.stop_propagation();
+                                                    window.dispatch_action(
+                                                        Box::new(crate::chat::ShareFile {
+                                                            path: shared
+                                                                .to_string_lossy()
+                                                                .into_owned(),
+                                                        }),
+                                                        cx,
+                                                    );
+                                                })),
+                                        )
+                                    })
                                     .child(
                                         Button::new(("file-insert", ix))
                                             .quiet(cx)
@@ -239,7 +272,17 @@ impl FilesView {
 }
 
 impl Render for FilesView {
-    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        let share_all = crate::project_files::share_target(window.window_handle().window_id(), cx)
+            .and_then(|project| crate::project_files::add_label(project, cx))
+            .map(|label| {
+                if label.starts_with("Share") {
+                    "Share all files"
+                } else {
+                    "Add all files to the project"
+                }
+            });
+        let border = cx.theme().border;
         match self.tree.root_state() {
             RootState::Loading => placeholder("Loading files…".into(), None, cx),
             RootState::Failed(error) => placeholder(
@@ -250,20 +293,50 @@ impl Render for FilesView {
             RootState::Ready if self.tree.rows().is_empty() => {
                 placeholder("This folder is empty".into(), None, cx)
             }
-            RootState::Ready => div()
-                .relative()
+            RootState::Ready => v_flex()
                 .size_full()
                 .child(
-                    uniform_list(
-                        "file-rows",
-                        self.tree.rows().len(),
-                        cx.processor(|this, range, _, cx| this.render_rows(range, cx)),
-                    )
-                    .size_full()
-                    .py_1()
-                    .track_scroll(&self.scroll),
+                    div()
+                        .relative()
+                        .flex_1()
+                        .min_h_0()
+                        .child(
+                            uniform_list(
+                                "file-rows",
+                                self.tree.rows().len(),
+                                cx.processor(|this, range, window, cx| {
+                                    this.render_rows(range, window, cx)
+                                }),
+                            )
+                            .size_full()
+                            .py_1()
+                            .track_scroll(&self.scroll),
+                        )
+                        .child(Scrollbar::vertical(&self.scroll)),
                 )
-                .child(Scrollbar::vertical(&self.scroll))
+                .when_some(share_all, |this, label| {
+                    this.child(
+                        h_flex()
+                            .flex_none()
+                            .justify_center()
+                            .p_1p5()
+                            .border_t_1()
+                            .border_color(border)
+                            .child(
+                                Button::new("share-all-files")
+                                    .quiet(cx)
+                                    .small()
+                                    .icon(crate::ui::AppIcon::Share)
+                                    .label(label)
+                                    .on_click(|_, window, cx| {
+                                        window.dispatch_action(
+                                            Box::new(crate::chat::ShareAllFiles),
+                                            cx,
+                                        );
+                                    }),
+                            ),
+                    )
+                })
                 .into_any_element(),
         }
     }

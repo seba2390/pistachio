@@ -43,8 +43,10 @@ use crate::ui_state::{LastSession, UiState};
 use remote::HostId;
 
 mod drafts;
+mod members;
 mod new_project;
 mod pi_setup;
+mod project_settings;
 mod projects;
 mod side;
 #[cfg(test)]
@@ -210,6 +212,9 @@ pub struct MainWindow {
     keep_skills: bool,
     /// The welcome screen is showing (no session open yet; `chat` is an idle placeholder).
     welcome: bool,
+    /// The project the welcome screen is for (just made): it offers a coding session and a
+    /// chat in it.
+    welcome_project: Option<String>,
     /// The welcome screen's animated background.
     pi_field: Entity<crate::ui::PiField>,
     sidebar_open: bool,
@@ -436,6 +441,7 @@ impl MainWindow {
             after_remote: Vec::new(),
             pending_latest: None,
             welcome: true,
+            welcome_project: None,
             finished: HashSet::new(),
             pi_field: cx.new(|_| crate::ui::PiField::new()),
             models_reload: Vec::new(),
@@ -892,7 +898,182 @@ impl MainWindow {
         if !self.folder_tools(cx) {
             return;
         }
+        // A PDF or a picture on this computer: Pistachio's viewer, over the window.
+        let session = self.chat.read(cx).session().read(cx);
+        if session.host().is_none() {
+            let path = session.cwd().join(&link.path);
+            let viewable = crate::chat::files::picture_mime(&path).is_some()
+                || path
+                    .extension()
+                    .is_some_and(|ext| ext.eq_ignore_ascii_case("pdf"));
+            if viewable && path.is_file() {
+                self.open_viewable(path, window, cx);
+                return;
+            }
+        }
         self.open_in_files(PathBuf::from(&link.path), link.line, window, cx);
+    }
+
+    /// Shows a teammate's conversation, read only.
+    fn open_theirs(
+        &mut self,
+        project: String,
+        file: PathBuf,
+        author: String,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let same = |chat: &Entity<ChatView>, cx: &App| {
+            let session = chat.read(cx).session().read(cx);
+            session.their().is_some() && session.session_file().as_ref() == Some(&file)
+        };
+        if same(&self.chat, cx) {
+            return;
+        }
+        let existing = self
+            .background
+            .iter()
+            .find(|(chat, _)| same(chat, cx))
+            .map(|(chat, _)| chat.clone());
+        let chat = existing.unwrap_or_else(|| {
+            cx.new(|cx| ChatView::theirs(file.clone(), project, author, window, cx))
+        });
+        self.show_chat(chat, window, cx);
+    }
+
+    /// Continues the teammate's conversation shown in a copy of one's own, in the same project.
+    fn copy_to_continue(
+        &mut self,
+        _: &crate::chat::CopyToContinue,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let session = self.chat.read(cx).session().read(cx);
+        let (Some(theirs), Some(file)) = (session.their().cloned(), session.session_file()) else {
+            return;
+        };
+        let (Some(sessions), Some(chat_dir)) =
+            (pi_sessions::sessions_dir(), pi_sessions::chat_dir())
+        else {
+            return;
+        };
+        let copied =
+            pi_sessions::copy::copy_to_continue(&file, &sessions, &chat_dir).and_then(|copy| {
+                pi_sessions::read_summary(&copy)?.ok_or_else(|| {
+                    std::io::Error::new(std::io::ErrorKind::InvalidData, "not a session file")
+                })
+            });
+        match copied {
+            Ok(summary) => {
+                crate::projects::Projects::add_session(cx, &theirs.project, &summary.path);
+                drop(self.open_session(None, &summary, window, cx));
+            }
+            Err(error) => window.push_notification(
+                Notification::error(format!("Couldn't copy the conversation: {error}")),
+                cx,
+            ),
+        }
+    }
+
+    /// Adds a file named in an answer to the conversation's project.
+    fn share_file(
+        &mut self,
+        share: &crate::chat::ShareFile,
+        _: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let session = self.chat.read(cx).session().read(cx);
+        let (Some(project), None) = (session.project().map(str::to_owned), session.host()) else {
+            return;
+        };
+        let path = session.cwd().join(&share.path);
+        crate::project_files::add(cx, &project, vec![(path, None)]);
+    }
+
+    /// Asks, then adds every file of the conversation's folder (as git sees it: ignored files
+    /// left out) to its project, each at its path in the folder.
+    fn share_all_files(
+        &mut self,
+        _: &crate::chat::ShareAllFiles,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let session = self.chat.read(cx).session().read(cx);
+        let (Some(project), None) = (session.project().map(str::to_owned), session.host()) else {
+            return;
+        };
+        let Some(project_name) = cx
+            .global::<crate::projects::Projects>()
+            .get(&project)
+            .map(|project| project.name.clone())
+        else {
+            return;
+        };
+        let label = crate::project_files::add_label(&project, cx).unwrap_or("Add");
+        let root = session.cwd().to_path_buf();
+        cx.spawn_in(window, async move |_, cx| {
+            let (files, cut, bytes) = cx
+                .background_executor()
+                .spawn({
+                    let root = root.clone();
+                    async move {
+                        let (files, cut) = workspace::files::list_files(&root, SHARE_ALL_LIMIT);
+                        let bytes: u64 = files
+                            .iter()
+                            .filter_map(|file| std::fs::metadata(root.join(file)).ok())
+                            .map(|meta| meta.len())
+                            .sum();
+                        (files, cut, bytes)
+                    }
+                })
+                .await;
+            let _ = cx.update(|window, cx| {
+                if files.is_empty() {
+                    window.push_notification(
+                        Notification::info("This folder has no files to add."),
+                        cx,
+                    );
+                    return;
+                }
+                let count = files.len();
+                let size = crate::model_store::size_label(bytes);
+                let more = if cut {
+                    format!(" (the first {count}; the folder has more)")
+                } else {
+                    String::new()
+                };
+                let what = if label.starts_with("Share") {
+                    "shares them with its members and keeps sharing their changes"
+                } else {
+                    "copies them into it and keeps their changes"
+                };
+                window.open_alert_dialog(cx, move |alert, _, _| {
+                    let files = files.clone();
+                    let (project, root) = (project.clone(), root.clone());
+                    alert
+                        .title(format!("Add {count} files ({size}) to “{project_name}”?"))
+                        .description(format!(
+                            "Every file of this folder that git doesn't ignore{more}. The project \
+                             {what}."
+                        ))
+                        .confirm()
+                        .ok_text(if label.starts_with("Share") {
+                            "Share all"
+                        } else {
+                            "Add all"
+                        })
+                        .on_ok(move |_, _, cx| {
+                            let paths = files
+                                .iter()
+                                .map(|file| (root.join(file), Some(file.clone())))
+                                .collect();
+                            crate::project_files::add(cx, &project, paths);
+                            true
+                        })
+                });
+            });
+        })
+        .detach();
     }
 
     /// Shows a file in the Files tab, opening the panel or the tab if needed. (Not through
@@ -1034,6 +1215,7 @@ impl MainWindow {
     fn show_chat(&mut self, chat: Entity<ChatView>, window: &mut Window, cx: &mut Context<Self>) {
         let previous = std::mem::replace(&mut self.chat, chat.clone());
         self.welcome = false;
+        self.welcome_project = None;
         if previous.entity_id() != chat.entity_id() {
             previous.update(cx, |previous, cx| previous.set_visible(false, window, cx));
         }
@@ -1577,10 +1759,20 @@ impl MainWindow {
             SidebarEvent::RenameProject(id) => {
                 self.prompt_rename_project(id.clone(), window, cx);
             }
+            SidebarEvent::ProjectSettings(id) => {
+                self.open_project_settings(id.clone(), window, cx);
+            }
             SidebarEvent::DeleteProject(id) => {
                 self.confirm_delete_project(id.clone(), window, cx);
             }
             SidebarEvent::ShowArtifacts(id) => self.show_artifacts(id, cx),
+            SidebarEvent::OpenTheirs(project, file, author) => {
+                self.close_pages(cx);
+                self.open_theirs(project.clone(), file.clone(), author.clone(), window, cx);
+            }
+            SidebarEvent::RemoveProjectFile(id, name) => {
+                self.confirm_remove_project_file(id.clone(), name.clone(), window, cx);
+            }
             SidebarEvent::OpenArtifact(id, path) => {
                 self.open_artifact(id, path.clone(), window, cx);
             }
@@ -3081,6 +3273,13 @@ impl MainWindow {
             .read(cx)
             .watchers()
             .map_or(0, |state| state.running().count());
+        // A conversation of a shared project: Share, or Shared.
+        let share = (!self.page_open() && !self.welcome && session.host().is_none())
+            .then(|| session.session_file())
+            .flatten()
+            .and_then(|file| {
+                crate::shared_projects::session_share(&file, cx).map(|share| (file, share))
+            });
         let theme = cx.theme();
 
         self.drag.apply(
@@ -3195,6 +3394,9 @@ impl MainWindow {
                                 this.toggle_skills(window, cx);
                             })),
                     )
+                })
+                .when_some(share, |this, (file, share)| {
+                    this.child(share_header_button(file, share, cx))
                 })
                 .child(
                     h_flex()
@@ -3432,7 +3634,7 @@ impl MainWindow {
                         .text_color(muted),
                 )
                 .dropdown_menu_with_anchor(Anchor::TopCenter, move |menu, _, cx| {
-                    welcome_menu(menu, weak.clone(), cx)
+                    welcome_menu(menu, weak.clone(), None, cx)
                 })
                 .into_any_element(),
         };
@@ -3457,6 +3659,14 @@ impl MainWindow {
                     .child(detail),
             )
             .child(div().pt_2().child(crate::demo::mark("welcome-new", button)));
+        let content = match self
+            .welcome_project
+            .clone()
+            .filter(|id| cx.global::<crate::projects::Projects>().get(id).is_some())
+        {
+            Some(project) => self.render_project_welcome(project, cx),
+            None => content.into_any_element(),
+        };
         // The field is its own cached view: its frames re-render only it, and nothing runs
         // while it is still.
         div()
@@ -3476,11 +3686,149 @@ impl MainWindow {
     }
 }
 
+/// The top bar's Share button for conversation `file` of a shared project, or, once shared,
+/// Shared (its menu stops sharing; with Everything, all are shared and it only says so).
+fn share_header_button(
+    file: PathBuf,
+    share: crate::shared_projects::SessionShare,
+    cx: &mut Context<MainWindow>,
+) -> AnyElement {
+    let accent = crate::theme::palette(cx).accent;
+    if !share.shared {
+        let tip = format!("Share with {}", share.project_name);
+        return Button::new("share-conversation")
+            .quiet_outline(AppIcon::Share, cx)
+            .small()
+            .label("Share")
+            .accessibility_label(tip.clone())
+            .tooltip(tip)
+            .on_click(move |_, _, cx| {
+                crate::shared_projects::share_session(cx, &share.project, &file, true);
+            })
+            .into_any_element();
+    }
+    let shared = Button::new("share-conversation")
+        .tinted(accent, cx)
+        .small()
+        .icon(component::Icon::from(AppIcon::Users))
+        .label("Shared");
+    if share.everything {
+        return shared
+            .tooltip(format!(
+                "Every conversation in {} is shared; change it in the project's settings",
+                share.project_name
+            ))
+            .into_any_element();
+    }
+    shared
+        .tooltip(format!("Shared with {}", share.project_name))
+        .dropdown_menu_with_anchor(Anchor::TopRight, move |menu, _, _| {
+            let (project, file) = (share.project.clone(), file.clone());
+            menu.item(
+                component::menu::PopupMenuItem::new("Stop sharing").on_click(move |_, _, cx| {
+                    crate::shared_projects::share_session(cx, &project, &file, false);
+                }),
+            )
+        })
+        .into_any_element()
+}
+
+impl MainWindow {
+    /// A just-made project's start screen: one π over two columns, a coding session (in a
+    /// recent folder or a chosen one) and a chat, each in the project.
+    fn render_project_welcome(&self, project: String, cx: &mut Context<Self>) -> AnyElement {
+        let theme = cx.theme();
+        let (muted, foreground, border) = (theme.muted_foreground, theme.foreground, theme.border);
+        let accent = crate::theme::palette(cx).accent;
+        let column = |key: &'static str,
+                      headline: &'static str,
+                      detail: &'static str,
+                      button: AnyElement| {
+            v_flex()
+                .debug_selector(move || format!("welcome-project:{key}"))
+                .w(px(240.))
+                .items_center()
+                .gap_3()
+                .child(div().text_xl().text_color(foreground).child(headline))
+                .child(
+                    div()
+                        .min_h(px(40.))
+                        .text_sm()
+                        .text_center()
+                        .text_color(muted)
+                        .child(detail),
+                )
+                .child(div().pt_2().child(button))
+        };
+        let weak = cx.weak_entity();
+        let session = {
+            let project = project.clone();
+            Button::new("welcome-project-session")
+                .quiet_outline(AppIcon::SquarePen, cx)
+                .label("New session")
+                .child(
+                    component::Icon::new(IconName::ChevronDown)
+                        .small()
+                        .text_color(muted),
+                )
+                .dropdown_menu_with_anchor(Anchor::TopCenter, move |menu, _, cx| {
+                    welcome_menu(menu, weak.clone(), Some(project.clone()), cx)
+                })
+                .into_any_element()
+        };
+        let chat = Button::new("welcome-project-chat")
+            .quiet_outline(AppIcon::SquarePen, cx)
+            .label("New chat")
+            .child(
+                div()
+                    .text_sm()
+                    .text_color(muted)
+                    .child(crate::actions::NEW_CHAT_KEYS),
+            )
+            .on_click(cx.listener(move |this, _, window, cx| {
+                this.new_in_project(project.clone(), Mode::Chat, window, cx);
+            }))
+            .into_any_element();
+        v_flex()
+            .size_full()
+            .items_center()
+            .justify_center()
+            .gap_8()
+            .px_6()
+            .child(
+                component::Icon::from(AppIcon::PiSerif)
+                    .size_16()
+                    .text_color(accent),
+            )
+            .child(
+                h_flex()
+                    .items_stretch()
+                    .gap(px(40.))
+                    .child(column(
+                        "session",
+                        "Start a coding session",
+                        "Works in a folder on this computer.",
+                        session,
+                    ))
+                    .child(div().flex_none().w(px(1.)).bg(border))
+                    .child(column(
+                        "chat",
+                        "Start a chat",
+                        "A conversation; what it makes goes to Files.",
+                        chat,
+                    )),
+            )
+            .into_any_element()
+    }
+}
+
 /// The welcome screen's "New session" menu: recent folders (checked now, not at startup),
-/// "Choose a folder…", and SSH hosts.
+/// "Choose a folder…", and SSH hosts. For `project`, the session is in it, and SSH hosts
+/// aren't offered (sessions there are in no project).
 fn welcome_menu(
     mut menu: component::menu::PopupMenu,
     window_view: WeakEntity<MainWindow>,
+    project: Option<String>,
     cx: &mut Context<component::menu::PopupMenu>,
 ) -> component::menu::PopupMenu {
     let home = cx.global::<AppConfig>().home.clone();
@@ -3528,9 +3876,15 @@ fn welcome_menu(
                                 .child(parent.clone()),
                         )
                 })
-                .on_click(move |_, window, cx| {
-                    let folder = folder.clone();
-                    let _ = view.update(cx, |this, cx| this.new_chat_in(folder, window, cx));
+                .on_click({
+                    let project = project.clone();
+                    move |_, window, cx| {
+                        let folder = folder.clone();
+                        let _ = view.update(cx, |this, cx| match &project {
+                            Some(id) => this.start_in_project(id.clone(), folder, window, cx),
+                            None => this.new_chat_in(folder, window, cx),
+                        });
+                    }
                 }),
             );
         }
@@ -3540,10 +3894,19 @@ fn welcome_menu(
     menu = menu.item(
         component::menu::PopupMenuItem::new("Choose a folder…")
             .icon(IconName::FolderOpen)
-            .on_click(move |_, window, cx| {
-                let _ = view.update(cx, |this, cx| this.choose_folder(None, window, cx));
+            .on_click({
+                let project = project.clone();
+                move |_, window, cx| {
+                    let _ = view.update(cx, |this, cx| match &project {
+                        Some(id) => this.choose_folder_for_project(id.clone(), window, cx),
+                        None => this.choose_folder(None, window, cx),
+                    });
+                }
             }),
     );
+    if project.is_some() {
+        return menu;
+    }
     let hosts: Vec<(HostId, String, crate::hosts::HostStatus)> = {
         let hosts = crate::hosts::hosts(cx);
         let hosts = hosts.read(cx);
@@ -3585,6 +3948,9 @@ impl Focusable for MainWindow {
     }
 }
 
+/// The most files "Share all files" adds at once.
+const SHARE_ALL_LIMIT: usize = 2_000;
+
 impl Render for MainWindow {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let _timer = crate::perf::render("window");
@@ -3601,6 +3967,19 @@ impl Render for MainWindow {
             cx.theme().background,
             cx.theme().foreground,
             cx.theme().font_family.clone(),
+        );
+        // What the share buttons in this window's answers add files to.
+        let share_target = {
+            let session = self.chat.read(cx).session().read(cx);
+            session
+                .project()
+                .filter(|_| session.host().is_none() && !self.welcome)
+                .map(str::to_owned)
+        };
+        crate::project_files::set_share_target(
+            window.window_handle().window_id(),
+            share_target.as_deref(),
+            cx,
         );
         let settings = self.settings.as_ref().map(|(settings, _)| settings.clone());
         let skills = self
@@ -3711,6 +4090,9 @@ impl Render for MainWindow {
             .on_action(cx.listener(Self::show_diff))
             .on_action(cx.listener(Self::show_files))
             .on_action(cx.listener(Self::open_file_link))
+            .on_action(cx.listener(Self::share_file))
+            .on_action(cx.listener(Self::share_all_files))
+            .on_action(cx.listener(Self::copy_to_continue))
             .on_action(cx.listener(Self::focus_composer))
             .on_action(cx.listener(Self::interrupt_agent))
             .on_action(cx.listener(Self::find_in_chat))

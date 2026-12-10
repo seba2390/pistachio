@@ -54,6 +54,9 @@ pub fn session_row(
     let rename = SidebarEvent::Rename(host.clone(), session.clone());
     // Side chats go where their conversation goes; sessions on SSH hosts are in no project.
     let movable = host.is_none() && row.depth == 0;
+    let share = movable
+        .then(|| crate::shared_projects::session_share(&session.path, cx))
+        .flatten();
     let id = SharedString::from(format!(
         "{}{}",
         host.as_ref()
@@ -187,6 +190,21 @@ pub fn session_row(
                             }),
                     )
                 })
+                .when(share.as_ref().is_some_and(|share| share.shared), |this| {
+                    this.child(
+                        div()
+                            .id(ElementId::Name(format!("shared:{id}").into()))
+                            .child(
+                                Icon::from(AppIcon::Users)
+                                    .xsmall()
+                                    .text_color(colors.accent),
+                            )
+                            .tooltip(|window, cx| {
+                                component::tooltip::Tooltip::new("Shared with the project")
+                                    .build(window, cx)
+                            }),
+                    )
+                })
                 .child(
                     div()
                         .text_xs()
@@ -209,6 +227,9 @@ pub fn session_row(
                 .bg(hover_bg)
                 .opacity(0.)
                 .group_hover("session-row", |style| style.opacity(1.))
+                .when_some(share.filter(|share| !share.everything), |this, share| {
+                    this.child(share_button(&id, &session.path, share, cx))
+                })
                 .when(movable, |this| {
                     this.child(move_button(&id, &session.path, cx))
                 })
@@ -245,6 +266,34 @@ pub fn session_row(
         .pl(px(row_start(row.depth, base)))
         .children(lines)
         .child(shown)
+}
+
+/// The session row's share button: shares the conversation with its project's members, or,
+/// shared, stops sharing it.
+fn share_button(
+    id: &SharedString,
+    session: &Path,
+    share: crate::shared_projects::SessionShare,
+    cx: &mut Context<Sidebar>,
+) -> impl IntoElement + use<> {
+    let accent = crate::theme::palette(cx).accent;
+    let (tip, icon) = if share.shared {
+        ("Stop sharing".to_owned(), AppIcon::Users)
+    } else {
+        (format!("Share with {}", share.project_name), AppIcon::Share)
+    };
+    let session = session.to_path_buf();
+    Button::new(ElementId::Name(format!("share:{id}").into()))
+        .quiet(cx)
+        .xsmall()
+        .icon(Icon::from(icon).text_color(accent))
+        .accessibility_label(tip.clone())
+        .tooltip(tip)
+        .on_click(cx.listener(move |_, _, window, cx| {
+            window.prevent_default();
+            cx.stop_propagation();
+            crate::shared_projects::share_session(cx, &share.project, &session, !share.shared);
+        }))
 }
 
 /// The session row's "Move to project" button: a menu of the projects (the one it is in
@@ -390,6 +439,13 @@ pub fn project_row(
             cx,
         ))
         .child(button(
+            "project-settings",
+            Icon::new(IconName::Settings),
+            "Project settings",
+            SidebarEvent::ProjectSettings(project.id.clone()),
+            cx,
+        ))
+        .child(button(
             "delete-project",
             Icon::new(IconName::Delete),
             "Move project to trash",
@@ -465,7 +521,7 @@ pub fn project_row(
 }
 
 /// Why a shared project isn't syncing, under its header, with what fixes it: Sign in (opens
-/// Settings, where Google's button is) or Try again.
+/// Google's sign-in page in the browser) or Try again.
 pub fn sync_problem_row(
     project_id: &str,
     problem: crate::shared_projects::Problem,
@@ -504,7 +560,7 @@ pub fn sync_problem_row(
                 .xsmall()
                 .label(label)
                 .on_click(cx.listener(move |_, _, _, cx| match fix {
-                    Fix::SignIn => cx.emit(SidebarEvent::ShowSettings),
+                    Fix::SignIn => crate::google::Google::sign_in(cx),
                     Fix::TryAgain => crate::shared_projects::sync_now(cx),
                 })),
         )
@@ -540,14 +596,18 @@ pub fn members_row(
             ))
             .role(Role::Image)
             .aria_label(tip.clone())
+            // The letter's line is exactly the circle's height (not the row's). Odd, so the
+            // middle is a whole pixel, like the middle of the 10 px letters (7 px tall), which
+            // then sit exactly in it.
             .flex_none()
-            .size(px(20.))
+            .size(px(21.))
             .rounded_full()
             .flex()
             .items_center()
             .justify_center()
             .text_size(px(10.))
-            .font_weight(FontWeight::MEDIUM)
+            .line_height(px(21.))
+            .font_weight(FontWeight::SEMIBOLD)
             .map(|this| {
                 if member.joined {
                     this.bg(hsla(hue, 0.55, if dark { 0.35 } else { 0.85 }, 1.))
@@ -581,7 +641,7 @@ pub fn members_row(
                 .role(Role::Button)
                 .aria_label("Invite people")
                 .flex_none()
-                .size(px(20.))
+                .size(px(21.))
                 .rounded_full()
                 .flex()
                 .items_center()
@@ -708,14 +768,108 @@ const OPEN_FOLDER: &str = if cfg!(target_os = "macos") {
     "Open folder"
 };
 
-/// One of a project's newest files: an icon for its kind, its path in the folder, its age.
-/// Clicking it shows it in Pistachio's viewer; on hover a button shows it in the file manager.
-pub fn artifact_row(
+/// A teammate's conversation in a shared project: its title, their initial and its age;
+/// clicking shows it read only.
+pub fn their_session_row(
     project: &str,
-    artifact: &projects::Artifact,
+    session: &pi_sessions::SessionSummary,
+    author: String,
+    active: bool,
     now: SystemTime,
     cx: &mut Context<Sidebar>,
 ) -> impl IntoElement + use<> {
+    let theme = cx.theme();
+    let (foreground, muted, hover_bg, active_bg) = (
+        theme.foreground,
+        theme.muted_foreground,
+        theme.secondary_hover,
+        theme.secondary_active,
+    );
+    let title = session.title().to_owned();
+    let open = SidebarEvent::OpenTheirs(project.to_owned(), session.path.clone(), author.clone());
+    let initial: String = author
+        .chars()
+        .find(|c| c.is_alphanumeric())
+        .map_or_else(|| "?".to_owned(), |c| c.to_uppercase().collect());
+    let id = session.path.to_string_lossy().into_owned();
+    h_flex()
+        .id(ElementId::Name(format!("theirs:{id}").into()))
+        .role(Role::Button)
+        .aria_label(SharedString::from(format!(
+            "{title}, {author}'s, read only"
+        )))
+        .w_full()
+        .h(px(ROW_HEIGHT))
+        .gap_2()
+        .pl(px(30.))
+        .pr_2()
+        .rounded_md()
+        .cursor_pointer()
+        .when(active, |this| this.bg(active_bg))
+        .hover(|style| style.bg(hover_bg))
+        .tooltip(move |window, cx| {
+            component::tooltip::Tooltip::new(format!("{author}'s conversation · read only"))
+                .build(window, cx)
+        })
+        .on_click(cx.listener(move |_, _, _, cx| cx.emit(open.clone())))
+        .child(
+            div()
+                .flex_none()
+                .size(px(16.))
+                .rounded_full()
+                .bg(muted.opacity(0.25))
+                .flex()
+                .items_center()
+                .justify_center()
+                .text_size(px(9.))
+                .font_weight(FontWeight::SEMIBOLD)
+                .text_color(foreground)
+                .child(initial),
+        )
+        .child(
+            div()
+                .flex_1()
+                .min_w_0()
+                .truncate()
+                .text_sm()
+                .text_color(foreground)
+                .child(title),
+        )
+        .child(
+            div()
+                .flex_none()
+                .text_xs()
+                .text_color(muted)
+                .child(relative_time(session.modified, now)),
+        )
+}
+
+/// Where one of a project's files is, in a shared project.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum FileStatus {
+    /// A project that isn't shared: no light.
+    Local,
+    /// On its way to Drive: a spinner.
+    Sharing,
+    /// In Drive as it is here: a green light.
+    Shared,
+    /// Not in Drive as it is here, and syncing fails (why): a red light.
+    Failed(String),
+}
+
+/// One of a project's newest files: an icon for its kind, its path in the folder, where it is
+/// (shared projects), its age. Clicking it shows it in Pistachio's viewer; on hover buttons show
+/// it in the file manager and (`removable`) take it out of the project.
+pub fn artifact_row(
+    project: &str,
+    artifact: &projects::Artifact,
+    status: FileStatus,
+    removable: bool,
+    now: SystemTime,
+    cx: &mut Context<Sidebar>,
+) -> impl IntoElement + use<> {
+    let colors = crate::theme::palette(cx);
+    let (success, danger) = (colors.success, colors.error);
     let theme = cx.theme();
     let (foreground, muted, hover_bg) = (
         theme.foreground,
@@ -729,6 +883,20 @@ pub fn artifact_row(
     };
     let id = artifact.path.to_string_lossy().into_owned();
     let open = SidebarEvent::OpenArtifact(project.to_owned(), artifact.path.clone());
+    let remove = SidebarEvent::RemoveProjectFile(project.to_owned(), artifact.name.clone());
+    let missing = artifact.state.missing;
+    let status_tip: Option<SharedString> = match &status {
+        FileStatus::Local => None,
+        FileStatus::Sharing => Some("Sharing…".into()),
+        FileStatus::Shared => Some("Shared".into()),
+        FileStatus::Failed(why) => Some(format!("Not shared yet: {why}").into()),
+    };
+    let label = match (&status_tip, missing) {
+        (Some(tip), true) => format!("{}, {tip}, deleted on this computer", artifact.name),
+        (Some(tip), false) => format!("{}, {tip}", artifact.name),
+        (None, true) => format!("{}, deleted on this computer", artifact.name),
+        (None, false) => artifact.name.clone(),
+    };
     let reveal = artifact.path.clone();
     let reveal_label: &'static str = if cfg!(target_os = "macos") {
         "Show in Finder"
@@ -738,7 +906,7 @@ pub fn artifact_row(
     h_flex()
         .id(ElementId::Name(format!("artifact:{id}").into()))
         .role(Role::Button)
-        .aria_label(SharedString::from(artifact.name.clone()))
+        .aria_label(SharedString::from(label))
         .group("artifact-row")
         .relative()
         .w_full()
@@ -757,15 +925,40 @@ pub fn artifact_row(
                 .min_w_0()
                 .truncate()
                 .text_sm()
-                .text_color(foreground)
+                // Deleted on this computer: the project keeps it, quieter.
+                .text_color(if missing { muted } else { foreground })
                 .child(artifact.name.clone()),
         )
+        .children(status_tip.map(|tip| {
+            let mark = match &status {
+                FileStatus::Sharing => crate::ui::spinner::turning_loader(muted)
+                    .xsmall()
+                    .into_any_element(),
+                FileStatus::Failed(_) => crate::ui::light(danger).into_any_element(),
+                _ => crate::ui::light(success).into_any_element(),
+            };
+            div()
+                .id(ElementId::Name(format!("file-status:{id}").into()))
+                .flex_none()
+                .size(px(14.))
+                .flex()
+                .items_center()
+                .justify_center()
+                .child(mark)
+                .tooltip(move |window, cx| {
+                    component::tooltip::Tooltip::new(tip.clone()).build(window, cx)
+                })
+        }))
         .child(
             div()
                 .flex_none()
                 .text_xs()
                 .text_color(muted)
-                .child(relative_time(artifact.modified, now)),
+                .child(if missing {
+                    SharedString::from("deleted here")
+                } else {
+                    relative_time(artifact.modified, now).into()
+                }),
         )
         .child(
             h_flex()
@@ -790,7 +983,22 @@ pub fn artifact_row(
                             cx.stop_propagation();
                             cx.reveal_path(&reveal);
                         })),
-                ),
+                )
+                .when(removable, |this| {
+                    this.child(
+                        Button::new(ElementId::Name(format!("remove-file:{id}").into()))
+                            .quiet(cx)
+                            .xsmall()
+                            .icon(IconName::Delete)
+                            .accessibility_label("Remove from the project")
+                            .tooltip("Remove from the project")
+                            .on_click(cx.listener(move |_, _, window, cx| {
+                                window.prevent_default();
+                                cx.stop_propagation();
+                                cx.emit(remove.clone());
+                            })),
+                    )
+                }),
         )
 }
 
@@ -885,6 +1093,120 @@ fn side_chat_lines(row: &Nested<'_>, base: f32, color: Hsla) -> Vec<Div> {
 
 /// A full-width action at the top of the sidebar ("Skills", "New chat"): icon and label
 /// aligned with the session rows below.
+/// The Google account at the bottom of the sidebar, centered: its face and name (its address
+/// as the tooltip), and Log out while hovered, which hides its shared projects until it signs
+/// in again. Signed out (`None`), a Sign in with Google button.
+pub fn account_row(
+    account: Option<&google::Account>,
+    signing_in: bool,
+    cx: &mut Context<Sidebar>,
+) -> AnyElement {
+    let theme = cx.theme();
+    let (muted, hover_bg, dark) = (
+        theme.muted_foreground,
+        theme.secondary_hover,
+        theme.mode.is_dark(),
+    );
+    let Some(account) = account else {
+        // Signed out: a button to sign in (or to stop waiting for the browser).
+        let (label, tip) = if signing_in {
+            ("Signing in\u{2026}", "Cancel sign-in")
+        } else {
+            (
+                "Sign in with Google",
+                "Share projects with others through your Google Drive",
+            )
+        };
+        return Button::new("account-sign-in")
+            .quiet_outline(AppIcon::GoogleG, cx)
+            .icon(Icon::from(AppIcon::GoogleG).text_color(muted))
+            .w_full()
+            .h(px(30.))
+            .mb_1()
+            .label(label)
+            .tooltip(tip)
+            .on_click(move |_, _, cx| {
+                if signing_in {
+                    crate::google::Google::cancel_sign_in(cx);
+                } else {
+                    crate::google::Google::sign_in(cx);
+                }
+            })
+            .into_any_element();
+    };
+    let name = account.label().to_owned();
+    let initial: String = name
+        .chars()
+        .find(|c| c.is_alphanumeric())
+        .map_or_else(|| "?".to_owned(), |c| c.to_uppercase().collect());
+    // Colored like the account's face under a shared project.
+    let hue = face_hue(&account.email.to_lowercase());
+    let email = SharedString::from(account.email.clone());
+    h_flex()
+        .id("account")
+        .group("account")
+        .relative()
+        .w_full()
+        .h(px(30.))
+        .px_8()
+        .gap_2()
+        .justify_center()
+        .rounded_md()
+        .hover(move |style| style.bg(hover_bg))
+        .tooltip(move |window, cx| {
+            component::tooltip::Tooltip::new(email.clone()).build(window, cx)
+        })
+        .child(
+            div()
+                .flex_none()
+                .size(px(21.))
+                .rounded_full()
+                .flex()
+                .items_center()
+                .justify_center()
+                .text_size(px(10.))
+                .line_height(px(21.))
+                .font_weight(FontWeight::SEMIBOLD)
+                .bg(hsla(hue, 0.55, if dark { 0.35 } else { 0.85 }, 1.))
+                .text_color(hsla(hue, 0.6, if dark { 0.88 } else { 0.28 }, 1.))
+                .child(initial),
+        )
+        .child(
+            div()
+                .min_w_0()
+                .text_sm()
+                .text_color(muted)
+                .truncate()
+                .child(name),
+        )
+        .child(
+            // Only shown while the row is hovered (transparent, so it can still be pressed by
+            // screen readers and Voice Control).
+            h_flex()
+                .absolute()
+                .top_0()
+                .bottom_0()
+                .right_1()
+                .items_center()
+                .opacity(0.)
+                .group_hover("account", |style| style.opacity(1.))
+                .child(
+                    Button::new("log-out")
+                        .quiet(cx)
+                        .xsmall()
+                        .icon(Icon::from(AppIcon::LogOut))
+                        .accessibility_label("Log out")
+                        .tooltip("Log out")
+                        .on_click(|_, window, cx| {
+                            window.prevent_default();
+                            cx.stop_propagation();
+                            crate::google::Google::sign_out(cx);
+                        }),
+                ),
+        )
+        .into_any_element()
+}
+
 /// A row with an icon and a label that sends `event` (New chat, Skills, Settings). The top
 /// rows center it with `.justify_center()`.
 pub fn action_row(

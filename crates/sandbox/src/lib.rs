@@ -44,8 +44,6 @@ pub const EXTENSION_SOURCE: &str = include_str!("extension.ts");
 pub const BIN_ENV: &str = "PISTACHIO_SANDBOX_BIN";
 /// The sandbox's folder: its settings and what it found out about this computer.
 pub const DIR_ENV: &str = "PISTACHIO_SANDBOX_DIR";
-/// The artifacts folder of the project a session is part of: commands may change it too.
-pub const ARTIFACTS_ENV: &str = "PISTACHIO_PROJECT_ARTIFACTS";
 
 /// Whether this system has a sandbox the app can use (macOS and Linux).
 pub const SUPPORTED: bool = cfg!(any(target_os = "macos", target_os = "linux"));

@@ -29,6 +29,8 @@ pub const DIR_ENV: &str = "PISTACHIO_IMAGES_DIR";
 /// The environment variable that tells the extension it runs in a chat (`chat`), where it turns
 /// itself on or off as [`chat_enabled`] says; in Code sessions pi's `--tools` decides.
 pub const MODE_ENV: &str = "PISTACHIO_IMAGES_MODE";
+/// In Code sessions: `on` when the tool's switch in Settings → Tools is on, else `off`.
+pub const CODE_ENV: &str = "PISTACHIO_IMAGES_CODE";
 /// Whether chats offer the tool: `{"chat": true}`. Read by the extension before each message.
 pub const SETTINGS_FILE: &str = "settings.json";
 

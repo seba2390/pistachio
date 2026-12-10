@@ -185,6 +185,63 @@ pub struct OpenFileLink {
     pub line: Option<u32>,
 }
 
+/// Adds a file named in an answer to the conversation's project (sharing it, in a shared one).
+#[derive(Action, Clone, PartialEq)]
+#[action(namespace = chat, no_json)]
+pub struct ShareFile {
+    /// Relative to the session's folder, or absolute.
+    pub path: String,
+}
+
+/// Continues a teammate's conversation in a copy of one's own.
+#[derive(Action, Clone, PartialEq, Default)]
+#[action(namespace = chat, no_json)]
+pub struct CopyToContinue;
+
+/// The bar in place of the composer under a teammate's conversation.
+fn render_theirs(theirs: &session::Theirs, cx: &App) -> impl IntoElement + use<> {
+    use component::button::ButtonVariants as _;
+    let theme = cx.theme();
+    h_flex()
+        .w_full()
+        .gap_3()
+        .px_4()
+        .py_2p5()
+        .rounded_xl()
+        .border_1()
+        .border_color(theme.border)
+        .bg(theme.secondary)
+        .child(
+            component::Icon::from(crate::ui::AppIcon::Users)
+                .small()
+                .text_color(theme.muted_foreground),
+        )
+        .child(
+            div()
+                .flex_1()
+                .min_w_0()
+                .text_sm()
+                .text_color(theme.muted_foreground)
+                .truncate()
+                .child(format!("{}'s conversation · read only", theirs.author)),
+        )
+        .child(
+            component::button::Button::new("copy-to-continue")
+                .primary()
+                .small()
+                .label("Copy to continue")
+                .tooltip("Continue it in a conversation of your own; theirs stays as it is")
+                .on_click(|_, window, cx| {
+                    window.dispatch_action(Box::new(CopyToContinue), cx);
+                }),
+        )
+}
+
+/// Adds every file of the conversation's folder to its project (asks first).
+#[derive(Action, Clone, PartialEq, Default)]
+#[action(namespace = chat, no_json)]
+pub struct ShareAllFiles;
+
 impl EventEmitter<ChatEvent> for ChatView {}
 
 /// A side chat's history from its conversation (see [`ChatView::set_inherited_prompts`]).
@@ -211,6 +268,18 @@ impl ChatView {
             this.pi_field = Some(cx.new(|_| crate::ui::PiField::new()));
         }
         this
+    }
+
+    /// A teammate's conversation, read only (see [`PiSession::theirs`]).
+    pub fn theirs(
+        file: PathBuf,
+        project: String,
+        author: String,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> Self {
+        let session = cx.new(|cx| PiSession::theirs(file, project, author, cx));
+        Self::with_session(session, window, cx)
     }
 
     /// A placeholder with no pi process behind the welcome screen (see
@@ -1354,7 +1423,11 @@ impl Render for ChatView {
                         .children(self.render_reconnect(cx))
                         // Behind the composer (painted first), its bottom tucked under it.
                         .children(self.questions.first().map(|question| question.card.view()))
-                        .child(self.composer.clone()),
+                        .map(|this| match self.session.read(cx).their().cloned() {
+                            // A teammate's conversation: read here, continued in a copy.
+                            Some(theirs) => this.child(render_theirs(&theirs, cx)),
+                            None => this.child(self.composer.clone()),
+                        }),
                 ),
             )
     }

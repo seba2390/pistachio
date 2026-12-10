@@ -10,8 +10,9 @@
 //!   members/<email>.json    written by each member when they join
 //! ```
 //!
-//! An invitation is Google's own sharing email, with a link to Pistachio's join page in its
-//! message: the page opens `pistachio://join?project=<folder id>`.
+//! An invitation is Pistachio's own email from the inviter's Gmail ([`crate::invitation`]), or
+//! when that can't be sent, Google's own sharing email with the link in its message. Its link
+//! goes to Pistachio's join page, which opens `pistachio://join?project=<folder id>`.
 
 use serde::{Deserialize, Serialize};
 
@@ -45,6 +46,10 @@ pub struct Shared {
     /// The people it is shared with, as last read from Drive (shown while offline).
     #[serde(default)]
     pub members: Vec<Member>,
+    /// The Google account (email) this computer made or joined it with; empty in projects
+    /// from before it was kept.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub account: String,
 }
 
 /// Someone a shared project is shared with.
@@ -60,6 +65,60 @@ pub struct Member {
     /// Whether the Drive folder is theirs.
     #[serde(default)]
     pub owner: bool,
+    /// Whether they may only read (they get the files; what they add isn't shared).
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub reader: bool,
+}
+
+/// What a member may do in a shared project.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum Access {
+    /// Get the files, and see who is in it.
+    Read,
+    /// Also add, change and remove files.
+    #[default]
+    Write,
+}
+
+impl Access {
+    /// Their role on the Drive folder.
+    pub fn role(self) -> &'static str {
+        match self {
+            Self::Read => "reader",
+            Self::Write => "writer",
+        }
+    }
+
+    /// The access a Drive role gives.
+    pub fn of_role(role: &str) -> Self {
+        match role {
+            "owner" | "organizer" | "fileOrganizer" | "writer" => Self::Write,
+            _ => Self::Read,
+        }
+    }
+}
+
+impl Shared {
+    /// Whether the project is Google account `email`'s here: the account it was made or joined
+    /// with, or, when that wasn't kept, its owner or one of its members.
+    pub fn belongs_to(&self, email: &str) -> bool {
+        let email = email.trim().to_lowercase();
+        if !self.account.is_empty() {
+            return self.account.to_lowercase() == email;
+        }
+        self.owner.to_lowercase() == email
+            || self.members.iter().any(|member| member.email == email)
+    }
+
+    /// Whether `email` may change the project's files: yes unless the members as last read
+    /// say they only read.
+    pub fn can_write(&self, email: &str) -> bool {
+        let email = email.trim().to_lowercase();
+        !self
+            .members
+            .iter()
+            .any(|member| member.email == email && member.reader)
+    }
 }
 
 impl Member {
@@ -162,7 +221,8 @@ pub fn join_target(url: &str) -> Option<String> {
         .filter(|id| is_drive_id(id))
 }
 
-/// The message in the invitation Google sends (it adds who shares and the folder's name).
+/// The message in Google Drive's sharing email, when Pistachio can't send its own invitation
+/// (Google adds who shares and the folder's name).
 pub fn invite_message(project: &str, folder_id: &str) -> String {
     format!(
         "Join \"{project}\" in Pistachio, to share its files and work on them together:\n{}\n\n\
@@ -243,5 +303,46 @@ mod tests {
             ..member
         };
         assert_eq!(named.initial(), "Ø");
+    }
+
+    #[test]
+    fn readers_cannot_write() {
+        let member = |email: &str, reader| Member {
+            email: email.into(),
+            reader,
+            ..Member::default()
+        };
+        let shared = Shared {
+            members: vec![member("ann@x.dk", false), member("bo@x.dk", true)],
+            ..Shared::default()
+        };
+        assert!(shared.can_write("Ann@x.dk"));
+        assert!(!shared.can_write(" BO@x.dk"));
+        // Not (yet) among the members read: may write, Drive decides.
+        assert!(shared.can_write("cy@x.dk"));
+        assert_eq!(Access::of_role("writer"), Access::Write);
+        assert_eq!(Access::of_role("commenter"), Access::Read);
+        assert_eq!(Access::Read.role(), "reader");
+    }
+
+    #[test]
+    fn belongs_to_the_account_it_was_joined_with() {
+        let older = Shared {
+            owner: "ann@x.dk".into(),
+            members: vec![Member {
+                email: "bo@x.dk".into(),
+                ..Member::default()
+            }],
+            ..Shared::default()
+        };
+        assert!(older.belongs_to("Ann@x.dk"));
+        assert!(older.belongs_to("bo@x.dk"));
+        assert!(!older.belongs_to("cy@x.dk"));
+        let joined = Shared {
+            account: "bo@x.dk".into(),
+            ..older
+        };
+        assert!(joined.belongs_to(" BO@x.dk"));
+        assert!(!joined.belongs_to("ann@x.dk"));
     }
 }

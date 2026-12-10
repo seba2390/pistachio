@@ -36,29 +36,61 @@ Everything Pistachio does, in detail. For installation see the [README](../READM
   that the shell is only asked for it.
 - **Projects**: conversations about one thing, Chat and Code alike, kept together with a shared
   artifacts folder. The sidebar's Projects tab (⌘3) lists them ("New project" above the search field
-  opens a page in the chat column, like the welcome screen: Local or Shared, a name, Create); each folds open to a Files row (the 3 newest artifacts, shown on click in Pistachio's picture, PDF or text viewer, a
+  opens a page in the chat column, like the welcome screen: Local or Shared, a name, Create; then the project's start screen, one π over New session (recent folders or Choose a folder…, no SSH hosts) and New chat, divided by a line, both in the project); each folds open to a Files row (the 3 newest artifacts, shown on click in Pistachio's picture, PDF or text viewer, a
   picture with the project's others to browse; Office documents open in their app; and
   "Open in Finder" for the folder, refreshed by a file watcher) and its conversations of both
-  modes, marked with an icon; those leave the Chat and Code lists. A project has buttons for a
+  modes, marked with an icon; those leave the Chat and Code lists. In a shared project that
+  doesn't share every conversation, one is shared on its own (`shared_sessions` in
+  `project.json`, synced like Everything's) from the share icon on its row or Share in the top
+  bar; shared ones get a people icon, and Shared's menu stops sharing. A project has buttons for a
   new chat or Code session in it (which joins with its first message), rename
   and trash (the project and its artifacts; the conversations stay). A conversation's box button
-  moves it into a project or out; side chats go with their conversation. Code sessions in a
-  project are told of the artifacts folder (`--append-system-prompt`), save what they make for
-  you there, and with the sandbox on may change it (`PISTACHIO_PROJECT_ARTIFACTS`); chats are
-  told the project's name. Kept in `~/.pi/agent/pistachio/projects/<id>/` (`project.json`,
-  `artifacts/`).
+  moves it into a project or out; side chats go with their conversation. The agent is told only
+  the project's name, never of its files folder: Pistachio copies files in itself. A file joins
+  from the share button left of a file link in an answer (on hover), from the Files tab (a
+  button per file, and Share all files, which asks with the count and size), or by itself, as
+  the project's sharing mode says (`Sharing`: Everything, Files or Manual, the default, shown
+  as Everything / Files only / Only what I share in a shared project and Agent's files / Only
+  what I add in a local one): what the agent
+  wrote or edited in a run, and documents its commands made in the folder, when the run ends.
+  A joined file is followed (`tracked.json`: copied again when it changes, renamed with it, kept
+  when deleted here and shown "deleted here"); Remove from the project, on its sidebar row,
+  takes it out. The gear on a project opens its settings: name, sharing mode, members with their
+  access, Delete. PDFs and pictures always open in Pistachio's viewer. Kept in
+  `~/.pi/agent/pistachio/projects/<id>/` (`project.json`, `artifacts/`, `tracked.json`).
 - **Shared projects**: New project → Shared, after signing in with Google (Google's own button
   images, light or dark, at 1x/2x/3x; desktop OAuth with
   PKCE and a loopback port; the refresh token in `~/.pi/agent/pistachio/google/account.json`,
   readable only by the user). The project's folder (`artifacts/`, `members/`) is made in the
   user's Drive under `Pistachio/`; the + under the project shares it (Drive's
-  `permissions.create`, so Google emails the invitation, its message linking to `join.html`
-  on the docs site, which opens `pistachio://join?project=<folder id>`). Every 30 seconds each
+  `permissions.create` without Drive's email) and sends Pistachio's own HTML invitation from
+  the inviter's Gmail (`gmail.send`, asked for at the first invite as an incremental grant; the
+  logo inline, an Open in Pistachio button to `join.html` on the docs site, which opens
+  `pistachio://join?project=<folder id>`; Pistachio asks before joining, with the folder's
+  name and owner from Drive, since any page can open that address). Declined, or for an address without a Google
+  account, Drive's sharing email carries the link instead. Every 30 seconds each
   member's artifacts folder syncs both ways with Drive (MD5s against the last round's state in
   `sync.json`; deletions travel; a conflict keeps both copies). Faces under the project show
-  its members, outlined while invited. No Drive for desktop. A project that can't sync gets a
-  warning with the reason and Try again / Sign in; Settings → General → Shared projects shows
-  the account, with Sign out and Use another account. On Windows and Linux a link opened while
+  its members, outlined while invited. A file's row shows a spinner while it uploads, a green
+  light once in Drive, a red one when syncing fails. After Create, a card over the blurred window
+  asks for the sharing mode. Invites are Read and write (Drive `writer`) or Read (`reader`: their
+  sync only downloads, and they get no share or remove buttons); the invite dialog takes
+  addresses as chips, with the access in a menu beside them and the members below, where the
+  owner changes access (`permissions.update`) or removes them (gone from the list at once,
+  put back if Drive refuses). With Everything, each member's
+  conversations sync to `conversations/<email>/` in Drive; the others get them down only, list
+  them under the project with the author's initial and show them read only, with Copy to
+  continue (a copy with a new id in the user's chat folder, in the same project). No Drive for
+  desktop. A project that can't sync gets a
+  warning with the reason and Try again / Sign in (straight to Google's page; after a failed
+  sign-in, the reason it failed); Settings → General → Shared projects shows
+  the account, with Sign out and Use another account. The account is also at the bottom of the
+  sidebar, centered above a centered Settings (face and name, the address as the tooltip, a
+  log-out icon while hovered; signed out, an outlined Sign in with Google button); a project keeps the account it was made
+  or joined with (`account` in `project.json`), and only that account's shared projects are
+  listed and synced; after logging out none are (a `signed-out` marker keeps it so across
+  restarts), while a sign-out by Google keeps them listed with Sign in. An invitation link
+  opens the Projects tab first. On Windows and Linux a link opened while
   Pistachio runs goes to it over a socket in the app folder (a loopback port and token on
   Windows) instead of starting a second copy.
 - Left sidebar with a **Chat | Code | Projects** switch (⌘1 / ⌘2 / ⌘3):
@@ -218,7 +250,8 @@ Everything Pistachio does, in detail. For installation see the [README](../READM
     host key is explained, and you can remove the old key and confirm the new one.
   - macOS asks once whether Pistachio may reach devices on your local network, and blocks the
     connection meanwhile. It is tried again for about 15 s, so it goes through once you allow it;
-    otherwise the error says where the setting is.
+    otherwise a box under the saved connection (and in the connect dialog) lays out where the
+    setting is, with buttons to open it and to connect again. Other failures get the same box.
   - The folder browser takes a typed or pasted path, creates folders and can show hidden ones.
   - Remote sessions behave like local ones: they are listed in the sidebar under the host
     (then folder), can be opened, renamed and moved to the host's trash, and with "Reopen the
@@ -251,6 +284,12 @@ Everything Pistachio does, in detail. For installation see the [README](../READM
   skill folders are not touched). They show read-only on the Skills page under "Comes with
   Pistachio", also before a session is open. So far there is one, `add-skill`, which walks pi
   through adding a new skill.
+- **Connection lights in the model menu**: a self-hosted model (its address, or its provider's,
+  in `models.json` is on this device or another device, not online) gets a light before its
+  name: yellow while its server is asked (`GET <base>/models`, as the Models dialog does), green
+  when it answers, red when it doesn't. Opening the menu checks again unless the last check is
+  under 15 seconds old; on an SSH host, the host's `models.json` and network are used
+  (`model_lights.rs`).
 - **Adding models**: "Add or change models…" in the model menu (or Settings → pi & models) starts
   with two choices. **Locally hosted model** asks whether it runs on this device or another one;
   nothing is assumed to run anywhere. On the chosen device Ollama, LM Studio, llama.cpp, MLX, vLLM,
@@ -276,7 +315,13 @@ Everything Pistachio does, in detail. For installation see the [README](../READM
   **Deploy new model** at the bottom of its page, which scans that device over SSH, suggests
   models for its hardware (ready-made engines only: llama.cpp, BigMoeOnEdge, Splash) and
   downloads, checks and runs the one picked there, detached and on the device's network, adding
-  it to the device's server in pi as soon as it answers. A model deployed this way can be
+  it to the device's server in pi as soon as it answers. The scan lists a Linux device's
+  graphics cards (`lspci`, else `/sys`) and says why one isn't used (NVIDIA's driver missing or
+  not answering, or graphics other than NVIDIA's); fewer than four suggestions come with a note
+  saying which tiers are left out and why. When the engine stops before it answers, the end of
+  its log comes back: a taken port moves the setup to a free one (checked with `ss`/`lsof`) and
+  starts it again; otherwise the error says the engine's own reason, and its log can be copied.
+  A model deployed this way can be
   deleted from the device again (stopped, its files deleted, removed from pi); **Add device**
   saves another device as an SSH connection from the same page. The catalog of models and engines comes from
   local-llm-radar (`crates/local-models/catalog.json`). **API provider model** lists pi's own
@@ -396,8 +441,7 @@ Linux; Windows is planned, #47).
   rules, checked by a small pi extension. pi itself, its logins and model requests, MCP servers,
   other extensions and your own `!` commands are not sandboxed.
 - **Files:** the home folder is private. Commands and file tools see only the session's folder
-  (and, for a subfolder of a repository, the rest of it), the artifacts folder of its project (to
-  change too), pi's skills, the **tool folders** and the **allowed folders**. Both are lists where each folder has Read and Write to tick (unticking
+  (and, for a subfolder of a repository, the rest of it), pi's skills, the **tool folders** and the **allowed folders**. Both are lists where each folder has Read and Write to tick (unticking
   Read unticks Write; ticking Write ticks Read), a red trash can, and + to add. The tool
   folders start as what this computer has: caches to write (`~/.cargo`, `~/.npm`, `~/.cache`, …),
   programs and settings to read (`~/.nvm`, `~/.local`, `~/.gitconfig`, …) and `$PATH` folders in

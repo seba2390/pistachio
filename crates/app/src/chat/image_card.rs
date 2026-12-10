@@ -390,6 +390,39 @@ fn finished(
     const GROUP: &str = "image-card-picture";
     let file = path.clone();
     let hover = cx.palette.accent;
+    // In a conversation of a project: a share button beside the corner one.
+    let session = cx.session.read(cx.app);
+    let share = session
+        .project()
+        .filter(|_| session.host().is_none())
+        .and_then(|project| crate::project_files::add_label(project, cx.app))
+        .map(|label| {
+            let shared = path.to_string_lossy().into_owned();
+            div()
+                .id("image-card-share")
+                .role(Role::Button)
+                .aria_label(label)
+                .p(px(6.))
+                .rounded_md()
+                .bg(black().opacity(0.45))
+                .opacity(0.)
+                .group_hover(GROUP, |style| style.opacity(1.))
+                .hover(|style| style.bg(black().opacity(0.75)))
+                .cursor_pointer()
+                .tooltip(move |window, cx| {
+                    component::tooltip::Tooltip::new(label).build(window, cx)
+                })
+                .on_click(move |_, window, cx| {
+                    cx.stop_propagation();
+                    window.dispatch_action(
+                        Box::new(super::ShareFile {
+                            path: shared.clone(),
+                        }),
+                        cx,
+                    );
+                })
+                .child(Icon::from(AppIcon::Share).small().text_color(white()))
+        });
     frame
         .group(GROUP)
         .cursor_pointer()
@@ -417,16 +450,21 @@ fn finished(
                 .group_hover(GROUP, |style| style.bg(black().opacity(0.14))),
         )
         .child(
-            div()
+            h_flex()
                 .absolute()
                 .top(px(8.))
                 .right(px(8.))
-                .p(px(6.))
-                .rounded_md()
-                .bg(black().opacity(0.45))
-                .opacity(0.75)
-                .group_hover(GROUP, |style| style.opacity(1.).bg(black().opacity(0.65)))
-                .child(Icon::from(AppIcon::Maximize).small().text_color(white())),
+                .gap_1p5()
+                .children(share)
+                .child(
+                    div()
+                        .p(px(6.))
+                        .rounded_md()
+                        .bg(black().opacity(0.45))
+                        .opacity(0.75)
+                        .group_hover(GROUP, |style| style.opacity(1.).bg(black().opacity(0.65)))
+                        .child(Icon::from(AppIcon::Maximize).small().text_color(white())),
+                ),
         )
         .into_any_element()
 }

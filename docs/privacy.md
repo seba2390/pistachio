@@ -25,20 +25,24 @@ Shared projects use your Google account and your Google Drive. Pistachio uses th
 your shared projects, and only after you sign in.
 
 **What Pistachio accesses.** When you sign in with Google, Pistachio asks for one thing, your
-Google Drive. With it, Pistachio can:
+Google Drive. When you first invite someone, it also asks to send email as you. With these,
+Pistachio can:
 
 - see your name and email address as your Drive shows them, to show who is in a shared project
   and to name you in it;
 - see, create, change and delete files in your Google Drive (scope
   `https://www.googleapis.com/auth/drive`), so that it can make a shared project's folder,
-  keep its files the same as the ones on your computer, read the files other members add, and
-  share the folder with the people you invite.
+  keep its files (and the conversations you choose to share in it) the same as the ones on your
+  computer, read what other members add, and share the folder with the people you invite;
+- send email from your Gmail address (scope `https://www.googleapis.com/auth/gmail.send`), only
+  to send the invitations you send from Pistachio. It can't read, search or delete your email.
+  If you don't allow it, Google Drive sends the invitations instead.
 
 **What Pistachio does with it.** Pistachio only works in the folders of your shared projects:
 it makes a "Pistachio" folder in your Drive and works in the project folders in it, and in
 project folders other people shared with you that you joined. It doesn't read or change your
 other files. When you invite someone, Pistachio asks Google to share the project's folder with
-them, and Google emails them the invitation.
+them and emails them the invitation from your Gmail (or, without Gmail, Google Drive emails it).
 
 **Where it goes.** Your Google data goes only between your computer and Google. Pistachio has
 no server, so the makers of Pistachio never receive, store or see it. It isn't sold, used for
@@ -49,9 +53,10 @@ advertising, used to train AI models, or given to anyone else.
 of your shared projects' files in the projects' folders on your computer.
 
 **Removing access.** Remove Pistachio's access at any time on
-[your Google account's connections page](https://myaccount.google.com/connections). **Sign
-out**, in Pistachio's Settings → General → Shared projects, removes the token from your
-computer, as does deleting `~/.pi/agent/pistachio/google/`. The project folders in
+[your Google account's connections page](https://myaccount.google.com/connections). Logging
+out (the log-out icon by your name at the bottom of the sidebar, or **Sign out** in Settings →
+General → Shared projects) removes the token from your computer and withdraws it at Google.
+Deleting `~/.pi/agent/pistachio/google/` also removes it from your computer. The project folders in
 your Drive stay yours to keep or delete.
 
 Pistachio's use and transfer of information received from Google APIs adheres to the

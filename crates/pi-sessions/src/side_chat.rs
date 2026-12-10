@@ -274,7 +274,7 @@ fn entry_id(ids: &mut HashSet<String>) -> String {
 }
 
 /// A UUID version 7 (time-ordered), as pi names sessions.
-fn uuid_v7(now: SystemTime) -> String {
+pub(crate) fn uuid_v7(now: SystemTime) -> String {
     let ms = now
         .duration_since(UNIX_EPOCH)
         .map_or(0, |since| since.as_millis());

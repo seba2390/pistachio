@@ -10,9 +10,12 @@
 //! A shared project ([`shared`]) also has its folder in its owner's Google Drive, kept the
 //! same as the one here ([`sync`]).
 
+pub mod conversations;
+pub mod invitation;
 pub mod remote;
 pub mod shared;
 pub mod sync;
+pub mod tracked;
 
 use std::io;
 use std::path::{Path, PathBuf};
@@ -45,15 +48,64 @@ pub struct Project {
     /// Set when the project is shared through Google Drive.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub shared: Option<shared::Shared>,
+    /// What joins the project's files (and, shared, its members') by itself.
+    #[serde(default)]
+    pub sharing: Sharing,
+    /// Conversations shared one by one (Share on a conversation), when not all are.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub shared_sessions: Vec<PathBuf>,
     /// What this version doesn't know (a newer one wrote it), kept for the next save.
     #[serde(flatten)]
     pub unknown: serde_json::Map<String, serde_json::Value>,
+}
+
+/// What joins a project by itself. In a shared project, what joins is shared.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Sharing {
+    /// Its conversations and the files they make.
+    Everything,
+    /// The files its conversations make.
+    Files,
+    /// Only what one adds (shares) oneself.
+    #[default]
+    Manual,
+}
+
+impl Sharing {
+    /// Whether files the conversations make join by themselves.
+    pub fn files(self) -> bool {
+        matches!(self, Self::Everything | Self::Files)
+    }
+
+    /// Whether the conversations themselves are shared.
+    pub fn conversations(self) -> bool {
+        self == Self::Everything
+    }
 }
 
 impl Project {
     /// Whether `session` (a session file) is one of its conversations.
     pub fn contains(&self, session: &Path) -> bool {
         self.sessions.iter().any(|path| path == session)
+    }
+
+    /// Whether `session`, one of its conversations, is shared: all are with Everything, else
+    /// those shared one by one.
+    pub fn shares(&self, session: &Path) -> bool {
+        self.contains(session)
+            && (self.sharing.conversations() || self.shared_sessions.iter().any(|p| p == session))
+    }
+
+    /// The conversations shared with the others; `None` when none are.
+    pub fn shared_conversations(&self) -> Option<Vec<PathBuf>> {
+        let shared: Vec<PathBuf> = self
+            .sessions
+            .iter()
+            .filter(|session| self.shares(session))
+            .cloned()
+            .collect();
+        (!shared.is_empty()).then_some(shared)
     }
 }
 
@@ -137,6 +189,8 @@ impl Store {
                 .map_or(0, |since| since.as_secs()),
             sessions: Vec::new(),
             shared: None,
+            sharing: Sharing::default(),
+            shared_sessions: Vec::new(),
             unknown: serde_json::Map::new(),
         };
         self.save(&project)?;
@@ -200,20 +254,10 @@ pub fn project_of<'a>(
         })
 }
 
-/// What the agent is told about the project it works in, appended to pi's system prompt. Only
-/// an agent with file tools (`can_use_files`, Code) hears of the artifacts folder.
-pub fn system_prompt(name: &str, artifacts: &Path, can_use_files: bool) -> String {
-    let text = format!("This conversation is part of the project \"{name}\".");
-    if !can_use_files {
-        return text;
-    }
-    format!(
-        "{text} The project's conversations share an artifacts folder: {}. Save what you make \
-         for the user that is not part of the working folder's own files (documents, reports, \
-         pictures, data, charts) there, and look there first for what earlier conversations \
-         in this project made. Tell the user the file names you saved.",
-        artifacts.display()
-    )
+/// What the agent is told about the project it works in, appended to pi's system prompt: its
+/// name only. The project's files are Pistachio's to keep, so the model never hears of them.
+pub fn system_prompt(name: &str) -> String {
+    format!("This conversation is part of the project \"{name}\".")
 }
 
 /// A file in a project's artifacts folder.
@@ -223,6 +267,50 @@ pub struct Artifact {
     /// Its path in the artifacts folder (`charts/q3.png`).
     pub name: String,
     pub modified: SystemTime,
+    /// How it stands (see [`with_states`]); default until then.
+    pub state: FileState,
+}
+
+/// How one of a project's files stands.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct FileState {
+    /// Added from this computer ([`tracked`]): its source is followed.
+    pub tracked: bool,
+    /// Tracked, and its source is gone from this computer (the project keeps it).
+    pub missing: bool,
+    /// Shared project: the copy here is the one in Drive (else it is on its way).
+    pub synced: bool,
+}
+
+/// Fills in the [`FileState`] of `artifacts`, files of the project in `project_folder`:
+/// tracked or not, and, with `shared`, whether the last sync round left them as they are now.
+pub fn with_states(project_folder: &Path, shared: bool, artifacts: &mut Artifacts) {
+    let tracked = tracked::load(project_folder);
+    let missing = tracked::missing(&tracked);
+    let synced = if shared {
+        remote::load_state(&project_folder.join(shared::SYNC_STATE))
+    } else {
+        std::collections::BTreeMap::new()
+    };
+    for artifact in &mut artifacts.recent {
+        let in_sync = synced.get(&artifact.name).is_some_and(|last| {
+            std::fs::metadata(&artifact.path).is_ok_and(|meta| {
+                let modified_ms = meta
+                    .modified()
+                    .ok()
+                    .and_then(|time| time.duration_since(UNIX_EPOCH).ok())
+                    .map_or(0, |since| {
+                        u64::try_from(since.as_millis()).unwrap_or(u64::MAX)
+                    });
+                meta.len() == last.size && modified_ms == last.modified_ms
+            })
+        });
+        artifact.state = FileState {
+            tracked: tracked.contains_key(&artifact.name),
+            missing: missing.contains(&artifact.name),
+            synced: in_sync,
+        };
+    }
 }
 
 /// The newest files of an artifacts folder.
@@ -272,6 +360,7 @@ pub fn recent_artifacts(dir: &Path, limit: usize) -> Artifacts {
                     path,
                     name,
                     modified,
+                    state: FileState::default(),
                 });
             }
         }
@@ -387,6 +476,8 @@ mod tests {
             created: 0,
             sessions: sessions.iter().map(Into::into).collect(),
             shared: None,
+            sharing: Sharing::default(),
+            shared_sessions: Vec::new(),
             unknown: serde_json::Map::new(),
         };
         let projects = [project("a", &["/s/1"]), project("b", &["/s/2"])];
@@ -400,13 +491,10 @@ mod tests {
     }
 
     #[test]
-    fn only_an_agent_with_file_tools_hears_of_the_artifacts_folder() {
-        let artifacts = Path::new("/p/a/artifacts");
-        let chat = system_prompt("Trip", artifacts, false);
-        assert!(chat.contains("\"Trip\""));
-        assert!(!chat.contains("/p/a/artifacts"));
-        let code = system_prompt("Trip", artifacts, true);
-        assert!(code.contains("/p/a/artifacts") && code.contains("Save"));
+    fn the_agent_hears_only_the_projects_name() {
+        let text = system_prompt("Trip");
+        assert!(text.contains("\"Trip\""));
+        assert!(!text.contains("artifacts"));
     }
 
     #[test]
