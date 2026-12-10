@@ -61,6 +61,8 @@ pub enum SidebarEvent {
     /// A new conversation of this mode in this project.
     NewInProject(String, Mode),
     RenameProject(String),
+    /// Open this project's settings.
+    ProjectSettings(String),
     /// Invite people to this shared project (asks for their addresses).
     InviteToProject(String),
     /// Move this project (and its artifacts) to the trash.

@@ -390,6 +390,13 @@ pub fn project_row(
             cx,
         ))
         .child(button(
+            "project-settings",
+            Icon::new(IconName::Settings),
+            "Project settings",
+            SidebarEvent::ProjectSettings(project.id.clone()),
+            cx,
+        ))
+        .child(button(
             "delete-project",
             Icon::new(IconName::Delete),
             "Move project to trash",

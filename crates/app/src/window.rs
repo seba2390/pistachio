@@ -46,6 +46,7 @@ mod drafts;
 mod members;
 mod new_project;
 mod pi_setup;
+mod project_settings;
 mod projects;
 mod side;
 #[cfg(test)]
@@ -1752,6 +1753,9 @@ impl MainWindow {
             SidebarEvent::InviteToProject(id) => self.prompt_invite(id.clone(), window, cx),
             SidebarEvent::RenameProject(id) => {
                 self.prompt_rename_project(id.clone(), window, cx);
+            }
+            SidebarEvent::ProjectSettings(id) => {
+                self.open_project_settings(id.clone(), window, cx);
             }
             SidebarEvent::DeleteProject(id) => {
                 self.confirm_delete_project(id.clone(), window, cx);
