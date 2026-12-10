@@ -1,0 +1,70 @@
+name: Release retry
+
+# Started by release.yml for each release (on its first attempt), to watch it. Hosted macOS arm64
+# runners are sometimes short: a job then waits in the queue until GitHub gives up and cancels it
+# without running a step (0.7.5 needed six attempts). While a run ends with such a job, this
+# re-runs its failed jobs (the publish follows), up to 10 attempts in all. A job that ran and
+# failed is a real failure: it is left alone. Run it by hand with a Release run's ID to watch one.
+on:
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: ID of the Release run to watch
+        required: true
+
+permissions:
+  actions: write
+
+jobs:
+  retry:
+    name: Re-run jobs that got no runner
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    steps:
+      - name: Watch the release and re-run
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RUN_ID: ${{ inputs.run_id }}
+        run: |
+          set -uo pipefail
+          api() {
+            # GitHub sometimes answers with a server error: try again for a few minutes.
+            for wait in 10 30 60 120 1; do
+              if out="$(gh api "$@")"; then printf '%s' "$out"; return 0; fi
+              sleep "$wait"
+            done
+            return 1
+          }
+          while :; do
+            until [[ "$(api "repos/$GH_REPO/actions/runs/$RUN_ID" --jq .status)" == completed ]]; do
+              sleep 60
+            done
+            attempt="$(api "repos/$GH_REPO/actions/runs/$RUN_ID" --jq .run_attempt)"
+            conclusion="$(api "repos/$GH_REPO/actions/runs/$RUN_ID" --jq .conclusion)"
+            if [[ "$conclusion" != failure ]]; then
+              echo "Attempt $attempt ended: $conclusion"
+              exit 0
+            fi
+            stuck="$(api "repos/$GH_REPO/actions/runs/$RUN_ID/attempts/$attempt/jobs" --paginate \
+              --jq '.jobs[] | select(.conclusion == "cancelled" and (.runner_name // "") == ""
+                and (.steps | length) == 0) | .name')"
+            if [[ -z "$stuck" ]]; then
+              echo "Attempt $attempt failed, but every job got a runner: nothing to re-run."
+              exit 0
+            fi
+            echo "Attempt $attempt: never got a runner: ${stuck//$'\n'/, }"
+            if (( attempt >= 10 )); then
+              echo "::error::Still no runner after $attempt attempts: re-run the failed jobs by hand."
+              exit 1
+            fi
+            sleep 60
+            if ! gh run rerun "$RUN_ID" --failed; then
+              sleep 120
+              gh run rerun "$RUN_ID" --failed || { echo "::error::Could not re-run the release."; exit 1; }
+            fi
+            # The run shows as completed for a moment after the re-run is asked for.
+            until [[ "$(api "repos/$GH_REPO/actions/runs/$RUN_ID" --jq .run_attempt)" -gt "$attempt" ]]; do
+              sleep 15
+            done
+          done
