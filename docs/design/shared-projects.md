@@ -20,8 +20,10 @@ My Drive/Pistachio/<project name>/   shared with the members as writers
 - **Signing in** (`crates/google/src/oauth.rs`): Google's sign-in page opens in the browser, and
   Google sends the browser back to a port Pistachio listens on for the moment, with a code traded
   for tokens. PKCE keeps a stolen code useless. The refresh token is saved in
-  `<app dir>/google/account.json`, readable only by the user. Scopes: `openid email profile`
-  and `https://www.googleapis.com/auth/drive`.
+  `<app dir>/google/account.json`, readable only by the user. The only scope is
+  `https://www.googleapis.com/auth/drive` (with more, Google's consent page gives Drive a
+  checkbox that people leave unticked); the name and email come from Drive's `about.user`. A
+  redirect without the Drive scope gets a page that asks for it again.
 - **Making** a shared project creates the folders above. Its `project.json` keeps their ids and
   the members last seen (`projects::shared::Shared`).
 - **Inviting** shares the project's folder with an address (`permissions.create`, role
