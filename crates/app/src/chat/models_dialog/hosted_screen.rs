@@ -20,7 +20,7 @@ use crate::pi_place::PiPlace;
 use crate::remote_ui::{AddHost, AddHostEvent};
 use crate::ui::download::download_and_run_button;
 use crate::ui::spinner::FRAME;
-use crate::ui::{AppIcon, FadingText, QuietButton as _, web_link};
+use crate::ui::{AppIcon, FadingText, Notice, QuietButton as _, web_link};
 use local_models::hardware::Accel;
 use local_models::{Choice, Suggestion};
 use remote::HostId;
@@ -86,6 +86,22 @@ impl Models {
         match self {
             Self::Here(models) => models.read(cx).error().map(str::to_owned),
             Self::There(models) => models.read(cx).error().map(str::to_owned),
+        }
+    }
+
+    /// The end of the engine's log that goes with [`Self::error`].
+    fn error_log(&self, cx: &App) -> Option<String> {
+        match self {
+            Self::Here(_) => None,
+            Self::There(models) => models.read(cx).error_log().map(str::to_owned),
+        }
+    }
+
+    /// Why the scanned device's graphics aren't used.
+    fn graphics_note(&self, cx: &App) -> Option<local_models::device::GraphicsNote> {
+        match self {
+            Self::Here(_) => None,
+            Self::There(models) => models.read(cx).graphics_note().cloned(),
         }
     }
 
@@ -743,11 +759,16 @@ impl ModelsDialog {
                         move |this, _, _, cx| this.scan_hardware(&models, cx)
                     })),
             );
-        let error = models.error(cx).map(|error| {
-            div()
-                .text_xs()
-                .text_color(crate::theme::palette(cx).error)
-                .child(error)
+        let error = models
+            .error(cx)
+            .map(|error| problem_notice(&error, models.error_log(cx)));
+        let graphics = models.graphics_note(cx).map(|note| {
+            if note.fixable {
+                Notice::warning(note.title).icon(AppIcon::Gpu)
+            } else {
+                Notice::info(note.title).icon(AppIcon::Gpu)
+            }
+            .body(note.body)
         });
         let facts_found = facts.is_some();
         let hardware: AnyElement = match (scanning, facts) {
@@ -781,6 +802,7 @@ impl ModelsDialog {
                         .child(scan_button),
                 )
                 .child(crate::ui::hardware::render_facts(&facts, cx))
+                .children(graphics.map(|notice| div().pt_1().child(notice)))
                 .into_any_element(),
         };
         let suggest = facts_found.then(|| -> AnyElement {
@@ -824,6 +846,14 @@ impl ModelsDialog {
         place: &str,
         cx: &mut Context<Self>,
     ) -> AnyElement {
+        let fewer = match models.scan(cx) {
+            Machine::Done {
+                hardware,
+                suggestions,
+                ..
+            } => local_models::recommend::fewer_note(hardware, suggestions),
+            Machine::NotYet | Machine::Scanning { .. } => None,
+        };
         let (picks, busy, error) = {
             let picks: Vec<_> = match models.scan(cx) {
                 Machine::NotYet | Machine::Scanning { .. } => Vec::new(),
@@ -858,16 +888,13 @@ impl ModelsDialog {
                 }))
                 .into_any_element()
         };
+        let log = models.error_log(cx);
         v_flex()
             .gap_1p5()
             .child(label(format!("Suggested for {place}"), cx))
+            .children(fewer.map(|(title, text)| Notice::info(title).body(text)))
             .child(body)
-            .children(error.map(|error| {
-                div()
-                    .text_xs()
-                    .text_color(crate::theme::palette(cx).error)
-                    .child(error)
-            }))
+            .children(error.map(|error| div().pt_1().child(problem_notice(&error, log))))
             .into_any_element()
     }
 
@@ -1567,4 +1594,37 @@ fn or_by_address(cx: &App) -> Div {
         .child(rule())
         .child("or by address")
         .child(rule())
+}
+
+/// `error` (`what failed: why`) as a notice: what failed as its title, why below it, and a
+/// button that copies the engine's `log` when there is one.
+fn problem_notice(error: &str, log: Option<String>) -> Notice {
+    let (title, why) = match error.split_once(": ") {
+        Some((title, why)) if !why.trim().is_empty() => (title, Some(why.trim())),
+        _ => (error, None),
+    };
+    let notice = Notice::error(title.to_owned()).when_some(why, |notice, why| {
+        let mut chars = why.chars();
+        let why: String = chars
+            .next()
+            .map_or_else(String::new, |c| c.to_uppercase().chain(chars).collect());
+        notice.body(if why.ends_with('.') {
+            why
+        } else {
+            format!("{why}.")
+        })
+    });
+    match log {
+        Some(log) => notice.action(
+            Button::new("copy-engine-log")
+                .small()
+                .outline()
+                .icon(IconName::Copy)
+                .label("Copy engine log")
+                .on_click(move |_, _, cx| {
+                    cx.write_to_clipboard(ClipboardItem::new_string(log.clone()));
+                }),
+        ),
+        None => notice,
+    }
 }

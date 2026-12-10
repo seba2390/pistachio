@@ -36,7 +36,7 @@ pub use askpass::{AskpassServer, Prompt};
 pub use config::{
     ConfigHost, ConfigValues, Resolved, config_values, discover_hosts, parse_config, resolve,
 };
-pub use error::{RemoteError, classify};
+pub use error::{RemoteError, classify, local_network_detail};
 pub use host::{HostId, HostStore, SavedHost, Target};
 pub use install::install_script;
 pub use link::{Endpoint, MANAGED_AGENT_DIR, RelayProof};

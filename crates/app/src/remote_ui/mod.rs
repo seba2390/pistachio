@@ -43,6 +43,55 @@ pub fn status_dot(status: Option<&HostStatus>, cx: &App) -> Div {
     crate::ui::light(color)
 }
 
+/// macOS' Local Network settings, where Pistachio is allowed to reach devices nearby.
+const LOCAL_NETWORK_SETTINGS: &str =
+    "x-apple.systempreferences:com.apple.preference.security?Privacy_LocalNetwork";
+
+/// Why connecting to `label` failed (`message`), laid out: what happened, what to do, and a
+/// "Connect again" button that runs `retry`. When macOS blocks the local network, the way to
+/// allow Pistachio, with a button to its settings.
+pub fn failure_notice(
+    id: impl Into<SharedString>,
+    label: &str,
+    message: &str,
+    retry: impl Fn(&mut Window, &mut App) + 'static,
+) -> crate::ui::Notice {
+    use gpui_kit::component::Sizable as _;
+    use gpui_kit::component::button::Button;
+    let id: SharedString = id.into();
+    let again = Button::new(SharedString::from(format!("{id}-again")))
+        .small()
+        .outline()
+        .label("Connect again")
+        .on_click(move |_, window, cx| retry(window, cx));
+    match remote::local_network_detail(message) {
+        Some(detail) => crate::ui::Notice::warning("macOS may be blocking the local network")
+            .icon(crate::ui::AppIcon::WifiOff)
+            .body(format!(
+                "Pistachio couldn't reach {label} ({detail}). If it is on, allow Pistachio to \
+                 find devices on your local network, then connect again."
+            ))
+            .path([
+                "System Settings",
+                "Privacy & Security",
+                "Local Network",
+                "Pistachio on",
+            ])
+            .action(
+                Button::new(SharedString::from(format!("{id}-settings")))
+                    .small()
+                    .outline()
+                    .icon(crate::ui::AppIcon::ExternalLink)
+                    .label("Open Local Network settings")
+                    .on_click(|_, _, cx| cx.open_url(LOCAL_NETWORK_SETTINGS)),
+            )
+            .action(again),
+        None => crate::ui::Notice::error(format!("Couldn't connect to {label}"))
+            .body(message.to_owned())
+            .action(again),
+    }
+}
+
 /// A one-line explanation of a status, for tooltips.
 pub fn status_text(status: &HostStatus) -> SharedString {
     match status {

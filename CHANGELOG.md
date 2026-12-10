@@ -35,6 +35,12 @@ All notable changes to PI-gui are listed here. The format follows
 
 ### Changed
 
+- **Clearer problems, in a box that says what to do.** A saved SSH connection that fails shows
+  why under it, in full, with **Connect again**; when macOS may be blocking the local network,
+  the box shows the way to the setting and opens it. The connect dialog and the Deploy new model
+  page use the same box.
+- **Why fewer than four models are suggested.** A note above the suggestions says which tiers
+  are left out and why, such as a device whose models run on the processor alone.
 - **Invitations come from Pistachio.** Inviting someone to a shared project sends them an email
   from your Gmail with the Pistachio logo and an **Open in Pistachio** button, instead of Google
   Drive's sharing email with its button to Drive. The first invite asks, in your browser, to
@@ -46,6 +52,14 @@ All notable changes to PI-gui are listed here. The format follows
 
 ### Fixed
 
+- **A model that doesn't start on another device says why.** Pistachio showed the last line of
+  the engine's log ("exiting due to HTTP server error"); it now reads the cause from the end of
+  the log and says it plainly, with **Copy engine log**. When the port is taken by another
+  program, the model moves to a free port and starts again by itself, and free ports are
+  checked on all of the device's addresses.
+- **The scan of another device says why its graphics aren't used.** An NVIDIA card whose driver
+  isn't installed or doesn't answer was reported as no graphics at all; the scan now names the
+  card and says what to do.
 - Esc closes the picture and text viewers, like the PDF viewer.
 - generate_image's switch for Code in Settings → Tools now decides whether Code sessions get it;
   before, they had it whatever the switch said.

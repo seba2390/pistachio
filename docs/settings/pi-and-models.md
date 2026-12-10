@@ -96,7 +96,9 @@ Locally hosted model
   **Balanced** and **Most capable**, each faster and less capable than the next. A tier needs a
   model clearly better than Tiny, fast enough at writing and at reading an agent's first message
   (thousands of tokens of instructions and tools): one that isn't there is left out rather than
-  filled with a weaker model. A model larger than a graphics card's memory can still be
+  filled with a weaker model, and a note above the suggestions says which tiers are left out and
+  why (on the processor alone, often only Tiny and Most capable read an agent's first message
+  quickly enough). A model larger than a graphics card's memory can still be
   suggested: llama.cpp keeps the rest (an MoE's experts first) in the system's memory, and the
   card says how it is split and that it is slower. Each starts collapsed
   to its name and its **Download and run** button; the arrow along its bottom opens it. Opened,
@@ -157,6 +159,14 @@ Locally hosted model
   it): after asking, it stops the model, deletes its model and engine on the device (the engine
   stays while another model there uses it) and removes it from pi. Models you only connected
   to have no such button.
+
+  On a Linux device, the scan also lists its graphics cards. When it has one that isn't used,
+  a note under what it found says why: an NVIDIA card whose driver isn't installed, or doesn't
+  answer (`nvidia-smi` fails, often after a driver update without a restart), with what to do;
+  or graphics other than NVIDIA's, which aren't used on another device. When a model doesn't
+  start there, the box says why in plain words, from the end of the engine's log (**Copy
+  engine log** copies it). If its port is taken by another program, Pistachio moves it to a
+  free port and starts it again by itself.
 
 API provider model
 : pi's own providers (Anthropic, OpenAI, Google Gemini, OpenRouter and more). Paste an API key

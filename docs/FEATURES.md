@@ -236,7 +236,8 @@ Everything Pistachio does, in detail. For installation see the [README](../READM
     host key is explained, and you can remove the old key and confirm the new one.
   - macOS asks once whether Pistachio may reach devices on your local network, and blocks the
     connection meanwhile. It is tried again for about 15 s, so it goes through once you allow it;
-    otherwise the error says where the setting is.
+    otherwise a box under the saved connection (and in the connect dialog) lays out where the
+    setting is, with buttons to open it and to connect again. Other failures get the same box.
   - The folder browser takes a typed or pasted path, creates folders and can show hidden ones.
   - Remote sessions behave like local ones: they are listed in the sidebar under the host
     (then folder), can be opened, renamed and moved to the host's trash, and with "Reopen the
@@ -300,7 +301,13 @@ Everything Pistachio does, in detail. For installation see the [README](../READM
   **Deploy new model** at the bottom of its page, which scans that device over SSH, suggests
   models for its hardware (ready-made engines only: llama.cpp, BigMoeOnEdge, Splash) and
   downloads, checks and runs the one picked there, detached and on the device's network, adding
-  it to the device's server in pi as soon as it answers. A model deployed this way can be
+  it to the device's server in pi as soon as it answers. The scan lists a Linux device's
+  graphics cards (`lspci`, else `/sys`) and says why one isn't used (NVIDIA's driver missing or
+  not answering, or graphics other than NVIDIA's); fewer than four suggestions come with a note
+  saying which tiers are left out and why. When the engine stops before it answers, the end of
+  its log comes back: a taken port moves the setup to a free one (checked with `ss`/`lsof`) and
+  starts it again; otherwise the error says the engine's own reason, and its log can be copied.
+  A model deployed this way can be
   deleted from the device again (stopped, its files deleted, removed from pi); **Add device**
   saves another device as an SSH connection from the same page. The catalog of models and engines comes from
   local-llm-radar (`crates/local-models/catalog.json`). **API provider model** lists pi's own

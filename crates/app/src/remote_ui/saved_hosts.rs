@@ -86,7 +86,31 @@ fn host_row(
     let on = status.is_connected() || status.is_busy();
     let (toggle, toggle_id) = (on_action.clone(), id.clone());
     let (menu, menu_id) = (on_action.clone(), id.clone());
-    h_flex()
+    let failed = match status {
+        crate::hosts::HostStatus::Failed(message) => Some(message.clone()),
+        _ => None,
+    };
+    // A failure is said in full below the row; the row says it in a word.
+    let (line, line_color) = if failed.is_some() {
+        ("Can't connect".into(), crate::theme::palette(cx).error)
+    } else {
+        (super::status_text(status), cx.theme().muted_foreground)
+    };
+    let notice = failed.map(|message| {
+        let (retry, retry_id) = (on_action.clone(), id.clone());
+        let selector = format!("host-failure:{label}");
+        div()
+            .pl_4()
+            .pb_1()
+            .debug_selector(move || selector)
+            .child(super::failure_notice(
+                format!("host-failure:{}", id.0),
+                label,
+                &message,
+                move |window, cx| retry(SavedHostAction::Connect(retry_id.clone()), window, cx),
+            ))
+    });
+    let row = h_flex()
         .w_full()
         .gap_2()
         .py_1()
@@ -99,9 +123,9 @@ fn host_row(
                 .child(
                     div()
                         .text_xs()
-                        .text_color(cx.theme().muted_foreground)
+                        .text_color(line_color)
                         .truncate()
-                        .child(super::status_text(status)),
+                        .child(line),
                 ),
         )
         .child(
@@ -157,7 +181,11 @@ fn host_row(
                                 )
                         }),
                 ),
-        )
+        );
+    v_flex()
+        .w_full()
+        .child(row)
+        .children(notice)
         .into_any_element()
 }
 
@@ -334,6 +362,43 @@ mod tests {
             draw(cx);
             assert_eq!(take(), [expected]);
         }
+    }
+
+    /// A failure is said in full under its row, with the way to fix it, and "Connect again"
+    /// connects.
+    #[gpui_kit::test]
+    #[allow(clippy::unused_async)]
+    async fn a_failure_is_shown_in_full_under_its_row(cx: &mut TestAppContext) {
+        let mut store = HostStore::default();
+        let alias = "alice".to_owned();
+        let id = store.add(alias.clone(), Target::Alias { alias });
+        let blocked = remote::RemoteError::LocalNetwork(
+            "Could not resolve hostname alice.local: nodename nor servname provided, or not known"
+                .to_owned(),
+        )
+        .to_string();
+        cx.update(|cx| {
+            gpui_kit::component::init(cx);
+            let hosts = cx.new(|_| Hosts::for_tests(store.hosts));
+            hosts.update(cx, |hosts, cx| {
+                hosts.set_status_for_tests(&id, HostStatus::Failed(blocked.into()), cx);
+            });
+            cx.set_global(HostsHandle(hosts));
+        });
+        let actions = Rc::new(RefCell::new(Vec::new()));
+        let shown = actions.clone();
+        let (_, cx) = cx.add_window_view(|window, cx| {
+            let list = cx.new(|_| List(shown));
+            gpui_kit::component::Root::new(list, window, cx)
+        });
+        cx.run_until_parked();
+        cx.update(|window, cx| window.draw(cx).clear(cx));
+        let notice = cx.debug_bounds("host-failure:alice").unwrap();
+        let row = cx.debug_bounds("host-switch:alice").unwrap();
+        assert!(notice.top() >= row.bottom());
+        assert!(notice.right() <= px(600.));
+        // Several lines: the explanation wraps, with the path and the buttons below it.
+        assert!(notice.size.height > px(90.), "{:?}", notice.size);
     }
 
     /// A switch shows a focus ring for the keyboard, not after a click.
