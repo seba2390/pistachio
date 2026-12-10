@@ -115,6 +115,15 @@ impl Projects {
         Self::change(cx, id, |project| project.shared = shared);
     }
 
+    /// Sets what joins project `id` by itself.
+    #[allow(
+        dead_code,
+        reason = "the project settings page that sets it is being designed"
+    )]
+    pub fn set_sharing(cx: &mut App, id: &str, sharing: projects::Sharing) {
+        Self::change(cx, id, |project| project.sharing = sharing);
+    }
+
     /// Adds `session` to project `id` (moving it out of any other project).
     pub fn add_session(cx: &mut App, id: &str, session: &Path) {
         let elsewhere: Vec<String> = cx

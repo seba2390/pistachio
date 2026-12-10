@@ -191,6 +191,8 @@ pub struct PiSession {
     resumed_from: Option<PathBuf>,
     /// The project this conversation is part of (see [`crate::projects`]): local sessions only.
     project: Option<String>,
+    /// What the agent wrote in the run under way, for a project whose files join by themselves.
+    made: crate::project_files::Made,
     process: Option<PiProcess>,
     client: Option<PiClient>,
     lifecycle: Lifecycle,
@@ -366,6 +368,7 @@ impl PiSession {
             cwd,
             resumed_from: session_file,
             project,
+            made: crate::project_files::Made::default(),
             process: None,
             client: None,
             lifecycle: Lifecycle::Starting,
@@ -499,6 +502,7 @@ impl PiSession {
             cwd,
             resumed_from: None,
             project: None,
+            made: crate::project_files::Made::default(),
             process: None,
             client: None,
             lifecycle: Lifecycle::Idle,
@@ -2305,6 +2309,7 @@ impl PiSession {
                         super::token_rate::TokenRates::save(cx);
                     }
                 }
+                self.made.apply(&event, &self.cwd);
                 match *event {
                     pi_rpc::protocol::Event::AgentStart => {
                         self.runs_started += 1;
@@ -2321,6 +2326,11 @@ impl PiSession {
                             self.queued.clear();
                         }
                         self.refresh_stats(cx);
+                        // The files the run made join its project, if they do by themselves.
+                        if let (Some(project), None) = (&self.project, &self.host) {
+                            let made = std::mem::take(&mut self.made);
+                            crate::project_files::add_made(cx, project, &self.cwd, made);
+                        }
                         cx.emit(SessionEvent::Settled);
                     }
                     pi_rpc::protocol::Event::CompactionStart {

@@ -46,9 +46,37 @@ pub struct Project {
     /// Set when the project is shared through Google Drive.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub shared: Option<shared::Shared>,
+    /// What joins the project's files (and, shared, its members') by itself.
+    #[serde(default)]
+    pub sharing: Sharing,
     /// What this version doesn't know (a newer one wrote it), kept for the next save.
     #[serde(flatten)]
     pub unknown: serde_json::Map<String, serde_json::Value>,
+}
+
+/// What joins a project by itself. In a shared project, what joins is shared.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Sharing {
+    /// Its conversations and the files they make.
+    Everything,
+    /// The files its conversations make.
+    Files,
+    /// Only what one adds (shares) oneself.
+    #[default]
+    Manual,
+}
+
+impl Sharing {
+    /// Whether files the conversations make join by themselves.
+    pub fn files(self) -> bool {
+        matches!(self, Self::Everything | Self::Files)
+    }
+
+    /// Whether the conversations themselves are shared.
+    pub fn conversations(self) -> bool {
+        self == Self::Everything
+    }
 }
 
 impl Project {
@@ -138,6 +166,7 @@ impl Store {
                 .map_or(0, |since| since.as_secs()),
             sessions: Vec::new(),
             shared: None,
+            sharing: Sharing::default(),
             unknown: serde_json::Map::new(),
         };
         self.save(&project)?;
@@ -423,6 +452,7 @@ mod tests {
             created: 0,
             sessions: sessions.iter().map(Into::into).collect(),
             shared: None,
+            sharing: Sharing::default(),
             unknown: serde_json::Map::new(),
         };
         let projects = [project("a", &["/s/1"]), project("b", &["/s/2"])];
