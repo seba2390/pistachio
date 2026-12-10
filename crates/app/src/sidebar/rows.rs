@@ -1058,10 +1058,13 @@ pub fn account_row(account: &google::Account, cx: &mut Context<Sidebar>) -> impl
         .find(|c| c.is_alphanumeric())
         .map_or_else(|| "?".to_owned(), |c| c.to_uppercase().collect());
     let email = account.email.clone();
+    // The circle's center lines up with the Settings gear below (both 15 px in).
     Button::new("account")
         .quiet(cx)
         .w_full()
         .h(px(34.))
+        .pl(px(4.))
+        .pr_2()
         .accessibility_label("Google account")
         .child(
             h_flex()
@@ -1095,8 +1098,10 @@ pub fn account_row(account: &google::Account, cx: &mut Context<Sidebar>) -> impl
         )
         .dropdown_menu_with_anchor(Anchor::BottomLeft, move |menu, _, _| {
             menu.label(email.clone()).separator().item(
-                PopupMenuItem::new("Log out")
-                    .on_click(|_, _, cx| crate::google::Google::sign_out(cx)),
+                PopupMenuItem::element(|_, _| {
+                    div().w_full().flex().justify_center().child("Log out")
+                })
+                .on_click(|_, _, cx| crate::google::Google::sign_out(cx)),
             )
         })
 }

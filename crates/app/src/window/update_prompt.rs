@@ -645,7 +645,8 @@ fn render_sharing(
                         .items_center()
                         .justify_center()
                         .when(picked, |this| {
-                            this.child(div().size(px(7.)).rounded_full().bg(accent))
+                            // Even, so the 12 px inside the ring leaves whole pixels around it.
+                            this.child(div().size(px(6.)).rounded_full().bg(accent))
                         }),
                 ),
         );
