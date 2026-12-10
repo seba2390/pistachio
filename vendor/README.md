@@ -30,6 +30,13 @@ Zed's `gpui_apple` (Apache-2.0), the Metal renderer `gpui-pre-macos` uses. Chang
 texture and reading it back (`render_scene_to_image`) is compiled in normal builds, not only
 with `test-support`/`bench-support`, for the frame capture above.
 
+Also changed in `src/text_system.rs` (`demo_text_mask`): a **text mask for recording videos**.
+With `PISTACHIO_TEXT_MASK=<file>` set, every line of text is laid out with replacements from
+that file (one `from<TAB>to` pair per line) before it is drawn, so host names, users, IPs and
+home paths show generic stand-ins in the recording. Each pair must have the same byte length,
+because GPUI keeps byte offsets into the text (carets, selections, font runs); other pairs are
+ignored. Only the drawn text changes. Unset, nothing changes.
+
 ## gpui-base 0.11.0
 
 gpui-kit's `gpui-base` (Apache-2.0), which parses and renders the chat's Markdown. Changed in
