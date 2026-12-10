@@ -200,20 +200,10 @@ pub fn project_of<'a>(
         })
 }
 
-/// What the agent is told about the project it works in, appended to pi's system prompt. Only
-/// an agent with file tools (`can_use_files`, Code) hears of the artifacts folder.
-pub fn system_prompt(name: &str, artifacts: &Path, can_use_files: bool) -> String {
-    let text = format!("This conversation is part of the project \"{name}\".");
-    if !can_use_files {
-        return text;
-    }
-    format!(
-        "{text} The project's conversations share an artifacts folder: {}. Save what you make \
-         for the user that is not part of the working folder's own files (documents, reports, \
-         pictures, data, charts) there, and look there first for what earlier conversations \
-         in this project made. Tell the user the file names you saved.",
-        artifacts.display()
-    )
+/// What the agent is told about the project it works in, appended to pi's system prompt: its
+/// name only. The project's files are Pistachio's to keep, so the model never hears of them.
+pub fn system_prompt(name: &str) -> String {
+    format!("This conversation is part of the project \"{name}\".")
 }
 
 /// A file in a project's artifacts folder.
@@ -400,13 +390,10 @@ mod tests {
     }
 
     #[test]
-    fn only_an_agent_with_file_tools_hears_of_the_artifacts_folder() {
-        let artifacts = Path::new("/p/a/artifacts");
-        let chat = system_prompt("Trip", artifacts, false);
-        assert!(chat.contains("\"Trip\""));
-        assert!(!chat.contains("/p/a/artifacts"));
-        let code = system_prompt("Trip", artifacts, true);
-        assert!(code.contains("/p/a/artifacts") && code.contains("Save"));
+    fn the_agent_hears_only_the_projects_name() {
+        let text = system_prompt("Trip");
+        assert!(text.contains("\"Trip\""));
+        assert!(!text.contains("artifacts"));
     }
 
     #[test]

@@ -282,6 +282,29 @@ impl MainWindow {
         .detach();
     }
 
+    /// Shows `path`, a PDF or a picture, in Pistachio's viewer over the window.
+    pub(super) fn open_viewable(
+        &mut self,
+        path: PathBuf,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        if crate::chat::files::picture_mime(&path).is_none() {
+            crate::chat::files::view_document(path, window, cx);
+            return;
+        }
+        cx.spawn_in(window, async move |_, cx| {
+            let (pictures, start) = cx
+                .background_executor()
+                .spawn(async move { read_picture_files(std::slice::from_ref(&path), &path) })
+                .await;
+            let _ = cx.update(|window, cx| {
+                crate::chat::files::open_pictures(pictures, start, window, cx);
+            });
+        })
+        .detach();
+    }
+
     /// A new conversation of `mode` in project `id`. A Code session starts in the folder of
     /// the project's latest Code session, else in the visible session's folder, else in a
     /// folder the user chooses.
@@ -382,7 +405,6 @@ const MAX_PICTURE_BYTES: u64 = 40 * 1024 * 1024;
 /// where `clicked` is among them.
 fn read_pictures(dir: &Path, clicked: &Path) -> (Vec<(transcript::Image, String)>, usize) {
     use crate::chat::files::picture_mime;
-    use base64::Engine as _;
     let mut paths: Vec<PathBuf> = projects::recent_artifacts(dir, usize::MAX)
         .recent
         .into_iter()
@@ -393,14 +415,24 @@ fn read_pictures(dir: &Path, clicked: &Path) -> (Vec<(transcript::Image, String)
     if !paths.iter().any(|path| path == clicked) {
         paths.insert(0, clicked.to_path_buf());
     }
+    read_picture_files(&paths, clicked)
+}
+
+/// The pictures at `paths` (small enough ones), and where `clicked` is among them.
+fn read_picture_files(
+    paths: &[PathBuf],
+    clicked: &Path,
+) -> (Vec<(transcript::Image, String)>, usize) {
+    use crate::chat::files::picture_mime;
+    use base64::Engine as _;
     let mut pictures = Vec::new();
     let mut start = 0;
     for path in paths {
-        let Some(mime) = picture_mime(&path) else {
+        let Some(mime) = picture_mime(path) else {
             continue;
         };
-        let small = std::fs::metadata(&path).is_ok_and(|meta| meta.len() <= MAX_PICTURE_BYTES);
-        let Some(bytes) = small.then(|| std::fs::read(&path).ok()).flatten() else {
+        let small = std::fs::metadata(path).is_ok_and(|meta| meta.len() <= MAX_PICTURE_BYTES);
+        let Some(bytes) = small.then(|| std::fs::read(path).ok()).flatten() else {
             continue;
         };
         if path == clicked {

@@ -892,6 +892,19 @@ impl MainWindow {
         if !self.folder_tools(cx) {
             return;
         }
+        // A PDF or a picture on this computer: Pistachio's viewer, over the window.
+        let session = self.chat.read(cx).session().read(cx);
+        if session.host().is_none() {
+            let path = session.cwd().join(&link.path);
+            let viewable = crate::chat::files::picture_mime(&path).is_some()
+                || path
+                    .extension()
+                    .is_some_and(|ext| ext.eq_ignore_ascii_case("pdf"));
+            if viewable && path.is_file() {
+                self.open_viewable(path, window, cx);
+                return;
+            }
+        }
         self.open_in_files(PathBuf::from(&link.path), link.line, window, cx);
     }
 

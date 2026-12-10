@@ -438,7 +438,7 @@ impl PiSession {
             help_tool_env(help_tool(cx), &mut options);
         }
         if let Some(project) = &self.project {
-            crate::projects::spawn_args(cx, project, mode, &mut options);
+            crate::projects::spawn_args(cx, project, &mut options);
         }
         self.start_process(&options, cx);
     }
