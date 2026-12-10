@@ -46,7 +46,7 @@ use super::session::{Lifecycle, PiSession, WebMode};
 use super::text_viewer;
 use crate::config::{AppConfig, RecentFolders};
 use crate::theme::palette;
-use crate::ui::{AppIcon, FadingText, QuietButton as _, described_item, spinner};
+use crate::ui::{AppIcon, FadingText, QuietButton as _, lit_item, spinner};
 use gpui_kit::component::WindowExt as _;
 
 actions!(
@@ -1660,12 +1660,15 @@ impl Composer {
             .unwrap_or_else(|| "No models available yet".into());
         let handle = self.session.clone();
         let composer = cx.weak_entity();
+        let host = session.host().cloned();
         let picker = Button::new(menu_id("model-picker", &(&current, models.len())))
             .quiet(cx)
             .small()
             .label(label)
             .dropdown_caret(true)
-            .dropdown_menu_with_anchor(Anchor::BottomRight, move |mut menu, _, _| {
+            .dropdown_menu_with_anchor(Anchor::BottomRight, move |mut menu, _, cx| {
+                // Opening it checks the self-hosted models' servers again.
+                crate::model_lights::check(host.clone(), cx);
                 let composer = composer.clone();
                 let change = PopupMenuItem::new("Add or change models…")
                     .icon(IconName::Plus)
@@ -1686,11 +1689,17 @@ impl Composer {
                 for model in &models {
                     let (handle, model) = (handle.clone(), model.clone());
                     let checked = current.as_deref() == Some(model.qualified_id().as_str());
+                    let (host, qualified) = (host.clone(), model.qualified_id());
                     menu = menu.item(
-                        described_item(
+                        lit_item(
                             format!("model:{}", model.id),
                             model.display_name().to_owned(),
                             model.provider.clone(),
+                            move |cx| {
+                                let light =
+                                    crate::model_lights::light(host.as_ref(), &qualified, cx)?;
+                                Some((light.color(cx), light.describe()))
+                            },
                         )
                         .checked(checked)
                         .on_click(move |_, _, cx| {

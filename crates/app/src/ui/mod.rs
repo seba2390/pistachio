@@ -26,7 +26,7 @@ pub use drag::WindowDrag;
 pub use fading_text::FadingText;
 pub use hover_switch::hover_switch;
 pub use icons::AppIcon;
-pub use menu::described_item;
+pub use menu::{described_item, lit_item};
 pub use message_scroller::{MessageScroller, MessageScrollerState};
 pub use pi_field::PiField;
 pub use text::{relative_time, short_path};

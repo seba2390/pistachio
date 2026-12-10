@@ -18,16 +18,33 @@ pub fn described_item(
     name: impl Into<SharedString>,
     description: impl Into<SharedString>,
 ) -> PopupMenuItem {
+    lit_item(id, name, description, |_| None)
+}
+
+/// [`described_item`] with a status light before the name, asked for at every frame (so it
+/// changes while the menu is open): its color and what it says, or `None` for no light.
+pub fn lit_item(
+    id: impl Into<SharedString>,
+    name: impl Into<SharedString>,
+    description: impl Into<SharedString>,
+    light: impl Fn(&App) -> Option<(Hsla, &'static str)> + 'static,
+) -> PopupMenuItem {
     let (id, name, description) = (id.into(), name.into(), description.into());
     PopupMenuItem::element(move |_, cx| {
+        let light = light(cx);
+        let label = match light {
+            Some((_, state)) => format!("{name}, {description}, {state}"),
+            None => format!("{name}, {description}"),
+        };
         h_flex()
             .id(id.clone())
             .relative()
             .role(Role::Label)
-            .aria_label(format!("{name}, {description}"))
+            .aria_label(label)
             .max_w(MAX_WIDTH)
             .min_w_0()
             .gap_2()
+            .children(light.map(|(color, _)| crate::ui::light(color)))
             // The description gives way first.
             .child(
                 div()

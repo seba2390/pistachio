@@ -23,6 +23,7 @@ mod hosts;
 mod imaging;
 mod local_models;
 mod logfile;
+mod model_lights;
 mod model_store;
 mod naming;
 mod online;

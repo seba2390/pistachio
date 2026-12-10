@@ -14,7 +14,7 @@
 
 mod hosted_screen;
 mod key_screen;
-mod probe;
+pub(crate) mod probe;
 mod server_screen;
 mod start_screen;
 
