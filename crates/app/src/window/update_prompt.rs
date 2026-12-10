@@ -28,6 +28,12 @@ pub(super) enum Prompt {
         from: SharedString,
         notes: SharedString,
     },
+    /// A shared project was just made: how it shares by itself.
+    Sharing {
+        project: String,
+        name: String,
+        choice: ::projects::Sharing,
+    },
     /// The last run ended in a panic: offer to report it (see [`crate::crash`]).
     Crash {
         report: crate::crash::Report,
@@ -359,6 +365,7 @@ impl MainWindow {
                 notes,
             } => render_whats_new(version, from, notes, cx),
             Prompt::Crash { report, details } => render_crash(report, *details, cx),
+            Prompt::Sharing { name, choice, .. } => render_sharing(name, *choice, cx),
         };
         let card = v_flex()
             .id("update-card")
@@ -547,6 +554,128 @@ fn take_capture() -> Option<image::RgbaImage> {
     return gpui_macos::take_frame_capture();
     #[cfg(not(target_os = "macos"))]
     None
+}
+
+/// The ways a project can share by themselves, for the pop-up and the project settings.
+pub(super) const SHARING_CHOICES: [(::projects::Sharing, AppIcon, &str, &str); 3] = [
+    (
+        ::projects::Sharing::Everything,
+        AppIcon::Globe,
+        "Everything",
+        "Conversations and the files they make",
+    ),
+    (
+        ::projects::Sharing::Files,
+        AppIcon::Files,
+        "Files only",
+        "Files the agent makes; conversations stay yours",
+    ),
+    (
+        ::projects::Sharing::Manual,
+        AppIcon::Share,
+        "Only what I share",
+        "Share buttons on files and on file links",
+    ),
+];
+
+/// How a new shared project shares: one row per way, the picked one marked; Continue keeps it.
+fn render_sharing(
+    name: &str,
+    choice: ::projects::Sharing,
+    cx: &mut Context<MainWindow>,
+) -> AnyElement {
+    let theme = cx.theme();
+    let (foreground, muted, border, hover) = (
+        theme.foreground,
+        theme.muted_foreground,
+        theme.border,
+        theme.secondary_hover,
+    );
+    let accent = crate::theme::palette(cx).accent;
+    let mut rows = v_flex().gap_2();
+    for (sharing, icon, title, detail) in SHARING_CHOICES {
+        let picked = sharing == choice;
+        rows = rows.child(
+            h_flex()
+                .id(SharedString::from(format!("sharing-{title}")))
+                .role(Role::Button)
+                .aria_selected(picked)
+                .aria_label(SharedString::from(title))
+                .gap_3()
+                .px_3()
+                .py_2p5()
+                .rounded_lg()
+                .border_1()
+                .border_color(if picked { accent } else { border })
+                .when(picked, |this| this.bg(accent.alpha(0.08)))
+                .when(!picked, |this| this.hover(move |style| style.bg(hover)))
+                .cursor_pointer()
+                .on_click(cx.listener(move |this, _, _, cx| {
+                    if let Some(Prompt::Sharing { choice, .. }) = this.update_prompt.as_mut() {
+                        *choice = sharing;
+                        cx.notify();
+                    }
+                }))
+                .child(component::Icon::from(icon).small().text_color(if picked {
+                    accent
+                } else {
+                    muted
+                }))
+                .child(
+                    v_flex()
+                        .flex_1()
+                        .min_w_0()
+                        .child(
+                            div()
+                                .text_sm()
+                                .font_weight(FontWeight::MEDIUM)
+                                .text_color(foreground)
+                                .child(title),
+                        )
+                        .child(div().text_xs().text_color(muted).child(detail)),
+                )
+                .child(
+                    div()
+                        .flex_none()
+                        .size(px(14.))
+                        .rounded_full()
+                        .border_1()
+                        .border_color(if picked { accent } else { muted })
+                        .flex()
+                        .items_center()
+                        .justify_center()
+                        .when(picked, |this| {
+                            this.child(div().size(px(7.)).rounded_full().bg(accent))
+                        }),
+                ),
+        );
+    }
+    v_flex()
+        .gap_4()
+        .child(header(
+            AppIcon::Users,
+            format!("How should “{name}” share?"),
+            "You can change this later in the project's settings.".to_owned(),
+            cx,
+        ))
+        .child(rows)
+        .child(
+            h_flex().w_full().justify_end().child(
+                Button::new("sharing-continue")
+                    .primary()
+                    .label("Continue")
+                    .on_click(cx.listener(|this, _, _, cx| {
+                        if let Some(Prompt::Sharing {
+                            project, choice, ..
+                        }) = &this.update_prompt
+                        {
+                            crate::projects::Projects::set_sharing(cx, &project.clone(), *choice);
+                        }
+                        this.dismiss_update_prompt(cx);
+                    })),
+            ),
+        )
+        .into_any_element()
 }
 
 fn render_whats_new(

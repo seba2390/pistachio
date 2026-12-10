@@ -20,8 +20,12 @@ const FIELD_WIDTH: Pixels = px(280.);
 
 pub enum NewProjectEvent {
     /// Made (or given up on): back to what was shown before. `error` says why sharing failed;
-    /// the project is then made, but only on this computer.
-    Done { error: Option<String> },
+    /// the project is then made, but only on this computer. `shared`: the shared project made
+    /// (id, name).
+    Done {
+        error: Option<String>,
+        shared: Option<(String, String)>,
+    },
 }
 
 impl EventEmitter<NewProjectEvent> for NewProjectPage {}
@@ -157,7 +161,10 @@ impl NewProjectPage {
         };
         if !self.shared {
             match Projects::create(cx, &name) {
-                Ok(_) => cx.emit(NewProjectEvent::Done { error: None }),
+                Ok(_) => cx.emit(NewProjectEvent::Done {
+                    error: None,
+                    shared: None,
+                }),
                 Err(error) => {
                     self.problem = Some(format!("Couldn't make the project: {error}"));
                     cx.notify();
@@ -169,11 +176,15 @@ impl NewProjectPage {
         self.problem = None;
         cx.notify();
         let page = cx.weak_entity();
+        let made = name.clone();
         shared_projects::create(cx, &name, move |result, cx| {
-            let error = result.err();
+            let (shared, error) = match result {
+                Ok(id) => (Some((id, made)), None),
+                Err(error) => (None, Some(error)),
+            };
             let _ = page.update(cx, |page, cx| {
                 page.creating = false;
-                cx.emit(NewProjectEvent::Done { error });
+                cx.emit(NewProjectEvent::Done { error, shared });
             });
         });
     }

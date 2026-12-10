@@ -35,8 +35,20 @@ impl MainWindow {
             &page,
             window,
             |this, _, event: &NewProjectEvent, window, cx| match event {
-                NewProjectEvent::Done { error } => {
+                NewProjectEvent::Done { error, shared } => {
                     this.close_new_project(cx);
+                    // Shared: how it shares by itself.
+                    if let Some((project, name)) = shared.clone() {
+                        this.show_prompt(
+                            super::update_prompt::Prompt::Sharing {
+                                project,
+                                name,
+                                choice: ::projects::Sharing::default(),
+                            },
+                            window,
+                            cx,
+                        );
+                    }
                     if let Some(error) = error {
                         window.push_notification(
                             Notification::error(format!(
