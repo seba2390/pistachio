@@ -40,6 +40,10 @@ All notable changes to PI-gui are listed here. The format follows
   again, and another account lists only its own.
 - **Removing someone from a shared project is instant.** They leave the list at once; Drive
   follows in the background, and they come back if it fails.
+- **Pistachio asks before joining a shared project** from a link, saying who shared it and
+  that its files download to your computer: any web page or email can open a join link.
+- **Release builds give secrets only to the steps that use them**, and every GitHub Action is
+  pinned to an exact commit.
 - **Share one conversation.** In a shared project that doesn't share everything, a chat or Code
   session is shared on its own with the share icon on its sidebar row or **Share** at the top
   right of the window. Shared ones show a green people icon; **Shared** → **Stop sharing**

@@ -99,8 +99,8 @@ Nobody needs the Google Drive app.
   hasn't joined yet. The **+** invites people: type their addresses (a comma or space after one
   makes it a chip) and pick their access beside them: **Read and write**, or **Read** (they get
   the files but share nothing). Pistachio emails them an invitation from your Gmail, with the
-  Pistachio logo and an **Open in Pistachio** button that opens Pistachio and joins the
-  project. The first time, your browser asks you to allow Pistachio to send email as you; if
+  Pistachio logo and an **Open in Pistachio** button that opens Pistachio, which asks before
+  joining the project (who shared it, and that its files download to your computer). The first time, your browser asks you to allow Pistachio to send email as you; if
   you don't (or the address has no Google account), Google Drive's own sharing email carries
   the link instead. The people with access are listed below; the project's owner
   can change their access or remove them there, or in the project's settings. Someone removed

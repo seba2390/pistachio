@@ -892,7 +892,82 @@ pub fn join(cx: &mut App, folder_id: &str) {
         Google::sign_in(cx);
         return;
     };
+    // Asked first: any page or message can open a join link, and joining downloads the
+    // project's files (and shares what is added to it).
     let folder_id = folder_id.to_owned();
+    cx.spawn(async move |cx| {
+        let looked_up = {
+            let (drive, folder_id) = (drive.clone(), folder_id.clone());
+            cx.background_spawn(async move { invitation_of(&drive, &folder_id) })
+                .await
+        };
+        cx.update(|cx| match looked_up {
+            Ok((name, owner)) => ask_to_join(cx, name, owner, drive, folder_id, me),
+            Err(error) => {
+                Google::check_signed_out(&error, cx);
+                notify(
+                    cx,
+                    Notification::error(format!("Couldn't join the project. {}", friendly(&error))),
+                );
+            }
+        });
+    })
+    .detach();
+}
+
+/// The name of the Drive folder `folder_id` and its owner's address, if Drive tells.
+fn invitation_of(drive: &Drive, folder_id: &str) -> anyhow::Result<(String, Option<String>)> {
+    let folder = drive.get(folder_id)?;
+    let owner = drive
+        .permissions(folder_id)
+        .ok()
+        .and_then(|permissions| {
+            permissions
+                .into_iter()
+                .find(|permission| permission.role == "owner")
+        })
+        .and_then(|permission| permission.email_address);
+    Ok((folder.name, owner))
+}
+
+/// Asks whether to join the project `name` (shared by `owner`), and joins it on yes.
+fn ask_to_join(
+    cx: &mut App,
+    name: String,
+    owner: Option<String>,
+    drive: Drive,
+    folder_id: String,
+    me: Account,
+) {
+    let Some(handle) = cx
+        .active_window()
+        .or_else(|| cx.windows().into_iter().next())
+    else {
+        return;
+    };
+    let description = format!(
+        "{} shared it with you. Its files download to this computer, and what you add to it is \
+         shared with its members.",
+        owner.as_deref().unwrap_or("Someone")
+    );
+    let _ = handle.update(cx, move |_, window, cx| {
+        window.open_alert_dialog(cx, move |alert, _, _| {
+            let (drive, folder_id, me) = (drive.clone(), folder_id.clone(), me.clone());
+            alert
+                .title(format!("Join \u{201c}{name}\u{201d}?"))
+                .description(description.clone())
+                .confirm()
+                .ok_text("Join")
+                .on_ok(move |_, _, cx| {
+                    join_now(cx, drive.clone(), folder_id.clone(), me.clone());
+                    true
+                })
+        });
+    });
+}
+
+/// Adds `me` to the project in `folder_id` and makes it here.
+fn join_now(cx: &mut App, drive: Drive, folder_id: String, me: Account) {
     cx.spawn(async move |cx| {
         let result = cx
             .background_spawn(async move { joined_folders(&drive, &folder_id, &me) })
