@@ -130,8 +130,8 @@ impl Session {
         let tokens = oauth::exchange(&client, &grant)?;
         if !tokens.granted(oauth::DRIVE_SCOPE) {
             bail!(
-                "Pistachio needs access to Google Drive to share projects; sign in again and \
-                 tick the Google Drive box"
+                "Google Drive access wasn't allowed, and Pistachio shares projects through it. \
+                 Sign in again and allow it."
             );
         }
         let refresh_token = tokens

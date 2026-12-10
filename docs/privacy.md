@@ -1,6 +1,6 @@
 # Privacy policy
 
-Last updated: 9 December 2026.
+Last updated: 10 December 2026.
 
 Pistachio is a desktop app that runs on your computer. Its makers run no server for it: nothing
 you do in Pistachio is sent to them, and they collect no data about you.
@@ -24,9 +24,11 @@ yourself; the app sends nothing.
 Shared projects use your Google account and your Google Drive. Pistachio uses them only for
 your shared projects, and only after you sign in.
 
-**What Pistachio accesses.** When you sign in with Google, you allow Pistachio to:
+**What Pistachio accesses.** When you sign in with Google, Pistachio asks for one thing, your
+Google Drive. With it, Pistachio can:
 
-- see your name and email address, to show who is in a shared project and to name you in it;
+- see your name and email address as your Drive shows them, to show who is in a shared project
+  and to name you in it;
 - see, create, change and delete files in your Google Drive (scope
   `https://www.googleapis.com/auth/drive`), so that it can make a shared project's folder,
   keep its files the same as the ones on your computer, read the files other members add, and

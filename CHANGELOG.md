@@ -6,6 +6,15 @@ All notable changes to PI-gui are listed here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- **Signing in with Google gives Pistachio Drive access in one go.** Google's consent page
+  showed Drive as a checkbox of its own, next to name and email, and left unticked it made
+  Pistachio say it needed Drive after the browser had said "You're signed in". Pistachio now
+  asks for Drive alone (one Allow, no checkbox) and reads your name and email from Drive. If
+  Drive access is still left out, the browser asks for it again before it says you're signed
+  in.
+
 ## [0.7.2] - 2026-12-10
 
 ### Added

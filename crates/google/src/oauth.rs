@@ -18,13 +18,17 @@ use crate::{Client, SignedOut, http};
 pub const AUTH_URL: &str = "https://accounts.google.com/o/oauth2/v2/auth";
 pub const TOKEN_URL: &str = "https://oauth2.googleapis.com/token";
 pub const REVOKE_URL: &str = "https://oauth2.googleapis.com/revoke";
-pub const USERINFO_URL: &str = "https://openidconnect.googleapis.com/v1/userinfo";
+/// Who signed in, from Drive itself (so that Drive is the only thing asked for).
+pub const ABOUT_URL: &str =
+    "https://www.googleapis.com/drive/v3/about?fields=user(displayName,emailAddress)";
 
 /// Drive: every file the user can open, which is what reading other members' files takes.
 pub const DRIVE_SCOPE: &str = "https://www.googleapis.com/auth/drive";
 
-/// What Pistachio asks for: who the user is, and Drive.
-pub const SCOPES: &[&str] = &["openid", "email", "profile", DRIVE_SCOPE];
+/// What Pistachio asks for: Drive alone. Asked for together with name and email, Google's
+/// consent page gives Drive a checkbox of its own, which people leave unticked; alone it is
+/// one Allow. Drive tells who signed in ([`user_info`]).
+pub const SCOPES: &[&str] = &[DRIVE_SCOPE];
 
 /// `bytes` random bytes, URL-safe base64.
 pub fn random_string(bytes: usize) -> String {
@@ -78,6 +82,7 @@ pub struct Grant {
 #[derive(Debug)]
 pub struct SignIn {
     listener: TcpListener,
+    client_id: String,
     redirect_uri: String,
     state: String,
     pkce: Pkce,
@@ -97,6 +102,7 @@ impl SignIn {
         let url = auth_url(client, &redirect_uri, &state, &pkce, login_hint);
         Ok(Self {
             listener,
+            client_id: client.id.clone(),
             redirect_uri,
             state,
             pkce,
@@ -154,6 +160,22 @@ impl SignIn {
             return None;
         }
         let result = redirect_result(&url, &self.state);
+        // Drive left out (an older consent page's checkbox): ask again rather than finish a
+        // sign-in that can't share anything.
+        if result.is_ok() && !drive_granted(&url) {
+            let again = auth_url_with(
+                &AuthRequest {
+                    redirect_uri: &self.redirect_uri,
+                    state: &self.state,
+                    pkce: &self.pkce,
+                    login_hint: None,
+                    again: true,
+                },
+                &self.client_id,
+            );
+            respond(&mut stream, "200 OK", &ask_again_page(&again));
+            return None;
+        }
         let page = match &result {
             Ok(_) => page(
                 "You're signed in",
@@ -178,25 +200,63 @@ pub fn auth_url(
     pkce: &Pkce,
     login_hint: Option<&str>,
 ) -> String {
+    auth_url_with(
+        &AuthRequest {
+            redirect_uri,
+            state,
+            pkce,
+            login_hint,
+            again: false,
+        },
+        &client.id,
+    )
+}
+
+struct AuthRequest<'a> {
+    redirect_uri: &'a str,
+    state: &'a str,
+    pkce: &'a Pkce,
+    login_hint: Option<&'a str>,
+    /// Asking again for Drive, in the account just picked (no account chooser).
+    again: bool,
+}
+
+fn auth_url_with(request: &AuthRequest<'_>, client_id: &str) -> String {
     let mut url = url::Url::parse(AUTH_URL).expect("a valid URL");
     {
         let mut query = url.query_pairs_mut();
         query
-            .append_pair("client_id", &client.id)
-            .append_pair("redirect_uri", redirect_uri)
+            .append_pair("client_id", client_id)
+            .append_pair("redirect_uri", request.redirect_uri)
             .append_pair("response_type", "code")
             .append_pair("scope", &SCOPES.join(" "))
-            .append_pair("code_challenge", &pkce.challenge)
+            .append_pair("code_challenge", &request.pkce.challenge)
             .append_pair("code_challenge_method", "S256")
-            .append_pair("state", state)
+            .append_pair("state", request.state)
+            .append_pair("include_granted_scopes", "true")
             // A refresh token, every time: so Pistachio stays signed in.
             .append_pair("access_type", "offline")
-            .append_pair("prompt", "consent select_account");
-        if let Some(hint) = login_hint {
+            .append_pair(
+                "prompt",
+                if request.again {
+                    "consent"
+                } else {
+                    "consent select_account"
+                },
+            );
+        if let Some(hint) = request.login_hint {
             query.append_pair("login_hint", hint);
         }
     }
     url.into()
+}
+
+/// Whether Google's redirect says Drive was allowed. Google lists the granted scopes in it;
+/// when it doesn't, the token exchange tells instead.
+fn drive_granted(url: &url::Url) -> bool {
+    url.query_pairs()
+        .find(|(key, _)| key == "scope")
+        .is_none_or(|(_, scopes)| scopes.split_whitespace().any(|scope| scope == DRIVE_SCOPE))
 }
 
 /// The code in Google's redirect, if it is for this sign-in (`state`).
@@ -243,8 +303,24 @@ fn respond(stream: &mut TcpStream, status: &str, body: &str) {
     let _ = stream.flush();
 }
 
+/// The page that asks for Drive again, with the link to Google's page.
+fn ask_again_page(url: &str) -> String {
+    let link = url.replace('&', "&amp;").replace('"', "&quot;");
+    page_html(
+        "One more step",
+        "Pistachio shares projects through your Google Drive, so it needs Google Drive access. \
+         Allow it on Google's page, then come back to Pistachio.",
+        &format!("<p><a class=\"button\" href=\"{link}\">Allow Google Drive access</a></p>"),
+    )
+}
+
 /// The page the browser shows after Google sends it back.
 fn page(title: &str, text: &str) -> String {
+    page_html(title, text, "")
+}
+
+/// `extra` is HTML, put after the text as it is.
+fn page_html(title: &str, text: &str, extra: &str) -> String {
     let escape = |text: &str| {
         text.replace('&', "&amp;")
             .replace('<', "&lt;")
@@ -254,8 +330,10 @@ fn page(title: &str, text: &str) -> String {
         "<!DOCTYPE html><html><head><meta charset=\"utf-8\"><title>Pistachio</title>\
          <style>body{{font:16px -apple-system,system-ui,sans-serif;display:grid;place-items:center;\
          height:90vh;margin:0;color:#222}}@media(prefers-color-scheme:dark){{body{{background:#1e1e1e;\
-         color:#ddd}}}}main{{text-align:center}}h1{{font-size:22px;font-weight:600}}</style></head>\
-         <body><main><h1>{}</h1><p>{}</p></main></body></html>",
+         color:#ddd}}}}main{{text-align:center;max-width:480px}}h1{{font-size:22px;font-weight:600}}\
+         .button{{display:inline-block;margin-top:8px;padding:10px 18px;border-radius:6px;\
+         background:#1a73e8;color:#fff;text-decoration:none;font-weight:500}}</style></head>\
+         <body><main><h1>{}</h1><p>{}</p>{extra}</main></body></html>",
         escape(title),
         escape(text)
     )
@@ -323,19 +401,25 @@ pub fn revoke(token: &str) -> anyhow::Result<()> {
 /// Who signed in.
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
 pub struct UserInfo {
+    #[serde(rename = "emailAddress")]
     pub email: String,
-    #[serde(default)]
+    #[serde(default, rename = "displayName")]
     pub name: String,
-    #[serde(default)]
-    pub picture: String,
+}
+
+#[derive(Deserialize)]
+struct About {
+    user: UserInfo,
 }
 
 pub fn user_info(access_token: &str) -> anyhow::Result<UserInfo> {
     let response = http::agent()
-        .get(USERINFO_URL)
+        .get(ABOUT_URL)
         .header("Authorization", bearer(access_token))
         .call();
-    http::json(response).context("reading who signed in")
+    http::json::<About>(response)
+        .map(|about| about.user)
+        .context("reading who signed in")
 }
 
 pub(crate) fn bearer(access_token: &str) -> String {
@@ -385,10 +469,9 @@ mod tests {
         };
         assert_eq!(get("client_id"), "id.apps.googleusercontent.com");
         assert_eq!(get("redirect_uri"), "http://127.0.0.1:5000");
-        assert_eq!(
-            get("scope"),
-            "openid email profile https://www.googleapis.com/auth/drive"
-        );
+        // Drive alone: no checkbox to leave unticked on Google's page.
+        assert_eq!(get("scope"), "https://www.googleapis.com/auth/drive");
+        assert_eq!(get("prompt"), "consent select_account");
         assert_eq!(get("code_challenge"), pkce.challenge);
         assert_eq!(get("code_challenge_method"), "S256");
         assert_eq!(get("access_type"), "offline");
@@ -437,7 +520,11 @@ mod tests {
         let state = get("state");
         let browser = std::thread::spawn(move || {
             let favicon = browse(port, "/favicon.ico");
-            let page = browse(port, &format!("/?state={state}&code=the-code&scope=x"));
+            let drive = "https%3A%2F%2Fwww.googleapis.com%2Fauth%2Fdrive";
+            let page = browse(
+                port,
+                &format!("/?state={state}&code=the-code&scope={drive}"),
+            );
             (favicon, page)
         });
         let grant = sign_in.wait(Duration::from_secs(10), || false).unwrap();
@@ -451,6 +538,47 @@ mod tests {
             Pkce::from_verifier(grant.verifier).challenge,
             get("code_challenge")
         );
+    }
+
+    #[test]
+    fn asks_again_when_drive_was_left_out() {
+        let sign_in = SignIn::start(&client(), None).unwrap();
+        let url = url::Url::parse(sign_in.url()).unwrap();
+        let get = |key: &str| {
+            url.query_pairs()
+                .find(|(k, _)| k == key)
+                .unwrap()
+                .1
+                .into_owned()
+        };
+        let port = url::Url::parse(&get("redirect_uri"))
+            .unwrap()
+            .port()
+            .unwrap();
+        let state = get("state");
+        let browser = std::thread::spawn(move || {
+            let without = browse(port, &format!("/?state={state}&code=first&scope=email"));
+            let drive = "https%3A%2F%2Fwww.googleapis.com%2Fauth%2Fdrive";
+            let with = browse(port, &format!("/?state={state}&code=second&scope={drive}"));
+            (without, with)
+        });
+        let grant = sign_in.wait(Duration::from_secs(10), || false).unwrap();
+        let (without, with) = browser.join().unwrap();
+        assert!(without.contains("One more step"));
+        assert!(without.contains("Allow Google Drive access"));
+        assert!(without.contains("include_granted_scopes=true"));
+        assert!(with.contains("You're signed in"));
+        assert_eq!(grant.code, "second");
+    }
+
+    #[test]
+    fn reads_who_signed_in_from_drive() {
+        let about: About = serde_json::from_str(
+            r#"{"user": {"displayName": "Ada", "emailAddress": "ada@example.com"}}"#,
+        )
+        .unwrap();
+        assert_eq!(about.user.email, "ada@example.com");
+        assert_eq!(about.user.name, "Ada");
     }
 
     #[test]
