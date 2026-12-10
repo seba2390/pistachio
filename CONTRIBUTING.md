@@ -31,6 +31,12 @@ cargo run            # debug build
 cargo run --release  # what users get
 ```
 
+Shared projects need a Google OAuth client (a desktop app client of your own Google Cloud
+project, with the Drive and Gmail APIs on). Set `PISTACHIO_GOOGLE_CLIENT_ID` and
+`PISTACHIO_GOOGLE_CLIENT_SECRET` when building (they are built in) or when running. Without
+them, the app works and offers no shared projects. Never commit them: releases get them from
+the repository's secrets.
+
 ## Before you open a pull request
 
 CI runs exactly these; please run them locally:
@@ -113,6 +119,9 @@ workflow).
 
 ## CI and release builds
 
+- **Actions and secrets.** Every action is pinned to a commit (Dependabot moves the pins), and
+  a secret is given only to the step that uses it: the Google client to the release builds, the
+  Homebrew tap's deploy key to the cask update.
 - **Caches.** `rust-cache` keeps compiled dependencies. A run can restore caches saved on its own
   branch or on `main`, and a release runs for a tag, so `release-cache.yml` builds the release
   binaries on `main` (on each push except documentation, and weekly) and saves them under

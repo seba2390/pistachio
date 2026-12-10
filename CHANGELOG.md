@@ -32,6 +32,10 @@ All notable changes to PI-gui are listed here. The format follows
   they get beside them and the people with access below; the owner can change someone's access
   or remove them. Readers get the files but share nothing.
 - **Project settings.** A gear on a project opens its name, sharing mode, members and Delete.
+- **Share one conversation.** In a shared project that doesn't share everything, a chat or Code
+  session is shared on its own with the share icon on its sidebar row or **Share** at the top
+  right of the window. Shared ones show a green people icon; **Shared** → **Stop sharing**
+  takes one out of Drive.
 
 ### Changed
 
@@ -48,10 +52,6 @@ All notable changes to PI-gui are listed here. The format follows
   **Everything**, **Files only** and **Only what I share**, as the card after making one does;
   a local project's say **Agent's files** and **Only what I add**.
 - **The Projects documentation is rewritten** to be shorter and in the order you meet things.
-- **Share one conversation.** In a shared project that doesn't share everything, a chat or Code
-  session is shared on its own with the share icon on its sidebar row or **Share** at the top
-  right of the window. Shared ones show a green people icon; **Shared** → **Stop sharing**
-  takes one out of Drive.
 - **Sign in from the sidebar.** Signed out, a **Sign in with Google** button takes the
   account's place.
 - **A new project starts with a session or a chat.** Its start screen shows **New session**

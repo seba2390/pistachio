@@ -51,8 +51,8 @@ for a new chat, a new Code session, renaming it, its settings and moving it to t
 - **Open a file** by clicking it under **Files**: pictures, PDFs and text open in Pistachio (← and
   → go through a project's pictures); Office documents open in their own app. **Open in Finder**
   on a file, or **All files**, opens the folder.
-- **Add a file** with the share button beside a file link in an answer, or beside a file in the
-  **Files** tab of the side panel. **Share all files**, under that tab, adds the whole folder
+- **Add a file** with the share button beside a file link in an answer or a picture the agent
+  made, or beside a file in the **Files** tab of the side panel. **Share all files**, under that tab, adds the whole folder
   (except what git ignores) after showing how many files and how big.
 - **Added files stay up to date**: when you change or rename the original, the project's copy
   follows. If you delete the original, the project keeps its copy, marked "deleted here". To
