@@ -35,8 +35,8 @@ All notable changes to PI-gui are listed here. The format follows
 
 ### Changed
 
-- **Your Google account at the bottom of the sidebar.** Its initial and name; click it for its
-  address and **Log out**. Logging out hides the account's shared projects until it signs in
+- **Your Google account at the bottom of the sidebar.** Its face and name, centered above
+  Settings; point at it for its address and a **Log out** icon. Logging out hides the account's shared projects until it signs in
   again, and another account lists only its own.
 - **Removing someone from a shared project is instant.** They leave the list at once; Drive
   follows in the background, and they come back if it fails.
@@ -48,8 +48,8 @@ All notable changes to PI-gui are listed here. The format follows
   session is shared on its own with the share icon on its sidebar row or **Share** at the top
   right of the window. Shared ones show a green people icon; **Shared** → **Stop sharing**
   takes one out of Drive.
-- **Sign in from the sidebar.** Signed out, the account row reads **Not signed in**, with
-  **Sign in with Google** in its menu.
+- **Sign in from the sidebar.** Signed out, a **Sign in with Google** button takes the
+  account's place.
 - **A new project starts with a session or a chat.** Its start screen shows **New session**
   and **New chat** side by side under one π, each starting a conversation in the project.
 - **An invitation opens Pistachio in Projects.**

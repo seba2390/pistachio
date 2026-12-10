@@ -54,6 +54,9 @@ pub enum AppIcon {
     Trash,
     Users,
     Share,
+    LogOut,
+    /// A plain "G" for Google (our own drawing, not Google's logo).
+    GoogleG,
     WifiOff,
     Wrench,
     Zap,
@@ -107,6 +110,8 @@ impl AppIcon {
             Self::ScrollText => "icons/scroll-text.svg",
             Self::Users => "icons/users.svg",
             Self::Share => "icons/share-2.svg",
+            Self::LogOut => "icons/log-out.svg",
+            Self::GoogleG => "icons/google-g.svg",
             Self::WifiOff => "icons/wifi-off.svg",
             Self::Wrench => "icons/wrench.svg",
             Self::Maximize => "icons/maximize-2.svg",

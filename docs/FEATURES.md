@@ -83,8 +83,8 @@ Everything Pistachio does, in detail. For installation see the [README](../READM
   warning with the reason and Try again / Sign in (straight to Google's page; after a failed
   sign-in, the reason it failed); Settings → General → Shared projects shows
   the account, with Sign out and Use another account. The account is also at the bottom of the
-  sidebar (initial and name), with Log out in its menu (signed out: "Not signed in", with Sign
-  in with Google); a project keeps the account it was made
+  sidebar, centered above a centered Settings (face and name, the address as the tooltip, a
+  log-out icon while hovered; signed out, an outlined Sign in with Google button); a project keeps the account it was made
   or joined with (`account` in `project.json`), and only that account's shared projects are
   listed and synced; after logging out none are (a `signed-out` marker keeps it so across
   restarts), while a sign-out by Google keeps them listed with Sign in. An invitation link

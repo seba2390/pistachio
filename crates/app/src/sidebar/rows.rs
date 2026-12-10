@@ -1093,104 +1093,122 @@ fn side_chat_lines(row: &Nested<'_>, base: f32, color: Hsla) -> Vec<Div> {
 
 /// A full-width action at the top of the sidebar ("Skills", "New chat"): icon and label
 /// aligned with the session rows below.
-/// A row with an icon and a label that sends `event` (New chat, Skills, Settings). The top
-/// rows center it with `.justify_center()`.
-/// The Google account at the bottom of the sidebar: its initial in a circle and its name, and
-/// a menu with its address and Log out, which hides its shared projects until it signs in
-/// again. Signed out (`None`), an empty circle and a menu with Sign in with Google.
+/// The Google account at the bottom of the sidebar, centered: its face and name (its address
+/// as the tooltip), and Log out while hovered, which hides its shared projects until it signs
+/// in again. Signed out (`None`), a Sign in with Google button.
 pub fn account_row(
     account: Option<&google::Account>,
     signing_in: bool,
     cx: &mut Context<Sidebar>,
-) -> impl IntoElement {
+) -> AnyElement {
     let theme = cx.theme();
-    let (foreground, muted, chip, border) = (
-        theme.foreground,
+    let (muted, hover_bg, dark) = (
         theme.muted_foreground,
-        theme.secondary,
-        theme.border,
+        theme.secondary_hover,
+        theme.mode.is_dark(),
     );
-    let circle = div()
-        .flex_none()
-        .size(px(22.))
-        .rounded_full()
-        .flex()
-        .items_center()
-        .justify_center()
-        .text_xs()
-        .font_weight(FontWeight::SEMIBOLD)
-        .text_color(foreground);
-    let (circle, name, email) = match account {
-        Some(account) => {
-            let name = if account.name.trim().is_empty() {
-                account.email.clone()
-            } else {
-                account.name.clone()
-            };
-            let initial: String = name
-                .chars()
-                .find(|c| c.is_alphanumeric())
-                .map_or_else(|| "?".to_owned(), |c| c.to_uppercase().collect());
+    let Some(account) = account else {
+        // Signed out: a button to sign in (or to stop waiting for the browser).
+        let (label, tip) = if signing_in {
+            ("Signing in\u{2026}", "Cancel sign-in")
+        } else {
             (
-                circle.bg(chip).child(initial),
-                name,
-                Some(account.email.clone()),
+                "Sign in with Google",
+                "Share projects with others through your Google Drive",
             )
-        }
-        None => {
-            let name = if signing_in {
-                "Signing in…"
-            } else {
-                "Not signed in"
-            };
-            (
-                circle.border_1().border_color(border),
-                name.to_owned(),
-                None,
-            )
-        }
+        };
+        return Button::new("account-sign-in")
+            .quiet_outline(AppIcon::GoogleG, cx)
+            .icon(Icon::from(AppIcon::GoogleG).text_color(muted))
+            .w_full()
+            .h(px(30.))
+            .mb_1()
+            .label(label)
+            .tooltip(tip)
+            .on_click(move |_, _, cx| {
+                if signing_in {
+                    crate::google::Google::cancel_sign_in(cx);
+                } else {
+                    crate::google::Google::sign_in(cx);
+                }
+            })
+            .into_any_element();
     };
-    // The circle's center lines up with the Settings gear below (both 15 px in).
-    Button::new("account")
-        .quiet(cx)
+    let name = account.label().to_owned();
+    let initial: String = name
+        .chars()
+        .find(|c| c.is_alphanumeric())
+        .map_or_else(|| "?".to_owned(), |c| c.to_uppercase().collect());
+    // Colored like the account's face under a shared project.
+    let hue = face_hue(&account.email.to_lowercase());
+    let email = SharedString::from(account.email.clone());
+    h_flex()
+        .id("account")
+        .group("account")
+        .relative()
         .w_full()
-        .h(px(34.))
-        .pl(px(4.))
-        .pr_2()
-        .accessibility_label("Google account")
-        .child(
-            h_flex()
-                .w_full()
-                .min_w_0()
-                .gap_2()
-                .child(circle)
-                .child(
-                    div()
-                        .flex_1()
-                        .min_w_0()
-                        .text_sm()
-                        .text_color(if account.is_some() { foreground } else { muted })
-                        .truncate()
-                        .child(name),
-                )
-                .child(Icon::new(IconName::ChevronUp).xsmall().text_color(muted)),
-        )
-        .dropdown_menu_with_anchor(Anchor::BottomLeft, move |menu, _, _| match &email {
-            Some(email) => menu.label(email.clone()).separator().item(
-                PopupMenuItem::new("Log out")
-                    .on_click(|_, _, cx| crate::google::Google::sign_out(cx)),
-            ),
-            None if signing_in => menu.item(
-                PopupMenuItem::new("Cancel sign-in")
-                    .on_click(|_, _, cx| crate::google::Google::cancel_sign_in(cx)),
-            ),
-            None => menu.item(
-                PopupMenuItem::new("Sign in with Google")
-                    .on_click(|_, _, cx| crate::google::Google::sign_in(cx)),
-            ),
+        .h(px(30.))
+        .px_8()
+        .gap_2()
+        .justify_center()
+        .rounded_md()
+        .hover(move |style| style.bg(hover_bg))
+        .tooltip(move |window, cx| {
+            component::tooltip::Tooltip::new(email.clone()).build(window, cx)
         })
+        .child(
+            div()
+                .flex_none()
+                .size(px(21.))
+                .rounded_full()
+                .flex()
+                .items_center()
+                .justify_center()
+                .text_size(px(10.))
+                .line_height(px(21.))
+                .font_weight(FontWeight::SEMIBOLD)
+                .bg(hsla(hue, 0.55, if dark { 0.35 } else { 0.85 }, 1.))
+                .text_color(hsla(hue, 0.6, if dark { 0.88 } else { 0.28 }, 1.))
+                .child(initial),
+        )
+        .child(
+            div()
+                .min_w_0()
+                .text_sm()
+                .text_color(muted)
+                .truncate()
+                .child(name),
+        )
+        .child(
+            // Only shown while the row is hovered (transparent, so it can still be pressed by
+            // screen readers and Voice Control).
+            h_flex()
+                .absolute()
+                .top_0()
+                .bottom_0()
+                .right_1()
+                .items_center()
+                .opacity(0.)
+                .group_hover("account", |style| style.opacity(1.))
+                .child(
+                    Button::new("log-out")
+                        .quiet(cx)
+                        .xsmall()
+                        .icon(Icon::from(AppIcon::LogOut))
+                        .accessibility_label("Log out")
+                        .tooltip("Log out")
+                        .on_click(|_, window, cx| {
+                            window.prevent_default();
+                            cx.stop_propagation();
+                            crate::google::Google::sign_out(cx);
+                        }),
+                ),
+        )
+        .into_any_element()
 }
 
+/// A row with an icon and a label that sends `event` (New chat, Skills, Settings). The top
+/// rows center it with `.justify_center()`.
 pub fn action_row(
     id: &'static str,
     icon: Icon,

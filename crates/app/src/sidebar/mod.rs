@@ -1495,7 +1495,9 @@ impl Render for Sidebar {
                             self.settings_active,
                             SidebarEvent::ShowSettings,
                             cx,
-                        ),
+                        )
+                        // Centered, under the account.
+                        .justify_center(),
                     )),
             )
     }

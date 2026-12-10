@@ -82,11 +82,12 @@ Nobody needs the Google Drive app.
   before you go back to Pistachio.
   The page waits for the browser meanwhile (**Cancel** stops waiting). Signed in, it shows your
   Google account; **Create shared project** makes the project. Pistachio stays signed in.
-- The Google account you're signed in with is at the bottom of the sidebar, with its initial
-  and name. Click it for its address and **Log out**: its shared projects leave the sidebar
-  until you sign in with it again (nothing is deleted), and another account sees only its own.
-  Signed out, it reads **Not signed in**; click it for **Sign in with Google**, and the
-  account's shared projects come back.
+- The Google account you're signed in with is at the bottom of the sidebar, above Settings,
+  with its initial and name (point at it for its address). Point at it and click the log-out
+  icon at its right to **Log out**: its shared projects leave the sidebar until you sign in
+  with it again (nothing is deleted), and another account sees only its own. Signed out, a
+  **Sign in with Google** button is there instead, and the account's shared projects come
+  back once you sign in.
 - **Settings → General → Shared projects** shows the Google account in use. **Sign out**
   does the same as Log out; **Use another account** signs out and opens Google's
   sign-in page to pick another one (it sees only the projects it was invited to). The New
