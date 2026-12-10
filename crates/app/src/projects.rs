@@ -61,13 +61,14 @@ impl Projects {
         self.store.as_ref().map(|store| store.folder(id))
     }
 
-    /// The shared project whose folder in Google Drive is `folder_id`.
-    pub fn by_drive_folder(&self, folder_id: &str) -> Option<&Project> {
+    /// The shared project whose folder in Google Drive is `folder_id`, as the Google account
+    /// `email` has it here (another account on this computer has its own).
+    pub fn by_drive_folder(&self, folder_id: &str, email: &str) -> Option<&Project> {
         self.list.iter().find(|project| {
             project
                 .shared
                 .as_ref()
-                .is_some_and(|shared| shared.folder_id == folder_id)
+                .is_some_and(|shared| shared.folder_id == folder_id && shared.belongs_to(email))
         })
     }
 

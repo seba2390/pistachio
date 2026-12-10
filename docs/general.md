@@ -99,7 +99,9 @@ say no, or the person has no Google account, Google Drive sends the invitation i
 project's owner can change someone's access or remove them in the project's settings.
 
 **Join a project.** Click **Open in Pistachio** in the invitation. Pistachio shows who shared
-the project and asks before joining, because joining downloads its files to your computer.
+the project and asks before joining, because joining downloads its files to your computer. It
+joins with the Google account signed in to Pistachio; if that's someone else's, log out first
+and open the invitation again.
 
 **Syncing.** While Pistachio is open, it syncs shared projects every 30 seconds, so changes
 arrive even when the others are offline. Each file shows a spinner while it uploads, a green

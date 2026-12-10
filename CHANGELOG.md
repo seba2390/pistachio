@@ -6,6 +6,14 @@ All notable changes to PI-gui are listed here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- **Joining with another Google account on the same computer.** Opening an invitation while
+  someone else was signed in said "You're already in" and joined nobody, and the person invited
+  didn't see the project after signing in. Pistachio now checks whether the signed-in account
+  is in the project; if it is, it says which account that is and how to join with another one
+  (log out and open the invitation again). Each account gets its own copy of the project.
+
 ## [0.7.4] - 2026-12-10
 
 ### Added
