@@ -1,14 +1,12 @@
 //! Projects in the window: making, renaming and trashing them, starting a conversation in one,
 //! and moving conversations in and out (see [`crate::projects`]).
 
-use std::cell::RefCell;
 use std::path::{Path, PathBuf};
-use std::rc::Rc;
 
 use gpui_kit::component::button::{Button, ButtonVariants as _};
 use gpui_kit::component::input::{Input, InputState};
 use gpui_kit::component::notification::Notification;
-use gpui_kit::component::{ActiveTheme as _, WindowExt as _, h_flex, v_flex};
+use gpui_kit::component::{WindowExt as _, h_flex};
 use gpui_kit::*;
 use pi_sessions::Mode;
 
@@ -19,7 +17,6 @@ use crate::chat::ChatView;
 use crate::config::AppConfig;
 use crate::google::Google;
 use crate::projects::Projects;
-use crate::shared_projects;
 use crate::ui::dialog::{on_submit, open_form_dialog};
 
 impl MainWindow {
@@ -123,97 +120,6 @@ impl MainWindow {
                             Button::new("project-name-ok")
                                 .primary()
                                 .label("Rename")
-                                .on_click(move |_, window, cx| submit(window, cx)),
-                        ),
-                )
-        });
-    }
-
-    /// Asks for addresses and invites them to the shared project `id` (Google emails them).
-    pub(super) fn prompt_invite(
-        &mut self,
-        id: String,
-        window: &mut Window,
-        cx: &mut Context<Self>,
-    ) {
-        let Some(name) = cx
-            .global::<Projects>()
-            .get(&id)
-            .map(|project| project.name.clone())
-        else {
-            return;
-        };
-        let input =
-            cx.new(|cx| InputState::new(window, cx).placeholder("ann@gmail.com, bo@uni.dk"));
-        let problem: Rc<RefCell<Option<String>>> = Rc::default();
-        let submit = on_submit(&input, window, cx, {
-            let problem = problem.clone();
-            move |text, window, cx| {
-                let (emails, invalid) = projects::shared::parse_emails(&text);
-                if let Some(word) = invalid.first() {
-                    *problem.borrow_mut() = Some(format!("\"{word}\" isn't an email address."));
-                    window.refresh();
-                    return;
-                }
-                if emails.is_empty() {
-                    *problem.borrow_mut() = Some("Enter an email address.".into());
-                    window.refresh();
-                    return;
-                }
-                window.close_dialog(cx);
-                let handle = window.window_handle();
-                shared_projects::invite(
-                    cx,
-                    &id,
-                    emails,
-                    projects::shared::Access::Write,
-                    move |result, cx| {
-                        let notification = match result {
-                            Ok(1) => Notification::success("Invitation sent"),
-                            Ok(count) => Notification::success(format!("{count} invitations sent")),
-                            Err(error) => Notification::error(format!("Couldn't invite: {error}")),
-                        };
-                        let _ = handle.update(cx, |_, window, cx| {
-                            window.push_notification(notification, cx);
-                        });
-                    },
-                );
-            }
-        });
-        let focus = input.focus_handle(cx);
-        open_form_dialog(Some(focus), window, cx, move |dialog, _, cx| {
-            let submit = submit.clone();
-            let (muted, danger) = (cx.theme().muted_foreground, cx.theme().danger);
-            let problem = problem.borrow().clone();
-            dialog
-                .title(format!("Invite to \"{name}\""))
-                .w(px(420.))
-                .child(
-                    v_flex()
-                        .gap_2()
-                        .child(Input::new(&input))
-                        .child(div().text_xs().text_color(muted).child(
-                            "Google emails them an invitation with a link that opens Pistachio.",
-                        ))
-                        .children(
-                            problem
-                                .map(|problem| div().text_xs().text_color(danger).child(problem)),
-                        ),
-                )
-                .footer(
-                    h_flex()
-                        .w_full()
-                        .justify_end()
-                        .gap_2()
-                        .child(
-                            Button::new("invite-cancel")
-                                .label("Cancel")
-                                .on_click(|_, window, cx| window.close_dialog(cx)),
-                        )
-                        .child(
-                            Button::new("invite-ok")
-                                .primary()
-                                .label("Invite")
                                 .on_click(move |_, window, cx| submit(window, cx)),
                         ),
                 )

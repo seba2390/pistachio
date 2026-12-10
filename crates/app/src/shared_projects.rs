@@ -497,16 +497,38 @@ pub fn can_write(project: &projects::Project, cx: &App) -> bool {
 }
 
 /// Gives member `email` of shared project `id` `access`. `done` hears how it went.
-#[allow(
-    dead_code,
-    reason = "the project settings page that sets it is being designed"
-)]
 pub fn set_access(
     cx: &mut App,
     id: &str,
     email: String,
     access: shared::Access,
     done: impl FnOnce(Result<(), String>, &mut App) + 'static,
+) {
+    change_member(cx, id, email, done, move |drive, folder, permission| {
+        drive.set_role(folder, permission, access.role())
+    });
+}
+
+/// Takes member `email` out of shared project `id` (their access to the Drive folder ends).
+pub fn remove_member(
+    cx: &mut App,
+    id: &str,
+    email: String,
+    done: impl FnOnce(Result<(), String>, &mut App) + 'static,
+) {
+    change_member(cx, id, email, done, |drive, folder, permission| {
+        drive.unshare(folder, permission)
+    });
+}
+
+/// Does `change` to member `email`'s permission on project `id`'s Drive folder, then reads the
+/// members again.
+fn change_member(
+    cx: &mut App,
+    id: &str,
+    email: String,
+    done: impl FnOnce(Result<(), String>, &mut App) + 'static,
+    change: impl FnOnce(&Drive, &str, &str) -> anyhow::Result<()> + Send + 'static,
 ) {
     let Some(drive) = cx.global::<Google>().drive() else {
         done(Err("Sign in with Google first.".into()), cx);
@@ -535,7 +557,7 @@ pub fn set_access(
                             == Some(email.as_str())
                     })
                     .ok_or_else(|| anyhow::anyhow!("{email} isn't in the project"))?;
-                drive.set_role(&shared.folder_id, &permission.id, access.role())?;
+                change(&drive, &shared.folder_id, &permission.id)?;
                 members(&drive, &shared)
             })
             .await;

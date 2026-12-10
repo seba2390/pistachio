@@ -43,6 +43,7 @@ use crate::ui_state::{LastSession, UiState};
 use remote::HostId;
 
 mod drafts;
+mod members;
 mod new_project;
 mod pi_setup;
 mod projects;
