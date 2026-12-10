@@ -708,6 +708,82 @@ const OPEN_FOLDER: &str = if cfg!(target_os = "macos") {
     "Open folder"
 };
 
+/// A teammate's conversation in a shared project: its title, their initial and its age;
+/// clicking shows it read only.
+pub fn their_session_row(
+    project: &str,
+    session: &pi_sessions::SessionSummary,
+    author: String,
+    active: bool,
+    now: SystemTime,
+    cx: &mut Context<Sidebar>,
+) -> impl IntoElement + use<> {
+    let theme = cx.theme();
+    let (foreground, muted, hover_bg, active_bg) = (
+        theme.foreground,
+        theme.muted_foreground,
+        theme.secondary_hover,
+        theme.secondary_active,
+    );
+    let title = session.title().to_owned();
+    let open = SidebarEvent::OpenTheirs(project.to_owned(), session.path.clone(), author.clone());
+    let initial: String = author
+        .chars()
+        .find(|c| c.is_alphanumeric())
+        .map_or_else(|| "?".to_owned(), |c| c.to_uppercase().collect());
+    let id = session.path.to_string_lossy().into_owned();
+    h_flex()
+        .id(ElementId::Name(format!("theirs:{id}").into()))
+        .role(Role::Button)
+        .aria_label(SharedString::from(format!(
+            "{title}, {author}'s, read only"
+        )))
+        .w_full()
+        .h(px(ROW_HEIGHT))
+        .gap_2()
+        .pl(px(30.))
+        .pr_2()
+        .rounded_md()
+        .cursor_pointer()
+        .when(active, |this| this.bg(active_bg))
+        .hover(|style| style.bg(hover_bg))
+        .tooltip(move |window, cx| {
+            component::tooltip::Tooltip::new(format!("{author}'s conversation · read only"))
+                .build(window, cx)
+        })
+        .on_click(cx.listener(move |_, _, _, cx| cx.emit(open.clone())))
+        .child(
+            div()
+                .flex_none()
+                .size(px(16.))
+                .rounded_full()
+                .bg(muted.opacity(0.25))
+                .flex()
+                .items_center()
+                .justify_center()
+                .text_size(px(9.))
+                .font_weight(FontWeight::SEMIBOLD)
+                .text_color(foreground)
+                .child(initial),
+        )
+        .child(
+            div()
+                .flex_1()
+                .min_w_0()
+                .truncate()
+                .text_sm()
+                .text_color(foreground)
+                .child(title),
+        )
+        .child(
+            div()
+                .flex_none()
+                .text_xs()
+                .text_color(muted)
+                .child(relative_time(session.modified, now)),
+        )
+}
+
 /// Where one of a project's files is, in a shared project.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum FileStatus {

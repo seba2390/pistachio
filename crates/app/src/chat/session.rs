@@ -39,6 +39,15 @@ pub enum Lifecycle {
     },
 }
 
+/// A teammate's conversation, shown read only.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Theirs {
+    /// The project it is in.
+    pub project: String,
+    /// Who had it (their name, else their email).
+    pub author: String,
+}
+
 /// What a view may want to react to.
 #[derive(Debug, Clone)]
 pub enum SessionEvent {
@@ -193,6 +202,8 @@ pub struct PiSession {
     project: Option<String>,
     /// What the agent wrote in the run under way, for a project whose files join by themselves.
     made: crate::project_files::Made,
+    /// A teammate's conversation in a shared project: shown, never run.
+    theirs: Option<Theirs>,
     process: Option<PiProcess>,
     client: Option<PiClient>,
     lifecycle: Lifecycle,
@@ -369,6 +380,7 @@ impl PiSession {
             resumed_from: session_file,
             project,
             made: crate::project_files::Made::default(),
+            theirs: None,
             process: None,
             client: None,
             lifecycle: Lifecycle::Starting,
@@ -503,6 +515,7 @@ impl PiSession {
             resumed_from: None,
             project: None,
             made: crate::project_files::Made::default(),
+            theirs: None,
             process: None,
             client: None,
             lifecycle: Lifecycle::Idle,
@@ -550,6 +563,24 @@ impl PiSession {
 
     pub fn is_idle(&self) -> bool {
         self.lifecycle == Lifecycle::Idle
+    }
+
+    /// A teammate's conversation (`file`, of project `project`, by `author`): its history is
+    /// shown; pi never runs it.
+    pub fn theirs(file: PathBuf, project: String, author: String, cx: &mut Context<Self>) -> Self {
+        let cwd = file
+            .parent()
+            .map_or_else(std::env::temp_dir, Path::to_path_buf);
+        let mut this = Self::idle(cwd, Mode::Chat);
+        this.resumed_from = Some(file);
+        this.theirs = Some(Theirs { project, author });
+        this.show_preview(cx);
+        this
+    }
+
+    /// Whose conversation this is, when it is a teammate's.
+    pub fn their(&self) -> Option<&Theirs> {
+        self.theirs.as_ref()
     }
 
     // ---- reads ---------------------------------------------------------------

@@ -10,6 +10,7 @@
 //! A shared project ([`shared`]) also has its folder in its owner's Google Drive, kept the
 //! same as the one here ([`sync`]).
 
+pub mod conversations;
 pub mod remote;
 pub mod shared;
 pub mod sync;

@@ -71,6 +71,8 @@ pub enum SidebarEvent {
     OpenArtifact(String, PathBuf),
     /// Take this file (its name in the project) out of this project (asks first).
     RemoveProjectFile(String, String),
+    /// Show a teammate's conversation of this project (its file, whose it is), read only.
+    OpenTheirs(String, PathBuf, String),
     /// Put a session (on this computer) in a project, or take it out of its project (`None`).
     MoveToProject(PathBuf, Option<String>),
 }
@@ -128,6 +130,8 @@ pub struct Sidebar {
     projects_tab: bool,
     /// Each project's newest files, by project id; read in the background.
     artifacts: HashMap<String, projects::Artifacts>,
+    /// Teammates' conversations of shared projects, by project: whose (email) and the session.
+    theirs: HashMap<String, Vec<(String, SessionSummary)>>,
     /// Sessions that are working, waiting for an answer or finished unseen, by host and file.
     activity: HashMap<(Option<HostId>, PathBuf), Activity>,
     spinner: Option<Task<()>>,
@@ -201,6 +205,7 @@ impl Sidebar {
             mode,
             projects_tab,
             artifacts: HashMap::new(),
+            theirs: HashMap::new(),
             activity: HashMap::new(),
             spinner: None,
             typed: HashMap::new(),
@@ -309,23 +314,44 @@ impl Sidebar {
                 ))
             })
             .collect();
+        let me = cx
+            .try_global::<crate::google::Google>()
+            .and_then(|google| google.account())
+            .map_or_else(String::new, |account| account.email.clone());
         self._artifacts_refresh = cx.spawn(async move |this, cx| {
-            let artifacts = cx
+            let (artifacts, theirs) = cx
                 .background_executor()
                 .spawn(async move {
-                    folders
-                        .into_iter()
-                        .map(|(id, dir, folder, shared)| {
-                            let mut artifacts = projects::recent_artifacts(&dir, RECENT_ARTIFACTS);
-                            projects::with_states(&folder, shared, &mut artifacts);
-                            (id, artifacts)
-                        })
-                        .collect::<HashMap<_, _>>()
+                    let mut all = HashMap::new();
+                    let mut theirs = HashMap::new();
+                    for (id, dir, folder, shared) in folders {
+                        let mut artifacts = projects::recent_artifacts(&dir, RECENT_ARTIFACTS);
+                        projects::with_states(&folder, shared, &mut artifacts);
+                        if shared {
+                            let mut sessions: Vec<(String, SessionSummary)> =
+                                projects::conversations::theirs(&folder, &me)
+                                    .into_iter()
+                                    .filter_map(|theirs| {
+                                        let summary =
+                                            pi_sessions::read_summary(&theirs.path).ok()??;
+                                        Some((theirs.email, summary))
+                                    })
+                                    .collect();
+                            sessions
+                                .sort_by_key(|(_, session)| std::cmp::Reverse(session.modified));
+                            if !sessions.is_empty() {
+                                theirs.insert(id.clone(), sessions);
+                            }
+                        }
+                        all.insert(id, artifacts);
+                    }
+                    (all, theirs)
                 })
                 .await;
             let _ = this.update(cx, |this, cx| {
-                if this.artifacts != artifacts {
+                if this.artifacts != artifacts || this.theirs != theirs {
                     this.artifacts = artifacts;
+                    this.theirs = theirs;
                     this.tick_while_sharing(cx);
                     cx.notify();
                 }
@@ -1111,7 +1137,17 @@ impl Sidebar {
                     list = list.child(hint("No files yet").pl(px(52.)));
                 }
             }
-            if sessions.is_empty() {
+            // Teammates' conversations, read only, under one's own.
+            let theirs: Vec<&(String, SessionSummary)> = self
+                .theirs
+                .get(&project.id)
+                .into_iter()
+                .flatten()
+                .filter(|(_, session)| {
+                    !searching || session.title().to_lowercase().contains(&query)
+                })
+                .collect();
+            if sessions.is_empty() && theirs.is_empty() {
                 if !searching {
                     list = list.child(hint("No conversations yet"));
                 }
@@ -1119,6 +1155,22 @@ impl Sidebar {
             }
             for row in pi_sessions::side_chat::nest(sessions) {
                 list = list.child(rows::session_row(self, &row, 1, None, now, cx));
+            }
+            for (email, session) in theirs {
+                let author = project
+                    .shared
+                    .as_ref()
+                    .and_then(|shared| shared.members.iter().find(|member| &member.email == email))
+                    .map_or_else(|| email.clone(), |member| member.label().to_owned());
+                let active = self.is_active(None, &session.path);
+                list = list.child(rows::their_session_row(
+                    &project.id,
+                    session,
+                    author,
+                    active,
+                    now,
+                    cx,
+                ));
             }
         }
         if searching && shown == 0 {

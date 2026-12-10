@@ -192,6 +192,10 @@ struct Job {
     shared: Shared,
     artifacts: std::path::PathBuf,
     state: std::path::PathBuf,
+    /// The project's folder here.
+    folder: std::path::PathBuf,
+    /// Its conversations, when this member shares them.
+    conversations: Option<Vec<std::path::PathBuf>>,
 }
 
 /// Starts a sync round of every shared project (or asks for another after the one under way).
@@ -206,9 +210,15 @@ pub fn sync_all(cx: &mut App) {
         .iter()
         .filter_map(|project| {
             let shared = project.shared.clone()?;
+            let folder = projects.folder(&project.id)?;
             Some(Job {
                 artifacts: projects.artifacts(&project.id)?,
-                state: projects.folder(&project.id)?.join(shared::SYNC_STATE),
+                state: folder.join(shared::SYNC_STATE),
+                folder,
+                conversations: project
+                    .sharing
+                    .conversations()
+                    .then(|| project.sessions.clone()),
                 id: project.id.clone(),
                 shared,
             })
@@ -257,6 +267,25 @@ fn sync_one(drive: &Drive, job: &Job, me: &Account) -> anyhow::Result<(Round, Ve
         },
         me.label(),
     )?;
+    let can_write = job.shared.can_write(&me.email);
+    let talks = projects::conversations::sync(
+        &remote,
+        &job.folder,
+        &job.shared.folder_id,
+        &me.email,
+        job.conversations.as_deref(),
+        can_write,
+        me.label(),
+    )
+    .map_err(|error| error.context("sharing conversations"))?;
+    if talks.changed() {
+        log::info!(
+            "synced project {}'s conversations: {} up, {} down",
+            job.id,
+            talks.uploaded,
+            talks.downloaded
+        );
+    }
     if round.changed() {
         log::info!(
             "synced project {}: {} up, {} down, {} deleted, {} conflicts",

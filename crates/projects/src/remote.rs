@@ -379,6 +379,17 @@ mod tests {
             Ok(())
         }
         fn trash(&self, id: &str) -> anyhow::Result<()> {
+            // A folder goes with what is in it.
+            let children: Vec<String> = self
+                .files
+                .borrow()
+                .iter()
+                .filter(|(_, (_, parent, ..))| parent == id)
+                .map(|(child, _)| child.clone())
+                .collect();
+            for child in children {
+                self.trash(&child)?;
+            }
             self.files.borrow_mut().remove(id);
             Ok(())
         }
@@ -493,5 +504,37 @@ mod tests {
         std::fs::write(dir.path().join("a (c).txt"), "").unwrap();
         assert_eq!(free_name(dir.path(), "a (c).txt"), "a (c) 2.txt");
         assert_eq!(free_name(dir.path(), "b.txt"), "b.txt");
+    }
+
+    #[test]
+    fn conversations_go_up_for_their_member_and_down_for_the_others() {
+        use crate::conversations;
+        let fake = Fake::default();
+        let project = fake.add("Project", "", true, b"");
+        let tmp = tempfile::tempdir().unwrap();
+        let (ann, bo) = (tmp.path().join("ann"), tmp.path().join("bo"));
+        let sessions = tmp.path().join("sessions");
+        std::fs::create_dir_all(&sessions).unwrap();
+        let chat = sessions.join("2026_a.jsonl");
+        std::fs::write(&chat, "{\"type\":\"session\"}\n").unwrap();
+        // Bo shares nothing yet: no folder appears.
+        conversations::sync(&fake, &bo, &project, "bo@x.dk", None, true, "Bo").unwrap();
+        assert_eq!(fake.list(&project).unwrap().len(), 0);
+        // Ann shares hers; Bo gets it, read only.
+        let mine = [chat.clone()];
+        let round =
+            conversations::sync(&fake, &ann, &project, "Ann@x.dk", Some(&mine), true, "Ann")
+                .unwrap();
+        assert_eq!(round.uploaded, 1);
+        conversations::sync(&fake, &bo, &project, "bo@x.dk", None, true, "Bo").unwrap();
+        let theirs = conversations::theirs(&bo, "bo@x.dk");
+        assert_eq!(theirs.len(), 1);
+        assert_eq!(theirs[0].email, "ann@x.dk");
+        assert_eq!(conversations::theirs(&ann, "ann@x.dk"), []);
+        // Ann stops sharing: it leaves Drive, and Bo's copy goes.
+        conversations::sync(&fake, &ann, &project, "ann@x.dk", None, true, "Ann").unwrap();
+        assert!(fake.content("2026_a.jsonl").is_none());
+        conversations::sync(&fake, &bo, &project, "bo@x.dk", None, true, "Bo").unwrap();
+        assert_eq!(conversations::theirs(&bo, "bo@x.dk"), []);
     }
 }

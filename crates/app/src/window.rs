@@ -908,6 +908,67 @@ impl MainWindow {
         self.open_in_files(PathBuf::from(&link.path), link.line, window, cx);
     }
 
+    /// Shows a teammate's conversation, read only.
+    fn open_theirs(
+        &mut self,
+        project: String,
+        file: PathBuf,
+        author: String,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let same = |chat: &Entity<ChatView>, cx: &App| {
+            let session = chat.read(cx).session().read(cx);
+            session.their().is_some() && session.session_file().as_ref() == Some(&file)
+        };
+        if same(&self.chat, cx) {
+            return;
+        }
+        let existing = self
+            .background
+            .iter()
+            .find(|(chat, _)| same(chat, cx))
+            .map(|(chat, _)| chat.clone());
+        let chat = existing.unwrap_or_else(|| {
+            cx.new(|cx| ChatView::theirs(file.clone(), project, author, window, cx))
+        });
+        self.show_chat(chat, window, cx);
+    }
+
+    /// Continues the teammate's conversation shown in a copy of one's own, in the same project.
+    fn copy_to_continue(
+        &mut self,
+        _: &crate::chat::CopyToContinue,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let session = self.chat.read(cx).session().read(cx);
+        let (Some(theirs), Some(file)) = (session.their().cloned(), session.session_file()) else {
+            return;
+        };
+        let (Some(sessions), Some(chat_dir)) =
+            (pi_sessions::sessions_dir(), pi_sessions::chat_dir())
+        else {
+            return;
+        };
+        let copied =
+            pi_sessions::copy::copy_to_continue(&file, &sessions, &chat_dir).and_then(|copy| {
+                pi_sessions::read_summary(&copy)?.ok_or_else(|| {
+                    std::io::Error::new(std::io::ErrorKind::InvalidData, "not a session file")
+                })
+            });
+        match copied {
+            Ok(summary) => {
+                crate::projects::Projects::add_session(cx, &theirs.project, &summary.path);
+                drop(self.open_session(None, &summary, window, cx));
+            }
+            Err(error) => window.push_notification(
+                Notification::error(format!("Couldn't copy the conversation: {error}")),
+                cx,
+            ),
+        }
+    }
+
     /// Adds a file named in an answer to the conversation's project.
     fn share_file(
         &mut self,
@@ -1695,6 +1756,10 @@ impl MainWindow {
                 self.confirm_delete_project(id.clone(), window, cx);
             }
             SidebarEvent::ShowArtifacts(id) => self.show_artifacts(id, cx),
+            SidebarEvent::OpenTheirs(project, file, author) => {
+                self.close_pages(cx);
+                self.open_theirs(project.clone(), file.clone(), author.clone(), window, cx);
+            }
             SidebarEvent::RemoveProjectFile(id, name) => {
                 self.confirm_remove_project_file(id.clone(), name.clone(), window, cx);
             }
@@ -3846,6 +3911,7 @@ impl Render for MainWindow {
             .on_action(cx.listener(Self::open_file_link))
             .on_action(cx.listener(Self::share_file))
             .on_action(cx.listener(Self::share_all_files))
+            .on_action(cx.listener(Self::copy_to_continue))
             .on_action(cx.listener(Self::focus_composer))
             .on_action(cx.listener(Self::interrupt_agent))
             .on_action(cx.listener(Self::find_in_chat))

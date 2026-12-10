@@ -7,6 +7,7 @@
 //! crate writes is the copy a side chat starts from ([`side_chat`]).
 
 pub mod branch;
+pub mod copy;
 pub mod prompt;
 pub mod side_chat;
 use std::fs;
