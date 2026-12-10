@@ -136,6 +136,7 @@ Nobody needs the Google Drive app.
   it to jump there.
 - **Find in chat** (⌘F) searches prompts, replies, thinking and tool output, collapsed rows
   included. Enter / Shift+Enter (or ⌘G / ⌘⇧G) go to the next / previous match, Esc closes it.
+- Esc closes the picture, PDF and text viewers.
 - Ctrl+T expands all thinking, Ctrl+O all tool output.
 - **Tokens per second.** While a reply streams, a pill slides down under the top bar: a line of
   the model's speed over the last seconds and its speed now ("~31 tok/s"). When the reply ends it
@@ -258,6 +259,8 @@ needs a model from [Settings → Image generation](settings/image-generation.md)
 without one offers one. In the conversation the picture forms in a card in the middle: each
 step's preview sharpens out of large pixels, with a progress bar and **Stop**. Click the finished
 picture to open it in the picture viewer, or the card's line to see the prompt the model sent.
+In a conversation in a project, a share button beside the picture's corner button adds it to
+the project (shares it, in a shared one).
 
 ## Sandbox and the git gate
 
@@ -299,8 +302,9 @@ it, and downloads and runs one there on request. The startup model and thinking 
 
 In the model menu, a model you host yourself (on this computer or another device of yours) has
 a light before its name: yellow while Pistachio checks whether its server answers, then green
-when it does or red when it doesn't. Opening the menu checks again. For a session on an SSH
-host, the check runs from that host.
+when it does or red when it doesn't. The picked model shows its light beside its name under the
+message box too. Opening the menu checks again, as does picking another model. For a session on
+an SSH host, the check runs from that host.
 
 ## Settings → General
 

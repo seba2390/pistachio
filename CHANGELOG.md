@@ -11,7 +11,9 @@ All notable changes to PI-gui are listed here. The format follows
 - **Connection lights in the model menu.** A model you host yourself, on this computer or
   another device (also from a session on an SSH host), has a light before its name: yellow
   while Pistachio checks whether its server answers, green when it does, red when it doesn't.
-  Opening the menu checks again.
+  Opening the menu checks again. The picked model shows its light under the message box too.
+- **Share a generated picture.** In a conversation in a project, a picture made with
+  generate_image has a share button beside its corner button.
 - **Sharing files in a project.** Point at a file link in an answer and click the share button
   at its left, or use the share button on a file in the Files tab, or Share all files under it
   (it asks first, with the count and size). In a shared project the file is shared; in a local
@@ -36,6 +38,12 @@ All notable changes to PI-gui are listed here. The format follows
 - The agent is no longer told about a project's files folder, and the sandbox no longer opens
   it to commands: Pistachio copies files in itself.
 - PDFs and pictures always open in Pistachio's viewer, also from links in Code sessions.
+
+### Fixed
+
+- Esc closes the picture and text viewers, like the PDF viewer.
+- generate_image's switch for Code in Settings → Tools now decides whether Code sessions get it;
+  before, they had it whatever the switch said.
 
 ## [0.7.3] - 2026-12-10
 

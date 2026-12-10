@@ -2736,6 +2736,12 @@ pub(crate) fn code_tools(cx: &gpui_kit::App) -> Vec<String> {
 /// ones are passed. Code sessions on this computer only: there the sandbox checks them, like
 /// `read`.
 pub(crate) fn optional_tool_args(tools: &[String], options: &mut SpawnOptions) {
+    // The image tool's extension offers it only when switched on.
+    let images = tools.iter().any(|tool| tool == image_gen::TOOL);
+    options.env.push((
+        image_gen::CODE_ENV.into(),
+        if images { "on" } else { "off" }.into(),
+    ));
     let added = tools
         .iter()
         .filter(|tool| pi_config::tools::OPTIONAL_CODE_TOOLS.contains(&tool.as_str()))

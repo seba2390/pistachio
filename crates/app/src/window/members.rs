@@ -398,14 +398,14 @@ impl MainWindow {
                         .child(
                             h_flex()
                                 .gap_2()
-                                .items_start()
+                                .items_center()
                                 .px_2()
                                 .py_1()
                                 .rounded_lg()
                                 .border_1()
                                 .border_color(if problem.is_some() { danger } else { accent })
                                 .child(field)
-                                .child(div().flex_none().pt_0p5().child(picker)),
+                                .child(div().flex_none().child(picker)),
                         )
                         .child(div().text_xs().text_color(muted).child(format!(
                             "{hint}. Google emails them a link that opens Pistachio."
@@ -429,7 +429,7 @@ impl MainWindow {
                 .footer(
                     h_flex()
                         .w_full()
-                        .justify_end()
+                        .justify_center()
                         .gap_2()
                         .child(
                             Button::new("invite-cancel")

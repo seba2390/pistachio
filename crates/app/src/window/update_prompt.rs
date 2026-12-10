@@ -660,7 +660,7 @@ fn render_sharing(
         ))
         .child(rows)
         .child(
-            h_flex().w_full().justify_end().child(
+            h_flex().w_full().justify_center().child(
                 Button::new("sharing-continue")
                     .primary()
                     .label("Continue")

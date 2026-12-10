@@ -161,6 +161,8 @@ impl Draft {
 
 pub struct Composer {
     session: Entity<PiSession>,
+    /// The model whose connection light was last asked for, and when (see `model_lights`).
+    light_checked: Option<(Option<String>, Instant)>,
     input: Entity<TextareaState>,
     attachments: Vec<Attachment>,
     /// Attachments still being read.
@@ -309,6 +311,7 @@ impl Composer {
         }
         Self {
             session,
+            light_checked: None,
             input,
             attachments: Vec::new(),
             loading: Vec::new(),
@@ -1640,6 +1643,28 @@ impl Composer {
             .child(right.flex_none())
     }
 
+    /// Asks again whether the picked model's server answers: when it changed, and now and then.
+    fn check_model_light(&mut self, cx: &mut Context<Self>) {
+        const AGAIN: Duration = Duration::from_secs(30);
+        let session = self.session.read(cx);
+        if session.is_idle() {
+            return;
+        }
+        let Some(current) = session.model().map(pi_rpc::protocol::Model::qualified_id) else {
+            return;
+        };
+        let current = Some(current);
+        let due = self
+            .light_checked
+            .as_ref()
+            .is_none_or(|(model, at)| *model != current || at.elapsed() > AGAIN);
+        if due {
+            let host = session.host().cloned();
+            self.light_checked = Some((current, Instant::now()));
+            crate::model_lights::check(host, cx);
+        }
+    }
+
     fn render_model_picker(&self, cx: &mut Context<Self>) -> impl IntoElement + use<> {
         let session = self.session.read(cx);
         let models = session.models().to_vec();
@@ -1661,6 +1686,7 @@ impl Composer {
         let handle = self.session.clone();
         let composer = cx.weak_entity();
         let host = session.host().cloned();
+        let (session_host, picked) = (host.clone(), current.clone());
         let picker = Button::new(menu_id("model-picker", &(&current, models.len())))
             .quiet(cx)
             .small()
@@ -1712,7 +1738,25 @@ impl Composer {
                     None => menu,
                 }
             });
-        crate::demo::mark("model-picker", picker)
+        // The picked model's connection light, when it runs on a server of one's own.
+        let light = picked
+            .as_deref()
+            .and_then(|model| crate::model_lights::light(session_host.as_ref(), model, cx))
+            .map(|light| {
+                let (color, text) = (light.color(cx), light.describe());
+                div()
+                    .id("model-light")
+                    .flex_none()
+                    .p_1()
+                    .child(div().size(px(7.)).rounded_full().bg(color))
+                    .tooltip(move |window, cx| {
+                        Tooltip::new(format!("The model's server: {text}")).build(window, cx)
+                    })
+            });
+        h_flex()
+            .items_center()
+            .children(light)
+            .child(crate::demo::mark("model-picker", picker))
     }
 
     fn render_thinking_picker(&self, cx: &mut Context<Self>) -> impl IntoElement + use<> {
@@ -2403,6 +2447,7 @@ impl Composer {
 impl Render for Composer {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let _timer = crate::perf::render("composer");
+        self.check_model_light(cx);
         let colors = palette(cx);
         let queue = self.render_queue(cx);
         let suggestions = self.render_suggestions(cx);

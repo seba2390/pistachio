@@ -194,7 +194,7 @@ impl MainWindow {
                         ),
                 )
                 .footer(
-                    h_flex().w_full().justify_end().child(
+                    h_flex().w_full().justify_center().child(
                         Button::new("project-settings-done")
                             .primary()
                             .label("Done")

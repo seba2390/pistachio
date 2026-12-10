@@ -449,11 +449,14 @@ fn make_folders(drive: &Drive, name: &str, me: &Account) -> anyhow::Result<Share
     })
 }
 
-/// Makes a shared project named `name`: here first, then its folder in Drive. `done` hears
-/// the project's id, or why it couldn't be shared (then it stays a local project).
+/// Makes a shared project named `name`: here first, then its folder in Drive. `made` hears
+/// its id and name as soon as it is made here; `done` hears the id once it is shared, or why
+/// it couldn't be (then it stays a local project, or isn't made at all when `made` wasn't
+/// called).
 pub fn create(
     cx: &mut App,
     name: &str,
+    made: impl FnOnce(String, String, &mut App),
     done: impl FnOnce(Result<String, String>, &mut App) + 'static,
 ) {
     let google = cx.global::<Google>();
@@ -466,6 +469,7 @@ pub fn create(
         Err(error) => return done(Err(error), cx),
     };
     let (id, name) = (project.id.clone(), project.name.clone());
+    made(id.clone(), name.clone(), cx);
     cx.spawn(async move |cx| {
         let result = cx
             .background_spawn(async move { make_folders(&drive, &name, &me) })
@@ -743,7 +747,7 @@ fn joined_folders(
 }
 
 /// Shows `notification` in the window in front.
-fn notify(cx: &mut App, notification: Notification) {
+pub(crate) fn notify(cx: &mut App, notification: Notification) {
     let Some(handle) = cx
         .active_window()
         .or_else(|| cx.windows().into_iter().next())

@@ -4,6 +4,7 @@
 
 use gpui_kit::component::button::Button;
 use gpui_kit::component::input::{Input, InputEvent, InputState};
+use gpui_kit::component::notification::Notification;
 use gpui_kit::component::tab::{Tab, TabBar};
 use gpui_kit::component::{ActiveTheme as _, Icon, Sizable as _, h_flex, v_flex};
 use gpui_kit::prelude::FluentBuilder as _;
@@ -175,18 +176,41 @@ impl NewProjectPage {
         self.creating = true;
         self.problem = None;
         cx.notify();
-        let page = cx.weak_entity();
-        let made = name.clone();
-        shared_projects::create(cx, &name, move |result, cx| {
-            let (shared, error) = match result {
-                Ok(id) => (Some((id, made)), None),
-                Err(error) => (None, Some(error)),
-            };
-            let _ = page.update(cx, |page, cx| {
-                page.creating = false;
-                cx.emit(NewProjectEvent::Done { error, shared });
-            });
+        // Made here: the page gives way at once (the sharing card asks how it shares) while
+        // its folder is made in Drive. Not made at all (signed out): the page says why.
+        let made = std::cell::Cell::new(None);
+        let early: std::rc::Rc<std::cell::RefCell<Option<String>>> = std::rc::Rc::default();
+        let returned = std::rc::Rc::new(std::cell::Cell::new(false));
+        shared_projects::create(cx, &name, |id, name, _| made.set(Some((id, name))), {
+            let (early, returned) = (early.clone(), returned.clone());
+            move |result, cx| {
+                let Err(error) = result else {
+                    return;
+                };
+                if returned.get() {
+                    shared_projects::notify(
+                        cx,
+                        Notification::error(format!(
+                            "Made the project on this computer, but couldn't share it: \
+                                 {error}"
+                        )),
+                    );
+                } else {
+                    *early.borrow_mut() = Some(error);
+                }
+            }
         });
+        returned.set(true);
+        self.creating = false;
+        if let Some((id, name)) = made.take() {
+            cx.emit(NewProjectEvent::Done {
+                error: None,
+                shared: Some((id, name)),
+            });
+        } else if let Some(error) = early.borrow_mut().take() {
+            self.problem = Some(error);
+        }
+        cx.notify();
     }
 
     fn set_shared(&mut self, shared: bool, window: &mut Window, cx: &mut Context<Self>) {
