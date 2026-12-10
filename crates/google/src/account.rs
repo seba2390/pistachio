@@ -22,6 +22,10 @@ pub struct Account {
     #[serde(default)]
     pub name: String,
     pub refresh_token: String,
+    /// They said no to Pistachio sending invitations from their Gmail: Google Drive sends them,
+    /// and Pistachio doesn't ask again (until they sign in again).
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub gmail_declined: bool,
 }
 
 impl Account {
@@ -100,12 +104,30 @@ fn write_private(path: &Path, bytes: &[u8]) -> io::Result<()> {
     std::fs::write(path, bytes)
 }
 
+/// An access token, when it runs out, and the scopes it carries (space-separated).
+#[derive(Debug)]
+struct Access {
+    token: String,
+    expires: Instant,
+    scope: String,
+}
+
+impl Access {
+    fn new(tokens: oauth::Tokens) -> Self {
+        Self {
+            expires: Instant::now() + Duration::from_secs(tokens.expires_in),
+            token: tokens.access_token,
+            scope: tokens.scope,
+        }
+    }
+}
+
 /// A signed-in account, handing out access tokens for Google's APIs.
 #[derive(Debug)]
 pub struct Session {
     client: Client,
     account: Account,
-    access: Mutex<Option<(String, Instant)>>,
+    access: Mutex<Option<Access>>,
 }
 
 impl Session {
@@ -143,13 +165,61 @@ impl Session {
             email: user.email,
             name: user.name,
             refresh_token,
+            gmail_declined: false,
         };
-        let expires = Instant::now() + Duration::from_secs(tokens.expires_in);
         Ok(Self {
             client,
             account,
-            access: Mutex::new(Some((tokens.access_token, expires))),
+            access: Mutex::new(Some(Access::new(tokens))),
         })
+    }
+
+    /// Finishes `sign_in` from [`SignIn::start_gmail`]: the same account, now also allowed to
+    /// send email. [`oauth::Cancelled`] when they said no at Google.
+    pub fn allow_gmail(
+        &self,
+        sign_in: SignIn,
+        timeout: Duration,
+        cancelled: impl Fn() -> bool,
+    ) -> anyhow::Result<Self> {
+        let grant = sign_in.wait(timeout, cancelled)?;
+        let tokens = oauth::exchange(&self.client, &grant)?;
+        if !tokens.granted(oauth::GMAIL_SEND_SCOPE) {
+            return Err(oauth::Cancelled.into());
+        }
+        let user = oauth::user_info(&tokens.access_token)?;
+        if !user.email.eq_ignore_ascii_case(&self.account.email) {
+            bail!(
+                "Google answered for {}, not {}",
+                user.email,
+                self.account.email
+            );
+        }
+        let account = Account {
+            refresh_token: tokens
+                .refresh_token
+                .clone()
+                .unwrap_or_else(|| self.account.refresh_token.clone()),
+            gmail_declined: false,
+            ..self.account.clone()
+        };
+        Ok(Self {
+            client: self.client.clone(),
+            account,
+            access: Mutex::new(Some(Access::new(tokens))),
+        })
+    }
+
+    /// Whether the account allows `scope` (asking Google for a token if there is none yet).
+    pub fn granted(&self, scope: &str) -> anyhow::Result<bool> {
+        self.access_token()?;
+        let access = self
+            .access
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        Ok(access
+            .as_ref()
+            .is_some_and(|access| access.scope.split_whitespace().any(|s| s == scope)))
     }
 
     pub fn account(&self) -> &Account {
@@ -175,15 +245,15 @@ impl TokenSource for Session {
             .access
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner);
-        if let Some((token, expires)) = access.as_ref()
-            && Instant::now() + RENEW_BEFORE < *expires
+        if let Some(current) = access.as_ref()
+            && Instant::now() + RENEW_BEFORE < current.expires
         {
-            return Ok(token.clone());
+            return Ok(current.token.clone());
         }
         let tokens = oauth::refresh(&self.client, &self.account.refresh_token)?;
-        let expires = Instant::now() + Duration::from_secs(tokens.expires_in);
-        *access = Some((tokens.access_token.clone(), expires));
-        Ok(tokens.access_token)
+        let token = tokens.access_token.clone();
+        *access = Some(Access::new(tokens));
+        Ok(token)
     }
 }
 
@@ -197,6 +267,7 @@ mod tests {
             email: "a@example.com".into(),
             name: "A".into(),
             refresh_token: "r".into(),
+            gmail_declined: false,
         }
     }
 
@@ -243,8 +314,21 @@ mod tests {
             secret: "s".into(),
         };
         let session = Session::new(client, account());
-        let later = Instant::now() + Duration::from_secs(3600);
-        *session.access.lock().unwrap() = Some(("token".into(), later));
+        *session.access.lock().unwrap() = Some(Access {
+            token: "token".into(),
+            expires: Instant::now() + Duration::from_secs(3600),
+            scope: format!("{} {}", oauth::DRIVE_SCOPE, oauth::GMAIL_SEND_SCOPE),
+        });
         assert_eq!(session.access_token().unwrap(), "token");
+        assert!(session.granted(oauth::GMAIL_SEND_SCOPE).unwrap());
+        assert!(!session.granted("email").unwrap());
+    }
+
+    #[test]
+    fn reads_accounts_saved_before_gmail() {
+        let saved = r#"{"email": "a@example.com", "name": "A", "refresh_token": "r"}"#;
+        let account: Account = serde_json::from_str(saved).unwrap();
+        assert_eq!(account, self::account());
+        assert!(!serde_json::to_string(&account).unwrap().contains("gmail"));
     }
 }

@@ -56,6 +56,44 @@ impl Google {
         self.session.as_deref().map(Session::account)
     }
 
+    /// The signed-in account's session.
+    pub fn session(&self) -> Option<Arc<Session>> {
+        self.session.clone()
+    }
+
+    pub fn client(&self) -> Option<Client> {
+        self.client.clone()
+    }
+
+    /// Takes `session` (the same account, now allowing more) in place of the current one, if
+    /// that account is still the one signed in.
+    pub fn update_session(session: Arc<Session>, cx: &mut App) {
+        let this = cx.default_global::<Self>();
+        if this.account().map(|account| &account.email) != Some(&session.account().email) {
+            return;
+        }
+        if let Some(file) = &this.file
+            && let Err(error) = file.save(session.account())
+        {
+            log::warn!("could not save the Google account: {error}");
+        }
+        this.session = Some(session);
+    }
+
+    /// They said no to sending invitations from Gmail: remember it, so Google Drive sends
+    /// them from now on without asking.
+    pub fn decline_gmail(cx: &mut App) {
+        let this = cx.default_global::<Self>();
+        let (Some(session), Some(client)) = (&this.session, &this.client) else {
+            return;
+        };
+        let account = Account {
+            gmail_declined: true,
+            ..session.account().clone()
+        };
+        Self::update_session(Arc::new(Session::new(client.clone(), account)), cx);
+    }
+
     /// Drive, as the signed-in account.
     pub fn drive(&self) -> Option<Drive> {
         let session: Arc<dyn google::TokenSource> = self.session.clone()?;

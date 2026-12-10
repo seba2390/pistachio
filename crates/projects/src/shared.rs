@@ -10,8 +10,9 @@
 //!   members/<email>.json    written by each member when they join
 //! ```
 //!
-//! An invitation is Google's own sharing email, with a link to Pistachio's join page in its
-//! message: the page opens `pistachio://join?project=<folder id>`.
+//! An invitation is Pistachio's own email from the inviter's Gmail ([`crate::invitation`]), or
+//! when that can't be sent, Google's own sharing email with the link in its message. Its link
+//! goes to Pistachio's join page, which opens `pistachio://join?project=<folder id>`.
 
 use serde::{Deserialize, Serialize};
 
@@ -205,7 +206,8 @@ pub fn join_target(url: &str) -> Option<String> {
         .filter(|id| is_drive_id(id))
 }
 
-/// The message in the invitation Google sends (it adds who shares and the folder's name).
+/// The message in Google Drive's sharing email, when Pistachio can't send its own invitation
+/// (Google adds who shares and the folder's name).
 pub fn invite_message(project: &str, folder_id: &str) -> String {
     format!(
         "Join \"{project}\" in Pistachio, to share its files and work on them together:\n{}\n\n\

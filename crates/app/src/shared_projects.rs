@@ -4,12 +4,16 @@
 
 use std::collections::{HashMap, HashSet};
 use std::path::Path;
+use std::sync::Arc;
 use std::time::Duration;
 
-use google::{Account, Drive};
+use google::gmail::{Email, Inline};
+use google::oauth::{self, Cancelled, SignIn};
+use google::{Account, Drive, Gmail, Session};
 use gpui_kit::component::WindowExt as _;
 use gpui_kit::component::notification::Notification;
 use gpui_kit::{App, AppContext as _, Global};
+use projects::invitation::{self, LOGO_ID, LOGO_PNG};
 use projects::remote::{Remote, RemoteEntry, Round, run_round};
 use projects::shared::{self, DRIVE_MARK, MEMBERS, Member, MemberFile, Shared};
 use projects::sync::Direction;
@@ -19,6 +23,10 @@ use crate::projects::Projects;
 
 /// How often shared projects sync while Pistachio is open.
 const SYNC_EVERY: Duration = Duration::from_secs(30);
+
+/// How long Google's page asking to send invitations from Gmail may take; after that, Google
+/// Drive sends them.
+const GMAIL_CONSENT_TIMEOUT: Duration = Duration::from_mins(3);
 
 #[derive(Default)]
 pub struct SharedProjects {
@@ -579,8 +587,9 @@ fn change_member(
     .detach();
 }
 
-/// Shares project `id` with `emails`, with `access`; Google emails them the invitation.
-/// `done` hears how many were invited, or the first failure.
+/// Shares project `id` with `emails`, with `access`, and emails them Pistachio's invitation
+/// from the inviter's Gmail (the first time, Google's page asks them to allow it), else Google
+/// Drive's sharing email. `done` hears how many were invited, or the first failure.
 pub fn invite(
     cx: &mut App,
     id: &str,
@@ -588,7 +597,10 @@ pub fn invite(
     access: shared::Access,
     done: impl FnOnce(Result<usize, String>, &mut App) + 'static,
 ) {
-    let Some(drive) = cx.global::<Google>().drive() else {
+    let google = cx.global::<Google>();
+    let (Some(drive), Some(session), Some(client)) =
+        (google.drive(), google.session(), google.client())
+    else {
         done(Err("Sign in with Google first.".into()), cx);
         return;
     };
@@ -601,11 +613,49 @@ pub fn invite(
     };
     let id = id.to_owned();
     cx.spawn(async move |cx| {
+        let gmail = gmail_session(session, client, cx).await;
         let result = cx
             .background_spawn(async move {
+                let sender = gmail.as_ref().map(|session| {
+                    (
+                        Gmail::new(session.clone()),
+                        session.account().label().to_owned(),
+                        session.account().email.clone(),
+                    )
+                });
+                let mut gmail = sender.as_ref().map(|(gmail, name, from)| {
+                    let letter = invitation::invitation(
+                        &project.name,
+                        &shared.folder_id,
+                        name,
+                        from,
+                        access,
+                    );
+                    (gmail, letter)
+                });
                 let message = shared::invite_message(&project.name, &shared.folder_id);
+                let (folder, role) = (shared.folder_id.as_str(), access.role());
                 for email in &emails {
-                    drive.share(&shared.folder_id, email, access.role(), Some(&message))?;
+                    let Some((sender, letter)) = &gmail else {
+                        drive.share(folder, email, role, Some(&message))?;
+                        continue;
+                    };
+                    let permission = match drive.share(folder, email, role, None) {
+                        Ok(permission) => permission,
+                        // No Google account: only Drive's email lets them in.
+                        Err(error) if google::drive::needs_email(&error) => {
+                            drive.share(folder, email, role, Some(&message))?;
+                            continue;
+                        }
+                        Err(error) => return Err(error),
+                    };
+                    if let Err(error) = sender.send(&invitation_email(email, letter)) {
+                        log::warn!("the invitation from Gmail failed, Drive sends it: {error:#}");
+                        gmail = None;
+                        // Shared again with Drive's email, which only a new share sends.
+                        drive.unshare(folder, &permission.id)?;
+                        drive.share(folder, email, role, Some(&message))?;
+                    }
                 }
                 Ok::<_, anyhow::Error>((emails.len(), members(&drive, &shared)?))
             })
@@ -622,6 +672,79 @@ pub fn invite(
         });
     })
     .detach();
+}
+
+/// The session to send invitations from Gmail with, asking the account to allow it the first
+/// time (in the browser); `None` when Google Drive sends them instead.
+async fn gmail_session(
+    session: Arc<Session>,
+    client: google::Client,
+    cx: &mut gpui_kit::AsyncApp,
+) -> Option<Arc<Session>> {
+    if session.account().gmail_declined {
+        return None;
+    }
+    let granted = {
+        let session = session.clone();
+        cx.background_spawn(async move { session.granted(oauth::GMAIL_SEND_SCOPE) })
+            .await
+    };
+    match granted {
+        Ok(true) => return Some(session),
+        Ok(false) => {}
+        Err(error) => {
+            log::warn!("can't tell whether Pistachio may send email: {error:#}");
+            return None;
+        }
+    }
+    let sign_in = SignIn::start_gmail(&client, &session.account().email)
+        .inspect_err(|error| log::warn!("asking to send email: {error:#}"))
+        .ok()?;
+    cx.update(|cx| {
+        cx.open_url(sign_in.url());
+        notify(
+            cx,
+            Notification::info(
+                "To send your invitation from your Gmail, allow it on Google's page in your browser.",
+            ),
+        );
+    });
+    let allowed = cx
+        .background_spawn(
+            async move { session.allow_gmail(sign_in, GMAIL_CONSENT_TIMEOUT, || false) },
+        )
+        .await;
+    match allowed {
+        Ok(session) => {
+            let session = Arc::new(session);
+            cx.update(|cx| Google::update_session(session.clone(), cx));
+            Some(session)
+        }
+        Err(error) if error.is::<Cancelled>() => {
+            cx.update(Google::decline_gmail);
+            None
+        }
+        Err(error) => {
+            log::warn!("allowing Pistachio to send email: {error:#}");
+            None
+        }
+    }
+}
+
+/// `letter`, to `to`, with the logo in it.
+fn invitation_email(to: &str, letter: &invitation::Invitation) -> Email {
+    Email {
+        to: to.to_owned(),
+        subject: letter.subject.clone(),
+        text: letter.text.clone(),
+        html: letter.html.clone(),
+        inline: vec![Inline {
+            id: LOGO_ID.to_owned(),
+            mime: "image/png".to_owned(),
+            file_name: "pistachio.png".to_owned(),
+            bytes: LOGO_PNG.to_vec(),
+        }],
+    }
 }
 
 /// Why a sync round failed, said plainly.

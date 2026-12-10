@@ -1,17 +1,20 @@
 //! Google for shared projects: signing in from the desktop ([`oauth`]), keeping the signed-in
-//! account ([`account`]), and the Google Drive calls a shared project makes ([`drive`]).
+//! account ([`account`]), the Google Drive calls a shared project makes ([`drive`]), and
+//! Pistachio's own invitation email, sent from the inviter's Gmail ([`gmail`]).
 //!
 //! There is no server of Pistachio's own in between: the app talks to Google directly, as the
 //! "Desktop app" OAuth client of the Pistachio project in Google Cloud. A shared project is a
-//! folder in its owner's Drive, shared with the members Google sends the invitations to.
+//! folder in its owner's Drive, shared with the members it invites.
 
 pub mod account;
 pub mod drive;
+pub mod gmail;
 mod http;
 pub mod oauth;
 
 pub use account::{Account, AccountFile, Session};
 pub use drive::Drive;
+pub use gmail::Gmail;
 pub use http::ApiError;
 
 /// The environment variable (at build time, or at run time for a local build) with the client id.

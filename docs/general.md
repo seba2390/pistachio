@@ -91,8 +91,11 @@ Nobody needs the Google Drive app.
 - Under a shared project, a face per member shows who is in it; an outlined face is invited but
   hasn't joined yet. The **+** invites people: type their addresses (a comma or space after one
   makes it a chip) and pick their access beside them: **Read and write**, or **Read** (they get
-  the files but share nothing). Google emails them the invitation, with a link that opens
-  Pistachio and joins the project. The people with access are listed below; the project's owner
+  the files but share nothing). Pistachio emails them an invitation from your Gmail, with the
+  Pistachio logo and an **Open in Pistachio** button that opens Pistachio and joins the
+  project. The first time, your browser asks you to allow Pistachio to send email as you; if
+  you don't (or the address has no Google account), Google Drive's own sharing email carries
+  the link instead. The people with access are listed below; the project's owner
   can change their access or remove them there, or in the project's settings.
 - Each file under **Files** shows where it is: a spinner while it uploads, a green light once
   it is shared, a red one when syncing fails (point at it for why).

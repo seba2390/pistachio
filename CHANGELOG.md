@@ -35,6 +35,11 @@ All notable changes to PI-gui are listed here. The format follows
 
 ### Changed
 
+- **Invitations come from Pistachio.** Inviting someone to a shared project sends them an email
+  from your Gmail with the Pistachio logo and an **Open in Pistachio** button, instead of Google
+  Drive's sharing email with its button to Drive. The first invite asks, in your browser, to
+  allow Pistachio to send email as you. Without that, or for an address with no Google account,
+  Google Drive's email carries the link as before.
 - The agent is no longer told about a project's files folder, and the sandbox no longer opens
   it to commands: Pistachio copies files in itself.
 - PDFs and pictures always open in Pistachio's viewer, also from links in Code sessions.

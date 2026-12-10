@@ -58,8 +58,11 @@ Everything Pistachio does, in detail. For installation see the [README](../READM
   PKCE and a loopback port; the refresh token in `~/.pi/agent/pistachio/google/account.json`,
   readable only by the user). The project's folder (`artifacts/`, `members/`) is made in the
   user's Drive under `Pistachio/`; the + under the project shares it (Drive's
-  `permissions.create`, so Google emails the invitation, its message linking to `join.html`
-  on the docs site, which opens `pistachio://join?project=<folder id>`). Every 30 seconds each
+  `permissions.create` without Drive's email) and sends Pistachio's own HTML invitation from
+  the inviter's Gmail (`gmail.send`, asked for at the first invite as an incremental grant; the
+  logo inline, an Open in Pistachio button to `join.html` on the docs site, which opens
+  `pistachio://join?project=<folder id>`). Declined, or for an address without a Google
+  account, Drive's sharing email carries the link instead. Every 30 seconds each
   member's artifacts folder syncs both ways with Drive (MD5s against the last round's state in
   `sync.json`; deletions travel; a conflict keeps both copies). Faces under the project show
   its members, outlined while invited. A file's row shows a spinner while it uploads, a green

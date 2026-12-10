@@ -11,6 +11,7 @@
 //! same as the one here ([`sync`]).
 
 pub mod conversations;
+pub mod invitation;
 pub mod remote;
 pub mod shared;
 pub mod sync;
