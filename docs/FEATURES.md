@@ -70,14 +70,20 @@ Everything Pistachio does, in detail. For installation see the [README](../READM
   asks for the sharing mode. Invites are Read and write (Drive `writer`) or Read (`reader`: their
   sync only downloads, and they get no share or remove buttons); the invite dialog takes
   addresses as chips, with the access in a menu beside them and the members below, where the
-  owner changes access (`permissions.update`) or removes them. With Everything, each member's
+  owner changes access (`permissions.update`) or removes them (gone from the list at once,
+  put back if Drive refuses). With Everything, each member's
   conversations sync to `conversations/<email>/` in Drive; the others get them down only, list
   them under the project with the author's initial and show them read only, with Copy to
   continue (a copy with a new id in the user's chat folder, in the same project). No Drive for
   desktop. A project that can't sync gets a
   warning with the reason and Try again / Sign in (straight to Google's page; after a failed
   sign-in, the reason it failed); Settings → General → Shared projects shows
-  the account, with Sign out and Use another account. On Windows and Linux a link opened while
+  the account, with Sign out and Use another account. The account is also at the bottom of the
+  sidebar (initial and name), with Log out in its menu; a project keeps the account it was made
+  or joined with (`account` in `project.json`), and only that account's shared projects are
+  listed and synced; after logging out none are (a `signed-out` marker keeps it so across
+  restarts), while a sign-out by Google keeps them listed with Sign in. An invitation link
+  opens the Projects tab first. On Windows and Linux a link opened while
   Pistachio runs goes to it over a socket in the app folder (a loopback port and token on
   Windows) instead of starting a second copy.
 - Left sidebar with a **Chat | Code | Projects** switch (⌘1 / ⌘2 / ⌘3):

@@ -80,8 +80,11 @@ Nobody needs the Google Drive app.
   before you go back to Pistachio.
   The page waits for the browser meanwhile (**Cancel** stops waiting). Signed in, it shows your
   Google account; **Create shared project** makes the project. Pistachio stays signed in.
+- The Google account you're signed in with is at the bottom of the sidebar, with its initial
+  and name. Click it for its address and **Log out**: its shared projects leave the sidebar
+  until you sign in with it again (nothing is deleted), and another account sees only its own.
 - **Settings → General → Shared projects** shows the Google account in use. **Sign out**
-  stops syncing until you sign in again; **Use another account** signs out and opens Google's
+  does the same as Log out; **Use another account** signs out and opens Google's
   sign-in page to pick another one (it sees only the projects it was invited to). The New
   project page offers **Use another account** too.
 - The project's folder is made in a **Pistachio** folder in your Drive.
@@ -96,7 +99,8 @@ Nobody needs the Google Drive app.
   project. The first time, your browser asks you to allow Pistachio to send email as you; if
   you don't (or the address has no Google account), Google Drive's own sharing email carries
   the link instead. The people with access are listed below; the project's owner
-  can change their access or remove them there, or in the project's settings.
+  can change their access or remove them there, or in the project's settings. Someone removed
+  leaves the list at once; Drive follows in the background, and they come back if it fails.
 - Each file under **Files** shows where it is: a spinner while it uploads, a green light once
   it is shared, a red one when syncing fails (point at it for why).
 - Pistachio keeps the project's files the same as Drive's every 30 seconds while it is open, so
@@ -106,8 +110,8 @@ Nobody needs the Google Drive app.
 - When a shared project can't sync (no network, signed out, its Drive folder gone), a warning
   sign shows next to its name, and under it the reason with **Try again** (or **Sign in**,
   which opens Google's sign-in page in your browser). A notification says so once, when it starts failing.
-- Clicking an invitation link while Pistachio is open hands it to the open Pistachio, on every
-  system.
+- Clicking an invitation link (or the button in the invitation email) opens Pistachio in
+  Projects, and while Pistachio is open hands it to the open Pistachio, on every system.
 - With **Everything**, your conversations in the project are shared too. The others see them
   under the project with your initial, and read them; **Copy to continue** makes a conversation
   of their own from one, in the same project. Turning Everything off takes yours out of Drive.

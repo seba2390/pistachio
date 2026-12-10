@@ -1042,6 +1042,65 @@ fn side_chat_lines(row: &Nested<'_>, base: f32, color: Hsla) -> Vec<Div> {
 /// aligned with the session rows below.
 /// A row with an icon and a label that sends `event` (New chat, Skills, Settings). The top
 /// rows center it with `.justify_center()`.
+/// The Google account signed in here, at the bottom: its initial in a circle and its name.
+/// Clicking it shows its address and Log out, which hides its shared projects until it signs
+/// in again.
+pub fn account_row(account: &google::Account, cx: &mut Context<Sidebar>) -> impl IntoElement {
+    let theme = cx.theme();
+    let (foreground, muted, chip) = (theme.foreground, theme.muted_foreground, theme.secondary);
+    let name = if account.name.trim().is_empty() {
+        account.email.clone()
+    } else {
+        account.name.clone()
+    };
+    let initial: String = name
+        .chars()
+        .find(|c| c.is_alphanumeric())
+        .map_or_else(|| "?".to_owned(), |c| c.to_uppercase().collect());
+    let email = account.email.clone();
+    Button::new("account")
+        .quiet(cx)
+        .w_full()
+        .h(px(34.))
+        .accessibility_label("Google account")
+        .child(
+            h_flex()
+                .w_full()
+                .min_w_0()
+                .gap_2()
+                .child(
+                    div()
+                        .flex_none()
+                        .size(px(22.))
+                        .rounded_full()
+                        .bg(chip)
+                        .flex()
+                        .items_center()
+                        .justify_center()
+                        .text_xs()
+                        .font_weight(FontWeight::SEMIBOLD)
+                        .text_color(foreground)
+                        .child(initial),
+                )
+                .child(
+                    div()
+                        .flex_1()
+                        .min_w_0()
+                        .text_sm()
+                        .text_color(foreground)
+                        .truncate()
+                        .child(name),
+                )
+                .child(Icon::new(IconName::ChevronUp).xsmall().text_color(muted)),
+        )
+        .dropdown_menu_with_anchor(Anchor::BottomLeft, move |menu, _, _| {
+            menu.label(email.clone()).separator().item(
+                PopupMenuItem::new("Log out")
+                    .on_click(|_, _, cx| crate::google::Google::sign_out(cx)),
+            )
+        })
+}
+
 pub fn action_row(
     id: &'static str,
     icon: Icon,

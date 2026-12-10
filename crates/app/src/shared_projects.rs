@@ -228,6 +228,10 @@ pub fn sync_all(cx: &mut App) {
         .iter()
         .filter_map(|project| {
             let shared = project.shared.clone()?;
+            // Another account's projects wait until it signs in again.
+            if !shared.belongs_to(&me.email) {
+                return None;
+            }
             let folder = projects.folder(&project.id)?;
             Some(Job {
                 artifacts: projects.artifacts(&project.id)?,
@@ -464,6 +468,7 @@ fn make_folders(drive: &Drive, name: &str, me: &Account) -> anyhow::Result<Share
             owner: true,
             reader: false,
         }],
+        account: me.email.to_lowercase(),
     })
 }
 
@@ -507,6 +512,19 @@ pub fn create(
     .detach();
 }
 
+/// Whether `project` is listed: a shared one only with the Google account it belongs to, and
+/// none after signing out, until someone signs in. When Google signed the account out, they
+/// stay, with Sign in.
+pub fn shown(project: &projects::Project, cx: &App) -> bool {
+    let (Some(shared), Some(google)) = (&project.shared, cx.try_global::<Google>()) else {
+        return true;
+    };
+    match google.account() {
+        Some(me) => shared.belongs_to(&me.email),
+        None => !google.logged_out(),
+    }
+}
+
 /// Whether this Google account may change shared project `id`'s files (yes for a project
 /// that isn't shared).
 pub fn can_write(project: &projects::Project, cx: &App) -> bool {
@@ -532,12 +550,36 @@ pub fn set_access(
 }
 
 /// Takes member `email` out of shared project `id` (their access to the Drive folder ends).
+/// They leave the list at once; Drive follows in the background, and they come back if it
+/// refuses.
 pub fn remove_member(
     cx: &mut App,
     id: &str,
     email: String,
     done: impl FnOnce(Result<(), String>, &mut App) + 'static,
 ) {
+    let before = cx
+        .global::<Projects>()
+        .get(id)
+        .and_then(|project| project.shared.as_ref())
+        .map(|shared| shared.members.clone());
+    if let Some(before) = &before {
+        let rest = before
+            .iter()
+            .filter(|member| member.email != email)
+            .cloned()
+            .collect();
+        set_members(cx, id, rest);
+    }
+    let project = id.to_owned();
+    let done = move |result: Result<(), String>, cx: &mut App| {
+        if result.is_err()
+            && let Some(before) = before
+        {
+            set_members(cx, &project, before);
+        }
+        done(result, cx);
+    };
     change_member(cx, id, email, done, |drive, folder, permission| {
         drive.unshare(folder, permission)
     });
@@ -793,6 +835,7 @@ pub fn join(cx: &mut App, folder_id: &str) {
     if !shared::is_drive_id(folder_id) {
         return;
     }
+    show_projects(cx);
     if let Some(project) = cx.global::<Projects>().by_drive_folder(folder_id) {
         notify(
             cx,
@@ -828,7 +871,6 @@ pub fn join(cx: &mut App, folder_id: &str) {
                     Projects::set_shared(cx, &project.id, Some(shared));
                     sync_all(cx);
                     notify(cx, Notification::info(format!("You joined \"{name}\".")));
-                    show_projects(cx);
                 }
                 Err(error) => notify(cx, Notification::error(error)),
             },
@@ -869,6 +911,7 @@ fn joined_folders(
         artifacts_id,
         members_id,
         members: Vec::new(),
+        account: me.email.to_lowercase(),
     };
     shared.members = members(drive, &shared)?;
     shared.owner = shared
@@ -898,8 +941,12 @@ fn show_projects(cx: &mut App) {
         .active_window()
         .or_else(|| cx.windows().into_iter().next())
     {
-        let _ = handle.update(cx, |_, window, cx| {
-            window.dispatch_action(Box::new(crate::actions::ShowProjects), cx);
+        // After the next frame: a link that started Pistachio comes before its window is drawn.
+        let _ = handle.update(cx, |_, window, _| {
+            window.on_next_frame(|window, cx| {
+                window.dispatch_action(Box::new(crate::actions::ShowProjects), cx);
+            });
+            window.refresh();
         });
     }
 }
@@ -915,6 +962,51 @@ pub fn open_url(cx: &mut App, url: &str) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[gpui_kit::test]
+    fn logging_out_hides_the_accounts_shared_projects(cx: &mut gpui_kit::TestAppContext) {
+        let dir = tempfile::tempdir().unwrap();
+        let store = projects::Store::new(dir.path().join("projects"));
+        let account = |email: &str| Account {
+            email: email.into(),
+            name: "Ann".into(),
+            refresh_token: "token".into(),
+            gmail_declined: false,
+        };
+        cx.update(|cx| {
+            cx.set_global(Projects::with_store(Some(store)));
+            cx.set_global(Google::signed_in_for_test(account("ann@x.dk"), dir.path()));
+            let local = Projects::create(cx, "Local").unwrap();
+            let mine = Projects::create(cx, "Mine").unwrap();
+            let theirs = Projects::create(cx, "Theirs").unwrap();
+            let shared = |account: &str| Shared {
+                account: account.into(),
+                ..Shared::default()
+            };
+            Projects::set_shared(cx, &mine.id, Some(shared("ann@x.dk")));
+            Projects::set_shared(cx, &theirs.id, Some(shared("bo@x.dk")));
+            let shown_ids = |cx: &App| -> Vec<String> {
+                let projects = cx.global::<Projects>();
+                projects
+                    .list()
+                    .iter()
+                    .filter(|project| shown(project, cx))
+                    .map(|project| project.id.clone())
+                    .collect()
+            };
+            let mut ids = shown_ids(cx);
+            ids.sort();
+            let mut expected = vec![local.id.clone(), mine.id.clone()];
+            expected.sort();
+            assert_eq!(ids, expected);
+
+            Google::sign_out(cx);
+            assert!(cx.global::<Google>().logged_out());
+            assert_eq!(shown_ids(cx), vec![local.id.clone()]);
+        });
+        // Still hidden after a restart, until someone signs in.
+        assert!(dir.path().join("google").join("signed-out").exists());
+    }
 
     #[test]
     fn says_why_a_sync_failed_plainly() {

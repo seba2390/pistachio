@@ -46,6 +46,10 @@ pub struct Shared {
     /// The people it is shared with, as last read from Drive (shown while offline).
     #[serde(default)]
     pub members: Vec<Member>,
+    /// The Google account (email) this computer made or joined it with; empty in projects
+    /// from before it was kept.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub account: String,
 }
 
 /// Someone a shared project is shared with.
@@ -95,6 +99,17 @@ impl Access {
 }
 
 impl Shared {
+    /// Whether the project is Google account `email`'s here: the account it was made or joined
+    /// with, or, when that wasn't kept, its owner or one of its members.
+    pub fn belongs_to(&self, email: &str) -> bool {
+        let email = email.trim().to_lowercase();
+        if !self.account.is_empty() {
+            return self.account.to_lowercase() == email;
+        }
+        self.owner.to_lowercase() == email
+            || self.members.iter().any(|member| member.email == email)
+    }
+
     /// Whether `email` may change the project's files: yes unless the members as last read
     /// say they only read.
     pub fn can_write(&self, email: &str) -> bool {
@@ -308,5 +323,26 @@ mod tests {
         assert_eq!(Access::of_role("writer"), Access::Write);
         assert_eq!(Access::of_role("commenter"), Access::Read);
         assert_eq!(Access::Read.role(), "reader");
+    }
+
+    #[test]
+    fn belongs_to_the_account_it_was_joined_with() {
+        let older = Shared {
+            owner: "ann@x.dk".into(),
+            members: vec![Member {
+                email: "bo@x.dk".into(),
+                ..Member::default()
+            }],
+            ..Shared::default()
+        };
+        assert!(older.belongs_to("Ann@x.dk"));
+        assert!(older.belongs_to("bo@x.dk"));
+        assert!(!older.belongs_to("cy@x.dk"));
+        let joined = Shared {
+            account: "bo@x.dk".into(),
+            ..older
+        };
+        assert!(joined.belongs_to(" BO@x.dk"));
+        assert!(!joined.belongs_to("ann@x.dk"));
     }
 }

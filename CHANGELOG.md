@@ -35,6 +35,12 @@ All notable changes to PI-gui are listed here. The format follows
 
 ### Changed
 
+- **Your Google account at the bottom of the sidebar.** Its initial and name; click it for its
+  address and **Log out**. Logging out hides the account's shared projects until it signs in
+  again, and another account lists only its own.
+- **Removing someone from a shared project is instant.** They leave the list at once; Drive
+  follows in the background, and they come back if it fails.
+- **An invitation opens Pistachio in Projects.**
 - **Clearer problems, in a box that says what to do.** A saved SSH connection that fails shows
   why under it, in full, with **Connect again**; when macOS may be blocking the local network,
   the box shows the way to the setting and opens it. The connect dialog and the Deploy new model

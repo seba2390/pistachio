@@ -1065,6 +1065,9 @@ impl Sidebar {
         let mut list = v_flex().w_full().gap_0p5().px_2().pb_3();
         let mut shown = 0;
         for project in &projects {
+            if !crate::shared_projects::shown(project, cx) {
+                continue;
+            }
             let all: Vec<&SessionSummary> = self
                 .sessions
                 .iter()
@@ -1373,6 +1376,9 @@ impl Render for Sidebar {
             self.render_list(cx)
         };
         let projects_tab = self.projects_tab;
+        let account = cx
+            .try_global::<crate::google::Google>()
+            .and_then(|google| google.account().cloned());
 
         v_flex()
             .size_full()
@@ -1475,6 +1481,9 @@ impl Render for Sidebar {
                     .py_2()
                     .border_t_1()
                     .border_color(cx.theme().border)
+                    .when_some(account, |this, account| {
+                        this.child(rows::account_row(&account, cx))
+                    })
                     .child(crate::demo::mark(
                         "show-settings",
                         rows::action_row(

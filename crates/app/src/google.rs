@@ -23,6 +23,14 @@ pub struct Google {
     signing_in: Option<Arc<AtomicBool>>,
     /// Why the last sign-in failed.
     error: Option<String>,
+    /// Set from signing out until signing in again: shared projects are hidden meanwhile.
+    logged_out: bool,
+}
+
+/// Kept while signed out (`<app dir>/google/signed-out`), so shared projects stay hidden after a
+/// restart.
+fn logged_out_marker(file: &AccountFile) -> Option<std::path::PathBuf> {
+    Some(file.path().parent()?.join("signed-out"))
 }
 
 impl Global for Google {}
@@ -38,12 +46,32 @@ impl Google {
             .clone()
             .zip(file.as_ref().and_then(AccountFile::load))
             .map(|(client, account)| Arc::new(Session::new(client, account)));
+        let logged_out = file
+            .as_ref()
+            .and_then(logged_out_marker)
+            .is_some_and(|marker| marker.exists());
         Self {
             client,
             file,
             session,
             signing_in: None,
             error: None,
+            logged_out,
+        }
+    }
+
+    /// Signed in as `account`, keeping it in `dir`: for tests.
+    #[cfg(test)]
+    pub fn signed_in_for_test(account: Account, dir: &std::path::Path) -> Self {
+        let client = Client {
+            id: "test".into(),
+            secret: "test".into(),
+        };
+        Self {
+            session: Some(Arc::new(Session::new(client.clone(), account))),
+            client: Some(client),
+            file: Some(AccountFile::in_app_dir(dir)),
+            ..Self::default()
         }
     }
 
@@ -104,6 +132,11 @@ impl Google {
         self.signing_in.is_some()
     }
 
+    /// Whether the account was signed out here (not by Google), and no one signed in since.
+    pub fn logged_out(&self) -> bool {
+        self.logged_out
+    }
+
     pub fn error(&self) -> Option<&str> {
         self.error.as_deref()
     }
@@ -156,6 +189,10 @@ impl Google {
                     }
                     log::info!("signed in to Google");
                     this.session = Some(Arc::new(session));
+                    this.logged_out = false;
+                    if let Some(marker) = this.file.as_ref().and_then(logged_out_marker) {
+                        let _ = std::fs::remove_file(marker);
+                    }
                 }
                 Err(error) if error.is::<Cancelled>() => {}
                 Err(error) => {
@@ -180,12 +217,20 @@ impl Google {
         log::info!("signed out of Google");
         let this = cx.default_global::<Self>();
         let session = this.session.take();
-        if let Some(file) = &this.file
-            && let Err(error) = file.remove()
-        {
-            log::warn!("could not remove the Google account: {error}");
+        this.logged_out = true;
+        if let Some(file) = &this.file {
+            if let Err(error) = file.remove() {
+                log::warn!("could not remove the Google account: {error}");
+            }
+            if let Some(marker) = logged_out_marker(file)
+                && let Some(dir) = marker.parent()
+            {
+                let _ = std::fs::create_dir_all(dir).and_then(|()| std::fs::write(marker, ""));
+            }
         }
-        if let Some(session) = session {
+        if let Some(session) = session
+            && !cfg!(test)
+        {
             cx.background_spawn(async move {
                 if let Ok(session) = Arc::try_unwrap(session) {
                     session.sign_out();
