@@ -237,10 +237,7 @@ pub fn sync_all(cx: &mut App) {
                 artifacts: projects.artifacts(&project.id)?,
                 state: folder.join(shared::SYNC_STATE),
                 folder,
-                conversations: project
-                    .sharing
-                    .conversations()
-                    .then(|| project.sessions.clone()),
+                conversations: project.shared_conversations(),
                 id: project.id.clone(),
                 shared,
             })
@@ -523,6 +520,41 @@ pub fn shown(project: &projects::Project, cx: &App) -> bool {
         Some(me) => shared.belongs_to(&me.email),
         None => !google.logged_out(),
     }
+}
+
+/// How conversation `session` (on this computer) is shared, when it is in a shared project
+/// this account may write to.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct SessionShare {
+    pub project: String,
+    pub project_name: String,
+    pub shared: bool,
+    /// The project shares every conversation (Everything): this one can't be shared alone.
+    pub everything: bool,
+}
+
+pub fn session_share(session: &Path, cx: &App) -> Option<SessionShare> {
+    let project = cx.try_global::<Projects>()?.of(session, None)?;
+    if project.shared.is_none()
+        || !project.contains(session)
+        || !shown(project, cx)
+        || !can_write(project, cx)
+    {
+        return None;
+    }
+    Some(SessionShare {
+        project: project.id.clone(),
+        project_name: project.name.clone(),
+        shared: project.shares(session),
+        everything: project.sharing.conversations(),
+    })
+}
+
+/// Shares conversation `session` of project `id` with its members (or stops), and syncs.
+pub fn share_session(cx: &mut App, id: &str, session: &Path, shared: bool) {
+    Projects::set_session_shared(cx, id, session, shared);
+    sync_all(cx);
+    cx.refresh_windows();
 }
 
 /// Whether this Google account may change shared project `id`'s files (yes for a project
@@ -1006,6 +1038,49 @@ mod tests {
         });
         // Still hidden after a restart, until someone signs in.
         assert!(dir.path().join("google").join("signed-out").exists());
+    }
+
+    #[gpui_kit::test]
+    fn a_conversation_is_shared_on_its_own(cx: &mut gpui_kit::TestAppContext) {
+        let dir = tempfile::tempdir().unwrap();
+        let store = projects::Store::new(dir.path().join("projects"));
+        let session = Path::new("/s/1.jsonl");
+        cx.update(|cx| {
+            cx.set_global(Projects::with_store(Some(store)));
+            let ann = Account {
+                email: "ann@x.dk".into(),
+                name: "Ann".into(),
+                refresh_token: "token".into(),
+                gmail_declined: false,
+            };
+            cx.set_global(Google::signed_in_for_test(ann, dir.path()));
+            let project = Projects::create(cx, "Trip").unwrap();
+            Projects::add_session(cx, &project.id, session);
+            // Not shared: nothing to share.
+            assert_eq!(session_share(session, cx), None);
+            Projects::set_shared(
+                cx,
+                &project.id,
+                Some(Shared {
+                    account: "ann@x.dk".into(),
+                    ..Shared::default()
+                }),
+            );
+            let share = session_share(session, cx).unwrap();
+            assert!(!share.shared && !share.everything);
+            Projects::set_session_shared(cx, &project.id, session, true);
+            assert!(session_share(session, cx).unwrap().shared);
+            let shared = cx.global::<Projects>().get(&project.id).unwrap().clone();
+            assert_eq!(
+                shared.shared_conversations(),
+                Some(vec![session.to_path_buf()])
+            );
+            // Out of the project, it is no longer shared.
+            Projects::remove_sessions(cx, &[session.to_path_buf()]);
+            let left = cx.global::<Projects>().get(&project.id).unwrap().clone();
+            assert_eq!(left.shared_sessions, Vec::<std::path::PathBuf>::new());
+            assert_eq!(left.shared_conversations(), None);
+        });
     }
 
     #[test]

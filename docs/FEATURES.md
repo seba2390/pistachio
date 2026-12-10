@@ -39,7 +39,10 @@ Everything Pistachio does, in detail. For installation see the [README](../READM
   opens a page in the chat column, like the welcome screen: Local or Shared, a name, Create; then the project's start screen, one π over New session (recent folders or Choose a folder…, no SSH hosts) and New chat, divided by a line, both in the project); each folds open to a Files row (the 3 newest artifacts, shown on click in Pistachio's picture, PDF or text viewer, a
   picture with the project's others to browse; Office documents open in their app; and
   "Open in Finder" for the folder, refreshed by a file watcher) and its conversations of both
-  modes, marked with an icon; those leave the Chat and Code lists. A project has buttons for a
+  modes, marked with an icon; those leave the Chat and Code lists. In a shared project that
+  doesn't share every conversation, one is shared on its own (`shared_sessions` in
+  `project.json`, synced like Everything's) from the share icon on its row or Share in the top
+  bar; shared ones get a people icon, and Shared's menu stops sharing. A project has buttons for a
   new chat or Code session in it (which joins with its first message), rename
   and trash (the project and its artifacts; the conversations stay). A conversation's box button
   moves it into a project or out; side chats go with their conversation. The agent is told only
@@ -79,7 +82,8 @@ Everything Pistachio does, in detail. For installation see the [README](../READM
   warning with the reason and Try again / Sign in (straight to Google's page; after a failed
   sign-in, the reason it failed); Settings → General → Shared projects shows
   the account, with Sign out and Use another account. The account is also at the bottom of the
-  sidebar (initial and name), with Log out in its menu; a project keeps the account it was made
+  sidebar (initial and name), with Log out in its menu (signed out: "Not signed in", with Sign
+  in with Google); a project keeps the account it was made
   or joined with (`account` in `project.json`), and only that account's shared projects are
   listed and synced; after logging out none are (a `signed-out` marker keeps it so across
   restarts), while a sign-out by Google keeps them listed with Sign in. An invitation link

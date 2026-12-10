@@ -51,6 +51,9 @@ pub struct Project {
     /// What joins the project's files (and, shared, its members') by itself.
     #[serde(default)]
     pub sharing: Sharing,
+    /// Conversations shared one by one (Share on a conversation), when not all are.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub shared_sessions: Vec<PathBuf>,
     /// What this version doesn't know (a newer one wrote it), kept for the next save.
     #[serde(flatten)]
     pub unknown: serde_json::Map<String, serde_json::Value>,
@@ -85,6 +88,24 @@ impl Project {
     /// Whether `session` (a session file) is one of its conversations.
     pub fn contains(&self, session: &Path) -> bool {
         self.sessions.iter().any(|path| path == session)
+    }
+
+    /// Whether `session`, one of its conversations, is shared: all are with Everything, else
+    /// those shared one by one.
+    pub fn shares(&self, session: &Path) -> bool {
+        self.contains(session)
+            && (self.sharing.conversations() || self.shared_sessions.iter().any(|p| p == session))
+    }
+
+    /// The conversations shared with the others; `None` when none are.
+    pub fn shared_conversations(&self) -> Option<Vec<PathBuf>> {
+        let shared: Vec<PathBuf> = self
+            .sessions
+            .iter()
+            .filter(|session| self.shares(session))
+            .cloned()
+            .collect();
+        (!shared.is_empty()).then_some(shared)
     }
 }
 
@@ -169,6 +190,7 @@ impl Store {
             sessions: Vec::new(),
             shared: None,
             sharing: Sharing::default(),
+            shared_sessions: Vec::new(),
             unknown: serde_json::Map::new(),
         };
         self.save(&project)?;
@@ -455,6 +477,7 @@ mod tests {
             sessions: sessions.iter().map(Into::into).collect(),
             shared: None,
             sharing: Sharing::default(),
+            shared_sessions: Vec::new(),
             unknown: serde_json::Map::new(),
         };
         let projects = [project("a", &["/s/1"]), project("b", &["/s/2"])];

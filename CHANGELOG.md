@@ -40,6 +40,12 @@ All notable changes to PI-gui are listed here. The format follows
   again, and another account lists only its own.
 - **Removing someone from a shared project is instant.** They leave the list at once; Drive
   follows in the background, and they come back if it fails.
+- **Share one conversation.** In a shared project that doesn't share everything, a chat or Code
+  session is shared on its own with the share icon on its sidebar row or **Share** at the top
+  right of the window. Shared ones show a green people icon; **Shared** → **Stop sharing**
+  takes one out of Drive.
+- **Sign in from the sidebar.** Signed out, the account row reads **Not signed in**, with
+  **Sign in with Google** in its menu.
 - **A new project starts with a session or a chat.** Its start screen shows **New session**
   and **New chat** side by side under one π, each starting a conversation in the project.
 - **An invitation opens Pistachio in Projects.**

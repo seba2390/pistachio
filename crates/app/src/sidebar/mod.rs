@@ -1376,9 +1376,11 @@ impl Render for Sidebar {
             self.render_list(cx)
         };
         let projects_tab = self.projects_tab;
+        // `None` in a build that can't sign in to Google; else the account, if signed in.
         let account = cx
             .try_global::<crate::google::Google>()
-            .and_then(|google| google.account().cloned());
+            .filter(|google| google.available())
+            .map(|google| (google.account().cloned(), google.signing_in()));
 
         v_flex()
             .size_full()
@@ -1481,8 +1483,8 @@ impl Render for Sidebar {
                     .py_2()
                     .border_t_1()
                     .border_color(cx.theme().border)
-                    .when_some(account, |this, account| {
-                        this.child(rows::account_row(&account, cx))
+                    .when_some(account, |this, (account, signing_in)| {
+                        this.child(rows::account_row(account.as_ref(), signing_in, cx))
                     })
                     .child(crate::demo::mark(
                         "show-settings",

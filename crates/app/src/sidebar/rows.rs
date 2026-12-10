@@ -54,6 +54,9 @@ pub fn session_row(
     let rename = SidebarEvent::Rename(host.clone(), session.clone());
     // Side chats go where their conversation goes; sessions on SSH hosts are in no project.
     let movable = host.is_none() && row.depth == 0;
+    let share = movable
+        .then(|| crate::shared_projects::session_share(&session.path, cx))
+        .flatten();
     let id = SharedString::from(format!(
         "{}{}",
         host.as_ref()
@@ -187,6 +190,21 @@ pub fn session_row(
                             }),
                     )
                 })
+                .when(share.as_ref().is_some_and(|share| share.shared), |this| {
+                    this.child(
+                        div()
+                            .id(ElementId::Name(format!("shared:{id}").into()))
+                            .child(
+                                Icon::from(AppIcon::Users)
+                                    .xsmall()
+                                    .text_color(colors.accent),
+                            )
+                            .tooltip(|window, cx| {
+                                component::tooltip::Tooltip::new("Shared with the project")
+                                    .build(window, cx)
+                            }),
+                    )
+                })
                 .child(
                     div()
                         .text_xs()
@@ -209,6 +227,9 @@ pub fn session_row(
                 .bg(hover_bg)
                 .opacity(0.)
                 .group_hover("session-row", |style| style.opacity(1.))
+                .when_some(share.filter(|share| !share.everything), |this, share| {
+                    this.child(share_button(&id, &session.path, share, cx))
+                })
                 .when(movable, |this| {
                     this.child(move_button(&id, &session.path, cx))
                 })
@@ -245,6 +266,34 @@ pub fn session_row(
         .pl(px(row_start(row.depth, base)))
         .children(lines)
         .child(shown)
+}
+
+/// The session row's share button: shares the conversation with its project's members, or,
+/// shared, stops sharing it.
+fn share_button(
+    id: &SharedString,
+    session: &Path,
+    share: crate::shared_projects::SessionShare,
+    cx: &mut Context<Sidebar>,
+) -> impl IntoElement + use<> {
+    let accent = crate::theme::palette(cx).accent;
+    let (tip, icon) = if share.shared {
+        ("Stop sharing".to_owned(), AppIcon::Users)
+    } else {
+        (format!("Share with {}", share.project_name), AppIcon::Share)
+    };
+    let session = session.to_path_buf();
+    Button::new(ElementId::Name(format!("share:{id}").into()))
+        .quiet(cx)
+        .xsmall()
+        .icon(Icon::from(icon).text_color(accent))
+        .accessibility_label(tip.clone())
+        .tooltip(tip)
+        .on_click(cx.listener(move |_, _, window, cx| {
+            window.prevent_default();
+            cx.stop_propagation();
+            crate::shared_projects::share_session(cx, &share.project, &session, !share.shared);
+        }))
 }
 
 /// The session row's "Move to project" button: a menu of the projects (the one it is in
@@ -1042,22 +1091,61 @@ fn side_chat_lines(row: &Nested<'_>, base: f32, color: Hsla) -> Vec<Div> {
 /// aligned with the session rows below.
 /// A row with an icon and a label that sends `event` (New chat, Skills, Settings). The top
 /// rows center it with `.justify_center()`.
-/// The Google account signed in here, at the bottom: its initial in a circle and its name.
-/// Clicking it shows its address and Log out, which hides its shared projects until it signs
-/// in again.
-pub fn account_row(account: &google::Account, cx: &mut Context<Sidebar>) -> impl IntoElement {
+/// The Google account at the bottom of the sidebar: its initial in a circle and its name, and
+/// a menu with its address and Log out, which hides its shared projects until it signs in
+/// again. Signed out (`None`), an empty circle and a menu with Sign in with Google.
+pub fn account_row(
+    account: Option<&google::Account>,
+    signing_in: bool,
+    cx: &mut Context<Sidebar>,
+) -> impl IntoElement {
     let theme = cx.theme();
-    let (foreground, muted, chip) = (theme.foreground, theme.muted_foreground, theme.secondary);
-    let name = if account.name.trim().is_empty() {
-        account.email.clone()
-    } else {
-        account.name.clone()
+    let (foreground, muted, chip, border) = (
+        theme.foreground,
+        theme.muted_foreground,
+        theme.secondary,
+        theme.border,
+    );
+    let circle = div()
+        .flex_none()
+        .size(px(22.))
+        .rounded_full()
+        .flex()
+        .items_center()
+        .justify_center()
+        .text_xs()
+        .font_weight(FontWeight::SEMIBOLD)
+        .text_color(foreground);
+    let (circle, name, email) = match account {
+        Some(account) => {
+            let name = if account.name.trim().is_empty() {
+                account.email.clone()
+            } else {
+                account.name.clone()
+            };
+            let initial: String = name
+                .chars()
+                .find(|c| c.is_alphanumeric())
+                .map_or_else(|| "?".to_owned(), |c| c.to_uppercase().collect());
+            (
+                circle.bg(chip).child(initial),
+                name,
+                Some(account.email.clone()),
+            )
+        }
+        None => {
+            let name = if signing_in {
+                "Signing in…"
+            } else {
+                "Not signed in"
+            };
+            (
+                circle.border_1().border_color(border),
+                name.to_owned(),
+                None,
+            )
+        }
     };
-    let initial: String = name
-        .chars()
-        .find(|c| c.is_alphanumeric())
-        .map_or_else(|| "?".to_owned(), |c| c.to_uppercase().collect());
-    let email = account.email.clone();
     // The circle's center lines up with the Settings gear below (both 15 px in).
     Button::new("account")
         .quiet(cx)
@@ -1071,38 +1159,31 @@ pub fn account_row(account: &google::Account, cx: &mut Context<Sidebar>) -> impl
                 .w_full()
                 .min_w_0()
                 .gap_2()
-                .child(
-                    div()
-                        .flex_none()
-                        .size(px(22.))
-                        .rounded_full()
-                        .bg(chip)
-                        .flex()
-                        .items_center()
-                        .justify_center()
-                        .text_xs()
-                        .font_weight(FontWeight::SEMIBOLD)
-                        .text_color(foreground)
-                        .child(initial),
-                )
+                .child(circle)
                 .child(
                     div()
                         .flex_1()
                         .min_w_0()
                         .text_sm()
-                        .text_color(foreground)
+                        .text_color(if account.is_some() { foreground } else { muted })
                         .truncate()
                         .child(name),
                 )
                 .child(Icon::new(IconName::ChevronUp).xsmall().text_color(muted)),
         )
-        .dropdown_menu_with_anchor(Anchor::BottomLeft, move |menu, _, _| {
-            menu.label(email.clone()).separator().item(
-                PopupMenuItem::element(|_, _| {
-                    div().w_full().flex().justify_center().child("Log out")
-                })
-                .on_click(|_, _, cx| crate::google::Google::sign_out(cx)),
-            )
+        .dropdown_menu_with_anchor(Anchor::BottomLeft, move |menu, _, _| match &email {
+            Some(email) => menu.label(email.clone()).separator().item(
+                PopupMenuItem::new("Log out")
+                    .on_click(|_, _, cx| crate::google::Google::sign_out(cx)),
+            ),
+            None if signing_in => menu.item(
+                PopupMenuItem::new("Cancel sign-in")
+                    .on_click(|_, _, cx| crate::google::Google::cancel_sign_in(cx)),
+            ),
+            None => menu.item(
+                PopupMenuItem::new("Sign in with Google")
+                    .on_click(|_, _, cx| crate::google::Google::sign_in(cx)),
+            ),
         })
 }
 

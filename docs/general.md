@@ -85,6 +85,8 @@ Nobody needs the Google Drive app.
 - The Google account you're signed in with is at the bottom of the sidebar, with its initial
   and name. Click it for its address and **Log out**: its shared projects leave the sidebar
   until you sign in with it again (nothing is deleted), and another account sees only its own.
+  Signed out, it reads **Not signed in**; click it for **Sign in with Google**, and the
+  account's shared projects come back.
 - **Settings → General → Shared projects** shows the Google account in use. **Sign out**
   does the same as Log out; **Use another account** signs out and opens Google's
   sign-in page to pick another one (it sees only the projects it was invited to). The New
@@ -117,7 +119,10 @@ Nobody needs the Google Drive app.
 - With **Everything**, your conversations in the project are shared too. The others see them
   under the project with your initial, and read them; **Copy to continue** makes a conversation
   of their own from one, in the same project. Turning Everything off takes yours out of Drive.
-  Otherwise conversations stay on each member's computer.
+  Otherwise conversations stay on each member's computer, unless you share one: point at a
+  chat or Code session in the sidebar and click the share icon, or click **Share** at the top
+  right of the window. A shared one has a green people icon in the sidebar and **Shared** at
+  the top right, whose menu has **Stop sharing** (it then leaves Drive).
 
 ## The conversation
 

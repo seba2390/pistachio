@@ -124,6 +124,16 @@ impl Projects {
         Self::change(cx, id, |project| project.sharing = sharing);
     }
 
+    /// Shares conversation `session` of project `id` with its members, or stops sharing it.
+    pub fn set_session_shared(cx: &mut App, id: &str, session: &Path, shared: bool) {
+        Self::change(cx, id, |project| {
+            project.shared_sessions.retain(|path| path != session);
+            if shared && project.contains(session) {
+                project.shared_sessions.push(session.to_path_buf());
+            }
+        });
+    }
+
     /// Adds `session` to project `id` (moving it out of any other project).
     pub fn add_session(cx: &mut App, id: &str, session: &Path) {
         let elsewhere: Vec<String> = cx
@@ -136,6 +146,7 @@ impl Projects {
         for other in elsewhere {
             Self::change(cx, &other, |project| {
                 project.sessions.retain(|path| path != session);
+                project.shared_sessions.retain(|path| path != session);
             });
         }
         Self::change(cx, id, |project| {
@@ -157,6 +168,9 @@ impl Projects {
         for id in ids {
             Self::change(cx, &id, |project| {
                 project.sessions.retain(|path| !sessions.contains(path));
+                project
+                    .shared_sessions
+                    .retain(|path| !sessions.contains(path));
             });
         }
     }
