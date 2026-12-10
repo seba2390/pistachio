@@ -6,6 +6,17 @@ All notable changes to PI-gui are listed here. The format follows
 
 ## [Unreleased]
 
+## [0.7.3] - 2026-12-10
+
+### Fixed
+
+- **Signing in with Google gives Pistachio Drive access in one go.** Google's consent page
+  showed Drive as a checkbox of its own, next to name and email, and left unticked it made
+  Pistachio say it needed Drive after the browser had said "You're signed in". Pistachio now
+  asks for Drive alone (one Allow, no checkbox) and reads your name and email from Drive. If
+  Drive access is still left out, the browser asks for it again before it says you're signed
+  in.
+
 ## [0.7.2] - 2026-12-10
 
 ### Added
@@ -1230,7 +1241,8 @@ chats, skills and model management. Changes since the last private build:
 - A corrupt `hosts.json` is kept as a backup.
 - A remembered terminal height can no longer squeeze out the chat.
 
-[Unreleased]: https://github.com/seba2390/pistachio/compare/v0.7.2...HEAD
+[Unreleased]: https://github.com/seba2390/pistachio/compare/v0.7.3...HEAD
+[0.7.3]: https://github.com/seba2390/pistachio/compare/v0.7.2...v0.7.3
 [0.7.2]: https://github.com/seba2390/pistachio/compare/v0.7.1...v0.7.2
 [0.7.1]: https://github.com/seba2390/pistachio/compare/v0.7.0...v0.7.1
 [0.7.0]: https://github.com/seba2390/pistachio/compare/v0.6.9...v0.7.0

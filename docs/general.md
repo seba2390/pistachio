@@ -64,7 +64,9 @@ A shared project's files are shared with the people you invite, through your Goo
 Nobody needs the Google Drive app.
 
 - On the **New project** page, pick **Shared**. The first time, **Sign in with Google** opens
-  Google's sign-in page in your browser; allow Pistachio to see and change your Drive files.
+  Google's sign-in page in your browser; allow Pistachio to see and change your Drive files
+  (the only thing it asks for). If Drive access was left out, the browser asks for it again
+  before you go back to Pistachio.
   The page waits for the browser meanwhile (**Cancel** stops waiting). Signed in, it shows your
   Google account; **Create shared project** makes the project. Pistachio stays signed in.
 - **Settings → General → Shared projects** shows the Google account in use. **Sign out**
