@@ -40,6 +40,24 @@ turn more on in [Settings → Tools](settings/tools.md).
 - **Background sessions, branches and side chats**, so several things can run at once. The agent
   can also watch a command (CI, a long build, a server's log) and be woken when it needs to act.
 
+## Pistachio and your Google account
+
+Pistachio needs no account. Signing in with Google is optional and only used for **shared
+projects**, so that several people can work on the same project's files from their own
+computers:
+
+- **Google Drive.** Pistachio makes the shared project's folder in your Google Drive, keeps its
+  files the same as the copies on your computer, and shares the folder with the people you
+  invite. It only works in the folders of your shared projects, never in your other files.
+- **Gmail (only if you allow it).** When you invite someone, Pistachio can send them one
+  invitation email from your own address, with a button that opens the project. It never
+  reads, searches or deletes your email. If you don't allow it, Google Drive's own sharing
+  email is sent instead.
+
+Pistachio has no server: it runs on your computer and talks to Google directly, so its makers
+never receive or see your data. The [privacy policy](privacy.md) says exactly what Pistachio
+accesses and how to remove its access.
+
 ## Install
 
 **You only need to install Pistachio.** You don't have to install Node.js, npm or pi first: if
