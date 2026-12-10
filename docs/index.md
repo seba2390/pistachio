@@ -58,6 +58,9 @@ Pistachio has no server: it runs on your computer and talks to Google directly, 
 never receive or see your data. The [privacy policy](privacy.md) says exactly what Pistachio
 accesses and how to remove its access.
 
+Image generation doesn't use any Google API: it runs an open model on your own computer. It must
+not be used to make sexual or intimate pictures of real people without their consent.
+
 ## Install
 
 **You only need to install Pistachio.** You don't have to install Node.js, npm or pi first: if
