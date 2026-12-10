@@ -443,6 +443,7 @@ impl LocalModels {
                 engine: engine.to_owned(),
                 port: 0,
                 context: 0,
+                moe_cache_mib: None,
             });
         }
         Some(cx.background_spawn(async move {
@@ -542,13 +543,7 @@ impl LocalModels {
                     let Some(port) = setups::free_port(&self.setups) else {
                         return self.fail("No free port for the model.".into(), cx);
                     };
-                    self.setups.push(Setup {
-                        model: choice.model.id.clone(),
-                        build: choice.build.id.clone(),
-                        engine: choice.engine.id.clone(),
-                        port,
-                        context: choice.context,
-                    });
+                    self.setups.push(Setup::of(choice, port));
                     if let Err(error) = setups::save(&self.root, &self.setups) {
                         log::warn!("saving the local models: {error}");
                     }
@@ -767,6 +762,7 @@ mod tests {
             engine: "llama-cpp".into(),
             port: 39_280,
             context: 32_768,
+            moe_cache_mib: None,
         };
         let text = r#"{"providers": {
             "here": {"baseUrl": "http://127.0.0.1:39280/v1", "api": "openai-completions",

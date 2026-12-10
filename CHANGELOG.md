@@ -6,6 +6,18 @@ All notable changes to PI-gui are listed here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- **Qwen4 on smaller computers.** Two new Qwen4-35B-A3B builds from ISTA-DASLab (GSQ-RCO
+  IQ3_XXS, as good as the full model on its makers' five benchmarks, and IQ2_S) need 12-14 GB
+  on the graphics, so 16 GB graphics cards and 24 GB Macs run it. The model's n-gram table stays on
+  the disk and no longer counts as memory, and Qwen4 now drafts with its own MTP layer, about
+  1.3x faster on code.
+- **Faster mixtures of experts on small NVIDIA cards.** When a mixture of experts doesn't fit
+  the card, llama.cpp keeps its experts in the system's memory and a cache of the ones in use on
+  the card, about twice as fast as before (an 8 GB RTX 4060 laptop runs Qwen4 at Q4 at about 37
+  tokens a second). If llama.cpp won't start that way, it starts without the cache.
+
 ## [0.7.6] - 2026-12-10
 
 ### Added

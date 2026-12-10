@@ -663,6 +663,7 @@ fn a_local_model_gets_its_thinking(cx: &mut TestAppContext) {
         engine: "llama-cpp".into(),
         port,
         context: 32_768,
+        moe_cache_mib: None,
     };
     local_models::setups::save(root.path(), std::slice::from_ref(&setup)).unwrap();
     let (dialog, cx) = open(dir.path(), "", cx);

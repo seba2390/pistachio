@@ -100,7 +100,11 @@ Locally hosted model
   why (on the processor alone, often only Tiny and Most capable read an agent's first message
   quickly enough). A model larger than a graphics card's memory can still be
   suggested: llama.cpp keeps the rest (an MoE's experts first) in the system's memory, and the
-  card says how it is split and that it is slower. Each starts collapsed
+  card says how it is split and that it is slower. On an NVIDIA card, a mixture of experts keeps
+  all its experts in the system's memory and the card a cache of the ones in use, which is about
+  twice as fast as a fixed split; if llama.cpp won't start that way, it starts without the
+  cache. A model's n-gram lookup table (Qwen4's 20B) stays on the disk, where llama.cpp reads the
+  rows each word needs, so it takes no memory. Each starts collapsed
   to its name and its **Download and run** button; the arrow along its bottom opens it. Opened,
   it says why it fits, its context, whether it takes images and whether it thinks (with the
   thinking levels pi offers for it), and shows the

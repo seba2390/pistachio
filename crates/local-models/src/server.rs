@@ -9,7 +9,7 @@ use std::process::{Child, Command, Stdio};
 use std::sync::{Arc, Mutex, PoisonError};
 use std::time::{Duration, Instant};
 
-use crate::catalog::{Catalog, Format, Install};
+use crate::catalog::{Catalog, Engine, Format, Install, MoeCache};
 use crate::install::{engine_binary, engine_dir, model_dir, model_installed};
 use crate::setups::Setup;
 
@@ -99,18 +99,7 @@ impl Server {
             return Err("its model is not downloaded".into());
         }
         let models = model_dir(root, model, build);
-        let model_file = if build.format == Format::Gguf {
-            // The first part of a split GGUF; the engine finds the rest.
-            let mut ggufs: Vec<_> = build
-                .files
-                .iter()
-                .filter(|f| f.name.to_ascii_lowercase().ends_with(".gguf"))
-                .collect();
-            ggufs.sort_by(|a, b| a.name.cmp(&b.name));
-            ggufs.first().map(|file| models.join(&file.name))
-        } else {
-            None
-        };
+        let model_file = build.model_file().map(|file| models.join(&file.name));
         let model_path = match build.format {
             Format::Gturbo => models.join("model.gturbo"),
             _ => models.clone(),
@@ -134,20 +123,37 @@ impl Server {
                 .replace("{port}", &setup.port.to_string())
                 .replace("{ctx}", &setup.context.to_string())
         };
-        let mut args: Vec<String> = engine
-            .launch
-            .iter()
-            .chain(model.mtp_args(engine))
-            .map(|arg| fill(arg))
-            .collect();
-        if engine.id == RAPID_MLX {
+        let parsers = if engine.id == RAPID_MLX {
             let python = python_env::python_in(&binary);
-            args.extend(rapid_mlx_parsers(
-                &python,
-                &engine_dir(root, engine).join("site"),
-                &build.repo,
-            ));
+            rapid_mlx_parsers(&python, &engine_dir(root, engine).join("site"), &build.repo)
+        } else {
+            Vec::new()
+        };
+        let args = |cache: Option<MoeCache>| -> Vec<String> {
+            model
+                .launch(engine, build, cache)
+                .into_iter()
+                .map(|arg| cache.map_or_else(|| fill(arg), |cache| cache.fill(&fill(arg))))
+                .chain(parsers.iter().cloned())
+                .collect()
+        };
+        let cache = setup
+            .moe_cache()
+            .filter(|_| !engine.moe_cache_args.is_empty());
+        match Self::spawn(root, engine, setup, &args(cache), path) {
+            // The cache of experts is new in llama.cpp: without it the model still runs.
+            Err(_) if cache.is_some() => Self::spawn(root, engine, setup, &args(None), path),
+            started => started,
         }
+    }
+
+    fn spawn(
+        root: &Path,
+        engine: &Engine,
+        setup: &Setup,
+        args: &[String],
+        path: Option<&OsStr>,
+    ) -> Result<Self, String> {
         let (program, rest) = args.split_first().ok_or("the engine has no command")?;
         let mut command = platform::command(program);
         command
@@ -388,6 +394,65 @@ mod tests {
         )
         .unwrap();
         child
+    }
+
+    /// An engine that refuses the cache of experts (llama.cpp without a CUDA card refuses it)
+    /// is started again without it.
+    #[test]
+    fn starts_without_the_cache_of_experts_when_it_fails_with_it() {
+        let root = tempfile::tempdir().unwrap();
+        let root = root.path();
+        let catalog = crate::catalog::catalog();
+        let model = catalog.model("qwen4-35b-a3b").unwrap();
+        let build = model.build("gguf-gsq-iq2_s").unwrap();
+        let engine = catalog.engine("llama-cpp").unwrap();
+        // The engine: answers /health with python's file server, unless given the cache.
+        let dir = engine_dir(root, engine);
+        fs::create_dir_all(&dir).unwrap();
+        fs::write(
+            dir.join(".installed"),
+            r#"{"version": "test", "binary": "engine.sh"}"#,
+        )
+        .unwrap();
+        fs::write(dir.join("health"), "ok").unwrap();
+        let args = root.join("args");
+        fs::write(
+            dir.join("engine.sh"),
+            format!(
+                "#!/bin/sh\necho \"$@\" >> '{}'\ncase \"$*\" in *moe-cache*) echo 'MoE cache requires a GPU backend' >&2; exit 1;; esac\n\
+                 while [ \"$1\" != --port ]; do shift; done\nexec python3 -m http.server \"$2\" --bind 127.0.0.1\n",
+                args.display()
+            ),
+        )
+        .unwrap();
+        crate::install::make_executable(&dir.join("engine.sh")).unwrap();
+        // The model's files, empty but of their size.
+        let models = model_dir(root, model, build);
+        for file in &build.files {
+            let path = models.join(&file.name);
+            fs::create_dir_all(path.parent().unwrap()).unwrap();
+            fs::File::create(&path).unwrap().set_len(file.size).unwrap();
+        }
+        fs::write(models.join(".installed"), "").unwrap();
+        let setup = Setup {
+            model: model.id.clone(),
+            build: build.id.clone(),
+            engine: engine.id.clone(),
+            port: crate::setups::free_port(&[]).unwrap(),
+            context: 4096,
+            moe_cache_mib: Some(2048),
+        };
+        let server = Server::start(root, catalog, &setup, None).unwrap();
+        assert!(answers(server.port(), &engine.health));
+        let runs = fs::read_to_string(&args).unwrap();
+        let runs: Vec<&str> = runs.lines().collect();
+        assert_eq!(runs.len(), 2, "{runs:?}");
+        assert!(runs[0].contains("--moe-cache-mib 2048 --fit-target 3072"));
+        assert!(!runs[1].contains("moe-cache"));
+        assert!(
+            runs[1].contains("--ple ") && runs[1].contains("/ngram/Qwen4-35B-A3B-ngram-Q8_0.gguf")
+        );
+        assert!(runs[1].contains("IQ2_S-00001-of-00002.gguf"));
     }
 
     #[test]

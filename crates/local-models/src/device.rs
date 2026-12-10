@@ -15,7 +15,7 @@
 use std::collections::BTreeMap;
 use std::fmt::Write as _;
 
-use crate::catalog::{Build, Catalog, Engine, Format, Install, Model};
+use crate::catalog::{Build, Catalog, Engine, Format, Install, Model, MoeCache};
 use crate::hardware::{self, Hardware, Os};
 use crate::install::{build_folder, engine_folder};
 use crate::recommend::{Choice, Suggestion, choices, suggest_among};
@@ -617,7 +617,7 @@ rm -f "logs/$P.log"
 
 /// The command line `setup` runs with, as `sh` words: the engine's launch with the device's
 /// paths, listening on the device's network rather than only on itself.
-fn launch(catalog: &Catalog, setup: &Setup) -> Result<String, String> {
+fn launch(catalog: &Catalog, setup: &Setup, cache: Option<MoeCache>) -> Result<String, String> {
     let engine = catalog
         .engine(&setup.engine)
         .ok_or("its engine is no longer in the catalog")?;
@@ -628,19 +628,9 @@ fn launch(catalog: &Catalog, setup: &Setup) -> Result<String, String> {
         .build(&setup.build)
         .ok_or("its build is no longer in the catalog")?;
     let dir = model_path(model, build);
-    let file = if build.format == Format::Gguf {
-        // The first part of a split GGUF; the engine finds the rest.
-        let mut ggufs: Vec<_> = build
-            .files
-            .iter()
-            .filter(|f| f.name.to_ascii_lowercase().ends_with(".gguf"))
-            .map(|f| f.name.as_str())
-            .collect();
-        ggufs.sort_unstable();
-        ggufs.first().map(|name| format!("{dir}/{name}"))
-    } else {
-        None
-    };
+    let file = build
+        .model_file()
+        .map(|file| format!("{dir}/{}", file.name));
     let path = |relative: &str| format!("\"$R\"/{}", quote(relative));
     let fill = |arg: &str| -> String {
         // Placeholders become shell expansions, the rest is quoted.
@@ -662,6 +652,9 @@ fn launch(catalog: &Catalog, setup: &Setup) -> Result<String, String> {
                 "id" => quote(&model.id),
                 "port" => setup.port.to_string(),
                 "ctx" => setup.context.to_string(),
+                "moe_cache_mib" | "fit_target_mib" if cache.is_some() => {
+                    cache.map_or_else(String::new, |cache| cache.fill(&format!("{{{name}}}")))
+                }
                 other => quote(&format!("{{{other}}}")),
             };
             word.push_str(&value);
@@ -674,7 +667,7 @@ fn launch(catalog: &Catalog, setup: &Setup) -> Result<String, String> {
     };
     let mut words = Vec::new();
     let mut host_next = false;
-    for arg in engine.launch.iter().chain(model.mtp_args(engine)) {
+    for arg in model.launch(engine, build, cache) {
         if host_next && arg == "127.0.0.1" {
             words.push("0.0.0.0".to_owned());
         } else {
@@ -699,7 +692,40 @@ pub fn run_script(catalog: &Catalog, setup: &Setup) -> Result<String, String> {
     let build = model
         .build(&setup.build)
         .ok_or("its build is no longer in the catalog")?;
-    let command = launch(catalog, setup)?;
+    let command = launch(catalog, setup, None)?;
+    // With a cache of experts on the card, and if the engine stops before it answers, without.
+    let cache = setup
+        .moe_cache()
+        .filter(|_| !engine.moe_cache_args.is_empty());
+    let (first, plain) = match cache {
+        Some(cache) => (launch(catalog, setup, Some(cache))?, command),
+        None => (command, String::new()),
+    };
+    // Starts `command` detached, logging to `$L`, and saves its process id in `$F`.
+    let start = |command: &str, indent: &str| {
+        let mut text = String::new();
+        for line in [
+            "if command -v setsid >/dev/null 2>&1; then".to_owned(),
+            format!("  setsid {command} >\"$L\" 2>&1 </dev/null &"),
+            "else".to_owned(),
+            format!("  nohup {command} >\"$L\" 2>&1 </dev/null &"),
+            "fi".to_owned(),
+            "echo $! > \"$F\"".to_owned(),
+        ] {
+            text.push_str(indent);
+            text.push_str(&line);
+            text.push('\n');
+        }
+        text
+    };
+    let retry = if plain.is_empty() {
+        String::new()
+    } else {
+        format!(
+            "    if [ -z \"$again\" ]; then\n      again=1; cd \"$R/$E\" || exit 1\n{}      cd \"$R\"; pid=$(cat \"$F\"); continue\n    fi\n",
+            start(&plain, "      ")
+        )
+    };
     Ok(format!(
         r#"{PREAMBLE}E={e}; M={m}; P={port}
 [ -f "$E/.installed" ] || {{ echo "error its engine is not installed"; exit 1; }}
@@ -710,19 +736,13 @@ F="$R/run/$P.pid"; L="$R/logs/$P.log"
 if ! {{ [ -f "$F" ] && kill -0 "$(cat "$F")" 2>/dev/null; }}; then
   cd "$R/$E" || exit 1
   export HF_HUB_OFFLINE=1
-  if command -v setsid >/dev/null 2>&1; then
-    setsid {command} >"$L" 2>&1 </dev/null &
-  else
-    nohup {command} >"$L" 2>&1 </dev/null &
-  fi
-  echo $! > "$F"
-  cd "$R"
+{first}  cd "$R"
 fi
-pid=$(cat "$F"); n=0
+pid=$(cat "$F"); n=0; again=
 while :; do
   if curl -fs -m 2 -o /dev/null "http://127.0.0.1:$P{health}"; then echo ready; exit 0; fi
   if ! kill -0 "$pid" 2>/dev/null; then
-    grep -v '^[[:space:]]*$' "$L" | tail -n {LOG_LINES} | sed 's/^/log /'
+{retry}    grep -v '^[[:space:]]*$' "$L" | tail -n {LOG_LINES} | sed 's/^/log /'
     echo exited; rm -f "$F"; exit 1
   fi
   n=$((n + 1)); [ $n -gt 600 ] && {{ echo "error it does not answer"; exit 1; }}
@@ -733,6 +753,7 @@ done
         m = quote(&model_path(model, build)),
         port = setup.port,
         health = quote(&engine.health),
+        first = start(&first, "  "),
     ))
 }
 
@@ -1078,14 +1099,57 @@ loading 39281
             engine: "llama-cpp".into(),
             port: 39280,
             context: 32768,
+            moe_cache_mib: None,
         };
-        let command = launch(catalog(), &setup).unwrap();
+        let command = launch(catalog(), &setup, None).unwrap();
         assert!(command.starts_with("\"$BIN\" --model \"$R\"/models/minicpm5-2b/"));
         assert!(command.contains("--host 0.0.0.0 --port 39280"));
         assert!(command.contains("--ctx-size 32768"));
         assert!(!command.contains('{'));
         let script = run_script(catalog(), &setup).unwrap();
         assert!(script.contains("setsid \"$BIN\""));
+    }
+
+    /// A build's own arguments (Qwen4's separate n-gram table), the MTP layer's, and on an
+    /// NVIDIA card too small for the model a cache of experts, which a second start leaves out
+    /// when the engine stops before it answers.
+    #[test]
+    fn launches_with_the_build_table_and_a_cache_of_experts() {
+        let setup = Setup {
+            model: "qwen4-35b-a3b".into(),
+            build: "gguf-gsq-iq2_s".into(),
+            engine: "llama-cpp".into(),
+            port: 39281,
+            context: 32768,
+            moe_cache_mib: None,
+        };
+        let plain = launch(catalog(), &setup, None).unwrap();
+        assert!(plain.contains("--model \"$R\"/models/qwen4-35b-a3b/gguf-gsq-iq2_s-"));
+        assert!(plain.contains("/Qwen4-35B-A3B-GSQ-RCO-IQ2_S-00001-of-00002.gguf"));
+        assert!(plain.contains("--ple \"$R\"/models/qwen4-35b-a3b/gguf-gsq-iq2_s-"));
+        assert!(plain.contains("/ngram/Qwen4-35B-A3B-ngram-Q8_0.gguf"));
+        assert!(plain.contains("--spec-type draft-mtp"));
+        assert!(!plain.contains("moe-cache") && !plain.contains('{'));
+        let script = run_script(catalog(), &setup).unwrap();
+        assert!(!script.contains("again=1"));
+
+        let cached = Setup {
+            moe_cache_mib: Some(2575),
+            ..setup
+        };
+        let command = launch(catalog(), &cached, cached.moe_cache()).unwrap();
+        assert!(command.contains("--cpu-moe --moe-cache-mib 2575 --fit-target 3599"));
+        let script = run_script(catalog(), &cached).unwrap();
+        let first = script.find("--moe-cache-mib 2575").unwrap();
+        let again = script.find("again=1").unwrap();
+        assert!(first < again);
+        assert!(!script[again..].contains("moe-cache"), "{script}");
+        assert!(script[again..].contains("setsid \"$BIN\""));
+        let check = std::process::Command::new("sh")
+            .args(["-n", "-c", &script])
+            .status()
+            .unwrap();
+        assert!(check.success(), "{script}");
     }
 
     #[test]
@@ -1123,6 +1187,7 @@ loading 39281
             engine: choice.engine.id.clone(),
             port: 39280,
             context: choice.context,
+            moe_cache_mib: None,
         };
         let model = model_path(choice.model, choice.build);
         let engine = engine_path(choice.engine);
@@ -1156,6 +1221,7 @@ loading 39281
             engine: "e".into(),
             port: 1,
             context: 2,
+            moe_cache_mib: None,
         }];
         let script = save_setups_script(&setups).unwrap();
         let state = parse_status(&format!(

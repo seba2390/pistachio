@@ -8,6 +8,8 @@ use std::path::{Path, PathBuf};
 
 use serde::{Deserialize, Serialize};
 
+use crate::catalog::MoeCache;
+
 /// Ports from here on are given to setups, one each.
 const FIRST_PORT: u16 = 39_280;
 
@@ -19,9 +21,29 @@ pub struct Setup {
     pub port: u16,
     /// Context the engine is started with.
     pub context: u64,
+    /// MiB of the NVIDIA card's memory for llama.cpp's cache of the experts in use, when the
+    /// model is a mixture of experts too large for the card.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub moe_cache_mib: Option<u64>,
 }
 
 impl Setup {
+    /// The setup of `choice`, at `port`.
+    pub fn of(choice: &crate::Choice, port: u16) -> Self {
+        Self {
+            model: choice.model.id.clone(),
+            build: choice.build.id.clone(),
+            engine: choice.engine.id.clone(),
+            port,
+            context: choice.context,
+            moe_cache_mib: choice.moe_cache.map(|cache| cache.mib),
+        }
+    }
+
+    pub fn moe_cache(&self) -> Option<MoeCache> {
+        self.moe_cache_mib.map(|mib| MoeCache { mib })
+    }
+
     /// `<model>/<build>/<engine>`, as [`crate::Choice::key`].
     pub fn key(&self) -> String {
         format!("{}/{}/{}", self.model, self.build, self.engine)
@@ -83,6 +105,7 @@ mod tests {
             engine: "rapid-mlx".into(),
             port: free_port(&[]).unwrap(),
             context: 32_768,
+            moe_cache_mib: None,
         };
         save(dir.path(), std::slice::from_ref(&setup)).unwrap();
         let setups = load(dir.path());
@@ -92,5 +115,23 @@ mod tests {
         let localhost = format!("http://localhost:{}/v1", setup.port);
         assert_eq!(at(&setups, &localhost), Some(&setup));
         assert_eq!(at(&setups, "http://192.168.1.2:8000/v1"), None);
+    }
+
+    #[test]
+    fn older_setups_read_without_a_cache_and_save_without_one() {
+        let text = r#"[{"model": "m", "build": "b", "engine": "llama-cpp", "port": 39280, "context": 32768}]"#;
+        let setups: Vec<Setup> = serde_json::from_str(text).unwrap();
+        assert_eq!(setups[0].moe_cache(), None);
+        assert!(
+            !serde_json::to_string(&setups)
+                .unwrap()
+                .contains("moe_cache")
+        );
+        let cached = Setup {
+            moe_cache_mib: Some(2048),
+            ..setups[0].clone()
+        };
+        let again: Setup = serde_json::from_str(&serde_json::to_string(&cached).unwrap()).unwrap();
+        assert_eq!(again.moe_cache(), Some(MoeCache { mib: 2048 }));
     }
 }
