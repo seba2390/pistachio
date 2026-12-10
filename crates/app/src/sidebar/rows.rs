@@ -596,15 +596,17 @@ pub fn members_row(
             ))
             .role(Role::Image)
             .aria_label(tip.clone())
-            // Drawn like the account's circle at the bottom: the same size and text, so the
-            // initial sits in the middle.
+            // The letter's line is exactly the circle's height (not the row's). Odd, so the
+            // middle is a whole pixel, like the middle of the 10 px letters (7 px tall), which
+            // then sit exactly in it.
             .flex_none()
-            .size(px(22.))
+            .size(px(21.))
             .rounded_full()
             .flex()
             .items_center()
             .justify_center()
-            .text_xs()
+            .text_size(px(10.))
+            .line_height(px(21.))
             .font_weight(FontWeight::SEMIBOLD)
             .map(|this| {
                 if member.joined {
@@ -639,7 +641,7 @@ pub fn members_row(
                 .role(Role::Button)
                 .aria_label("Invite people")
                 .flex_none()
-                .size(px(22.))
+                .size(px(21.))
                 .rounded_full()
                 .flex()
                 .items_center()
