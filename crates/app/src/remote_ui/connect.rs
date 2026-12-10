@@ -10,7 +10,7 @@ use gpui_kit::*;
 use remote::{DirListing, HostId};
 
 use crate::hosts::{self, HostStatus, Hosts, HostsEvent, INSTALL_PI};
-use crate::ui::{CopyButton, QuietButton as _};
+use crate::ui::{AppIcon, CopyButton, QuietButton as _};
 
 #[derive(Debug, Clone)]
 pub enum ConnectFlowEvent {
@@ -418,10 +418,12 @@ impl ConnectFlow {
 
     fn render_browser(&self, browse: &Browse, cx: &mut Context<Self>) -> AnyElement {
         let theme = cx.theme();
-        let (foreground, muted, hover) = (
+        let (foreground, muted, hover, border, surface) = (
             theme.foreground,
             theme.muted_foreground,
             theme.secondary_hover,
+            theme.border,
+            theme.background,
         );
         let error_color = crate::theme::palette(cx).error;
         let recent = self
@@ -482,16 +484,17 @@ impl ConnectFlow {
                 .child(div().truncate().child(label))
         };
 
-        let mut list = v_flex().gap_0p5();
-        if let Some(parent) = listing.parent.clone() {
-            list = list.child(row(
+        // The parent, then the subfolders (or, in an empty folder, a way to make one).
+        let up = listing.parent.clone().map(|parent| {
+            row(
                 "dir-up".into(),
                 IconName::ArrowUp,
                 "..".to_owned(),
                 parent,
                 cx,
-            ));
-        }
+            )
+        });
+        let mut list = v_flex().gap_0p5().p_1();
         for dir in &listing.dirs {
             let target = if current.ends_with('/') {
                 format!("{current}{dir}")
@@ -508,12 +511,22 @@ impl ConnectFlow {
         }
         if listing.dirs.is_empty() {
             list = list.child(
-                div()
-                    .px_2()
-                    .py_1()
-                    .text_xs()
-                    .text_color(muted)
-                    .child("No subfolders"),
+                v_flex()
+                    .items_center()
+                    .gap_2()
+                    .pt_2()
+                    .pb_3()
+                    .child(div().text_xs().text_color(muted).child("No subfolders"))
+                    .child(
+                        Button::new("new-folder-here")
+                            .outline()
+                            .small()
+                            .icon(Icon::from(AppIcon::FolderPlus).text_color(muted))
+                            .label("New folder")
+                            .on_click(cx.listener(|this, _, window, cx| {
+                                this.start_new_folder(window, cx);
+                            })),
+                    ),
             );
         }
 
@@ -618,17 +631,34 @@ impl ConnectFlow {
             .when_some(self.folder_error.clone(), |this, error| {
                 this.child(div().text_xs().text_color(error_color).child(error))
             })
+            // An inset card as tall as what it lists, up to a scrolling limit.
             .child(
-                div()
-                    .id("remote-dirs")
-                    .h(px(280.))
-                    .overflow_y_scroll()
-                    .child(list),
+                v_flex()
+                    .rounded_lg()
+                    .border_1()
+                    .border_color(border)
+                    .bg(surface)
+                    .overflow_hidden()
+                    .when_some(up, |this, up| {
+                        this.child(div().p_1().child(up))
+                            .child(div().h_px().bg(border))
+                    })
+                    .child(
+                        div()
+                            .id("remote-dirs")
+                            .max_h(px(280.))
+                            .overflow_y_scroll()
+                            .child(list),
+                    ),
             )
             .child(
-                h_flex().justify_end().gap_2().child(
+                h_flex().justify_center().gap_2().child(
                     Button::new("open-remote-folder")
-                        .primary()
+                        .form_other(cx)
+                        .icon(
+                            Icon::new(IconName::FolderOpen)
+                                .text_color(crate::theme::palette(cx).accent_icon),
+                        )
                         .label("Open this folder")
                         .on_click(
                             cx.listener(move |this, _, _, cx| this.open(current.clone(), cx)),
@@ -719,5 +749,39 @@ mod tests {
         cx.update(|window, _| assert!(path.is_focused(window)));
         press("escape", cx);
         assert!(!is_open(cx));
+    }
+
+    /// An empty folder offers "New folder" in its list.
+    #[gpui_kit::test]
+    #[allow(clippy::unused_async)] // gpui tests take an async body
+    async fn an_empty_folder_offers_a_new_one(cx: &mut TestAppContext) {
+        let id = HostId("none".into());
+        cx.update(|cx| {
+            let hosts = cx.new(|_| Hosts::for_tests(Vec::new()));
+            hosts.update(cx, |hosts, cx| {
+                hosts.set_status_for_tests(&id, HostStatus::Connected, cx);
+            });
+            cx.set_global(HostsHandle(hosts));
+        });
+        let cx = window(cx);
+        let flow = cx.update(|window, cx| {
+            let flow = cx.new(|cx| {
+                let mut flow = ConnectFlow::new(id, false, window, cx);
+                flow.browse = Some(Browse::Ready(DirListing {
+                    path: "/home/u/demo".into(),
+                    parent: Some("/home/u".into()),
+                    dirs: Vec::new(),
+                }));
+                flow
+            });
+            let view = flow.clone();
+            open_form_dialog(None, window, cx, move |dialog, _, _| {
+                dialog.title("Open a folder").child(view.clone())
+            });
+            flow
+        });
+        draw(cx);
+        click("new-folder-here", cx);
+        cx.update(|_, cx| assert!(flow.read(cx).new_folder.is_some()));
     }
 }

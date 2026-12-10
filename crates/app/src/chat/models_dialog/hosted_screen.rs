@@ -1452,7 +1452,7 @@ impl ModelsDialog {
                         .map(|scan| self.render_scan(Device::Other, scan, cx)),
                 )
                 .child(
-                    h_flex().w_full().child(
+                    h_flex().w_full().justify_center().child(
                         div().debug_selector(|| "deploy-on-device".into()).child(
                             Button::new("deploy-on-device")
                                 .form_other(cx)

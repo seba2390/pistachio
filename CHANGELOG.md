@@ -6,6 +6,22 @@ All notable changes to PI-gui are listed here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- **A reply that runs out of room says so.** When a model reaches its longest answer, often
+  while thinking hard before writing a long file, its text stops mid-way or pi doesn't run the
+  tool call it was writing (the red "was not executed: the response hit the output token
+  limit"). The reply now ends with a note that says what happened and the model's limit. For a
+  model on a server, **Raise the longest answer…** opens the Models dialog at that model, with
+  the cursor in **Longest answer, in tokens**.
+
+### Changed
+
+- **A tidier folder picker on SSH hosts.** The folders are listed in a card that is only as tall
+  as what it lists (it scrolls past about ten), instead of a tall empty box. An empty folder
+  says so and offers **New folder** right there. **Open this folder** is centered below it.
+- **Deploy new model** is centered on a device's page in the Models dialog.
+
 ## [0.7.5] - 2026-12-10
 
 ### Fixed

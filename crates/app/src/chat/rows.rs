@@ -743,6 +743,9 @@ fn render_assistant(
         }
     }
     column = flush(column, &mut run);
+    if assistant.stop_reason == pi_rpc::protocol::StopReason::Length {
+        column = column.child(output_limit_note(&assistant.model, cx));
+    }
     if let Some(error) = &assistant.error
         && assistant.stop_reason != pi_rpc::protocol::StopReason::Aborted
     {
@@ -1423,6 +1426,65 @@ fn render_tool(key: BlockKey, tool: &ToolBlock, cx: &RowContext<'_>) -> AnyEleme
             })
             .child(div().pl(px(15.)).child(body))
         })
+        .into_any_element()
+}
+
+/// Under a reply that ran out of room (its stop reason is `length`): its text stops mid-way, or
+/// pi did not run the tool call it was writing. Says so, and offers the model's settings, where
+/// its longest answer can be raised; a provider pi knows has no such field, so there the note
+/// suggests asking for less at a time.
+fn output_limit_note(model_id: &str, cx: &RowContext<'_>) -> AnyElement {
+    // The model that wrote the reply: the session's, unless another was picked since.
+    let session = cx.session.read(cx.app);
+    let model = session
+        .model()
+        .filter(|model| model.id == model_id || model_id.is_empty())
+        .or_else(|| session.models().iter().find(|model| model.id == model_id))
+        .cloned();
+    let limit = model
+        .as_ref()
+        .map(|model| model.max_tokens)
+        .filter(|tokens| *tokens > 0)
+        .map_or_default(|tokens| format!(" ({} tokens)", super::models_dialog::grouped(tokens)));
+    let model = model.filter(|model| pi_config::providers::built_in(&model.provider).is_none());
+    let text = if model.is_some() {
+        format!(
+            "The model ran out of room for its answer: it hit its longest answer{limit}. \
+             Raise it in the model's settings, then ask again."
+        )
+    } else {
+        format!(
+            "The model ran out of room for its answer: it hit its longest answer{limit}. \
+             Ask for less at a time, or lower the thinking level."
+        )
+    };
+    let button = model.map(|model| {
+        Button::new(SharedString::from(format!("output-limit-{}", cx.row)))
+            .label("Raise the longest answer…")
+            .xsmall()
+            .outline()
+            .on_click(move |_, window, cx| {
+                window.dispatch_action(
+                    Box::new(crate::actions::OpenModelLimits {
+                        provider: model.provider.clone(),
+                        model: model.id.clone(),
+                    }),
+                    cx,
+                );
+            })
+    });
+    h_flex()
+        .gap_2()
+        .flex_wrap()
+        .text_sm()
+        .text_color(cx.palette.warning)
+        .child(
+            h_flex()
+                .gap_1p5()
+                .child(Icon::new(IconName::TriangleAlert).small())
+                .child(text),
+        )
+        .children(button)
         .into_any_element()
 }
 
