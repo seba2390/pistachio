@@ -75,7 +75,8 @@ Everything Pistachio does, in detail. For installation see the [README](../READM
   them under the project with the author's initial and show them read only, with Copy to
   continue (a copy with a new id in the user's chat folder, in the same project). No Drive for
   desktop. A project that can't sync gets a
-  warning with the reason and Try again / Sign in; Settings → General → Shared projects shows
+  warning with the reason and Try again / Sign in (straight to Google's page; after a failed
+  sign-in, the reason it failed); Settings → General → Shared projects shows
   the account, with Sign out and Use another account. On Windows and Linux a link opened while
   Pistachio runs goes to it over a socket in the app folder (a loopback port and token on
   Windows) instead of starting a second copy.

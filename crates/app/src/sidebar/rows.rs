@@ -472,7 +472,7 @@ pub fn project_row(
 }
 
 /// Why a shared project isn't syncing, under its header, with what fixes it: Sign in (opens
-/// Settings, where Google's button is) or Try again.
+/// Google's sign-in page in the browser) or Try again.
 pub fn sync_problem_row(
     project_id: &str,
     problem: crate::shared_projects::Problem,
@@ -511,7 +511,7 @@ pub fn sync_problem_row(
                 .xsmall()
                 .label(label)
                 .on_click(cx.listener(move |_, _, _, cx| match fix {
-                    Fix::SignIn => cx.emit(SidebarEvent::ShowSettings),
+                    Fix::SignIn => crate::google::Google::sign_in(cx),
                     Fix::TryAgain => crate::shared_projects::sync_now(cx),
                 })),
         )

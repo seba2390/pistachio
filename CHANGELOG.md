@@ -52,6 +52,9 @@ All notable changes to PI-gui are listed here. The format follows
 
 ### Fixed
 
+- **Sign in under a shared project signs in.** It opened Settings, or closed them when they were
+  open, so pressing it again only switched back and forth; it now opens Google's sign-in page.
+  After a failed sign-in, the line says why it failed.
 - **A model that doesn't start on another device says why.** Pistachio showed the last line of
   the engine's log ("exiting due to HTTP server error"); it now reads the cause from the end of
   the log and says it plainly, with **Copy engine log**. When the port is taken by another

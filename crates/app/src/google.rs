@@ -177,6 +177,7 @@ impl Google {
 
     /// Forgets the account here, and tells Google to forget Pistachio's tokens.
     pub fn sign_out(cx: &mut App) {
+        log::info!("signed out of Google");
         let this = cx.default_global::<Self>();
         let session = this.session.take();
         if let Some(file) = &this.file
@@ -205,6 +206,7 @@ impl Google {
     /// After a call failed: when Google signed the account out, forget it too.
     pub fn check_signed_out(error: &anyhow::Error, cx: &mut App) {
         if google::is_signed_out(error) {
+            log::warn!("Google signed the account out: {error:#}");
             let this = cx.default_global::<Self>();
             this.session = None;
             this.error = Some("Google signed you out. Sign in again to keep sharing.".into());

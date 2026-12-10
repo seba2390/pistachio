@@ -105,7 +105,7 @@ Nobody needs the Google Drive app.
   once is kept twice: the second copy is named `name (conflict, who).ext`.
 - When a shared project can't sync (no network, signed out, its Drive folder gone), a warning
   sign shows next to its name, and under it the reason with **Try again** (or **Sign in**,
-  which opens Settings). A notification says so once, when it starts failing.
+  which opens Google's sign-in page in your browser). A notification says so once, when it starts failing.
 - Clicking an invitation link while Pistachio is open hands it to the open Pistachio, on every
   system.
 - With **Everything**, your conversations in the project are shared too. The others see them

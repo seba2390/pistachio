@@ -66,8 +66,18 @@ pub fn problem(project: &projects::Project, cx: &App) -> Option<Problem> {
         if google.signing_in() {
             return None;
         }
+        // After a failed sign-in, or when Google signed the account out, why.
+        let text = google.error().map_or_else(
+            || "Sign in with Google to sync this project.".into(),
+            |error| {
+                let mut chars = error.chars();
+                chars
+                    .next()
+                    .map_or_else(String::new, |c| c.to_uppercase().chain(chars).collect())
+            },
+        );
         return Some(Problem {
-            text: "Sign in with Google to sync this project.".into(),
+            text,
             fix: Fix::SignIn,
         });
     }
