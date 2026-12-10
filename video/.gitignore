@@ -1,0 +1,9 @@
+work/
+assets/
+*.mp4
+*.wav
+winrec/winrec
+tools/wins2
+tools/ocr
+tools/ocrbox
+v/

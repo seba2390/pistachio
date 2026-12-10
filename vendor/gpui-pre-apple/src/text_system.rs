@@ -210,7 +210,8 @@ impl PlatformTextSystem for AppleTextSystem {
     }
 
     fn layout_line(&self, text: &str, font_size: Pixels, font_runs: &[FontRun]) -> LineLayout {
-        self.0.write().layout_line(text, font_size, font_runs)
+        let masked = demo_text_mask(text);
+        self.0.write().layout_line(&masked, font_size, font_runs)
     }
 
     fn recommended_rendering_mode(
@@ -1062,4 +1063,35 @@ mod tests {
         assert_eq!(layout.len, 0);
         assert!(layout.runs.is_empty());
     }
+}
+
+
+/// Pistachio: for recording videos, replaces private strings with generic ones of the same byte
+/// length, from the "from<TAB>to" lines of the file named by `PISTACHIO_TEXT_MASK`.
+fn demo_text_mask(text: &str) -> std::borrow::Cow<'_, str> {
+    static MAP: std::sync::OnceLock<Vec<(String, String)>> = std::sync::OnceLock::new();
+    let map = MAP.get_or_init(|| {
+        let Some(path) = std::env::var_os("PISTACHIO_TEXT_MASK") else {
+            return Vec::new();
+        };
+        let mut map: Vec<(String, String)> = std::fs::read_to_string(path)
+            .unwrap_or_default()
+            .lines()
+            .filter_map(|line| line.split_once('\t'))
+            .filter(|(from, to)| !from.is_empty() && from.len() == to.len())
+            .map(|(from, to)| (from.to_owned(), to.to_owned()))
+            .collect();
+        map.sort_by(|a, b| b.0.len().cmp(&a.0.len()));
+        map
+    });
+    if map.iter().all(|(from, _)| !text.contains(from.as_str())) {
+        return std::borrow::Cow::Borrowed(text);
+    }
+    let mut out = text.to_owned();
+    for (from, to) in map {
+        if out.contains(from.as_str()) {
+            out = out.replace(from.as_str(), to);
+        }
+    }
+    std::borrow::Cow::Owned(out)
 }

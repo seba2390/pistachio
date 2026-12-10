@@ -131,6 +131,8 @@ impl ConnectFlow {
                 hosts
                     .get(&self.host)
                     .and_then(|host| host.recent_folders.first().cloned())
+                    // For recording videos: start somewhere other than the home folder.
+                    .or_else(|| std::env::var("PISTACHIO_DEMO_START_DIR").ok())
                     .or_else(|| hosts.probe(&self.host).map(|probe| probe.home.clone()))
                     .unwrap_or_else(|| "~".to_owned())
             };
