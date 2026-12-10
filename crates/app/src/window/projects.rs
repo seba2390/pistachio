@@ -241,6 +241,42 @@ impl MainWindow {
         });
     }
 
+    /// Asks, then takes the file `name` out of project `id` (and, shared, out of Drive).
+    pub(super) fn confirm_remove_project_file(
+        &mut self,
+        id: String,
+        name: String,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let Some(shared) = cx
+            .global::<Projects>()
+            .get(&id)
+            .map(|project| project.shared.is_some())
+        else {
+            return;
+        };
+        let description = if shared {
+            "It is no longer shared: it goes to the trash in Google Drive (kept there 30 days), \
+             also for the other members. The file on this computer stays where it is."
+        } else {
+            "It leaves the project's files. The file on this computer stays where it is."
+        };
+        window.open_alert_dialog(cx, move |alert, _, _| {
+            let (id, name) = (id.clone(), name.clone());
+            alert
+                .title(format!("Remove “{name}” from the project?"))
+                .description(description)
+                .confirm()
+                .ok_text("Remove")
+                .ok_variant(component::button::ButtonVariant::Danger)
+                .on_ok(move |_, _, cx| {
+                    crate::project_files::remove(cx, &id, name.clone());
+                    true
+                })
+        });
+    }
+
     /// Opens project `id`'s files folder in the file manager.
     pub(super) fn show_artifacts(&mut self, id: &str, cx: &mut Context<Self>) {
         let Some(dir) = cx.global::<Projects>().artifacts(id) else {

@@ -708,14 +708,32 @@ const OPEN_FOLDER: &str = if cfg!(target_os = "macos") {
     "Open folder"
 };
 
-/// One of a project's newest files: an icon for its kind, its path in the folder, its age.
-/// Clicking it shows it in Pistachio's viewer; on hover a button shows it in the file manager.
+/// Where one of a project's files is, in a shared project.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum FileStatus {
+    /// A project that isn't shared: no light.
+    Local,
+    /// On its way to Drive: a spinner.
+    Sharing,
+    /// In Drive as it is here: a green light.
+    Shared,
+    /// Not in Drive as it is here, and syncing fails (why): a red light.
+    Failed(String),
+}
+
+/// One of a project's newest files: an icon for its kind, its path in the folder, where it is
+/// (shared projects), its age. Clicking it shows it in Pistachio's viewer; on hover buttons show
+/// it in the file manager and (`removable`) take it out of the project.
 pub fn artifact_row(
     project: &str,
     artifact: &projects::Artifact,
+    status: FileStatus,
+    removable: bool,
     now: SystemTime,
     cx: &mut Context<Sidebar>,
 ) -> impl IntoElement + use<> {
+    let colors = crate::theme::palette(cx);
+    let (success, danger) = (colors.success, colors.error);
     let theme = cx.theme();
     let (foreground, muted, hover_bg) = (
         theme.foreground,
@@ -729,6 +747,20 @@ pub fn artifact_row(
     };
     let id = artifact.path.to_string_lossy().into_owned();
     let open = SidebarEvent::OpenArtifact(project.to_owned(), artifact.path.clone());
+    let remove = SidebarEvent::RemoveProjectFile(project.to_owned(), artifact.name.clone());
+    let missing = artifact.state.missing;
+    let status_tip: Option<SharedString> = match &status {
+        FileStatus::Local => None,
+        FileStatus::Sharing => Some("Sharing…".into()),
+        FileStatus::Shared => Some("Shared".into()),
+        FileStatus::Failed(why) => Some(format!("Not shared yet: {why}").into()),
+    };
+    let label = match (&status_tip, missing) {
+        (Some(tip), true) => format!("{}, {tip}, deleted on this computer", artifact.name),
+        (Some(tip), false) => format!("{}, {tip}", artifact.name),
+        (None, true) => format!("{}, deleted on this computer", artifact.name),
+        (None, false) => artifact.name.clone(),
+    };
     let reveal = artifact.path.clone();
     let reveal_label: &'static str = if cfg!(target_os = "macos") {
         "Show in Finder"
@@ -738,7 +770,7 @@ pub fn artifact_row(
     h_flex()
         .id(ElementId::Name(format!("artifact:{id}").into()))
         .role(Role::Button)
-        .aria_label(SharedString::from(artifact.name.clone()))
+        .aria_label(SharedString::from(label))
         .group("artifact-row")
         .relative()
         .w_full()
@@ -757,15 +789,40 @@ pub fn artifact_row(
                 .min_w_0()
                 .truncate()
                 .text_sm()
-                .text_color(foreground)
+                // Deleted on this computer: the project keeps it, quieter.
+                .text_color(if missing { muted } else { foreground })
                 .child(artifact.name.clone()),
         )
+        .children(status_tip.map(|tip| {
+            let mark = match &status {
+                FileStatus::Sharing => crate::ui::spinner::turning_loader(muted)
+                    .xsmall()
+                    .into_any_element(),
+                FileStatus::Failed(_) => crate::ui::light(danger).into_any_element(),
+                _ => crate::ui::light(success).into_any_element(),
+            };
+            div()
+                .id(ElementId::Name(format!("file-status:{id}").into()))
+                .flex_none()
+                .size(px(14.))
+                .flex()
+                .items_center()
+                .justify_center()
+                .child(mark)
+                .tooltip(move |window, cx| {
+                    component::tooltip::Tooltip::new(tip.clone()).build(window, cx)
+                })
+        }))
         .child(
             div()
                 .flex_none()
                 .text_xs()
                 .text_color(muted)
-                .child(relative_time(artifact.modified, now)),
+                .child(if missing {
+                    SharedString::from("deleted here")
+                } else {
+                    relative_time(artifact.modified, now).into()
+                }),
         )
         .child(
             h_flex()
@@ -790,7 +847,22 @@ pub fn artifact_row(
                             cx.stop_propagation();
                             cx.reveal_path(&reveal);
                         })),
-                ),
+                )
+                .when(removable, |this| {
+                    this.child(
+                        Button::new(ElementId::Name(format!("remove-file:{id}").into()))
+                            .quiet(cx)
+                            .xsmall()
+                            .icon(IconName::Delete)
+                            .accessibility_label("Remove from the project")
+                            .tooltip("Remove from the project")
+                            .on_click(cx.listener(move |_, _, window, cx| {
+                                window.prevent_default();
+                                cx.stop_propagation();
+                                cx.emit(remove.clone());
+                            })),
+                    )
+                }),
         )
 }
 

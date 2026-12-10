@@ -185,6 +185,19 @@ pub struct OpenFileLink {
     pub line: Option<u32>,
 }
 
+/// Adds a file named in an answer to the conversation's project (sharing it, in a shared one).
+#[derive(Action, Clone, PartialEq)]
+#[action(namespace = chat, no_json)]
+pub struct ShareFile {
+    /// Relative to the session's folder, or absolute.
+    pub path: String,
+}
+
+/// Adds every file of the conversation's folder to its project (asks first).
+#[derive(Action, Clone, PartialEq, Default)]
+#[action(namespace = chat, no_json)]
+pub struct ShareAllFiles;
+
 impl EventEmitter<ChatEvent> for ChatView {}
 
 /// A side chat's history from its conversation (see [`ChatView::set_inherited_prompts`]).

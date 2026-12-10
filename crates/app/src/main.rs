@@ -31,6 +31,7 @@ mod panels;
 mod perf;
 mod persist;
 mod pi_place;
+mod project_files;
 mod projects;
 mod relay;
 mod remote_ui;
@@ -169,6 +170,7 @@ fn main() {
         settings::apply_pi_program(cx);
         cx.set_global(projects::Projects::load());
         shared_projects::init(cx);
+        project_files::init(cx);
         cx.set_global(ui_state::UiState::load(
             ui_state::UiState::path().as_deref(),
         ));

@@ -33,7 +33,7 @@ use crate::ui::{AppIcon, TOP_BAR_HEIGHT, TRAFFIC_LIGHT_INSET, WindowDrag};
 use crate::ui_state::UiState;
 
 /// How many of a project's newest files its Files row lists.
-const RECENT_ARTIFACTS: usize = 3;
+const RECENT_ARTIFACTS: usize = 5;
 
 /// Session events carry the SSH host the session lives on (`None`: this computer).
 #[derive(Debug, Clone)]
@@ -69,6 +69,8 @@ pub enum SidebarEvent {
     ShowArtifacts(String),
     /// Show this file of this project's in Pistachio's viewer.
     OpenArtifact(String, PathBuf),
+    /// Take this file (its name in the project) out of this project (asks first).
+    RemoveProjectFile(String, String),
     /// Put a session (on this computer) in a project, or take it out of its project (`None`).
     MoveToProject(PathBuf, Option<String>),
 }
@@ -133,6 +135,8 @@ pub struct Sidebar {
     typed: HashMap<(Option<HostId>, PathBuf), TypedName>,
     /// The typing animation's repaint loop is running (only while a name is being typed).
     typing_ticking: bool,
+    /// A shared project's file is on its way to Drive: its spinner turns.
+    sharing_ticking: bool,
     sessions: Vec<SessionSummary>,
     /// Session files being moved to the trash: hidden from the list right away, also from
     /// scans that finish before the trash does.
@@ -201,6 +205,7 @@ impl Sidebar {
             spinner: None,
             typed: HashMap::new(),
             typing_ticking: false,
+            sharing_ticking: false,
             sessions: Vec::new(),
             trashing: HashSet::new(),
             active: None,
@@ -292,10 +297,17 @@ impl Sidebar {
         let Some(projects) = cx.try_global::<crate::projects::Projects>() else {
             return;
         };
-        let folders: Vec<(String, PathBuf)> = projects
+        let folders: Vec<(String, PathBuf, PathBuf, bool)> = projects
             .list()
             .iter()
-            .filter_map(|project| Some((project.id.clone(), projects.artifacts(&project.id)?)))
+            .filter_map(|project| {
+                Some((
+                    project.id.clone(),
+                    projects.artifacts(&project.id)?,
+                    projects.folder(&project.id)?,
+                    project.shared.is_some(),
+                ))
+            })
             .collect();
         self._artifacts_refresh = cx.spawn(async move |this, cx| {
             let artifacts = cx
@@ -303,17 +315,63 @@ impl Sidebar {
                 .spawn(async move {
                     folders
                         .into_iter()
-                        .map(|(id, dir)| (id, projects::recent_artifacts(&dir, RECENT_ARTIFACTS)))
+                        .map(|(id, dir, folder, shared)| {
+                            let mut artifacts = projects::recent_artifacts(&dir, RECENT_ARTIFACTS);
+                            projects::with_states(&folder, shared, &mut artifacts);
+                            (id, artifacts)
+                        })
                         .collect::<HashMap<_, _>>()
                 })
                 .await;
             let _ = this.update(cx, |this, cx| {
                 if this.artifacts != artifacts {
                     this.artifacts = artifacts;
+                    this.tick_while_sharing(cx);
                     cx.notify();
                 }
             });
         });
+    }
+
+    /// Whether a shared project's file shown in the list is on its way to Drive.
+    fn sharing(&self, cx: &App) -> bool {
+        let Some(projects) = cx.try_global::<crate::projects::Projects>() else {
+            return false;
+        };
+        self.artifacts.iter().any(|(id, artifacts)| {
+            projects
+                .get(id)
+                .is_some_and(|project| project.shared.is_some())
+                && artifacts
+                    .recent
+                    .iter()
+                    .any(|artifact| !artifact.state.synced)
+        })
+    }
+
+    /// Repaints every frame while a file's spinner shows.
+    fn tick_while_sharing(&mut self, cx: &mut Context<Self>) {
+        if self.sharing_ticking || !self.sharing(cx) {
+            return;
+        }
+        self.sharing_ticking = true;
+        cx.spawn(async move |this, cx| {
+            loop {
+                cx.background_executor()
+                    .timer(crate::ui::spinner::FRAME)
+                    .await;
+                let more = this.update(cx, |this, cx| {
+                    let more = this.sharing(cx);
+                    this.sharing_ticking = more;
+                    cx.notify();
+                    more
+                });
+                if !matches!(more, Ok(true)) {
+                    break;
+                }
+            }
+        })
+        .detach();
     }
 
     /// Lists projects' files again whenever something in the projects folder changes.
@@ -1016,8 +1074,36 @@ impl Sidebar {
                 cx,
             ));
             if files_open {
+                let problem = crate::shared_projects::problem(project, cx);
+                let me = cx
+                    .try_global::<crate::google::Google>()
+                    .and_then(|google| google.account())
+                    .map(|account| account.email.to_lowercase());
+                let owner = project
+                    .shared
+                    .as_ref()
+                    .map(|shared| shared.owner.to_lowercase());
                 for artifact in &artifacts.recent {
-                    list = list.child(rows::artifact_row(&project.id, artifact, now, cx));
+                    let status = match &project.shared {
+                        None => rows::FileStatus::Local,
+                        Some(_) if artifact.state.synced => rows::FileStatus::Shared,
+                        Some(_) => match &problem {
+                            Some(problem) => rows::FileStatus::Failed(problem.text.clone()),
+                            None => rows::FileStatus::Sharing,
+                        },
+                    };
+                    // A shared project's file is removed by who added it, or by the owner.
+                    let removable = project.shared.is_none()
+                        || artifact.state.tracked
+                        || (me.is_some() && me == owner);
+                    list = list.child(rows::artifact_row(
+                        &project.id,
+                        artifact,
+                        status,
+                        removable,
+                        now,
+                        cx,
+                    ));
                 }
                 if artifacts.total > artifacts.recent.len() {
                     list = list.child(rows::all_files_row(&project.id, artifacts.total, cx));

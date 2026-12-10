@@ -13,6 +13,7 @@
 pub mod remote;
 pub mod shared;
 pub mod sync;
+pub mod tracked;
 
 use std::io;
 use std::path::{Path, PathBuf};
@@ -213,6 +214,50 @@ pub struct Artifact {
     /// Its path in the artifacts folder (`charts/q3.png`).
     pub name: String,
     pub modified: SystemTime,
+    /// How it stands (see [`with_states`]); default until then.
+    pub state: FileState,
+}
+
+/// How one of a project's files stands.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct FileState {
+    /// Added from this computer ([`tracked`]): its source is followed.
+    pub tracked: bool,
+    /// Tracked, and its source is gone from this computer (the project keeps it).
+    pub missing: bool,
+    /// Shared project: the copy here is the one in Drive (else it is on its way).
+    pub synced: bool,
+}
+
+/// Fills in the [`FileState`] of `artifacts`, files of the project in `project_folder`:
+/// tracked or not, and, with `shared`, whether the last sync round left them as they are now.
+pub fn with_states(project_folder: &Path, shared: bool, artifacts: &mut Artifacts) {
+    let tracked = tracked::load(project_folder);
+    let missing = tracked::missing(&tracked);
+    let synced = if shared {
+        remote::load_state(&project_folder.join(shared::SYNC_STATE))
+    } else {
+        std::collections::BTreeMap::new()
+    };
+    for artifact in &mut artifacts.recent {
+        let in_sync = synced.get(&artifact.name).is_some_and(|last| {
+            std::fs::metadata(&artifact.path).is_ok_and(|meta| {
+                let modified_ms = meta
+                    .modified()
+                    .ok()
+                    .and_then(|time| time.duration_since(UNIX_EPOCH).ok())
+                    .map_or(0, |since| {
+                        u64::try_from(since.as_millis()).unwrap_or(u64::MAX)
+                    });
+                meta.len() == last.size && modified_ms == last.modified_ms
+            })
+        });
+        artifact.state = FileState {
+            tracked: tracked.contains_key(&artifact.name),
+            missing: missing.contains(&artifact.name),
+            synced: in_sync,
+        };
+    }
 }
 
 /// The newest files of an artifacts folder.
@@ -262,6 +307,7 @@ pub fn recent_artifacts(dir: &Path, limit: usize) -> Artifacts {
                     path,
                     name,
                     modified,
+                    state: FileState::default(),
                 });
             }
         }

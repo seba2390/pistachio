@@ -908,6 +908,107 @@ impl MainWindow {
         self.open_in_files(PathBuf::from(&link.path), link.line, window, cx);
     }
 
+    /// Adds a file named in an answer to the conversation's project.
+    fn share_file(
+        &mut self,
+        share: &crate::chat::ShareFile,
+        _: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let session = self.chat.read(cx).session().read(cx);
+        let (Some(project), None) = (session.project().map(str::to_owned), session.host()) else {
+            return;
+        };
+        let path = session.cwd().join(&share.path);
+        crate::project_files::add(cx, &project, vec![(path, None)]);
+    }
+
+    /// Asks, then adds every file of the conversation's folder (as git sees it: ignored files
+    /// left out) to its project, each at its path in the folder.
+    fn share_all_files(
+        &mut self,
+        _: &crate::chat::ShareAllFiles,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let session = self.chat.read(cx).session().read(cx);
+        let (Some(project), None) = (session.project().map(str::to_owned), session.host()) else {
+            return;
+        };
+        let Some(project_name) = cx
+            .global::<crate::projects::Projects>()
+            .get(&project)
+            .map(|project| project.name.clone())
+        else {
+            return;
+        };
+        let label = crate::project_files::add_label(&project, cx).unwrap_or("Add");
+        let root = session.cwd().to_path_buf();
+        cx.spawn_in(window, async move |_, cx| {
+            let (files, cut, bytes) = cx
+                .background_executor()
+                .spawn({
+                    let root = root.clone();
+                    async move {
+                        let (files, cut) = workspace::files::list_files(&root, SHARE_ALL_LIMIT);
+                        let bytes: u64 = files
+                            .iter()
+                            .filter_map(|file| std::fs::metadata(root.join(file)).ok())
+                            .map(|meta| meta.len())
+                            .sum();
+                        (files, cut, bytes)
+                    }
+                })
+                .await;
+            let _ = cx.update(|window, cx| {
+                if files.is_empty() {
+                    window.push_notification(
+                        Notification::info("This folder has no files to add."),
+                        cx,
+                    );
+                    return;
+                }
+                let count = files.len();
+                let size = crate::model_store::size_label(bytes);
+                let more = if cut {
+                    format!(" (the first {count}; the folder has more)")
+                } else {
+                    String::new()
+                };
+                let what = if label.starts_with("Share") {
+                    "shares them with its members and keeps sharing their changes"
+                } else {
+                    "copies them into it and keeps their changes"
+                };
+                window.open_alert_dialog(cx, move |alert, _, _| {
+                    let files = files.clone();
+                    let (project, root) = (project.clone(), root.clone());
+                    alert
+                        .title(format!("Add {count} files ({size}) to “{project_name}”?"))
+                        .description(format!(
+                            "Every file of this folder that git doesn't ignore{more}. The project \
+                             {what}."
+                        ))
+                        .confirm()
+                        .ok_text(if label.starts_with("Share") {
+                            "Share all"
+                        } else {
+                            "Add all"
+                        })
+                        .on_ok(move |_, _, cx| {
+                            let paths = files
+                                .iter()
+                                .map(|file| (root.join(file), Some(file.clone())))
+                                .collect();
+                            crate::project_files::add(cx, &project, paths);
+                            true
+                        })
+                });
+            });
+        })
+        .detach();
+    }
+
     /// Shows a file in the Files tab, opening the panel or the tab if needed. (Not through
     /// [`Self::show_files`], which closes the panel when that tab is already shown.)
     fn open_in_files(
@@ -1594,6 +1695,9 @@ impl MainWindow {
                 self.confirm_delete_project(id.clone(), window, cx);
             }
             SidebarEvent::ShowArtifacts(id) => self.show_artifacts(id, cx),
+            SidebarEvent::RemoveProjectFile(id, name) => {
+                self.confirm_remove_project_file(id.clone(), name.clone(), window, cx);
+            }
             SidebarEvent::OpenArtifact(id, path) => {
                 self.open_artifact(id, path.clone(), window, cx);
             }
@@ -3598,6 +3702,9 @@ impl Focusable for MainWindow {
     }
 }
 
+/// The most files "Share all files" adds at once.
+const SHARE_ALL_LIMIT: usize = 2_000;
+
 impl Render for MainWindow {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let _timer = crate::perf::render("window");
@@ -3614,6 +3721,19 @@ impl Render for MainWindow {
             cx.theme().background,
             cx.theme().foreground,
             cx.theme().font_family.clone(),
+        );
+        // What the share buttons in this window's answers add files to.
+        let share_target = {
+            let session = self.chat.read(cx).session().read(cx);
+            session
+                .project()
+                .filter(|_| session.host().is_none() && !self.welcome)
+                .map(str::to_owned)
+        };
+        crate::project_files::set_share_target(
+            window.window_handle().window_id(),
+            share_target.as_deref(),
+            cx,
         );
         let settings = self.settings.as_ref().map(|(settings, _)| settings.clone());
         let skills = self
@@ -3724,6 +3844,8 @@ impl Render for MainWindow {
             .on_action(cx.listener(Self::show_diff))
             .on_action(cx.listener(Self::show_files))
             .on_action(cx.listener(Self::open_file_link))
+            .on_action(cx.listener(Self::share_file))
+            .on_action(cx.listener(Self::share_all_files))
             .on_action(cx.listener(Self::focus_composer))
             .on_action(cx.listener(Self::interrupt_agent))
             .on_action(cx.listener(Self::find_in_chat))
