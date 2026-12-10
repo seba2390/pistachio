@@ -6,6 +6,13 @@ All notable changes to PI-gui are listed here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- **Connection lights in the model menu.** A model you host yourself, on this computer or
+  another device (also from a session on an SSH host), has a light before its name: yellow
+  while Pistachio checks whether its server answers, green when it does, red when it doesn't.
+  Opening the menu checks again.
+
 ## [0.7.3] - 2026-12-10
 
 ### Fixed

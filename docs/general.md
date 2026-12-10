@@ -275,6 +275,11 @@ or another) or an API provider. It can also deploy a new model, on this device o
 saved as an SSH connection: it scans that device's hardware, suggests models that run well on
 it, and downloads and runs one there on request. The startup model and thinking level are set there too.
 
+In the model menu, a model you host yourself (on this computer or another device of yours) has
+a light before its name: yellow while Pistachio checks whether its server answers, then green
+when it does or red when it doesn't. Opening the menu checks again. For a session on an SSH
+host, the check runs from that host.
+
 ## Settings → General
 
 ```{image} /_static/screenshots/general-appearance-light.webp

@@ -251,6 +251,12 @@ Everything Pistachio does, in detail. For installation see the [README](../READM
   skill folders are not touched). They show read-only on the Skills page under "Comes with
   Pistachio", also before a session is open. So far there is one, `add-skill`, which walks pi
   through adding a new skill.
+- **Connection lights in the model menu**: a self-hosted model (its address, or its provider's,
+  in `models.json` is on this device or another device, not online) gets a light before its
+  name: yellow while its server is asked (`GET <base>/models`, as the Models dialog does), green
+  when it answers, red when it doesn't. Opening the menu checks again unless the last check is
+  under 15 seconds old; on an SSH host, the host's `models.json` and network are used
+  (`model_lights.rs`).
 - **Adding models**: "Add or change models…" in the model menu (or Settings → pi & models) starts
   with two choices. **Locally hosted model** asks whether it runs on this device or another one;
   nothing is assumed to run anywhere. On the chosen device Ollama, LM Studio, llama.cpp, MLX, vLLM,
