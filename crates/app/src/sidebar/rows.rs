@@ -596,14 +596,16 @@ pub fn members_row(
             ))
             .role(Role::Image)
             .aria_label(tip.clone())
+            // Drawn like the account's circle at the bottom: the same size and text, so the
+            // initial sits in the middle.
             .flex_none()
-            .size(px(20.))
+            .size(px(22.))
             .rounded_full()
             .flex()
             .items_center()
             .justify_center()
-            .text_size(px(10.))
-            .font_weight(FontWeight::MEDIUM)
+            .text_xs()
+            .font_weight(FontWeight::SEMIBOLD)
             .map(|this| {
                 if member.joined {
                     this.bg(hsla(hue, 0.55, if dark { 0.35 } else { 0.85 }, 1.))
@@ -637,7 +639,7 @@ pub fn members_row(
                 .role(Role::Button)
                 .aria_label("Invite people")
                 .flex_none()
-                .size(px(20.))
+                .size(px(22.))
                 .rounded_full()
                 .flex()
                 .items_center()
