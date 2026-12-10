@@ -44,6 +44,10 @@ All notable changes to PI-gui are listed here. The format follows
   that its files download to your computer: any web page or email can open a join link.
 - **Release builds give secrets only to the steps that use them**, and every GitHub Action is
   pinned to an exact commit.
+- **One set of names for what a project shares.** A shared project's settings now say
+  **Everything**, **Files only** and **Only what I share**, as the card after making one does;
+  a local project's say **Agent's files** and **Only what I add**.
+- **The Projects documentation is rewritten** to be shorter and in the order you meet things.
 - **Share one conversation.** In a shared project that doesn't share everything, a chat or Code
   session is shared on its own with the share icon on its sidebar row or **Share** at the top
   right of the window. Shared ones show a green people icon; **Shared** → **Stop sharing**

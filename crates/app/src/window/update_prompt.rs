@@ -574,7 +574,7 @@ pub(super) const SHARING_CHOICES: [(::projects::Sharing, AppIcon, &str, &str); 3
         ::projects::Sharing::Manual,
         AppIcon::Share,
         "Only what I share",
-        "Share buttons on files and on file links",
+        "You share files and conversations one by one",
     ),
 ];
 

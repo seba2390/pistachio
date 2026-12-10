@@ -13,12 +13,17 @@ use super::members::member_list;
 use crate::projects::Projects;
 use crate::ui::dialog::{on_submit, open_form_dialog};
 
-/// The ways a project can take files and conversations in by itself, as the segments show them.
-const SEGMENTS: [(Sharing, &str); 3] = [
-    (Sharing::Everything, "Everything"),
-    (Sharing::Files, "Files"),
-    (Sharing::Manual, "By hand"),
-];
+/// The ways a project can take files and conversations in by itself, as the segments show them:
+/// a shared project's are the names the card after making one uses.
+fn segment_label(sharing: Sharing, shared: bool) -> &'static str {
+    match (sharing, shared) {
+        (Sharing::Everything, _) => "Everything",
+        (Sharing::Files, true) => "Files only",
+        (Sharing::Files, false) => "Agent's files",
+        (Sharing::Manual, true) => "Only what I share",
+        (Sharing::Manual, false) => "Only what I add",
+    }
+}
 
 impl MainWindow {
     /// The settings dialog of project `id`.
@@ -78,11 +83,12 @@ impl MainWindow {
                 .border_1()
                 .border_color(border)
                 .overflow_hidden();
-            for (index, (sharing, label)) in SEGMENTS
+            for (index, sharing) in [Sharing::Everything, Sharing::Files, Sharing::Manual]
                 .into_iter()
-                .filter(|(sharing, _)| shared || *sharing != Sharing::Everything)
+                .filter(|sharing| shared || *sharing != Sharing::Everything)
                 .enumerate()
             {
+                let label = segment_label(sharing, shared);
                 let picked = project.sharing == sharing;
                 let id = id.clone();
                 segments = segments.child(
@@ -127,7 +133,7 @@ impl MainWindow {
                      they change."
                 }
                 (Sharing::Manual, true) => {
-                    "Nothing is shared until you press share on a file or a file link."
+                    "Nothing is shared until you share a file or a conversation yourself."
                 }
                 (Sharing::Manual, false) => "Files join when you add them yourself.",
             };

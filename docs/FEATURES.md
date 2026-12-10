@@ -49,7 +49,9 @@ Everything Pistachio does, in detail. For installation see the [README](../READM
   the project's name, never of its files folder: Pistachio copies files in itself. A file joins
   from the share button left of a file link in an answer (on hover), from the Files tab (a
   button per file, and Share all files, which asks with the count and size), or by itself, as
-  the project's sharing mode says (Everything, Files, or By hand, the default): what the agent
+  the project's sharing mode says (`Sharing`: Everything, Files or Manual, the default, shown
+  as Everything / Files only / Only what I share in a shared project and Agent's files / Only
+  what I add in a local one): what the agent
   wrote or edited in a run, and documents its commands made in the folder, when the run ends.
   A joined file is followed (`tracked.json`: copied again when it changes, renamed with it, kept
   when deleted here and shown "deleted here"); Remove from the project, on its sidebar row,
