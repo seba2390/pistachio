@@ -395,6 +395,25 @@ impl Drive {
         }
     }
 
+    /// Changes the role `permission` gives on the file `id` (`reader`, `writer`).
+    pub fn set_role(&self, id: &str, permission: &str, role: &str) -> anyhow::Result<()> {
+        let response = self
+            .agent
+            .patch(format!(
+                "{}/files/{}/permissions/{}",
+                self.api,
+                segment(id),
+                segment(permission)
+            ))
+            .header("Authorization", self.auth()?)
+            .header("Content-Type", "application/json; charset=UTF-8")
+            .query("supportsAllDrives", "true")
+            .send(json!({ "role": role }).to_string());
+        http::text(response)
+            .map(drop)
+            .context("changing a member's access to a Drive file")
+    }
+
     /// Stops sharing the file `id` through `permission` (removes a member).
     pub fn unshare(&self, id: &str, permission: &str) -> anyhow::Result<()> {
         let response = self

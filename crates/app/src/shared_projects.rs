@@ -249,7 +249,12 @@ fn sync_one(drive: &Drive, job: &Job, me: &Account) -> anyhow::Result<(Round, Ve
         &job.artifacts,
         &job.shared.artifacts_id,
         &job.state,
-        Direction::Both,
+        // Who only reads gets the files; what they change here isn't shared.
+        if job.shared.can_write(&me.email) {
+            Direction::Both
+        } else {
+            Direction::Down
+        },
         me.label(),
     )?;
     if round.changed() {
@@ -341,6 +346,7 @@ fn members(drive: &Drive, shared: &Shared) -> anyhow::Result<Vec<Member>> {
             let owner = permission.role == "owner";
             Some(Member {
                 joined: owner || joined.contains(&email),
+                reader: shared::Access::of_role(&permission.role) == shared::Access::Read,
                 name: permission.display_name.unwrap_or_default(),
                 email,
                 owner,
@@ -409,6 +415,7 @@ fn make_folders(drive: &Drive, name: &str, me: &Account) -> anyhow::Result<Share
             name: me.name.clone(),
             joined: true,
             owner: true,
+            reader: false,
         }],
     })
 }
@@ -449,12 +456,81 @@ pub fn create(
     .detach();
 }
 
-/// Shares project `id` with `emails`; Google emails them the invitation. `done` hears how
-/// many were invited, or the first failure.
+/// Whether this Google account may change shared project `id`'s files (yes for a project
+/// that isn't shared).
+pub fn can_write(project: &projects::Project, cx: &App) -> bool {
+    let Some(shared) = &project.shared else {
+        return true;
+    };
+    cx.try_global::<Google>()
+        .and_then(|google| google.account())
+        .is_none_or(|me| shared.can_write(&me.email))
+}
+
+/// Gives member `email` of shared project `id` `access`. `done` hears how it went.
+#[allow(
+    dead_code,
+    reason = "the project settings page that sets it is being designed"
+)]
+pub fn set_access(
+    cx: &mut App,
+    id: &str,
+    email: String,
+    access: shared::Access,
+    done: impl FnOnce(Result<(), String>, &mut App) + 'static,
+) {
+    let Some(drive) = cx.global::<Google>().drive() else {
+        done(Err("Sign in with Google first.".into()), cx);
+        return;
+    };
+    let Some(shared) = cx
+        .global::<Projects>()
+        .get(id)
+        .and_then(|project| project.shared.clone())
+    else {
+        return;
+    };
+    let id = id.to_owned();
+    cx.spawn(async move |cx| {
+        let result = cx
+            .background_spawn(async move {
+                let permission = drive
+                    .permissions(&shared.folder_id)?
+                    .into_iter()
+                    .find(|permission| {
+                        permission
+                            .email_address
+                            .as_deref()
+                            .and_then(shared::email_key)
+                            .as_deref()
+                            == Some(email.as_str())
+                    })
+                    .ok_or_else(|| anyhow::anyhow!("{email} isn't in the project"))?;
+                drive.set_role(&shared.folder_id, &permission.id, access.role())?;
+                members(&drive, &shared)
+            })
+            .await;
+        cx.update(|cx| match result {
+            Ok(members) => {
+                set_members(cx, &id, members);
+                done(Ok(()), cx);
+            }
+            Err(error) => {
+                Google::check_signed_out(&error, cx);
+                done(Err(friendly(&error)), cx);
+            }
+        });
+    })
+    .detach();
+}
+
+/// Shares project `id` with `emails`, with `access`; Google emails them the invitation.
+/// `done` hears how many were invited, or the first failure.
 pub fn invite(
     cx: &mut App,
     id: &str,
     emails: Vec<String>,
+    access: shared::Access,
     done: impl FnOnce(Result<usize, String>, &mut App) + 'static,
 ) {
     let Some(drive) = cx.global::<Google>().drive() else {
@@ -474,7 +550,7 @@ pub fn invite(
             .background_spawn(async move {
                 let message = shared::invite_message(&project.name, &shared.folder_id);
                 for email in &emails {
-                    drive.share(&shared.folder_id, email, "writer", Some(&message))?;
+                    drive.share(&shared.folder_id, email, access.role(), Some(&message))?;
                 }
                 Ok::<_, anyhow::Error>((emails.len(), members(&drive, &shared)?))
             })

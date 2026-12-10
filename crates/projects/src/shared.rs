@@ -60,6 +60,49 @@ pub struct Member {
     /// Whether the Drive folder is theirs.
     #[serde(default)]
     pub owner: bool,
+    /// Whether they may only read (they get the files; what they add isn't shared).
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub reader: bool,
+}
+
+/// What a member may do in a shared project.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum Access {
+    /// Get the files, and see who is in it.
+    Read,
+    /// Also add, change and remove files.
+    #[default]
+    Write,
+}
+
+impl Access {
+    /// Their role on the Drive folder.
+    pub fn role(self) -> &'static str {
+        match self {
+            Self::Read => "reader",
+            Self::Write => "writer",
+        }
+    }
+
+    /// The access a Drive role gives.
+    pub fn of_role(role: &str) -> Self {
+        match role {
+            "owner" | "organizer" | "fileOrganizer" | "writer" => Self::Write,
+            _ => Self::Read,
+        }
+    }
+}
+
+impl Shared {
+    /// Whether `email` may change the project's files: yes unless the members as last read
+    /// say they only read.
+    pub fn can_write(&self, email: &str) -> bool {
+        let email = email.trim().to_lowercase();
+        !self
+            .members
+            .iter()
+            .any(|member| member.email == email && member.reader)
+    }
 }
 
 impl Member {
@@ -243,5 +286,25 @@ mod tests {
             ..member
         };
         assert_eq!(named.initial(), "Ø");
+    }
+
+    #[test]
+    fn readers_cannot_write() {
+        let member = |email: &str, reader| Member {
+            email: email.into(),
+            reader,
+            ..Member::default()
+        };
+        let shared = Shared {
+            members: vec![member("ann@x.dk", false), member("bo@x.dk", true)],
+            ..Shared::default()
+        };
+        assert!(shared.can_write("Ann@x.dk"));
+        assert!(!shared.can_write(" BO@x.dk"));
+        // Not (yet) among the members read: may write, Drive decides.
+        assert!(shared.can_write("cy@x.dk"));
+        assert_eq!(Access::of_role("writer"), Access::Write);
+        assert_eq!(Access::of_role("commenter"), Access::Read);
+        assert_eq!(Access::Read.role(), "reader");
     }
 }

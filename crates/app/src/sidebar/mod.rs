@@ -1094,8 +1094,8 @@ impl Sidebar {
                     };
                     // A shared project's file is removed by who added it, or by the owner.
                     let removable = project.shared.is_none()
-                        || artifact.state.tracked
-                        || (me.is_some() && me == owner);
+                        || (crate::shared_projects::can_write(project, cx)
+                            && (artifact.state.tracked || (me.is_some() && me == owner)));
                     list = list.child(rows::artifact_row(
                         &project.id,
                         artifact,

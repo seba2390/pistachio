@@ -150,16 +150,22 @@ impl MainWindow {
                 }
                 window.close_dialog(cx);
                 let handle = window.window_handle();
-                shared_projects::invite(cx, &id, emails, move |result, cx| {
-                    let notification = match result {
-                        Ok(1) => Notification::success("Invitation sent"),
-                        Ok(count) => Notification::success(format!("{count} invitations sent")),
-                        Err(error) => Notification::error(format!("Couldn't invite: {error}")),
-                    };
-                    let _ = handle.update(cx, |_, window, cx| {
-                        window.push_notification(notification, cx);
-                    });
-                });
+                shared_projects::invite(
+                    cx,
+                    &id,
+                    emails,
+                    projects::shared::Access::Write,
+                    move |result, cx| {
+                        let notification = match result {
+                            Ok(1) => Notification::success("Invitation sent"),
+                            Ok(count) => Notification::success(format!("{count} invitations sent")),
+                            Err(error) => Notification::error(format!("Couldn't invite: {error}")),
+                        };
+                        let _ = handle.update(cx, |_, window, cx| {
+                            window.push_notification(notification, cx);
+                        });
+                    },
+                );
             }
         });
         let focus = input.focus_handle(cx);

@@ -234,6 +234,9 @@ fn made_files(
 /// What adding a file to project `id` is called: sharing it, in a shared project.
 pub fn add_label(id: &str, cx: &App) -> Option<&'static str> {
     let project = cx.try_global::<Projects>()?.get(id)?;
+    if !crate::shared_projects::can_write(project, cx) {
+        return None;
+    }
     Some(if project.shared.is_some() {
         "Share in the project"
     } else {
