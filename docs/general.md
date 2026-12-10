@@ -36,6 +36,8 @@ that belong to them.
   opens the New project page (Chat and Code likewise open their start screens).
   **New project**, above the search field, opens a page in the middle of the window: pick
   **Local** or **Shared**, name the project and click **Create project** (or press Enter).
+  The project's start screen follows: **New session** (in a recent folder or one you choose)
+  and **New chat** side by side, each starting a conversation in the project.
   **Back** leaves the page without making one. A project folds open to show its files and its
   conversations, chats and Code sessions together, each marked with its icon. Conversations
   in a project no longer show under Chat or Code.

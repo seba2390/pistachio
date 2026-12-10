@@ -516,3 +516,28 @@ fn an_update_check_shows_one_notification(cx: &mut TestAppContext) {
     cx.run_until_parked();
     assert_eq!(count(cx), 0);
 }
+
+#[gpui_kit::test]
+fn a_new_project_offers_a_session_and_a_chat(cx: &mut TestAppContext) {
+    let dir = tempfile::tempdir().unwrap();
+    let (window, cx) = open(fake_pi(), Vec::new(), cx);
+    let store = projects::Store::new(dir.path().join("projects"));
+    let id = cx.update(|_, cx| {
+        cx.set_global(crate::projects::Projects::with_store(Some(store)));
+        crate::projects::Projects::create(cx, "GGG").unwrap().id
+    });
+    act(&window, cx, |this, _, cx| {
+        this.welcome_project = Some(id.clone());
+        cx.notify();
+    });
+    let session = cx.debug_bounds("welcome-project:session").unwrap();
+    let chat = cx.debug_bounds("welcome-project:chat").unwrap();
+    // Side by side, the session first, with room between them.
+    assert_eq!(session.origin.y, chat.origin.y);
+    assert!(chat.origin.x - (session.origin.x + session.size.width) >= gpui_kit::px(40.));
+    // Starting something leaves the project's start screen.
+    act(&window, cx, |this, window, cx| {
+        this.new_in_project(id.clone(), Mode::Chat, window, cx);
+    });
+    assert!(cx.read(|cx| window.read(cx).welcome_project.is_none()));
+}

@@ -20,10 +20,11 @@ use crate::ui::{AppIcon, QuietButton as _};
 const FIELD_WIDTH: Pixels = px(280.);
 
 pub enum NewProjectEvent {
-    /// Made (or given up on): back to what was shown before. `error` says why sharing failed;
-    /// the project is then made, but only on this computer. `shared`: the shared project made
+    /// Made: its start screen shows. `project` is its id; `error` says why sharing failed (the
+    /// project is then made, but only on this computer). `shared`: the shared project made
     /// (id, name).
     Done {
+        project: String,
         error: Option<String>,
         shared: Option<(String, String)>,
     },
@@ -162,7 +163,8 @@ impl NewProjectPage {
         };
         if !self.shared {
             match Projects::create(cx, &name) {
-                Ok(_) => cx.emit(NewProjectEvent::Done {
+                Ok(project) => cx.emit(NewProjectEvent::Done {
+                    project: project.id,
                     error: None,
                     shared: None,
                 }),
@@ -204,6 +206,7 @@ impl NewProjectPage {
         self.creating = false;
         if let Some((id, name)) = made.take() {
             cx.emit(NewProjectEvent::Done {
+                project: id.clone(),
                 error: None,
                 shared: Some((id, name)),
             });

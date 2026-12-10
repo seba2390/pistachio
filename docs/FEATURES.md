@@ -36,7 +36,7 @@ Everything Pistachio does, in detail. For installation see the [README](../READM
   that the shell is only asked for it.
 - **Projects**: conversations about one thing, Chat and Code alike, kept together with a shared
   artifacts folder. The sidebar's Projects tab (⌘3) lists them ("New project" above the search field
-  opens a page in the chat column, like the welcome screen: Local or Shared, a name, Create); each folds open to a Files row (the 3 newest artifacts, shown on click in Pistachio's picture, PDF or text viewer, a
+  opens a page in the chat column, like the welcome screen: Local or Shared, a name, Create; then the project's start screen, one π over New session (recent folders or Choose a folder…, no SSH hosts) and New chat, divided by a line, both in the project); each folds open to a Files row (the 3 newest artifacts, shown on click in Pistachio's picture, PDF or text viewer, a
   picture with the project's others to browse; Office documents open in their app; and
   "Open in Finder" for the folder, refreshed by a file watcher) and its conversations of both
   modes, marked with an icon; those leave the Chat and Code lists. A project has buttons for a

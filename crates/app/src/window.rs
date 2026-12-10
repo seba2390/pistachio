@@ -212,6 +212,9 @@ pub struct MainWindow {
     keep_skills: bool,
     /// The welcome screen is showing (no session open yet; `chat` is an idle placeholder).
     welcome: bool,
+    /// The project the welcome screen is for (just made): it offers a coding session and a
+    /// chat in it.
+    welcome_project: Option<String>,
     /// The welcome screen's animated background.
     pi_field: Entity<crate::ui::PiField>,
     sidebar_open: bool,
@@ -438,6 +441,7 @@ impl MainWindow {
             after_remote: Vec::new(),
             pending_latest: None,
             welcome: true,
+            welcome_project: None,
             finished: HashSet::new(),
             pi_field: cx.new(|_| crate::ui::PiField::new()),
             models_reload: Vec::new(),
@@ -1211,6 +1215,7 @@ impl MainWindow {
     fn show_chat(&mut self, chat: Entity<ChatView>, window: &mut Window, cx: &mut Context<Self>) {
         let previous = std::mem::replace(&mut self.chat, chat.clone());
         self.welcome = false;
+        self.welcome_project = None;
         if previous.entity_id() != chat.entity_id() {
             previous.update(cx, |previous, cx| previous.set_visible(false, window, cx));
         }
@@ -3619,7 +3624,7 @@ impl MainWindow {
                         .text_color(muted),
                 )
                 .dropdown_menu_with_anchor(Anchor::TopCenter, move |menu, _, cx| {
-                    welcome_menu(menu, weak.clone(), cx)
+                    welcome_menu(menu, weak.clone(), None, cx)
                 })
                 .into_any_element(),
         };
@@ -3644,6 +3649,14 @@ impl MainWindow {
                     .child(detail),
             )
             .child(div().pt_2().child(crate::demo::mark("welcome-new", button)));
+        let content = match self
+            .welcome_project
+            .clone()
+            .filter(|id| cx.global::<crate::projects::Projects>().get(id).is_some())
+        {
+            Some(project) => self.render_project_welcome(project, cx),
+            None => content.into_any_element(),
+        };
         // The field is its own cached view: its frames re-render only it, and nothing runs
         // while it is still.
         div()
@@ -3663,11 +3676,102 @@ impl MainWindow {
     }
 }
 
+impl MainWindow {
+    /// A just-made project's start screen: one π over two columns, a coding session (in a
+    /// recent folder or a chosen one) and a chat, each in the project.
+    fn render_project_welcome(&self, project: String, cx: &mut Context<Self>) -> AnyElement {
+        let theme = cx.theme();
+        let (muted, foreground, border) = (theme.muted_foreground, theme.foreground, theme.border);
+        let accent = crate::theme::palette(cx).accent;
+        let column = |key: &'static str,
+                      headline: &'static str,
+                      detail: &'static str,
+                      button: AnyElement| {
+            v_flex()
+                .debug_selector(move || format!("welcome-project:{key}"))
+                .w(px(240.))
+                .items_center()
+                .gap_3()
+                .child(div().text_xl().text_color(foreground).child(headline))
+                .child(
+                    div()
+                        .min_h(px(40.))
+                        .text_sm()
+                        .text_center()
+                        .text_color(muted)
+                        .child(detail),
+                )
+                .child(div().pt_2().child(button))
+        };
+        let weak = cx.weak_entity();
+        let session = {
+            let project = project.clone();
+            Button::new("welcome-project-session")
+                .quiet_outline(AppIcon::SquarePen, cx)
+                .label("New session")
+                .child(
+                    component::Icon::new(IconName::ChevronDown)
+                        .small()
+                        .text_color(muted),
+                )
+                .dropdown_menu_with_anchor(Anchor::TopCenter, move |menu, _, cx| {
+                    welcome_menu(menu, weak.clone(), Some(project.clone()), cx)
+                })
+                .into_any_element()
+        };
+        let chat = Button::new("welcome-project-chat")
+            .quiet_outline(AppIcon::SquarePen, cx)
+            .label("New chat")
+            .child(
+                div()
+                    .text_sm()
+                    .text_color(muted)
+                    .child(crate::actions::NEW_CHAT_KEYS),
+            )
+            .on_click(cx.listener(move |this, _, window, cx| {
+                this.new_in_project(project.clone(), Mode::Chat, window, cx);
+            }))
+            .into_any_element();
+        v_flex()
+            .size_full()
+            .items_center()
+            .justify_center()
+            .gap_8()
+            .px_6()
+            .child(
+                component::Icon::from(AppIcon::PiSerif)
+                    .size_16()
+                    .text_color(accent),
+            )
+            .child(
+                h_flex()
+                    .items_stretch()
+                    .gap(px(40.))
+                    .child(column(
+                        "session",
+                        "Start a coding session",
+                        "Works in a folder on this computer.",
+                        session,
+                    ))
+                    .child(div().flex_none().w(px(1.)).bg(border))
+                    .child(column(
+                        "chat",
+                        "Start a chat",
+                        "A conversation; what it makes goes to Files.",
+                        chat,
+                    )),
+            )
+            .into_any_element()
+    }
+}
+
 /// The welcome screen's "New session" menu: recent folders (checked now, not at startup),
-/// "Choose a folder…", and SSH hosts.
+/// "Choose a folder…", and SSH hosts. For `project`, the session is in it, and SSH hosts
+/// aren't offered (sessions there are in no project).
 fn welcome_menu(
     mut menu: component::menu::PopupMenu,
     window_view: WeakEntity<MainWindow>,
+    project: Option<String>,
     cx: &mut Context<component::menu::PopupMenu>,
 ) -> component::menu::PopupMenu {
     let home = cx.global::<AppConfig>().home.clone();
@@ -3715,9 +3819,15 @@ fn welcome_menu(
                                 .child(parent.clone()),
                         )
                 })
-                .on_click(move |_, window, cx| {
-                    let folder = folder.clone();
-                    let _ = view.update(cx, |this, cx| this.new_chat_in(folder, window, cx));
+                .on_click({
+                    let project = project.clone();
+                    move |_, window, cx| {
+                        let folder = folder.clone();
+                        let _ = view.update(cx, |this, cx| match &project {
+                            Some(id) => this.start_in_project(id.clone(), folder, window, cx),
+                            None => this.new_chat_in(folder, window, cx),
+                        });
+                    }
                 }),
             );
         }
@@ -3727,10 +3837,19 @@ fn welcome_menu(
     menu = menu.item(
         component::menu::PopupMenuItem::new("Choose a folder…")
             .icon(IconName::FolderOpen)
-            .on_click(move |_, window, cx| {
-                let _ = view.update(cx, |this, cx| this.choose_folder(None, window, cx));
+            .on_click({
+                let project = project.clone();
+                move |_, window, cx| {
+                    let _ = view.update(cx, |this, cx| match &project {
+                        Some(id) => this.choose_folder_for_project(id.clone(), window, cx),
+                        None => this.choose_folder(None, window, cx),
+                    });
+                }
             }),
     );
+    if project.is_some() {
+        return menu;
+    }
     let hosts: Vec<(HostId, String, crate::hosts::HostStatus)> = {
         let hosts = crate::hosts::hosts(cx);
         let hosts = hosts.read(cx);

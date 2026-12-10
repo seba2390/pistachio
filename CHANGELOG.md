@@ -40,6 +40,8 @@ All notable changes to PI-gui are listed here. The format follows
   again, and another account lists only its own.
 - **Removing someone from a shared project is instant.** They leave the list at once; Drive
   follows in the background, and they come back if it fails.
+- **A new project starts with a session or a chat.** Its start screen shows **New session**
+  and **New chat** side by side under one π, each starting a conversation in the project.
 - **An invitation opens Pistachio in Projects.**
 - **Clearer problems, in a box that says what to do.** A saved SSH connection that fails shows
   why under it, in full, with **Connect again**; when macOS may be blocking the local network,

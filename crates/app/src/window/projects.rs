@@ -32,8 +32,16 @@ impl MainWindow {
             &page,
             window,
             |this, _, event: &NewProjectEvent, window, cx| match event {
-                NewProjectEvent::Done { error, shared } => {
+                NewProjectEvent::Done {
+                    project,
+                    error,
+                    shared,
+                } => {
                     this.close_new_project(cx);
+                    // Its start screen: a coding session or a chat in it.
+                    let mode = this.mode(cx);
+                    this.show_welcome(mode, window, cx);
+                    this.welcome_project = Some(project.clone());
                     // Shared: how it shares by itself.
                     if let Some((project, name)) = shared.clone() {
                         this.show_prompt(
@@ -306,7 +314,7 @@ impl MainWindow {
         })
     }
 
-    fn choose_folder_for_project(
+    pub(super) fn choose_folder_for_project(
         &mut self,
         id: String,
         window: &mut Window,
@@ -332,7 +340,7 @@ impl MainWindow {
 
     /// Shows a new local conversation in `folder` that joins project `id` with its first
     /// message.
-    fn start_in_project(
+    pub(super) fn start_in_project(
         &mut self,
         id: String,
         folder: PathBuf,
