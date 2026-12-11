@@ -1376,10 +1376,11 @@ impl Render for Sidebar {
             self.render_list(cx)
         };
         let projects_tab = self.projects_tab;
-        // `None` in a build that can't sign in to Google; else the account, if signed in.
+        // `None` in a build that can't sign in to Google, and outside the Projects tab (the
+        // account is for shared projects); else the account, if signed in.
         let account = cx
             .try_global::<crate::google::Google>()
-            .filter(|google| google.available())
+            .filter(|google| projects_tab && google.available())
             .map(|google| (google.account().cloned(), google.signing_in()));
 
         v_flex()

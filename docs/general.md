@@ -76,7 +76,8 @@ same. Everyone needs Pistachio and a Google account, but not the Google Drive ap
 
 **Sign in.** The first time you make a shared project, click **Sign in with Google**. Google's
 page opens in your browser: allow Pistachio to use your Google Drive. Pistachio then stays
-signed in. Your account is shown at the bottom of the sidebar, above Settings.
+signed in. Your account is shown at the bottom of the sidebar, above Settings, on the Projects
+tab (Chat and Code show only Settings there).
 
 **Choose what is shared.** After **Create shared project**, pick one (you can change it later
 in the project's settings):
@@ -111,7 +112,7 @@ people change the same file at once, both versions are kept, the second as
 `name (conflict, who).ext`. When a project can't sync (no network, signed out, its folder gone),
 a warning sign appears by its name, with the reason and **Try again** or **Sign in**.
 
-**Accounts.** Point at your name at the bottom of the sidebar to see your address and a log-out
+**Accounts.** On the Projects tab, point at your name at the bottom of the sidebar to see your address and a log-out
 icon. Logging out hides that account's shared projects until you sign in again; nothing is
 deleted. Signed out, a **Sign in with Google** button takes its place. **Settings → General →
 Shared projects** has **Sign out** and **Use another account**. Each account sees only its own
