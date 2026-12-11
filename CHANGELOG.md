@@ -6,6 +6,12 @@ All notable changes to PI-gui are listed here. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- Inside: the release script marks a draft pull request ready before it turns on auto-merge,
+  and the Intel Mac image engine on its pre-release is never replaced by a rebuild (the app
+  checks its SHA-256).
+
 ## [0.7.8] - 2026-12-11
 
 ### Added

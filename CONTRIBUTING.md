@@ -150,8 +150,9 @@ workflow).
   `image-engine.yml` builds the commit `crates/image-gen` pins, on an Intel Mac. It runs when the
   workflow changes; run it by hand on `main` with **publish** to upload the zip to the
   `image-engine-<release>` pre-release, then pin its size and SHA-256 in
-  `crates/image-gen/src/engine.rs`. Moving to a new stable-diffusion.cpp release means a new
-  build there too.
+  `crates/image-gen/src/engine.rs`. The upload never replaces a zip that is already there (a
+  rebuild has another SHA-256, and the app checks it): a new build needs a new name. Moving to
+  a new stable-diffusion.cpp release means a new build there too.
 - If a release build fails, read its summary and artifact first; run it again only once the
   cause is known.
 
