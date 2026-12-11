@@ -60,6 +60,99 @@ fn optional_code_tools_are_added_to_pis_defaults() {
     );
 }
 
+/// The tools pi is told to add (`--tools +a,+b`), and the image tool's switch for Code.
+fn added_tools(options: &pi_rpc::SpawnOptions) -> (Vec<String>, Option<String>) {
+    let args: Vec<String> = options
+        .extra_args
+        .iter()
+        .map(|arg| arg.to_string_lossy().into_owned())
+        .collect();
+    let added = args
+        .windows(2)
+        .filter(|pair| pair[0] == "--tools" && pair[1].starts_with('+'))
+        .flat_map(|pair| {
+            pair[1]
+                .split(',')
+                .map(|tool| tool[1..].to_owned())
+                .collect::<Vec<_>>()
+        })
+        .collect();
+    let images = options
+        .env
+        .iter()
+        .find(|(name, _)| name == image_gen::CODE_ENV)
+        .map(|(_, value)| value.to_string_lossy().into_owned());
+    (added, images)
+}
+
+/// Every switch of Settings → Tools, on and off, in chats and Code sessions: Code sessions get
+/// exactly the optional tools that are on (the image tool by its own switch too, the bug of
+/// 0.7.6), chats none of them and always the same tools, and the Tools page's probe what
+/// sessions get.
+#[test]
+fn each_tool_switch_reaches_the_sessions_it_is_for() {
+    use super::{Mode, ToolSwitches, probe_options, session_options};
+    let config = AppConfig::for_tests("pi".into());
+    let project = std::env::temp_dir().join("some-project");
+    let chat_dir = config.chat_dir.clone();
+    let (plain_chat, _) = super::spawn_options(&config, &chat_dir, None, None, &[]);
+    for tool in pi_config::tools::OPTIONAL_CODE_TOOLS {
+        for on in [false, true] {
+            let switches = ToolSwitches {
+                code_tools: if on { vec![tool.to_owned()] } else { vec![] },
+                help_tool: true,
+            };
+            let offered = on && (tool != sandbox::monitor::TOOL || sandbox::monitor::SUPPORTED);
+
+            let (code, mode) = session_options(&config, &project, None, None, &[], &switches);
+            assert_eq!(mode, Mode::Code);
+            let (added, images) = added_tools(&code);
+            assert_eq!(added.contains(&tool.to_owned()), offered, "{tool} {on}");
+            assert_eq!(added.len(), usize::from(offered), "{tool} {on}: {added:?}");
+            let images_on = on && tool == image_gen::TOOL;
+            assert_eq!(
+                images.as_deref(),
+                Some(if images_on { "on" } else { "off" })
+            );
+
+            let (chat, mode) = session_options(&config, &chat_dir, None, None, &[], &switches);
+            assert_eq!(mode, Mode::Chat);
+            assert_eq!(chat.extra_args, plain_chat.extra_args, "{tool} {on}");
+            assert_eq!(added_tools(&chat), (vec![], None), "{tool} {on}");
+
+            let mut probe = probe_options(&config, Mode::Code);
+            switches.apply(Mode::Code, &mut probe);
+            assert_eq!(added_tools(&probe), added_tools(&code), "{tool} {on}");
+        }
+    }
+}
+
+/// `request_user_help` is off only when switched off, and only Code sessions hear of it.
+#[test]
+fn the_help_switch_reaches_code_sessions() {
+    use super::{ToolSwitches, session_options};
+    let config = AppConfig::for_tests("pi".into());
+    let project = std::env::temp_dir().join("some-project");
+    let off = (sandbox::help::ENV.into(), "off".into());
+    for help_tool in [true, false] {
+        let switches = ToolSwitches {
+            code_tools: vec![],
+            help_tool,
+        };
+        let (code, _) = session_options(&config, &project, None, None, &[], &switches);
+        assert_eq!(code.env.contains(&off), !help_tool);
+        let (chat, _) = session_options(
+            &config,
+            &config.chat_dir.clone(),
+            None,
+            None,
+            &[],
+            &switches,
+        );
+        assert!(!chat.env.contains(&off));
+    }
+}
+
 /// Every local pi learns where the text written for the model in Settings → Tools is.
 #[test]
 fn local_sessions_get_the_tool_texts() {

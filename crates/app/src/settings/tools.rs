@@ -107,11 +107,10 @@ impl ToolCatalog {
     /// Asks pi about `mode`'s tools; what is shown stays until the answer arrives.
     fn refresh(&mut self, mode: Mode, cx: &mut Context<Self>) {
         let config = cx.global::<AppConfig>().clone();
-        let code_tools = crate::chat::session::code_tools(cx);
-        let help_tool = crate::chat::session::help_tool(cx);
+        let switches = crate::chat::session::ToolSwitches::current(cx);
         let task = cx.spawn(async move |this, cx| {
             config.child_env.wait().await;
-            let listing = match probe(&config, mode, &code_tools, help_tool, cx).await {
+            let listing = match probe(&config, mode, &switches, cx).await {
                 Ok(tools) => Listing::Listed(tools),
                 Err(error) => {
                     log::warn!("could not list pi's tools: {error}");
@@ -268,18 +267,14 @@ fn guideline_lines(text: &str) -> Vec<String> {
 async fn probe(
     config: &AppConfig,
     mode: Mode,
-    code_tools: &[String],
-    help_tool: bool,
+    switches: &crate::chat::session::ToolSwitches,
     cx: &mut AsyncApp,
 ) -> Result<Vec<Tool>, String> {
     let dir = &config.tools_dir;
     let probe = pi_config::tools::install_probe(dir)
         .map_err(|error| format!("Could not write {}: {error}", dir.display()))?;
     let mut options = crate::chat::session::probe_options(config, mode);
-    if mode == Mode::Code {
-        crate::chat::session::optional_tool_args(code_tools, &mut options);
-        crate::chat::session::help_tool_env(help_tool, &mut options);
-    }
+    switches.apply(mode, &mut options);
     options
         .extra_args
         .extend(["--extension".into(), probe.into()]);

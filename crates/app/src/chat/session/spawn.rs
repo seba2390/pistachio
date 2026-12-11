@@ -74,6 +74,52 @@ pub(super) fn spawn_options(
     (options, Mode::Code)
 }
 
+/// What Settings → Tools switches on for pi on this computer. Sessions and the Tools page's
+/// own probe both apply it with [`ToolSwitches::apply`], so the page shows what sessions get.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct ToolSwitches {
+    /// The optional Code tools that are on.
+    pub code_tools: Vec<String>,
+    /// Whether `request_user_help` is on.
+    pub help_tool: bool,
+}
+
+impl ToolSwitches {
+    pub(crate) fn current(cx: &gpui_kit::App) -> Self {
+        Self {
+            code_tools: code_tools(cx),
+            help_tool: help_tool(cx),
+        }
+    }
+
+    /// Adds them to the options of pi in `mode` on this computer. Code sessions get the optional
+    /// tools with `--tools`; chats read the image switch in their extension, before each
+    /// message, and have no other optional tools.
+    pub(crate) fn apply(&self, mode: Mode, options: &mut SpawnOptions) {
+        if mode == Mode::Code {
+            optional_tool_args(&self.code_tools, options);
+            help_tool_env(self.help_tool, options);
+        }
+    }
+}
+
+/// pi's options for a session: [`spawn_options`], and on this computer what Settings → Tools
+/// switches on.
+pub(super) fn session_options(
+    config: &AppConfig,
+    cwd: &Path,
+    session_file: Option<&Path>,
+    host: Option<&remote::SavedHost>,
+    remote_env: &[(String, String)],
+    switches: &ToolSwitches,
+) -> (SpawnOptions, Mode) {
+    let (mut options, mode) = spawn_options(config, cwd, session_file, host, remote_env);
+    if host.is_none() {
+        switches.apply(mode, &mut options);
+    }
+    (options, mode)
+}
+
 /// The optional Code tools turned on in Settings → Tools (see
 /// [`pi_config::tools::OPTIONAL_CODE_TOOLS`]).
 pub(crate) fn code_tools(cx: &gpui_kit::App) -> Vec<String> {

@@ -450,17 +450,14 @@ impl PiSession {
     fn start(&mut self, remote_env: &[(String, String)], cx: &mut Context<Self>) {
         let config = cx.global::<AppConfig>().clone();
         let saved = saved_host(self.host.as_ref(), cx);
-        let (mut options, mode) = spawn_options(
+        let (mut options, _) = session_options(
             &config,
             &self.cwd,
             self.resumed_from.as_deref(),
             saved.as_ref(),
             remote_env,
+            &ToolSwitches::current(cx),
         );
-        if mode == Mode::Code && saved.is_none() {
-            optional_tool_args(&code_tools(cx), &mut options);
-            help_tool_env(help_tool(cx), &mut options);
-        }
         if let Some(project) = &self.project {
             crate::projects::spawn_args(cx, project, &mut options);
         }
