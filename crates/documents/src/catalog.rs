@@ -184,7 +184,7 @@ impl Parser {
         }
         let Some(lock) = self.lock(platform.target) else {
             return Err(if platform.target == "x86_64-apple-darwin" {
-                "Not available on Macs with an Intel processor"
+                "Not supported on Macs with an Intel processor"
             } else {
                 "Not available on this system"
             });

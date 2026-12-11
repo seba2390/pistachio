@@ -102,6 +102,9 @@ struct State {
     progress: Option<(u64, u64, &'static str)>,
     in_use: bool,
     actions: Vec<Action>,
+    /// Not made for this computer (Docling and MinerU on an Intel Mac): grayed out, and
+    /// `problem` says why, quietly.
+    unsupported: bool,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -161,6 +164,7 @@ fn state(parsers: &DocumentParsers, parser: Parser) -> State {
         progress: None,
         in_use: chosen,
         actions: Vec::new(),
+        unsupported: false,
     };
     if parser == Parser::Builtin {
         if !chosen {
@@ -195,7 +199,10 @@ fn state(parsers: &DocumentParsers, parser: Parser) -> State {
     if installed == Installed::No {
         match download {
             Ok(_) => state.actions.push(Action::Download),
-            Err(reason) => state.problem = Some(reason.to_owned()),
+            Err(reason) => {
+                state.problem = Some(reason.to_owned());
+                state.unsupported = true;
+            }
         }
         if chosen && state.problem.is_none() {
             state.problem = Some("Not downloaded: the built-in reader is used instead".into());
@@ -258,10 +265,12 @@ fn row(parser: Parser, state: State, busy: bool, cx: &App) -> Div {
                 Action::Cancel | Action::Remove => button.ghost(),
             }
         });
+    let unsupported = state.unsupported;
     h_flex()
         .w_full()
         .gap_3()
         .py_2()
+        .when(unsupported, |this| this.opacity(0.5))
         .debug_selector(move || format!("parser-{}", parser.id()))
         .child(
             v_flex()
@@ -290,7 +299,11 @@ fn row(parser: Parser, state: State, busy: bool, cx: &App) -> Div {
                     this.child(
                         div()
                             .text_xs()
-                            .text_color(palette(cx).warning)
+                            .text_color(if unsupported {
+                                theme.muted_foreground
+                            } else {
+                                palette(cx).warning
+                            })
                             .debug_selector(move || format!("parser-problem-{}", parser.id()))
                             .child(problem),
                     )
@@ -562,6 +575,7 @@ mod tests {
                 Err(reason) => {
                     assert_eq!(state.actions, []);
                     assert_eq!(state.problem.as_deref(), Some(reason));
+                    assert!(state.unsupported);
                 }
             }
             assert!(state.facts.contains(parser.license()));
