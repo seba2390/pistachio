@@ -76,7 +76,7 @@ Pistachio doesn't find pi when it opens, it offers **Install pi** and does it fo
 own Node.js if needed) into `~/.pistachio/server`, without administrator rights. If you already
 use pi, Pistachio finds it and uses your setup.
 
-- **macOS (Apple Silicon)** with [Homebrew](https://brew.sh):
+- **macOS (Apple silicon and Intel)** with [Homebrew](https://brew.sh):
 
   ```bash
   brew install --cask seba2390/tap/pistachio
@@ -87,8 +87,8 @@ use pi, Pistachio finds it and uses your setup.
   <details>
   <summary>macOS without Homebrew</summary>
 
-  Download `Pistachio-…-macos-arm64.zip` from
-  [Releases](https://github.com/seba2390/pistachio/releases), unzip it and move `Pistachio.app` to
+  Download `Pistachio-…-macos-arm64.zip` (Apple silicon) or `Pistachio-…-macos-x86_64.zip`
+  (Intel) from [Releases](https://github.com/seba2390/pistachio/releases), unzip it and move `Pistachio.app` to
   Applications. The app isn't notarized yet, so macOS will block the first launch. Allow it once
   with:
 
@@ -126,7 +126,7 @@ use pi, Pistachio finds it and uses your setup.
   Apps. The `pistachio-…-windows-x86_64.zip` holds the same `pistachio.exe` to run without
   installing.
   - Windows may warn about an unknown publisher the first time (More info → Run anyway).
-  - SSH remotes are untested on Windows.
+  - Code sessions run their commands in a sandbox (files only: commands can reach any site).
 - **From source** (any platform, needs [Rust](https://rustup.rs)):
 
   ```bash

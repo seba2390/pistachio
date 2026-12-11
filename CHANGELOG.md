@@ -6,6 +6,33 @@ All notable changes to PI-gui are listed here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- **Intel Macs again.** Each release has a build for Macs with an Intel processor
+  (`Pistachio-…-macos-x86_64.zip`, macOS 11 or newer) next to the Apple silicon one, and
+  `brew install --cask seba2390/tap/pistachio` picks the right one. Releases are checked on an
+  Intel Mac before they're published, and Update installs this Mac's own build. Local models
+  run there on the processor with llama.cpp's Intel build, so Suggest models offers small ones.
+  Docling and MinerU have no Intel Mac build, so Settings → Document parsing grays them out and
+  says so.
+- **A sandbox on Windows.** Code sessions on Windows run the agent's commands with a
+  restricted Windows token: they can change the session's folder and the folders open in
+  Settings → Sandboxing & Security, read the system, and get a temporary folder of their own,
+  while the rest of your home folder stays private. pi's file tools keep to the same rules.
+  Windows can't take the network from one program without administrator rights, so commands
+  can still reach any site, and the page says so. Asking before `git push` and watching
+  commands in the background aren't on Windows yet. ([#47](https://github.com/seba2390/pistachio/issues/47))
+
+### Changed
+
+- **The Google account shows on the Projects tab only.** In Chat and Code, the bottom of the
+  sidebar has just Settings.
+- **SSH from Windows is tested.** Every change runs the SSH tunnel to pi through Windows' own
+  OpenSSH client against a Windows host. ([#31](https://github.com/seba2390/pistachio/issues/31))
+- Inside: the largest source files (the session, the message box and the main window) are split
+  into smaller ones, and new tests check that every switch in Settings → Tools reaches the chats
+  and Code sessions it is for.
+
 ## [0.7.7] - 2026-12-11
 
 ### Added

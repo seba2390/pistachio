@@ -6,11 +6,11 @@ name: Image engine for Intel Macs
 # checks that its server starts. The zip goes to the pre-release `image-engine-<release>` of
 # this repository, from where Pistachio downloads it (see crates/image-gen/src/engine.rs).
 #
-# Runs on pull requests that change this file (the zip is an artifact) and by hand; publishing
+# Runs on pushes that change this file (the zip is an artifact) and by hand; publishing
 # happens only by hand, from main.
 
 on:
-  pull_request:
+  push:
     paths: [.github/workflows/image-engine.yml]
   workflow_dispatch:
     inputs:

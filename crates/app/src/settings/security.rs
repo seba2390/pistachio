@@ -674,12 +674,11 @@ fn network_choice(cx: &mut App) -> AnyElement {
                 .child(description),
         )
         .when(network != Network::On && !blockable, |this| {
-            this.child(
-                div()
-                    .text_xs()
-                    .text_color(warning)
-                    .child("This system can't limit the network (Landlock needs Linux 6.7)."),
-            )
+            this.child(div().text_xs().text_color(warning).child(if cfg!(windows) {
+                "Windows can't limit the network for the sandbox: commands can reach any site."
+            } else {
+                "This system can't limit the network (Landlock needs Linux 6.7)."
+            }))
         })
         .into_any_element()
 }

@@ -78,14 +78,15 @@ Pistachio doesn't find pi when it opens, it offers **Install pi** and does it fo
 own Node.js if needed), without administrator rights (see [Finding pi](general.md#finding-pi)).
 If you already use pi, Pistachio finds it and uses your setup.
 
-macOS (Apple Silicon)
+macOS (Apple silicon and Intel)
 : With [Homebrew](https://brew.sh):
 
   ```bash
   brew install --cask seba2390/tap/pistachio
   ```
 
-  Without Homebrew, download `Pistachio-…-macos-arm64.zip` from the
+  Without Homebrew, download `Pistachio-…-macos-arm64.zip` (Apple silicon) or
+  `Pistachio-…-macos-x86_64.zip` (Intel) from the
   [latest release](https://github.com/seba2390/pistachio/releases/latest), unzip it and move
   `Pistachio.app` to Applications. The app isn't notarized yet, so allow the first launch with:
 

@@ -69,6 +69,6 @@ and the model menu says why.
   there can do.
 - Under [Settings → SSH connections](../settings/ssh-connections.md), **Connect saved connections
   at start** connects your hosts in the background when Pistachio opens.
-- csh and tcsh login shells aren't supported. Windows clients are untested.
+- csh and tcsh login shells aren't supported. Windows clients are tested less than macOS and Linux.
 
 **Next:** [Talking instead of typing](dictation.md).

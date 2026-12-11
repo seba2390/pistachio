@@ -89,8 +89,8 @@ Locally hosted model
   processor, the memory, the graphics, the free disk and the build tools, with a progress bar
   that says what it is looking at, and lists what it found; nothing leaves the computer. It
   knows NVIDIA cards (and DGX Spark, whose graphics share its memory), AMD cards and the graphics
-  of AMD's Ryzen AI chips (Strix Halo), and how many graphics cores an Apple chip has; Macs
-  need Apple silicon.
+  of AMD's Ryzen AI chips (Strix Halo), and how many graphics cores an Apple chip has. On a Mac
+  with an Intel processor, models run on the processor (llama.cpp), so it suggests small ones.
   **Suggest models** then offers up to four: **Tiny**, the most capable small model (3B
   parameters or fewer, in its lightest download) that nearly any computer runs, then **Fast**,
   **Balanced** and **Most capable**, each faster and less capable than the next. A tier needs a

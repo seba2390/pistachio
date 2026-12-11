@@ -103,6 +103,7 @@ One shared connection per host (ssh's ControlMaster) makes later commands fast.
 ## Limits
 
 - csh and tcsh login shells are not supported (bash, zsh, dash, ksh and fish are).
-- Windows clients are untested. Windows' OpenSSH can't share connections, so every command opens
+- Windows clients are tested on every change (a tunnel through Windows' own OpenSSH), not yet
+  day to day. Windows' OpenSSH can't share connections, so every command opens
   its own; use keys or an agent, since a password would be asked for each time.
 - The [sandbox](sandboxing-and-security.md) applies only on this computer.

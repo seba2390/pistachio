@@ -260,7 +260,8 @@ Everything Pistachio does, in detail. For installation see the [README](../READM
     host in the session's folder, and the attach picker indexes the remote folder.
   - When the connection drops, the session offers to reconnect and resumes its session file.
   - Limits: csh/tcsh login shells are not supported (bash, zsh, dash, ksh and fish are; fish
-    is untested on a real host). Windows clients are untested: Windows' OpenSSH cannot share
+    is untested on a real host). Windows clients are tested on every change (a tunnel through
+    Windows' own OpenSSH to a Windows host), not yet day to day. Windows' OpenSSH cannot share
     connections, so every command opens its own connection there (keys or an agent are needed,
     as a password would be asked for each time), and a tunnel in the background tells whether
     the host is connected and forwards to the hidden pi, which listens on a loopback port.
@@ -308,7 +309,8 @@ Everything Pistachio does, in detail. For installation see the [README](../READM
   rest in the system's; on NVIDIA a mixture of experts keeps its experts there and the card a
   cache of the ones in use, and n-gram lookup tables stay on the disk): a default engine that
   installs unattended (llama.cpp with CUDA on NVIDIA, Vulkan on AMD, and for ARM Linux and
-  Windows on ARM; MLX engines on Macs) and,
+  Windows on ARM; MLX engines on Macs with Apple silicon, llama.cpp on the processor on Intel
+  Macs) and,
   where faster, a specialized engine built on the computer. Download asks first and lists exactly
   what is downloaded, then shows its progress (speed and time left), and the × beside the bar
   cancels it; everything is pinned and checked, runs for this computer only, starts when a
@@ -418,7 +420,7 @@ Everything Pistachio does, in detail. For installation see the [README](../READM
   diff and colored as a whole, so multi-line strings and comments come out right.
 - Bottom panel: an integrated terminal in the working folder; drag its top edge to resize it
   (the height is remembered).
-- macOS and Linux (Wayland and X11), plus an experimental Windows build. GPU-rendered with [GPUI](https://gpui.rs) via
+- macOS (Apple silicon and Intel) and Linux (Wayland and X11), plus an experimental Windows build. GPU-rendered with [GPUI](https://gpui.rs) via
   [gpui-kit](https://gpui-kit.com).
 - Windows: an installer (`Pistachio-…-windows-x86_64-setup.exe`: per user, no administrator
   rights, Start menu entry, optional desktop shortcut, uninstaller in Settings → Apps), the
@@ -435,13 +437,16 @@ Everything Pistachio does, in detail. For installation see the [README](../READM
 
 ## Sandbox
 
-In Code sessions on this computer, the agent's commands run in a sandbox (on by default, macOS and
-Linux; Windows is planned, #47).
+In Code sessions on this computer, the agent's commands run in a sandbox (on by default, macOS,
+Linux and Windows).
 
 - **What is sandboxed:** every `bash` command runs through the app's helper
   (`pistachio --sandbox-tool run`), which starts it under **Seatbelt** on macOS, **bubblewrap** on
   Linux, or **Landlock** where bubblewrap is missing or not allowed to run (Ubuntu's AppArmor,
-  containers). pi's file tools (`read`, `write`, `edit`, `grep`, `find`, `ls`) keep to the same
+  containers), and with **a restricted token** on Windows (files only: Windows can't take the
+  network from one program without administrator rights; the folders it may use get an entry
+  for the project in their permissions, and lose it when they're no longer open; no git gate or
+  watched commands there yet). pi's file tools (`read`, `write`, `edit`, `grep`, `find`, `ls`) keep to the same
   rules, checked by a small pi extension. pi itself, its logins and model requests, MCP servers,
   other extensions and your own `!` commands are not sandboxed.
 - **Files:** the home folder is private. Commands and file tools see only the session's folder
