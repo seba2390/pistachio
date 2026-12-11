@@ -6,6 +6,8 @@ All notable changes to PI-gui are listed here. The format follows
 
 ## [Unreleased]
 
+## [0.8.1] - 2026-12-12
+
 ### Fixed
 
 - **Clearer SSH connection errors.** When a host can't be reached, Settings now says why in
@@ -1457,7 +1459,8 @@ chats, skills and model management. Changes since the last private build:
 - A corrupt `hosts.json` is kept as a backup.
 - A remembered terminal height can no longer squeeze out the chat.
 
-[Unreleased]: https://github.com/seba2390/pistachio/compare/v0.8.0...HEAD
+[Unreleased]: https://github.com/seba2390/pistachio/compare/v0.8.1...HEAD
+[0.8.1]: https://github.com/seba2390/pistachio/compare/v0.8.0...v0.8.1
 [0.8.0]: https://github.com/seba2390/pistachio/compare/v0.7.9...v0.8.0
 [0.7.9]: https://github.com/seba2390/pistachio/compare/v0.7.8...v0.7.9
 [0.7.8]: https://github.com/seba2390/pistachio/compare/v0.7.7...v0.7.8
