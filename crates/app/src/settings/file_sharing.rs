@@ -1,0 +1,171 @@
+//! Settings → File sharing: the Google account shared projects in Drive sync through, and every
+//! place file sharing is set up on one's own devices (this computer and the saved SSH hosts),
+//! each with whether it runs, where its files are kept and the projects one shares from it.
+
+use gpui_kit::component::button::Button;
+use gpui_kit::component::setting::{SettingField, SettingGroup, SettingItem, SettingPage};
+use gpui_kit::component::{ActiveTheme as _, Icon, IconName, Sizable as _, h_flex, v_flex};
+use gpui_kit::*;
+
+use super::view::{SettingsEvent, SettingsView};
+use crate::file_servers::{FileServers, Look, Place, projects_at, summary};
+use crate::remote_ui::SavedHostAction;
+use crate::ui::{AppIcon, FadingText, QuietButton as _};
+
+pub(super) fn page(weak: &WeakEntity<SettingsView>) -> SettingPage {
+    let weak = weak.clone();
+    SettingPage::new("Projects & file sharing")
+        .icon(AppIcon::Share)
+        .description(
+            "Shared projects keep their files on a device of yours, or in your Google Drive.",
+        )
+        .group(
+            SettingGroup::new()
+                .title("On your devices")
+                .item(SettingItem::render(move |_, _, cx| servers(&weak, cx))),
+        )
+        .group(
+            SettingGroup::new().title("Google Drive").item(
+                SettingItem::new(
+                    "Google account",
+                    SettingField::render(|_, window, cx| super::view::google_account(window, cx)),
+                )
+                .description(
+                    "Shared projects in Drive sync through this account. Another account sees \
+                     only the projects it was invited to.",
+                )
+                .keywords([
+                    "google", "sign in", "sign out", "log out", "account", "drive",
+                ]),
+            ),
+        )
+}
+
+/// This computer and every saved SSH host, a card each (drawn like the connected models): a
+/// host's opens its view; this computer's opens the folder its shared files are kept in.
+fn servers(weak: &WeakEntity<SettingsView>, cx: &mut App) -> AnyElement {
+    // Asked once the page shows (and again on Refresh).
+    cx.defer(|cx| FileServers::ask_all(cx, false));
+    let hosts = crate::hosts::hosts(cx);
+    let places: Vec<(Place, String, bool)> =
+        std::iter::once((None, "This computer".to_owned(), true))
+            .chain(hosts.read(cx).hosts().iter().map(|host| {
+                let connected = hosts.read(cx).status(&host.id).is_connected();
+                (Some(host.id.clone()), host.label.clone(), connected)
+            }))
+            .collect();
+    let looking = places
+        .iter()
+        .any(|(place, ..)| matches!(FileServers::look(cx, place), Some(Look::Looking)));
+    let rows: Vec<AnyElement> = places
+        .into_iter()
+        .map(|(place, label, connected)| server_row(place, &label, connected, weak, cx))
+        .collect();
+    let accent = crate::theme::palette(cx).accent_icon;
+    v_flex()
+        .w_full()
+        .gap_2()
+        .children(rows)
+        .child(
+            crate::ui::buttons().child(
+                Button::new("file-sharing-refresh")
+                    .form_other(cx)
+                    .icon(Icon::from(IconName::Redo).text_color(accent))
+                    .label(if looking { "Looking…" } else { "Refresh" })
+                    .on_click(|_, _, cx| FileServers::ask_all(cx, true)),
+            ),
+        )
+        .into_any_element()
+}
+
+fn server_row(
+    place: Place,
+    label: &str,
+    connected: bool,
+    weak: &WeakEntity<SettingsView>,
+    cx: &App,
+) -> AnyElement {
+    let theme = cx.theme();
+    let muted = theme.muted_foreground;
+    let palette = crate::theme::palette(cx);
+    let look = FileServers::look(cx, &place);
+    let projects = projects_at(cx, &place);
+    let line = summary(look.as_ref(), connected, projects.len());
+    let (light, state) = match &look {
+        Some(Look::Found(Some(found))) if found.running => (Some(palette.success), "Running"),
+        Some(Look::Found(Some(_))) => (Some(muted), "Paused"),
+        Some(Look::Found(None)) => (None, ""),
+        Some(Look::Failed(_)) => (Some(palette.error), "Unreachable"),
+        Some(Look::Looking) | None => (None, ""),
+    };
+    let folder = match &look {
+        Some(Look::Found(Some(found))) if place.is_none() => Some(found.folder.clone()),
+        _ => None,
+    };
+    let icon = if place.is_none() {
+        Icon::from(AppIcon::Laptop)
+    } else {
+        Icon::from(AppIcon::Server)
+    };
+    let key = place
+        .as_ref()
+        .map_or_else(|| "this-computer".to_owned(), |host| host.0.clone());
+    let detail = if projects.is_empty() {
+        line
+    } else {
+        format!("{line}: {}", projects.join(", "))
+    };
+    let open = {
+        let weak = weak.clone();
+        move |_: &ClickEvent, _: &mut Window, cx: &mut App| match (&place, &folder) {
+            (Some(host), _) => {
+                let host = host.clone();
+                let _ = weak.update(cx, |_, cx| {
+                    cx.emit(SettingsEvent::Host(SavedHostAction::FileSharing(host)));
+                });
+            }
+            (None, Some(folder)) => {
+                let path = crate::hosted_projects::expand_home(folder);
+                cx.reveal_path(&path);
+            }
+            (None, None) => {}
+        }
+    };
+    Button::new(SharedString::from(format!("file-server:{key}")))
+        .choice_card(false, cx)
+        .accessibility_label(format!("{label}, {detail}"))
+        .child(
+            h_flex()
+                .w_full()
+                .min_w_0()
+                .gap_2p5()
+                .child(icon.text_color(muted))
+                .child(
+                    v_flex()
+                        .flex_1()
+                        .min_w_0()
+                        .items_start()
+                        .child(FadingText::new(label.to_owned()))
+                        .child(
+                            div()
+                                .w_full()
+                                .text_xs()
+                                .font_weight(FontWeight::NORMAL)
+                                .text_color(muted)
+                                .child(FadingText::new(detail)),
+                        ),
+                )
+                .children(light.map(|color| {
+                    h_flex()
+                        .flex_none()
+                        .gap_1p5()
+                        .text_xs()
+                        .text_color(muted)
+                        .child(div().size(px(7.)).rounded_full().bg(color))
+                        .child(state)
+                }))
+                .child(Icon::new(IconName::ChevronRight).text_color(muted).small()),
+        )
+        .on_click(open)
+        .into_any_element()
+}

@@ -14,6 +14,8 @@ impl MainWindow {
         let previous = std::mem::replace(&mut self.chat, chat.clone());
         self.welcome = false;
         self.welcome_project = None;
+        self.sidebar
+            .update(cx, |sidebar, cx| sidebar.set_welcome_project(None, cx));
         if previous.entity_id() != chat.entity_id() {
             previous.update(cx, |previous, cx| previous.set_visible(false, window, cx));
         }

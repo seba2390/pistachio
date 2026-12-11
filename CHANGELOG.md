@@ -6,6 +6,32 @@ All notable changes to PI-gui are listed here. The format follows
 
 ## [Unreleased]
 
+## [0.8.0] - 2026-12-11
+
+### Added
+
+- **Settings → Projects & file sharing**: this computer and each of your SSH devices, with whether file
+  sharing runs there, where its files are kept and the projects you share from it; and the
+  Google account shared projects in Drive sync through (moved from General).
+- **You in a shared project.** While you are in a project on a device of your own, your name
+  shows above Settings at the bottom of the sidebar, with a log-out icon: leave the project,
+  or (its owner) stop sharing it. In a project shared through Google Drive, the Google account
+  shows there, as before.
+- **SSH connections open.** Each saved connection in Settings is a card that lights up under the
+  pointer, like the connected models; click it to connect and see its settings: change its
+  name, host, user, port or key one row at a time, see pi's version there, open a terminal
+  there, or remove it. In Settings → Projects & file sharing, click a device to see file
+  sharing there: pause or resume it, start it with the device, stop sharing one project, or
+  remove file sharing from the device altogether.
+
+### Changed
+
+- **New project → Shared** and the **invite dialog** now look as their picked designs: the
+  page has the name, **Host file sharing locally** and **Share files with Google** side by side
+  and a blue **Have an invite link? Join a project**; the dialog has **Can edit** / **Can view**,
+  the link for that person, and **People** with their access on the right and **Cancel** for a
+  waiting invitation. Access is called Can edit / Can view everywhere, with a pencil and an eye.
+
 ## [0.7.9] - 2026-12-11
 
 ### Added
@@ -1422,7 +1448,8 @@ chats, skills and model management. Changes since the last private build:
 - A corrupt `hosts.json` is kept as a backup.
 - A remembered terminal height can no longer squeeze out the chat.
 
-[Unreleased]: https://github.com/seba2390/pistachio/compare/v0.7.9...HEAD
+[Unreleased]: https://github.com/seba2390/pistachio/compare/v0.8.0...HEAD
+[0.8.0]: https://github.com/seba2390/pistachio/compare/v0.7.9...v0.8.0
 [0.7.9]: https://github.com/seba2390/pistachio/compare/v0.7.8...v0.7.9
 [0.7.8]: https://github.com/seba2390/pistachio/compare/v0.7.7...v0.7.8
 [0.7.7]: https://github.com/seba2390/pistachio/compare/v0.7.6...v0.7.7

@@ -60,9 +60,9 @@ Short videos on [Pistachio's YouTube channel](https://www.youtube.com/@Pistachio
 
 <table>
   <tr>
-    <td width="33%" align="center"><a href="https://www.youtube.com/watch?v=P95B_Dh5fCk"><img src="https://i.ytimg.com/vi/P95B_Dh5fCk/maxresdefault.jpg" alt="Video: Pictures made by a model on your Mac, in your chats"></a><br><sub>Pictures made by a model on your Mac, in your chats</sub></td>
-    <td width="33%" align="center"><a href="https://www.youtube.com/watch?v=GuoYgss3jp0"><img src="https://i.ytimg.com/vi/GuoYgss3jp0/maxresdefault.jpg" alt="Video: Your own AI on your own server, over SSH"></a><br><sub>Your own AI on your own server, over SSH</sub></td>
-    <td width="33%" align="center"><a href="https://www.youtube.com/watch?v=qIhQeLP2MVE"><img src="https://i.ytimg.com/vi/qIhQeLP2MVE/maxresdefault.jpg" alt="Video: A model that runs on your own device, with web search"></a><br><sub>A model that runs on your own device, with web search</sub></td>
+    <td width="33%" align="center" valign="top"><a href="https://www.youtube.com/watch?v=P95B_Dh5fCk"><img src="https://i.ytimg.com/vi/P95B_Dh5fCk/maxresdefault.jpg" alt="Video: Pictures made by a model on your Mac, in your chats"></a><br><sub>Pictures made by a model on your Mac, in your chats</sub></td>
+    <td width="33%" align="center" valign="top"><a href="https://www.youtube.com/watch?v=GuoYgss3jp0"><img src="https://i.ytimg.com/vi/GuoYgss3jp0/maxresdefault.jpg" alt="Video: Your own AI on your own server, over SSH"></a><br><sub>Your own AI on your own server, over SSH</sub></td>
+    <td width="33%" align="center" valign="top"><a href="https://www.youtube.com/watch?v=qIhQeLP2MVE"><img src="https://i.ytimg.com/vi/qIhQeLP2MVE/maxresdefault.jpg" alt="Video: A model that runs on your own device, with web search"></a><br><sub>A model that runs on your own device, with web search</sub></td>
   </tr>
 </table>
 
@@ -103,20 +103,20 @@ use pi, Pistachio finds it and uses your setup.
   - Debian, Ubuntu:
 
     ```bash
-    curl -fLO https://github.com/seba2390/pistachio/releases/download/v0.7.9/pistachio_0.7.9-1_$(dpkg --print-architecture).deb && sudo apt install ./pistachio_0.7.9-1_$(dpkg --print-architecture).deb
+    curl -fLO https://github.com/seba2390/pistachio/releases/download/v0.8.0/pistachio_0.8.0-1_$(dpkg --print-architecture).deb && sudo apt install ./pistachio_0.8.0-1_$(dpkg --print-architecture).deb
     ```
 
   - Fedora and other RPM-based systems:
 
     ```bash
-    sudo dnf install https://github.com/seba2390/pistachio/releases/download/v0.7.9/pistachio-0.7.9-1.$(uname -m).rpm
+    sudo dnf install https://github.com/seba2390/pistachio/releases/download/v0.8.0/pistachio-0.8.0-1.$(uname -m).rpm
     ```
 
   - Any other distribution (installs for your user only, no root, and adds "Pistachio" to your
     app launcher):
 
     ```bash
-    curl -fL https://github.com/seba2390/pistachio/releases/download/v0.7.9/pistachio-v0.7.9-linux-$(uname -m).tar.gz | tar xz && pistachio-v0.7.9-linux-$(uname -m)/install.sh
+    curl -fL https://github.com/seba2390/pistachio/releases/download/v0.8.0/pistachio-v0.8.0-linux-$(uname -m).tar.gz | tar xz && pistachio-v0.8.0-linux-$(uname -m)/install.sh
     ```
 
   Or download the files yourself from [Releases](https://github.com/seba2390/pistachio/releases).

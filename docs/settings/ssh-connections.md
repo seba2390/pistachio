@@ -22,10 +22,19 @@ Connect saved connections at start
   Pistachio opens.
 
 Saved connections
-: Each host with a status light: green (ready), amber (working or needs you), red (failed) or
-  grey (not connected). Its switch connects it or turns it off. Its **⋮** menu changes the
-  host, user, port, key file and jump host (kept in Pistachio; `~/.ssh/config` is not written),
-  or removes it.
+: Each host as a card with a status light: green (ready), amber (working or needs you), red
+  (failed) or grey (not connected), and **File sharing** when it keeps the files of
+  [shared projects](../general.md#shared-projects-on-a-device-of-your-own). Its switch connects
+  it or turns it off. Its **⋮** menu changes the host, user, port, key file and jump host (kept
+  in Pistachio; `~/.ssh/config` is not written), or removes it.
+
+  Click a card to open the host's settings. Opening it connects (without prompts), and its
+  light shows how that goes. Its name, host, user, port and key are rows: point at one and a
+  pencil shows; click it, type, and press Enter to save that value alone (a connection from
+  `~/.ssh/config` keeps using its entry there, and the file is left as it is). **pi version** is
+  the version of pi on the host. **Remove connection…** removes it (asking first), and **Open in
+  Terminal** opens a terminal there while it is connected. File sharing on the host is in
+  [Projects & file sharing](file-sharing.md).
 
 Connections are saved in `~/.pi/agent/pistachio/hosts.json`.
 

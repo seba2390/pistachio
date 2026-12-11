@@ -1,5 +1,6 @@
-//! The saved connections in Settings: a switch per host that connects and disconnects it, a
-//! "⋮" menu (rename, change, remove) and a "+" to add one.
+//! The saved connections in Settings: a card per host (drawn like the connected models) that
+//! opens its view, a switch beside it that connects and disconnects it, a "⋮" menu (rename,
+//! change, remove) and a "+" to add one.
 
 use std::rc::Rc;
 
@@ -7,7 +8,7 @@ use gpui_kit::component::button::{Button, ButtonVariant, ButtonVariants as _};
 use gpui_kit::component::input::{Input, InputState};
 use gpui_kit::component::menu::{DropdownMenu as _, PopupMenuItem};
 use gpui_kit::component::{
-    ActiveTheme as _, IconName, Sizable as _, WindowExt as _, h_flex, v_flex,
+    ActiveTheme as _, Icon, IconName, Sizable as _, WindowExt as _, h_flex, v_flex,
 };
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
@@ -15,12 +16,16 @@ use remote::HostId;
 
 use crate::hosts::hosts;
 use crate::ui::dialog::{on_submit, open_form_dialog};
-use crate::ui::{AppIcon, QuietButton as _, hover_switch};
+use crate::ui::{AppIcon, FadingText, QuietButton as _, hover_switch};
 
 /// What the user asked for in the list.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum SavedHostAction {
     Add,
+    /// Its view: its settings, changed in place.
+    Open(HostId),
+    /// File sharing on it (from Settings → Projects & file sharing).
+    FileSharing(HostId),
     Connect(HostId),
     Disconnect(HostId),
     Rename(HostId),
@@ -48,7 +53,7 @@ pub fn saved_hosts(
         .collect();
     v_flex()
         .w_full()
-        .gap_1()
+        .gap_2()
         .when(rows.is_empty(), |this| {
             this.child(
                 div()
@@ -86,6 +91,7 @@ fn host_row(
     let on = status.is_connected() || status.is_busy();
     let (toggle, toggle_id) = (on_action.clone(), id.clone());
     let (menu, menu_id) = (on_action.clone(), id.clone());
+    let (open, open_id) = (on_action.clone(), id.clone());
     let failed = match status {
         crate::hosts::HostStatus::Failed(message) => Some(message.clone()),
         _ => None,
@@ -110,24 +116,62 @@ fn host_row(
                 move |window, cx| retry(SavedHostAction::Connect(retry_id.clone()), window, cx),
             ))
     });
+    let muted = cx.theme().muted_foreground;
+    let file_sharing = {
+        let place = Some(id.clone());
+        let projects = crate::file_servers::projects_at(cx, &place).len();
+        match crate::file_servers::FileServers::look(cx, &place) {
+            Some(crate::file_servers::Look::Found(Some(found))) => Some(if found.running {
+                "File sharing"
+            } else {
+                "File sharing paused"
+            }),
+            _ if projects > 0 => Some("File sharing"),
+            _ => None,
+        }
+    };
+    let card = Button::new(ElementId::Name(format!("host-open:{}", id.0).into()))
+        .choice_card(false, cx)
+        .accessibility_label(format!("{label}, {line}"))
+        .child(
+            h_flex()
+                .w_full()
+                .min_w_0()
+                .gap_2p5()
+                .child(super::status_dot(Some(status), cx))
+                .child(
+                    v_flex()
+                        .flex_1()
+                        .min_w_0()
+                        .items_start()
+                        .child(FadingText::new(label.to_owned()))
+                        .child(
+                            div()
+                                .w_full()
+                                .text_xs()
+                                .font_weight(FontWeight::NORMAL)
+                                .text_color(line_color)
+                                .truncate()
+                                .child(line.clone()),
+                        ),
+                )
+                .children(file_sharing.map(|text| {
+                    h_flex()
+                        .flex_none()
+                        .gap_1p5()
+                        .text_xs()
+                        .text_color(muted)
+                        .child(Icon::new(AppIcon::Server).xsmall().text_color(muted))
+                        .child(text)
+                }))
+                .child(Icon::new(IconName::ChevronRight).text_color(muted)),
+        )
+        .on_click(move |_, window, cx| open(SavedHostAction::Open(open_id.clone()), window, cx));
     let row = h_flex()
         .w_full()
         .gap_2()
-        .py_1()
-        .child(super::status_dot(Some(status), cx))
-        .child(
-            v_flex()
-                .flex_1()
-                .min_w_0()
-                .child(div().text_sm().truncate().child(label.to_owned()))
-                .child(
-                    div()
-                        .text_xs()
-                        .text_color(line_color)
-                        .truncate()
-                        .child(line),
-                ),
-        )
+        .debug_selector(|| format!("host-row:{label}"))
+        .child(div().flex_1().min_w_0().child(card))
         .child(
             hover_switch(
                 ElementId::Name(format!("host-switch:{}", id.0).into()),

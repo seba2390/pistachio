@@ -77,6 +77,8 @@ pub enum SidebarEvent {
     OpenTheirs(String, PathBuf, String),
     /// Put a session (on this computer) in a project, or take it out of its project (`None`).
     MoveToProject(PathBuf, Option<String>),
+    /// Leave this shared project, or (its owner) stop sharing it: asks first.
+    LeaveSharedProject(String),
 }
 
 /// What a session is doing, as shown next to its row.
@@ -155,6 +157,8 @@ pub struct Sidebar {
     skills_active: bool,
     /// The Settings page is open (its footer row is highlighted).
     settings_active: bool,
+    /// The project whose start screen shows, if any.
+    welcome_project: Option<String>,
     filter: Entity<InputState>,
     loaded: bool,
     drag: WindowDrag,
@@ -219,6 +223,7 @@ impl Sidebar {
             side_active: None,
             skills_active: false,
             settings_active: false,
+            welcome_project: None,
             filter,
             loaded: false,
             drag: WindowDrag::default(),
@@ -447,6 +452,65 @@ impl Sidebar {
             self.active = active;
             cx.notify();
         }
+    }
+
+    /// The project whose start screen shows (`None`: none does).
+    pub fn set_welcome_project(&mut self, project: Option<String>, cx: &mut Context<Self>) {
+        if self.welcome_project != project {
+            self.welcome_project = project;
+            cx.notify();
+        }
+    }
+
+    /// The shared project one is in (its start screen, or a conversation of it on this
+    /// computer), if any.
+    fn shared_project_shown<'a>(&self, cx: &'a App) -> Option<&'a ::projects::Project> {
+        let projects = cx.try_global::<crate::projects::Projects>()?;
+        let project = match (&self.welcome_project, &self.active) {
+            (Some(id), _) => projects.get(id),
+            (None, Some((None, session))) => projects.of(session, None),
+            _ => None,
+        }?;
+        project.shared.is_some().then_some(project)
+    }
+
+    /// The row above Settings for the shared project one is in: who one is in it, with a button
+    /// that leaves it (on a device of one's own), or the Google account it syncs as (in Drive).
+    fn render_profile(&self, cx: &mut Context<Self>) -> Option<AnyElement> {
+        let project = self.shared_project_shown(cx)?;
+        let shared = project.shared.as_ref()?;
+        if shared.hosted.is_none() {
+            let google = cx
+                .try_global::<crate::google::Google>()
+                .filter(|google| google.available())?;
+            let (account, signing_in) = (google.account().cloned(), google.signing_in());
+            return Some(rows::account_row(account.as_ref(), signing_in, cx));
+        }
+        let mine = shared.is_mine();
+        let me = shared
+            .members
+            .iter()
+            .find(|member| member.email == shared.account)
+            .map(|member| member.label().to_owned())
+            .filter(|name| !name.trim().is_empty())
+            .unwrap_or_else(|| crate::hosted_projects::my_name(cx));
+        let device = shared
+            .hosted
+            .as_ref()
+            .map(|hosted| hosted.device.clone())
+            .filter(|device| !device.is_empty());
+        let tip = match (mine, device) {
+            (true, Some(device)) => format!("You share “{}” from {device}", project.name),
+            (true, None) => format!("You share “{}”", project.name),
+            (false, _) => format!("You're in “{}”", project.name),
+        };
+        let leave = if mine {
+            "Stop sharing"
+        } else {
+            "Leave project"
+        };
+        let (id, key) = (project.id.clone(), shared.account.clone());
+        Some(rows::project_profile_row(&id, &me, &key, leave, tip, cx))
     }
 
     /// Marks the session open in the side column (`None`: no side chat).
@@ -1376,12 +1440,7 @@ impl Render for Sidebar {
             self.render_list(cx)
         };
         let projects_tab = self.projects_tab;
-        // `None` in a build that can't sign in to Google, and outside the Projects tab (the
-        // account is for shared projects); else the account, if signed in.
-        let account = cx
-            .try_global::<crate::google::Google>()
-            .filter(|google| projects_tab && google.available())
-            .map(|google| (google.account().cloned(), google.signing_in()));
+        let profile = self.render_profile(cx);
 
         v_flex()
             .size_full()
@@ -1484,9 +1543,7 @@ impl Render for Sidebar {
                     .py_2()
                     .border_t_1()
                     .border_color(cx.theme().border)
-                    .when_some(account, |this, (account, signing_in)| {
-                        this.child(rows::account_row(account.as_ref(), signing_in, cx))
-                    })
+                    .children(profile)
                     .child(crate::demo::mark(
                         "show-settings",
                         rows::action_row(

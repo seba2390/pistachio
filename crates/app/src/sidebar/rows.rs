@@ -665,6 +665,93 @@ pub fn members_row(
 }
 
 /// A steady hue (0–1) for `email`, so that each member keeps their color.
+/// Who one is in the shared project one is in, above Settings, drawn like the Google account
+/// row: one's initial and name; under the pointer, a button that leaves the project (or, its
+/// owner, stops sharing it). `tip` says which project it is.
+pub fn project_profile_row(
+    project: &str,
+    name: &str,
+    key: &str,
+    leave: &'static str,
+    tip: String,
+    cx: &mut Context<Sidebar>,
+) -> AnyElement {
+    let theme = cx.theme();
+    let (muted, hover_bg, dark) = (
+        theme.muted_foreground,
+        theme.secondary_hover,
+        theme.mode.is_dark(),
+    );
+    let initial: String = name
+        .chars()
+        .find(|c| c.is_alphanumeric())
+        .map_or_else(|| "?".to_owned(), |c| c.to_uppercase().collect());
+    let hue = face_hue(key);
+    let tip = SharedString::from(tip);
+    let id = project.to_owned();
+    h_flex()
+        .id("project-profile")
+        .group("project-profile")
+        .relative()
+        .w_full()
+        .h(px(30.))
+        .px_8()
+        .gap_2()
+        .justify_center()
+        .rounded_md()
+        .hover(move |style| style.bg(hover_bg))
+        .tooltip(move |window, cx| component::tooltip::Tooltip::new(tip.clone()).build(window, cx))
+        .child(
+            div()
+                .flex_none()
+                .size(px(21.))
+                .rounded_full()
+                .flex()
+                .items_center()
+                .justify_center()
+                .text_size(px(10.))
+                .line_height(px(21.))
+                .font_weight(FontWeight::SEMIBOLD)
+                .bg(hsla(hue, 0.55, if dark { 0.35 } else { 0.85 }, 1.))
+                .text_color(hsla(hue, 0.6, if dark { 0.88 } else { 0.28 }, 1.))
+                .child(initial),
+        )
+        .child(
+            div()
+                .min_w_0()
+                .text_sm()
+                .text_color(muted)
+                .truncate()
+                .child(name.to_owned()),
+        )
+        .child(
+            // Only shown while the row is hovered (transparent, so it can still be pressed by
+            // screen readers and Voice Control).
+            h_flex()
+                .absolute()
+                .top_0()
+                .bottom_0()
+                .right_1()
+                .items_center()
+                .opacity(0.)
+                .group_hover("project-profile", |style| style.opacity(1.))
+                .child(
+                    Button::new("leave-project")
+                        .quiet(cx)
+                        .xsmall()
+                        .icon(Icon::from(AppIcon::LogOut))
+                        .accessibility_label(leave)
+                        .tooltip(leave)
+                        .on_click(cx.listener(move |_, _, window, cx| {
+                            window.prevent_default();
+                            cx.stop_propagation();
+                            cx.emit(SidebarEvent::LeaveSharedProject(id.clone()));
+                        })),
+                ),
+        )
+        .into_any_element()
+}
+
 fn face_hue(email: &str) -> f32 {
     let hash = email.bytes().fold(0u32, |hash, byte| {
         hash.wrapping_mul(31).wrapping_add(u32::from(byte))

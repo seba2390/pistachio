@@ -33,6 +33,10 @@ pub trait QuietButton {
     /// drifting signs do not show through.
     fn quiet_outline(self, icon: impl Into<Icon>, cx: &App) -> Self;
 
+    /// The first of two choices side by side, filled with the text's color (light in dark mode,
+    /// dark in light mode), beside a [`Self::quiet_outline`] of the same size.
+    fn light(self, icon: impl Into<Icon>, cx: &App) -> Self;
+
     /// An answer to a question docked above the composer, in its color: a light fill of it, an
     /// edge and its text, so allowing, declining and "always" tell apart at a glance.
     fn tinted(self, color: Hsla, cx: &App) -> Self;
@@ -134,6 +138,24 @@ impl QuietButton for Button {
             icon.into()
                 .text_color(crate::theme::palette(cx).accent_icon),
         )
+    }
+
+    fn light(self, icon: impl Into<Icon>, cx: &App) -> Self {
+        let theme = cx.theme();
+        let (fill, text) = (theme.foreground, theme.background);
+        self.custom(
+            ButtonCustomVariant::new(cx)
+                .color(fill)
+                .foreground(text)
+                .hover(fill.blend(text.opacity(0.1)))
+                .active(fill.blend(text.opacity(0.2))),
+        )
+        .h(px(36.))
+        .px_4()
+        .border_1()
+        .border_color(fill)
+        .bg(fill)
+        .icon(icon.into().text_color(text))
     }
 
     fn tinted(self, color: Hsla, cx: &App) -> Self {

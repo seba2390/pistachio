@@ -175,6 +175,50 @@ pub fn install(
     Ok(init.id)
 }
 
+/// Stops the server set up in `base`, if one runs.
+pub fn stop_server(base: &Path) {
+    if let Some(folder) = data_dir(base) {
+        stop(&folder);
+    }
+}
+
+/// Starts the server set up in `base` again, unless it runs, and waits until it does.
+pub fn start_server(program: &Program, base: &Path) -> anyhow::Result<()> {
+    let folder = data_dir(base).context("file sharing isn't set up here")?;
+    if !running(&folder) {
+        start(program, base, &folder)?;
+    }
+    let started = Instant::now();
+    while !running(&folder) {
+        if started.elapsed() > Duration::from_secs(20) {
+            bail!("file sharing didn't start");
+        }
+        std::thread::sleep(Duration::from_millis(200));
+    }
+    Ok(())
+}
+
+/// Starts the server set up in `base` again when one logs in (`on`), or not.
+pub fn set_autostart(program: &Program, base: &Path, on: bool) -> anyhow::Result<()> {
+    let folder = data_dir(base).context("file sharing isn't set up here")?;
+    autostart::set(on, program, &folder, base)
+}
+
+/// Takes file sharing off this device: stops the server, no longer starts it at log-in, and
+/// deletes `base` with the program, its key and (kept there unless another was chosen) its
+/// data folder. A data folder outside `base` is kept, and returned.
+pub fn uninstall(program: &Program, base: &Path) -> anyhow::Result<Option<PathBuf>> {
+    let folder = data_dir(base);
+    if let Some(folder) = &folder {
+        stop(folder);
+        autostart::set(false, program, folder, base)?;
+    }
+    if base.exists() {
+        std::fs::remove_dir_all(base).with_context(|| format!("deleting {}", base.display()))?;
+    }
+    Ok(folder.filter(|folder| !folder.starts_with(base)))
+}
+
 /// Whether a server runs in `folder` (it holds the lock).
 pub fn running(folder: &Path) -> bool {
     let (_, lock) = confine::paths(folder);

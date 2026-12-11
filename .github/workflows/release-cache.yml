@@ -3,12 +3,13 @@ name: Release build cache
 # Release builds run for a tag, and a run for a tag can restore only caches saved on main (or for
 # that tag). This builds the release binaries on main, exactly as release.yml does (same commands,
 # env and cache keys), and saves their dependencies, so a release compiles little more than the
-# app itself. It also shows that main builds in release mode on every platform before a release.
-# Weekly too: caches not used for 7 days are deleted.
+# app itself. rust-cache keeps dependencies only, so this runs when they change (Cargo.lock, or
+# this workflow), and weekly: for a new stable Rust, and because caches not used for 7 days are
+# deleted. Not on every merge: a release merge would otherwise build everything twice at once.
 on:
   push:
     branches: [main]
-    paths-ignore: ["docs/**", "**.md"]
+    paths: [Cargo.lock, .github/workflows/release-cache.yml, script/ci-build.sh]
   workflow_dispatch:
   schedule:
     - cron: "41 3 * * 1"

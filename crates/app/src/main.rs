@@ -18,6 +18,7 @@ mod demo;
 mod device_models;
 mod devices;
 mod document_parsers;
+mod file_servers;
 mod google;
 mod hosted_projects;
 mod hosts;
@@ -201,6 +202,10 @@ fn main() {
             }
         })
         .detach();
-        cx.activate(true);
+        // Scripted checks (`PISTACHIO_BACKGROUND=1`) open behind the app in front, so they take
+        // no focus from someone working.
+        if std::env::var_os("PISTACHIO_BACKGROUND").is_none() {
+            cx.activate(true);
+        }
     });
 }

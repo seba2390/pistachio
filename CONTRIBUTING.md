@@ -108,7 +108,7 @@ when no documentation file changed:
    An unresolved question about whether the documentation is right, or validation that fails,
    stops the release until it is fixed.
 
-The script refuses to release without `--docs-review`. It runs CI's checks, sets the version, dates the changelog section, pushes, opens a pull request
+The script refuses to release without `--docs-review`. It runs fmt and clippy (the pull request's CI runs the tests), sets the version, dates the changelog section, pushes, opens a pull request
 into `main` and turns on auto-merge. Then GitHub does the rest: it merges once the required checks
 pass, `tag-release.yml` tags the merge and starts `release.yml`, and that builds the downloads,
 publishes the release and updates the Homebrew cask. If a required check fails, nothing is
@@ -126,8 +126,13 @@ workflow).
   Homebrew tap's deploy key to the cask update.
 - **Caches.** `rust-cache` keeps compiled dependencies. A run can restore caches saved on its own
   branch or on `main`, and a release runs for a tag, so `release-cache.yml` builds the release
-  binaries on `main` (on each push except documentation, and weekly) and saves them under
-  `release-<platform>`; `release.yml` restores those and saves nothing. CI saves from `main` only.
+  binaries on `main` (when `Cargo.lock` changes, and weekly) and saves them under
+  `release-<platform>`; `release.yml` restores those and saves nothing. CI saves from `main` only,
+  and not for its Intel job.
+- **What runs on a pull request.** fmt, clippy and the tests on Linux and macOS (the required
+  checks), and build, clippy and the sandbox's tests on Windows. Only after a merge to `main`:
+  the same on an Intel Mac. Only when `crates/remote` changes: the live SSH test from Windows
+  (`ssh-windows.yml`); the file server's builds when `crates/fileshare` or the sandbox change.
   The repository has 10 GB for caches; caches unused for a week are deleted.
 - **Build logs.** Release builds run through `script/ci-build.sh`: `cargo build --timings` with the
   machine's memory, swap (Windows: commit charge), disk, CPU and largest processes printed every

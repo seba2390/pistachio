@@ -73,7 +73,7 @@ Everything Pistachio does, in detail. For installation see the [README](../READM
   `sync.json`; deletions travel; a conflict keeps both copies). Faces under the project show
   its members, outlined while invited. A file's row shows a spinner while it uploads, a green
   light once in Drive, a red one when syncing fails. After Create, a card over the blurred window
-  asks for the sharing mode. Invites are Read and write (Drive `writer`) or Read (`reader`: their
+  asks for the sharing mode. Invites are Can edit (Drive `writer`) or Can view (`reader`: their
   sync only downloads, and they get no share or remove buttons); the invite dialog takes
   addresses as chips, with the access in a menu beside them and the members below, where the
   owner changes access (`permissions.update`) or removes them (gone from the list at once,
@@ -83,10 +83,26 @@ Everything Pistachio does, in detail. For installation see the [README](../READM
   continue (a copy with a new id in the user's chat folder, in the same project). No Drive for
   desktop. A project that can't sync gets a
   warning with the reason and Try again / Sign in (straight to Google's page; after a failed
-  sign-in, the reason it failed); Settings → General → Shared projects shows
-  the account, with Sign out and Use another account. The account is also at the bottom of the
+  sign-in, the reason it failed); Settings → Projects & file sharing shows
+  the account, with Sign out and Use another account. While a project shared through Drive is
+  shown (its start screen or a conversation of it), the account is also at the bottom of the
   sidebar, centered above a centered Settings (face and name, the address as the tooltip, a
-  log-out icon while hovered; signed out, an outlined Sign in with Google button); a project keeps the account it was made
+  log-out icon while hovered; signed out, an outlined Sign in with Google button); in a project
+  on a device of one's own, that row is one's name in it, with a log-out icon that leaves it (a
+  member: `Leave`, then the project goes to the trash here) or stops sharing it (the owner:
+  `DeleteProject` on the device, then it stays here as a local project), after asking.
+  Settings → Projects & file sharing also lists this computer and every saved SSH host as cards
+  (`file_servers.rs`: `look_here`/`look_at`, hosts only while connected), with whether the
+  server runs, its folder and the projects shared from there. A host's card there opens its
+  file sharing (connecting quietly; a red box with Open SSH connections when it can't): Running
+  or Paused with the version, a Manage menu (Pause/Resume file sharing, Remove file sharing
+  from device…, which `control-fileshare.sh` does over SSH: stops it, takes it out of start-up,
+  deletes `~/.pistachio/fileshare` and keeps a data folder outside it; the projects shared from
+  there become local), the folder, a row per project with its people and files and a bin that
+  stops sharing it, and Start file sharing upon device start below. A saved host's card in
+  Settings → SSH connections opens its settings: Name, Host, User, Port and Key as rows, each
+  changed in place (a pencil on hover; Enter saves, as Change… would), pi's version from the
+  probe, Remove connection… and Open in Terminal. A project keeps the account it was made
   or joined with (`account` in `project.json`), and only that account's shared projects are
   listed and synced; after logging out none are (a `signed-out` marker keeps it so across
   restarts), while a sign-out by Google keeps them listed with Sign in. An invitation link
@@ -727,6 +743,9 @@ the Sandboxing & Security page light up under the pointer and scroll by themselv
   per message, and local network access.
 - **SSH connections:** whether saved connections connect when the app opens (off by
   default), and the saved hosts with their status, connecting, adding and managing them.
+- **Projects & file sharing:** this computer and each saved SSH host as a card with whether file
+  sharing runs there, its folder and the projects shared from it (a host's card opens its file
+  sharing), and the Google account shared projects in Drive sync through.
 - **Speech to text:** the dictation models (download, use, remove), how long a silence ends
   dictation, and the language for Whisper models.
 - **Conversation names:** automatic names for new conversations (off by default), whether the

@@ -11,6 +11,20 @@ and worktree you build in (each has its own `target/`). Above 30 GB, run `cargo 
 building, and say so: the next build starts from scratch (a few minutes in release). Never clean
 while another build or test in that checkout is running.
 
+## Build the design that was picked, exactly
+
+When you show the user design options (mockups) and they pick one, what you build must look
+the same as the mockup they picked. This is not a starting point or an inspiration:
+
+- The same elements, in the same order and layout, with the same text. Nothing added (no extra
+  icon, description, hint line or button) and nothing left out.
+- The same button styles, colors, sizes and spacing. Draw mockups with what the app can really
+  do (its colors, button styles, fonts), so the picked one can be built as it is.
+- If something in the picked design can't be built, or you think it should differ, stop and show
+  the user the changed design before building it. Never change it silently.
+- Before you say it is done, take a screenshot of the built screen and put it beside the mockup.
+  Fix every difference you see. A screen that differs from the picked mockup is not done.
+
 ## Releasing
 
 Only when the user asks to release a version. After a documentation review, it is one command:
@@ -26,7 +40,7 @@ Only when the user asks to release a version. After a documentation review, it i
    write the summary to a file outside the repository. If something stays unclear or validation
    fails, stop and tell the user instead of releasing.
 3. Run `script/release.sh <version> --docs-review <file>` on the branch with the changes (allow
-   about 10 minutes: it runs the tests). It opens the pull request, with the review in it, and
+   a few minutes: it runs fmt and clippy). It opens the pull request, with the review in it, and
    turns on auto-merge.
 4. Watch it through to the published release, as "Watch pull requests yourself" below says. The
    merge, tag, builds, GitHub release and Homebrew update happen on GitHub: don't merge, tag or

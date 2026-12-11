@@ -357,6 +357,10 @@ impl MainWindow {
         use crate::hosts::HostStatus;
         match action {
             SavedHostAction::Add => self.open_add_host(window, cx),
+            SavedHostAction::Open(host) => self.open_host_view(host, window, cx),
+            SavedHostAction::FileSharing(host) => {
+                self.open_file_server_view(host.clone(), window, cx);
+            }
             SavedHostAction::Connect(host) => {
                 let hosts = crate::hosts::hosts(cx);
                 let asks = matches!(
@@ -380,6 +384,497 @@ impl MainWindow {
                 crate::remote_ui::confirm_remove_host(host, window, cx);
             }
         }
+    }
+
+    /// File sharing on a saved connection, from its card in Settings → Projects & file
+    /// sharing, as its picked design (C) draws it. Opening it connects (quietly: no prompts), and the light shows how that goes;
+    /// when it can't, a red box says so, with a way to SSH connections. Below, file sharing
+    /// there in a card: whether it runs and its version, a Manage menu (pause or resume it,
+    /// start with the device, remove it from the device), the folder, and a row per project
+    /// one shares from it (people, files, a button that removes it).
+    pub(super) fn open_file_server_view(
+        &mut self,
+        host: HostId,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        use gpui_kit::component::button::Button;
+        use gpui_kit::component::checkbox::Checkbox;
+        use gpui_kit::component::menu::{DropdownMenu as _, PopupMenuItem};
+        use gpui_kit::component::{
+            ActiveTheme as _, Icon, IconName, Sizable as _, WindowExt as _, h_flex, v_flex,
+        };
+        use remote::fileshare::FileshareAction;
+
+        use crate::file_servers::{FileServers, Look, shared_from, summary};
+        use crate::hosts::HostStatus;
+        use crate::ui::QuietButton as _;
+
+        let hosts = crate::hosts::hosts(cx);
+        let status = hosts.read(cx).status(&host);
+        if !status.is_connected() && !status.is_busy() {
+            hosts.update(cx, |hosts, cx| hosts.connect_quietly(&host, cx));
+        }
+        let this = cx.weak_entity();
+        open_form_dialog(None, window, cx, move |dialog, _, cx| {
+            let hosts = crate::hosts::hosts(cx);
+            let Some(saved) = hosts.read(cx).get(&host).cloned() else {
+                return dialog.title("Connection removed");
+            };
+            let status = hosts.read(cx).status(&host);
+            let connected = status.is_connected();
+            let failed = matches!(
+                status,
+                HostStatus::Failed(_) | HostStatus::NeedsTrust { .. } | HostStatus::KeyChanged
+            );
+            let place = Some(host.clone());
+            let look = FileServers::look(cx, &place);
+            if connected && look.is_none() {
+                let place = place.clone();
+                cx.defer(move |cx| FileServers::ask(cx, place, false));
+            }
+            let projects = shared_from(cx, &place);
+            let theme = cx.theme();
+            let (muted, foreground, border) =
+                (theme.muted_foreground, theme.foreground, theme.border);
+            let palette = crate::theme::palette(cx);
+            let dot = |color: Hsla| div().flex_none().size(px(8.)).rounded_full().bg(color);
+
+            // The header: no buttons (the dialog's ✕ is at its right).
+            let address = saved.target.display();
+            let line = if failed {
+                format!("Can't connect · {address}")
+            } else {
+                format!("{} · {address}", crate::remote_ui::status_text(&status))
+            };
+            let header = h_flex()
+                .pr(px(28.))
+                .gap_2p5()
+                .child(Icon::from(AppIcon::Server).size(px(22.)).text_color(muted))
+                .child(
+                    v_flex()
+                        .flex_1()
+                        .min_w_0()
+                        .child(
+                            div()
+                                .text_base()
+                                .font_weight(FontWeight::MEDIUM)
+                                .text_color(foreground)
+                                .truncate()
+                                .child(saved.label.clone()),
+                        )
+                        .child(
+                            h_flex()
+                                .gap_1p5()
+                                .text_xs()
+                                .text_color(muted)
+                                .child(if failed {
+                                    dot(palette.error)
+                                } else {
+                                    crate::remote_ui::status_dot(Some(&status), cx)
+                                })
+                                .child(div().truncate().child(line)),
+                        ),
+                );
+
+            // Can't connect: where to see why.
+            let note = failed.then(|| {
+                let this = this.clone();
+                h_flex()
+                    .mt_2p5()
+                    .px_3()
+                    .py_2()
+                    .gap_2()
+                    .justify_between()
+                    .rounded(px(8.))
+                    .bg(palette.error.opacity(0.12))
+                    .text_xs()
+                    .child(
+                        div()
+                            .text_color(palette.error)
+                            .child("Pistachio couldn't reach this device."),
+                    )
+                    .child(
+                        div()
+                            .id("host-view-open-ssh")
+                            .flex_none()
+                            .cursor_pointer()
+                            .text_color(palette.info)
+                            .hover(|style| style.underline())
+                            .child("Open SSH connections")
+                            .on_click(move |_, window, cx| {
+                                window.close_dialog(cx);
+                                let _ = this.update(cx, |this, cx| {
+                                    this.close_settings(cx);
+                                    this.open_settings(&OpenSettings, window, cx);
+                                    if let Some(settings) =
+                                        this.settings.as_ref().map(|s| s.0.clone())
+                                    {
+                                        settings.update(cx, |settings, _| settings.start_on_ssh());
+                                    }
+                                });
+                            }),
+                    )
+            });
+
+            // The file sharing card.
+            let found = match &look {
+                Some(Look::Found(Some(found))) => Some(found.clone()),
+                _ => None,
+            };
+            let manage = found.as_ref().map(|found| {
+                let running = found.running;
+                let (place, name, this) = (place.clone(), saved.label.clone(), this.clone());
+                let host = host.clone();
+                Button::new("host-view-manage")
+                    .form_other(cx)
+                    .small()
+                    .label("Manage")
+                    .dropdown_caret(true)
+                    .dropdown_menu_with_anchor(Anchor::TopRight, move |menu, window, cx| {
+                        let handle = window.window_handle();
+                        let run = {
+                            let place = place.clone();
+                            move |action: FileshareAction, cx: &mut App| {
+                                crate::file_servers::control(
+                                    cx,
+                                    place.clone(),
+                                    action,
+                                    move |result, cx| {
+                                        if let Err(error) = result {
+                                            let _ = handle.update(cx, |_, window, cx| {
+                                                window.push_notification(
+                                                    Notification::error(format!(
+                                                        "Couldn't do that: {error}"
+                                                    )),
+                                                    cx,
+                                                );
+                                            });
+                                        }
+                                    },
+                                );
+                            }
+                        };
+                        let pause = run.clone();
+                        let red = crate::theme::palette(cx).error;
+                        let (this, host, name) = (this.clone(), host.clone(), name.clone());
+                        menu.item(
+                            PopupMenuItem::new(if running {
+                                "Pause file sharing"
+                            } else {
+                                "Resume file sharing"
+                            })
+                            .icon(if running {
+                                Icon::new(IconName::Pause)
+                            } else {
+                                Icon::from(AppIcon::Play)
+                            })
+                            .on_click(move |_, _, cx| {
+                                pause(
+                                    if running {
+                                        FileshareAction::Stop
+                                    } else {
+                                        FileshareAction::Start
+                                    },
+                                    cx,
+                                );
+                            }),
+                        )
+                        .separator()
+                        .item(
+                            PopupMenuItem::element(move |_, _| {
+                                div()
+                                    .text_color(red)
+                                    .child("Remove file sharing from device…")
+                            })
+                            .icon(Icon::from(AppIcon::Trash).text_color(red))
+                            .on_click(move |_, window, cx| {
+                                let (host, name) = (host.clone(), name.clone());
+                                let _ = this.update(cx, |this, cx| {
+                                    this.confirm_remove_file_sharing(Some(host), name, window, cx);
+                                });
+                            }),
+                        )
+                    })
+            });
+            // Below the card: whether it starts again with the device.
+            let autostart =
+                found.as_ref().map(|found| {
+                    let place = place.clone();
+                    v_flex()
+                        .mt_3p5()
+                        .gap_0p5()
+                        .child(
+                            Checkbox::new("host-view-autostart")
+                                .checked(found.autostart)
+                                .label("Start file sharing upon device start")
+                                .on_click(move |checked: &bool, window, cx| {
+                                    let handle = window.window_handle();
+                                    crate::file_servers::control(
+                                        cx,
+                                        place.clone(),
+                                        FileshareAction::Autostart(*checked),
+                                        move |result, cx| {
+                                            if let Err(error) = result {
+                                                let _ = handle.update(cx, |_, window, cx| {
+                                                    window.push_notification(
+                                                        Notification::error(format!(
+                                                            "Couldn't do that: {error}"
+                                                        )),
+                                                        cx,
+                                                    );
+                                                });
+                                            }
+                                        },
+                                    );
+                                }),
+                        )
+                        .child(div().pl(px(25.)).text_xs().text_color(muted).child(
+                            "So the people in its projects can sync after the device restarts.",
+                        ))
+                });
+            let top = match &found {
+                Some(found) => h_flex()
+                    .justify_between()
+                    .gap_2()
+                    .child(
+                        h_flex()
+                            .gap_2()
+                            .text_sm()
+                            .text_color(foreground)
+                            .child(dot(if found.running {
+                                palette.success
+                            } else {
+                                muted
+                            }))
+                            .child(if found.running { "Running" } else { "Paused" })
+                            .child(
+                                div()
+                                    .text_xs()
+                                    .text_color(muted)
+                                    .child(format!("· v{}", found.version)),
+                            ),
+                    )
+                    .children(manage),
+                None => h_flex().text_sm().text_color(muted).child(summary(
+                    look.as_ref(),
+                    connected,
+                    projects.len(),
+                )),
+            };
+            let folder = found
+                .as_ref()
+                .filter(|found| !found.folder.is_empty())
+                .map(|found| {
+                    div()
+                        .mt_1p5()
+                        .mb_1()
+                        .text_xs()
+                        .font_family(cx.theme().mono_font_family.clone())
+                        .text_color(muted)
+                        .child(found.folder.clone())
+                });
+            let rows: Vec<AnyElement> = projects
+                .iter()
+                .map(|project| {
+                    let people = match project.people {
+                        1 => "1 person".to_owned(),
+                        n => format!("{n} people"),
+                    };
+                    let files = match project.files {
+                        1 => "1 file".to_owned(),
+                        n => format!("{n} files"),
+                    };
+                    let remove = {
+                        let (this, id) = (this.clone(), project.id.clone());
+                        move |_: &ClickEvent, window: &mut Window, cx: &mut App| {
+                            let id = id.clone();
+                            let _ = this.update(cx, |this, cx| {
+                                this.confirm_leave_shared_project(id, window, cx);
+                            });
+                        }
+                    };
+                    let label = format!("Remove {}", project.name);
+                    h_flex()
+                        .gap_2p5()
+                        .py_2()
+                        .border_t_1()
+                        .border_color(border)
+                        .child(Icon::from(AppIcon::Package).small().text_color(muted))
+                        .child(
+                            div()
+                                .flex_1()
+                                .min_w_0()
+                                .text_sm()
+                                .text_color(foreground)
+                                .truncate()
+                                .child(project.name.clone()),
+                        )
+                        .child(
+                            div()
+                                .flex_none()
+                                .text_xs()
+                                .text_color(muted)
+                                .child(format!("{people} · {files}")),
+                        )
+                        .child(
+                            Button::new(SharedString::from(format!(
+                                "host-view-remove:{}",
+                                project.id
+                            )))
+                            .quiet(cx)
+                            .xsmall()
+                            .icon(Icon::from(AppIcon::Trash).text_color(muted))
+                            .accessibility_label(label.clone())
+                            .tooltip(label)
+                            .on_click(remove),
+                        )
+                        .into_any_element()
+                })
+                .collect();
+            let card = v_flex()
+                .px_3p5()
+                .pt_3()
+                .pb_1()
+                .rounded(px(10.))
+                .border_1()
+                .border_color(border)
+                .child(div().pb_2().child(top))
+                .children(folder)
+                .children(rows);
+            dialog.w(px(520.)).child(
+                v_flex()
+                    .child(header)
+                    .children(note)
+                    .child(
+                        div()
+                            .mt_4()
+                            .mb_2()
+                            .text_sm()
+                            .text_color(muted)
+                            .child("File sharing"),
+                    )
+                    .child(card)
+                    .children(autostart),
+            )
+        });
+    }
+
+    /// A saved connection's own view, from its card in Settings → SSH connections: its
+    /// settings, each changed in place, pi's version there, Remove connection and Open in
+    /// Terminal.
+    pub(super) fn open_host_view(
+        &mut self,
+        host: &HostId,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        use crate::remote_ui::{HostView, HostViewEvent};
+
+        let Some(view) = HostView::new(host, window, cx) else {
+            return;
+        };
+        self.dialog_subscription = Some(cx.subscribe_in(
+            &view,
+            window,
+            |this, _, event: &HostViewEvent, window, cx| match event {
+                HostViewEvent::Save(edit) => {
+                    let edit = edit.clone();
+                    if edit.reconnects(cx) {
+                        let host = edit.host.clone();
+                        this.with_connection_closed(
+                            &host,
+                            "Reconnect",
+                            move |cx| edit.apply(cx),
+                            window,
+                            cx,
+                        );
+                    } else {
+                        edit.apply(cx);
+                    }
+                }
+                HostViewEvent::Remove(host) => {
+                    window.close_dialog(cx);
+                    this.on_saved_host_action(&SavedHostAction::Remove(host.clone()), window, cx);
+                }
+                HostViewEvent::OpenTerminal(host) => {
+                    window.close_dialog(cx);
+                    this.close_settings(cx);
+                    this.open_remote_terminal(host.clone(), PathBuf::from("~"), window, cx);
+                }
+            },
+        ));
+        open_form_dialog(None, window, cx, move |dialog, _, _| {
+            dialog.w(px(520.)).child(view.clone())
+        });
+    }
+
+    /// Asks, then removes file sharing from `place` (`None`: this computer), called `name`:
+    /// the server is stopped and deleted there, and the projects one shared from it stay here
+    /// as local projects.
+    pub(super) fn confirm_remove_file_sharing(
+        &mut self,
+        place: crate::file_servers::Place,
+        name: String,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        use gpui_kit::component::WindowExt as _;
+        use gpui_kit::component::button::ButtonVariant;
+
+        let projects = crate::file_servers::projects_at(cx, &place);
+        let shared = match projects.len() {
+            0 => String::new(),
+            1 => format!(
+                " “{}” stays on this computer as a local project, and the people in it lose \
+                 access.",
+                projects[0]
+            ),
+            _ => format!(
+                " {} stay on this computer as local projects, and the people in them lose \
+                 access.",
+                projects
+                    .iter()
+                    .map(|name| format!("“{name}”"))
+                    .collect::<Vec<_>>()
+                    .join(", ")
+            ),
+        };
+        let description = format!(
+            "File sharing is stopped and deleted from {name}, with the files it keeps there.{shared}"
+        );
+        window.open_alert_dialog(cx, move |alert, _, _| {
+            let place = place.clone();
+            alert
+                .title(format!("Remove file sharing from {name}?"))
+                .description(description.clone())
+                .confirm()
+                .ok_text("Remove")
+                .ok_variant(ButtonVariant::Danger)
+                .on_ok(move |_, window, cx| {
+                    let handle = window.window_handle();
+                    crate::file_servers::control(
+                        cx,
+                        place.clone(),
+                        remote::fileshare::FileshareAction::Remove,
+                        move |result, cx| {
+                            let notification = match result {
+                                Ok(None) => Notification::success("File sharing removed"),
+                                Ok(Some(kept)) => Notification::success(format!(
+                                    "File sharing removed. Its files are still in {kept}."
+                                )),
+                                Err(error) => Notification::error(format!(
+                                    "Couldn't remove file sharing: {error}"
+                                )),
+                            };
+                            let _ = handle.update(cx, |_, window, cx| {
+                                window.push_notification(notification, cx);
+                            });
+                        },
+                    );
+                    true
+                })
+        });
     }
 
     /// "Change…" of a saved connection: the form its settings are edited in.

@@ -431,7 +431,7 @@ pub fn look_here(
 }
 
 /// `~/x` and `~` as this computer's home folder.
-fn expand_home(folder: &str) -> PathBuf {
+pub fn expand_home(folder: &str) -> PathBuf {
     let home = sandbox::paths::home();
     match (folder.strip_prefix('~'), home) {
         (Some(""), Some(home)) => home,
@@ -472,7 +472,7 @@ pub fn look_at(
 }
 
 /// The connection to the saved SSH host `host`.
-fn ssh_for(cx: &App, host: &remote::HostId) -> Arc<remote::Ssh> {
+pub fn ssh_for(cx: &App, host: &remote::HostId) -> Arc<remote::Ssh> {
     crate::hosts::hosts(cx)
         .read(cx)
         .ssh(host)
