@@ -15,7 +15,7 @@ use super::edit_host::{HostEdit, config_entry};
 use super::host_form::{ConfigEntry, HostFields};
 use crate::config::AppConfig;
 use crate::hosts::{HostStatus, hosts};
-use crate::ui::{AppIcon, QuietButton as _};
+use widgets::{AppIcon, QuietButton as _};
 
 pub enum HostViewEvent {
     /// New settings, to save (the connection may have to reconnect).
@@ -385,7 +385,7 @@ impl Render for HostView {
             div()
                 .mt_2()
                 .text_xs()
-                .text_color(crate::theme::palette(cx).error)
+                .text_color(widgets::theme::palette(cx).error)
                 .child(error)
         });
 

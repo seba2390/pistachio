@@ -92,7 +92,7 @@ Everything Pistachio does, in detail. For installation see the [README](../READM
   member: `Leave`, then the project goes to the trash here) or stops sharing it (the owner:
   `DeleteProject` on the device, then it stays here as a local project), after asking.
   Settings → Projects & file sharing also lists this computer and every saved SSH host as cards
-  (`file_servers.rs`: `look_here`/`look_at`, hosts only while connected), with whether the
+  (`projects/file_servers.rs`: `look_here`/`look_at`, hosts only while connected), with whether the
   server runs, its folder and the projects shared from there. A host's card there opens its
   file sharing (connecting quietly; a red box with Open SSH connections when it can't): Running
   or Paused with the version, a Manage menu (Pause/Resume file sharing, Remove file sharing
@@ -288,7 +288,8 @@ Everything Pistachio does, in detail. For installation see the [README](../READM
   - macOS asks once whether Pistachio may reach devices on your local network, and blocks the
     connection meanwhile. It is tried again for about 15 s, so it goes through once you allow it;
     otherwise a box under the saved connection (and in the connect dialog) lays out where the
-    setting is, with buttons to open it and to connect again. Other failures get the same box.
+    setting is, with buttons to open it and to connect again. Other failures get the same box;
+    an unreachable host's reason is said in plain words, with ssh's own message under Details.
   - The folder browser takes a typed or pasted path, creates folders and can show hidden ones.
   - Remote sessions behave like local ones: they are listed in the sidebar under the host
     (then folder), can be opened, renamed and moved to the host's trash, and with "Reopen the
@@ -327,7 +328,7 @@ Everything Pistachio does, in detail. For installation see the [README](../READM
   name: yellow while its server is asked (`GET <base>/models`, as the Models dialog does), green
   when it answers, red when it doesn't. Opening the menu checks again unless the last check is
   under 15 seconds old; on an SSH host, the host's `models.json` and network are used
-  (`model_lights.rs`).
+  (`models/lights.rs`).
 - **Adding models**: "Add or change models…" in the model menu (or Settings → pi & models) starts
   with two choices. **Locally hosted model** asks whether it runs on this device or another one;
   nothing is assumed to run anywhere. On the chosen device Ollama, LM Studio, llama.cpp, MLX, vLLM,

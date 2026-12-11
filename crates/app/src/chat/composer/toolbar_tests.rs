@@ -15,7 +15,7 @@ fn buttons<'a>(
     cx.update(|cx| {
         gpui_kit::component::init(cx);
         cx.set_global(crate::config::AppConfig::for_tests("pi".into()));
-        cx.set_global(crate::settings::AppSettings::default());
+        cx.set_global(crate::app_settings::AppSettings::default());
         let hosts = cx.new(|_| crate::hosts::Hosts::for_tests(Vec::new()));
         cx.set_global(crate::hosts::HostsHandle(hosts));
         crate::stt::models::init(cx);
@@ -71,7 +71,7 @@ fn deep_search_has_an_effort_slider(cx: &mut TestAppContext) {
     cx.update(|cx| {
         gpui_kit::component::init(cx);
         cx.set_global(crate::config::AppConfig::for_tests("pi".into()));
-        cx.set_global(crate::settings::AppSettings::default());
+        cx.set_global(crate::app_settings::AppSettings::default());
         let hosts = cx.new(|_| crate::hosts::Hosts::for_tests(Vec::new()));
         cx.set_global(crate::hosts::HostsHandle(hosts));
         crate::stt::models::init(cx);

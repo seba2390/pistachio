@@ -15,8 +15,8 @@ use gpui_kit::*;
 use sandbox::{Backend, Network};
 
 use crate::security::{Security, TrustDefault, security, tilde};
-use crate::theme::palette;
-use crate::ui::AppIcon;
+use widgets::AppIcon;
+use widgets::theme::palette;
 
 /// Rows a list shows; below them half of the next one fades out, and the list scrolls.
 const LIST_ROWS_SHOWN: usize = 3;

@@ -8,7 +8,7 @@
 //! can also be edited as text.
 //!
 //! The file is the one the session's pi reads: in pi's agent folder on this computer (also for
-//! a remote session, whose pi uses this computer's models; see [`crate::relay`]), or on the
+//! a remote session, whose pi uses this computer's models; see [`relay`]), or on the
 //! SSH host when pi there uses the host's own models. pi only reads it when it starts, so
 //! after saving the window restarts pi on the same session and selects the new model.
 
@@ -39,7 +39,7 @@ use self::key_screen::KeyScreen;
 use self::server_screen::ServerScreen;
 use self::start_screen::Back;
 use crate::pi_place::PiPlace;
-use crate::ui::{FadingText, QuietButton as _};
+use widgets::{FadingText, QuietButton as _};
 
 #[derive(Debug, Clone)]
 pub enum ModelsDialogEvent {
@@ -227,14 +227,14 @@ impl ModelsDialog {
             },
         );
         let mut subscriptions = vec![enter, enter_port];
-        if let Some(models) = crate::local_models::local_models(cx) {
+        if let Some(models) = crate::models::local::local_models(cx) {
             subscriptions.push(cx.observe(&models, |_, _, cx| cx.notify()));
             // A suggested model that started is connected like any server.
             subscriptions.push(cx.subscribe_in(
                 &models,
                 window,
-                |this, _, event: &crate::local_models::LocalModelsEvent, window, cx| {
-                    if let crate::local_models::LocalModelsEvent::Ready { url } = event
+                |this, _, event: &crate::models::local::LocalModelsEvent, window, cx| {
+                    if let crate::models::local::LocalModelsEvent::Ready { url } = event
                         && matches!(this.screen, Screen::Hosted)
                     {
                         this.back_to = Back::Hosted;
@@ -505,7 +505,7 @@ impl ModelsDialog {
     fn render_json(&self, cx: &mut Context<Self>) -> AnyElement {
         let theme = cx.theme();
         let (muted, border) = (theme.muted_foreground, theme.border);
-        let error_color = crate::theme::palette(cx).error;
+        let error_color = widgets::theme::palette(cx).error;
         let home = cx.global::<crate::config::AppConfig>().home.clone();
         let place = self
             .place
@@ -606,7 +606,7 @@ impl Render for ModelsDialog {
             (Some(_), Screen::Json) if self.place.is_some() => self.render_json(cx),
             (Some(Err(error)), _) => div()
                 .text_sm()
-                .text_color(crate::theme::palette(cx).error)
+                .text_color(widgets::theme::palette(cx).error)
                 .child(error.clone())
                 .into_any_element(),
             (Some(Ok(_)), Screen::Start) => self.render_start(cx),
@@ -656,7 +656,7 @@ fn bottom(error: Option<&SharedString>, cx: &App) -> Div {
             .flex_1()
             .min_w_0()
             .text_xs()
-            .text_color(crate::theme::palette(cx).error)
+            .text_color(widgets::theme::palette(cx).error)
             .children(error.cloned()),
     )
 }

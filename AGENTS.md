@@ -11,6 +11,24 @@ and worktree you build in (each has its own `target/`). Above 30 GB, run `cargo 
 building, and say so: the next build starts from scratch (a few minutes in release). Never clean
 while another build or test in that checkout is running.
 
+## Build the app with `--profile local`, and as few times as you can
+
+To run, try, screenshot or install the app on this computer, build it with the `local` profile,
+unless the user asks for something else:
+
+```bash
+cargo build --profile local -p pistachio   # about 20 s after a change
+script/bundle-macos.sh local               # target/local/Pistachio.app, to copy to /Applications
+```
+
+- **Never** `cargo build --release` or a debug `cargo build` to try the app: a release rebuild
+  takes minutes (it is for the downloads, which CI builds), and every other profile is a second
+  copy of the whole build in `target/`.
+- To check that code compiles, use `cargo check` or `cargo clippy`, not a build. Tests build
+  their own (debug) binaries; run them when the task needs them, not after every edit.
+- One cargo command at a time, never two in parallel: they fight for the CPU and both crawl.
+- Build once when the work is ready to be looked at, not after each change.
+
 ## Build the design that was picked, exactly
 
 When you show the user design options (mockups) and they pick one, what you build must look

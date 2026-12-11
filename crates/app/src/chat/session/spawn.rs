@@ -123,7 +123,7 @@ pub(super) fn session_options(
 /// The optional Code tools turned on in Settings → Tools (see
 /// [`pi_config::tools::OPTIONAL_CODE_TOOLS`]).
 pub(crate) fn code_tools(cx: &gpui_kit::App) -> Vec<String> {
-    cx.try_global::<crate::settings::AppSettings>()
+    cx.try_global::<crate::app_settings::AppSettings>()
         .map_or_else(Vec::new, |settings| settings.code_tools.clone())
 }
 
@@ -153,7 +153,7 @@ pub(crate) fn optional_tool_args(tools: &[String], options: &mut SpawnOptions) {
 
 /// Whether `request_user_help` is switched on in Settings → Tools (see [`sandbox::help`]).
 pub(crate) fn help_tool(cx: &gpui_kit::App) -> bool {
-    cx.try_global::<crate::settings::AppSettings>()
+    cx.try_global::<crate::app_settings::AppSettings>()
         .is_none_or(|settings| settings.help_tool)
 }
 
@@ -165,10 +165,10 @@ pub(crate) fn help_tool_env(on: bool, options: &mut SpawnOptions) {
     }
 }
 
-/// `--skill` for each skill that comes with the app (see [`crate::builtin_skills`]). Chats
+/// `--skill` for each skill that comes with the app (see [`crate::skills::builtin`]). Chats
 /// leave them out: they have no tools to act on them.
 pub(super) fn builtin_skill_args(config: &AppConfig, options: &mut SpawnOptions) {
-    match crate::builtin_skills::install(&config.builtin_skills_dir) {
+    match crate::skills::builtin::install(&config.builtin_skills_dir) {
         Ok(folders) => {
             for folder in folders {
                 options.extra_args.extend(["--skill".into(), folder.into()]);

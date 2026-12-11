@@ -15,7 +15,7 @@ use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
 use transcript::Image;
 
-use crate::theme::palette;
+use widgets::theme::palette;
 
 /// Thumbnails shown at most; the rest are counted ("+3") and open in the viewer.
 pub const TOOL_THUMBNAILS: usize = 2;

@@ -1,0 +1,32 @@
+[package]
+name = "widgets"
+description = "Pistachio's shared UI building blocks on gpui-kit: the theme, buttons, dialogs, lists and other widgets"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+gpui-kit.workspace = true
+log.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+# The vendored GPUI list (src/list.rs); keep it at the version gpui-kit locks.
+sum_tree = { package = "gpui-pre-sum-tree", version = "=0.3.14" }
+# The window captured behind the update prompt is blurred here (src/backdrop.rs); the version
+# gpui-kit locks.
+image = { version = "0.25.10", default-features = false, features = ["bmp", "png", "tiff"] }
+smallvec = "1.16.6"
+
+[features]
+# dialog::testing: driving dialogs in the app's tests.
+test-support = ["gpui-kit/test-support"]
+
+[dev-dependencies]
+pretty_assertions.workspace = true
+gpui-kit = { workspace = true, features = ["test-support"] }
+
+[lints]
+workspace = true

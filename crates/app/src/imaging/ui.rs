@@ -16,12 +16,12 @@ use image_gen::engine::EngineBuild;
 use image_gen::fit::Fit;
 
 use super::{Engine, Imaging, Look, imaging};
+use crate::app_settings::AppSettings;
 use crate::model_store::{StoreEvent, size_label};
-use crate::settings::AppSettings;
-use crate::theme::palette;
-use crate::ui::dialog::open_form_dialog;
 use crate::ui::download::{self, Details, Part, download_button, download_label};
-use crate::ui::{AppIcon, QuietButton as _};
+use widgets::dialog::open_form_dialog;
+use widgets::theme::palette;
+use widgets::{AppIcon, QuietButton as _};
 
 pub fn page() -> SettingPage {
     SettingPage::new("Image generation")

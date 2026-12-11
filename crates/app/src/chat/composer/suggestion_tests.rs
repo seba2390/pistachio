@@ -19,7 +19,7 @@ fn composer_in(mode: Mode, cx: &mut TestAppContext) -> (Entity<Composer>, &mut V
         gpui_kit::component::init(cx);
         super::init(cx);
         cx.set_global(crate::config::AppConfig::for_tests("pi".into()));
-        cx.set_global(crate::settings::AppSettings::default());
+        cx.set_global(crate::app_settings::AppSettings::default());
         let hosts = cx.new(|_| crate::hosts::Hosts::for_tests(Vec::new()));
         cx.set_global(crate::hosts::HostsHandle(hosts));
         crate::stt::models::init(cx);

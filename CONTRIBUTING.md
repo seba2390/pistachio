@@ -27,8 +27,9 @@ You need stable Rust (see `rust-toolchain.toml`) and [pi](https://pi.dev) on you
 Then:
 
 ```bash
-cargo run            # debug build
-cargo run --release  # what users get
+cargo run                        # debug build
+cargo run --profile local        # optimised, rebuilt in about 20 s: to try the app
+cargo run --release              # exactly what users get (minutes to rebuild)
 ```
 
 Shared projects in Google Drive need a Google OAuth client (a desktop app client of your own
@@ -164,8 +165,9 @@ workflow).
 ## Handy tools
 
 ```bash
-script/bundle-macos.sh [debug|release]   # wrap the binary in Pistachio.app (macOS)
-script/shot.sh <folder> out.png terminal,diff   # relaunch the debug app and screenshot it
+cargo build --profile local -p pistachio       # optimised like a release, rebuilt in seconds
+script/bundle-macos.sh [debug|release|local]   # wrap the binary in Pistachio.app (macOS)
+script/shot.sh <folder> out.png terminal,diff   # relaunch the local build and screenshot it
 script/measure-memory.sh                 # memory of a running instance and its pi children
 script/perf.sh [release|debug] [runs] [baseline.json]   # time startup, navigation and quitting
 script/check-linux-displays.sh <app> <folder>  # that the app opens on X11 and on Wayland (Linux)

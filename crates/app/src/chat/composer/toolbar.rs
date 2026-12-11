@@ -120,13 +120,13 @@ impl Composer {
             ),
         };
         let handle = self.session.clone();
-        crate::demo::mark(
+        widgets::marks::mark(
             "web-mode",
             button.dropdown_menu_with_anchor(Anchor::BottomLeft, move |mut menu, _, _| {
                 for mode in [WebMode::Off, WebMode::Search, WebMode::Deep] {
                     let handle = handle.clone();
                     menu = menu.item(
-                        crate::demo::menu_item(
+                        widgets::marks::menu_item(
                             web_mode_label(mode),
                             format!("web:{}", mode.as_str()),
                         )
@@ -200,7 +200,7 @@ impl Composer {
                     .child(effort_stops(effort, cx))
                     .child(
                         // Only its knob: the stops are the track.
-                        crate::ui::knob::outlined(
+                        widgets::knob::outlined(
                             Slider::new(&self.effort)
                                 .bg(transparent_black())
                                 .accessibility_label(format!(
@@ -428,7 +428,7 @@ impl Composer {
             .child(self.render_model_picker(cx))
             .child(self.render_thinking_picker(cx))
             .child(self.render_context_ring(cx))
-            .child(crate::demo::mark(
+            .child(widgets::marks::mark(
                 "send",
                 if let Some(label) = stop_label.filter(|_| !has_input) {
                     Button::new("stop")
@@ -489,7 +489,7 @@ impl Composer {
         if due {
             let host = session.host().cloned();
             self.light_checked = Some((current, Instant::now()));
-            crate::model_lights::check(host, cx);
+            crate::models::lights::check(host, cx);
         }
     }
 
@@ -522,7 +522,7 @@ impl Composer {
             .dropdown_caret(true)
             .dropdown_menu_with_anchor(Anchor::BottomRight, move |mut menu, _, cx| {
                 // Opening it checks the self-hosted models' servers again.
-                crate::model_lights::check(host.clone(), cx);
+                crate::models::lights::check(host.clone(), cx);
                 let composer = composer.clone();
                 let change = PopupMenuItem::new("Add or change models…")
                     .icon(IconName::Plus)
@@ -551,7 +551,7 @@ impl Composer {
                             model.provider.clone(),
                             move |cx| {
                                 let light =
-                                    crate::model_lights::light(host.as_ref(), &qualified, cx)?;
+                                    crate::models::lights::light(host.as_ref(), &qualified, cx)?;
                                 Some((light.color(cx), light.describe()))
                             },
                         )
@@ -569,7 +569,7 @@ impl Composer {
         // The picked model's connection light, when it runs on a server of one's own.
         let light = picked
             .as_deref()
-            .and_then(|model| crate::model_lights::light(session_host.as_ref(), model, cx))
+            .and_then(|model| crate::models::lights::light(session_host.as_ref(), model, cx))
             .map(|light| {
                 let (color, text) = (light.color(cx), light.describe());
                 div()
@@ -584,7 +584,7 @@ impl Composer {
         h_flex()
             .items_center()
             .children(light)
-            .child(crate::demo::mark("model-picker", picker))
+            .child(widgets::marks::mark("model-picker", picker))
     }
 
     pub(super) fn render_thinking_picker(
@@ -616,7 +616,7 @@ impl Composer {
                 for level in &levels {
                     let (handle, level) = (handle.clone(), *level);
                     menu = menu.item(
-                        crate::demo::menu_item(name(Some(level)), format!("thinking:{level}"))
+                        widgets::marks::menu_item(name(Some(level)), format!("thinking:{level}"))
                             .checked(current == Some(level))
                             .on_click(move |_, _, cx| {
                                 handle.update(cx, |session, cx| {
@@ -627,7 +627,7 @@ impl Composer {
                 }
                 menu
             });
-        crate::demo::mark("thinking-picker", picker)
+        widgets::marks::mark("thinking-picker", picker)
     }
 
     pub(super) fn render_context_ring(&self, cx: &mut Context<Self>) -> impl IntoElement + use<> {
@@ -691,6 +691,6 @@ impl Composer {
                 Some(session) => crate::chat::context_panel::render(session.read(cx), cx),
                 None => div().into_any_element(),
             });
-        crate::demo::mark("context-ring", popover)
+        widgets::marks::mark("context-ring", popover)
     }
 }

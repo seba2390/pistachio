@@ -11,7 +11,7 @@ use gpui_kit::*;
 use remote::HostId;
 
 use crate::hosts::{self, Hosts, HostsEvent};
-use crate::ui::QuietButton as _;
+use widgets::QuietButton as _;
 
 #[derive(Debug, Clone)]
 pub enum ManageHostsEvent {
@@ -126,7 +126,7 @@ impl ManageHosts {
         let status = hosts.status(id);
         let theme = cx.theme();
         let (muted, border) = (theme.muted_foreground, theme.border);
-        let colors = crate::theme::palette(cx);
+        let colors = widgets::theme::palette(cx);
         let key = id.0.clone();
         let field = |label: &'static str, input: &Entity<InputState>| {
             v_flex()
@@ -285,8 +285,8 @@ mod tests {
 
     use super::ManageHosts;
     use crate::hosts::{Hosts, HostsHandle, hosts};
-    use crate::ui::dialog::open_form_dialog;
-    use crate::ui::dialog::testing::{draw, is_open, press, window};
+    use widgets::dialog::open_form_dialog;
+    use widgets::dialog::testing::{draw, is_open, press, window};
 
     /// Enter in a field saves that host, and the dialog stays.
     #[gpui_kit::test]

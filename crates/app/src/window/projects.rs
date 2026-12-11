@@ -15,9 +15,9 @@ use super::focus_chat;
 use super::new_project::{NewProjectEvent, NewProjectPage};
 use crate::chat::ChatView;
 use crate::config::AppConfig;
-use crate::google::Google;
 use crate::projects::Projects;
-use crate::ui::dialog::{on_submit, open_form_dialog};
+use crate::projects::google::Google;
+use widgets::dialog::{on_submit, open_form_dialog};
 
 impl MainWindow {
     /// Shows the New project page in the chat column.
@@ -98,7 +98,7 @@ impl MainWindow {
                 NewProjectEvent::HostLocally => this.open_fileshare_dialog(window, cx),
                 NewProjectEvent::Join(url) => {
                     this.close_new_project(cx);
-                    crate::shared_projects::open_url(cx, url);
+                    crate::projects::shared::open_url(cx, url);
                     cx.notify();
                 }
             },
@@ -258,7 +258,7 @@ impl MainWindow {
                 .on_ok(move |_, window, cx| {
                     let handle = window.window_handle();
                     let id = id.clone();
-                    crate::hosted_projects::leave_or_delete(cx, &id.clone(), move |result, cx| {
+                    crate::projects::hosted::leave_or_delete(cx, &id.clone(), move |result, cx| {
                         let result = result.and_then(|()| {
                             if mine {
                                 Projects::set_shared(cx, &id, None);
@@ -311,7 +311,7 @@ impl MainWindow {
                 .ok_text("Remove")
                 .ok_variant(component::button::ButtonVariant::Danger)
                 .on_ok(move |_, _, cx| {
-                    crate::project_files::remove(cx, &id, name.clone());
+                    crate::projects::files::remove(cx, &id, name.clone());
                     true
                 })
         });

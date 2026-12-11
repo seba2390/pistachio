@@ -11,8 +11,8 @@ use super::{ModelsDialog, Open, Place, Screen, count, grouped};
 use crate::config::AppConfig;
 use crate::hosts::{Hosts, HostsHandle};
 use crate::pi_place::PiPlace;
-use crate::ui::dialog::open_form_dialog;
-use crate::ui::dialog::testing::{click, draw, is_open, press, window};
+use widgets::dialog::open_form_dialog;
+use widgets::dialog::testing::{click, draw, is_open, press, window};
 
 /// The dialog on a models.json in `dir` that says `text`.
 fn open<'a>(
@@ -518,8 +518,8 @@ fn suggests_local_models(cx: &mut TestAppContext) {
     let dir = tempfile::tempdir().unwrap();
     let (_dialog, cx) = open(dir.path(), "", cx);
     let models = cx.update(|_, cx| {
-        crate::local_models::init(cx);
-        crate::local_models::local_models(cx).unwrap()
+        crate::models::local::init(cx);
+        crate::models::local::local_models(cx).unwrap()
     });
     click("start:hosted", cx);
     click("device:this", cx);
@@ -671,7 +671,7 @@ fn a_local_model_gets_its_thinking(cx: &mut TestAppContext) {
         let mut config = cx.global::<AppConfig>().clone();
         config.local_models_dir = root.path().into();
         cx.set_global(config);
-        crate::local_models::init(cx);
+        crate::models::local::init(cx);
         dialog.update(cx, |dialog, cx| {
             dialog.open_new_server(vec![setup.base_url()], window, cx);
         });

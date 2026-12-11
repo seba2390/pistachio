@@ -27,10 +27,10 @@ use pi_sessions::{Mode, SessionSummary};
 use remote::HostId;
 
 use crate::config::{AppConfig, RECENT_FOLDERS, RecentFolders};
-use crate::theme::palette;
-use crate::ui::QuietButton as _;
-use crate::ui::{AppIcon, TOP_BAR_HEIGHT, TRAFFIC_LIGHT_INSET, WindowDrag};
 use crate::ui_state::UiState;
+use widgets::QuietButton as _;
+use widgets::theme::palette;
+use widgets::{AppIcon, TOP_BAR_HEIGHT, TRAFFIC_LIGHT_INSET, WindowDrag};
 
 /// How many of a project's newest files its Files row lists.
 const RECENT_ARTIFACTS: usize = 5;
@@ -195,8 +195,8 @@ impl Sidebar {
                 cx.notify();
             }),
             // A shared project's sync problem, and the account it syncs as.
-            cx.observe_global::<crate::shared_projects::SharedProjects>(|_, cx| cx.notify()),
-            cx.observe_global::<crate::google::Google>(|_, cx| cx.notify()),
+            cx.observe_global::<crate::projects::shared::SharedProjects>(|_, cx| cx.notify()),
+            cx.observe_global::<crate::projects::google::Google>(|_, cx| cx.notify()),
         ];
         let mut subscriptions = subscriptions;
         if let Some(names) = crate::naming::names(cx) {
@@ -322,7 +322,7 @@ impl Sidebar {
             })
             .collect();
         let me = cx
-            .try_global::<crate::google::Google>()
+            .try_global::<crate::projects::google::Google>()
             .and_then(|google| google.account())
             .map_or_else(String::new, |account| account.email.clone());
         self._artifacts_refresh = cx.spawn(async move |this, cx| {
@@ -391,7 +391,7 @@ impl Sidebar {
         cx.spawn(async move |this, cx| {
             loop {
                 cx.background_executor()
-                    .timer(crate::ui::spinner::FRAME)
+                    .timer(widgets::spinner::FRAME)
                     .await;
                 let more = this.update(cx, |this, cx| {
                     let more = this.sharing(cx);
@@ -481,7 +481,7 @@ impl Sidebar {
         let shared = project.shared.as_ref()?;
         if shared.hosted.is_none() {
             let google = cx
-                .try_global::<crate::google::Google>()
+                .try_global::<crate::projects::google::Google>()
                 .filter(|google| google.available())?;
             let (account, signing_in) = (google.account().cloned(), google.signing_in());
             return Some(rows::account_row(account.as_ref(), signing_in, cx));
@@ -493,7 +493,7 @@ impl Sidebar {
             .find(|member| member.email == shared.account)
             .map(|member| member.label().to_owned())
             .filter(|name| !name.trim().is_empty())
-            .unwrap_or_else(|| crate::hosted_projects::my_name(cx));
+            .unwrap_or_else(|| crate::projects::hosted::my_name(cx));
         let device = shared
             .hosted
             .as_ref()
@@ -545,7 +545,7 @@ impl Sidebar {
                     // The working π pulses; the sidebar is cheap to repaint, and only while something
                     // works.
                     cx.background_executor()
-                        .timer(crate::ui::spinner::FRAME)
+                        .timer(widgets::spinner::FRAME)
                         .await;
                     let alive = this.update(cx, |_, cx| {
                         cx.notify();
@@ -639,7 +639,7 @@ impl Sidebar {
             cx.spawn(async move |this, cx| {
                 loop {
                     cx.background_executor()
-                        .timer(crate::ui::spinner::FRAME)
+                        .timer(widgets::spinner::FRAME)
                         .await;
                     let more = this.update(cx, |this, cx| {
                         let now = Instant::now();
@@ -984,7 +984,10 @@ impl Sidebar {
                 .child(Icon::from(icon).small())
                 .child(label)
                 .relative()
-                .children(crate::demo::probe(format!("mode:{}", label.to_lowercase())))
+                .children(widgets::marks::probe(format!(
+                    "mode:{}",
+                    label.to_lowercase()
+                )))
         };
         h_flex()
             .id("mode-switch")
@@ -1129,7 +1132,7 @@ impl Sidebar {
         let mut list = v_flex().w_full().gap_0p5().px_2().pb_3();
         let mut shown = 0;
         for project in &projects {
-            if !crate::shared_projects::shown(project, cx) {
+            if !crate::projects::shared::shown(project, cx) {
                 continue;
             }
             let all: Vec<&SessionSummary> = self
@@ -1157,7 +1160,7 @@ impl Sidebar {
             if project.shared.is_some() {
                 list = list.child(rows::members_row(project, cx));
             }
-            if let Some(problem) = crate::shared_projects::problem(project, cx) {
+            if let Some(problem) = crate::projects::shared::problem(project, cx) {
                 list = list.child(rows::sync_problem_row(&project.id, problem, cx));
             }
             let artifacts = self.artifacts.get(&project.id).cloned().unwrap_or_default();
@@ -1169,9 +1172,9 @@ impl Sidebar {
                 cx,
             ));
             if files_open {
-                let problem = crate::shared_projects::problem(project, cx);
+                let problem = crate::projects::shared::problem(project, cx);
                 let me = cx
-                    .try_global::<crate::google::Google>()
+                    .try_global::<crate::projects::google::Google>()
                     .and_then(|google| google.account())
                     .map(|account| account.email.to_lowercase());
                 let owner = project
@@ -1189,7 +1192,7 @@ impl Sidebar {
                     };
                     // A shared project's file is removed by who added it, or by the owner.
                     let removable = project.shared.is_none()
-                        || (crate::shared_projects::can_write(project, cx)
+                        || (crate::projects::shared::can_write(project, cx)
                             && (artifact.state.tracked || (me.is_some() && me == owner)));
                     list = list.child(rows::artifact_row(
                         &project.id,
@@ -1370,7 +1373,7 @@ fn folder_labels<'a>(
             "~".to_owned()
         } else {
             folder.file_name().map_or_else(
-                || crate::ui::short_path(folder, home),
+                || widgets::short_path(folder, home),
                 |name| name.to_string_lossy().into_owned(),
             )
         }
@@ -1385,7 +1388,7 @@ fn folder_labels<'a>(
                 .then(|| {
                     folder
                         .parent()
-                        .map(|parent| crate::ui::short_path(parent, home))
+                        .map(|parent| widgets::short_path(parent, home))
                 })
                 .flatten(),
         })
@@ -1459,7 +1462,7 @@ impl Render for Sidebar {
                             Button::new("collapse-sidebar")
                                 .quiet(cx)
                                 .compact()
-                                .child(crate::ui::top_bar_icon(IconName::PanelLeftClose))
+                                .child(widgets::top_bar_icon(IconName::PanelLeftClose))
                                 .accessibility_label("Hide sidebar (⌘B)")
                                 .tooltip("Hide sidebar (⌘B)")
                                 .on_click(
@@ -1484,7 +1487,7 @@ impl Render for Sidebar {
                     .justify_center()
                     .into_any_element()
                 } else {
-                    crate::demo::mark(
+                    widgets::marks::mark(
                         "new-chat",
                         rows::action_row(
                             "new-chat",
@@ -1544,7 +1547,7 @@ impl Render for Sidebar {
                     .border_t_1()
                     .border_color(cx.theme().border)
                     .children(profile)
-                    .child(crate::demo::mark(
+                    .child(widgets::marks::mark(
                         "show-settings",
                         rows::action_row(
                             "show-settings",

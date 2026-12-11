@@ -53,7 +53,7 @@ impl PiSession {
     /// names on (see [`crate::naming`]). Naming runs beside the conversation, so a slow namer
     /// never holds it up.
     pub(super) fn start_naming(&mut self, message: &str, cx: &mut Context<Self>) {
-        let Some(settings) = cx.try_global::<crate::settings::AppSettings>() else {
+        let Some(settings) = cx.try_global::<crate::app_settings::AppSettings>() else {
             return;
         };
         if !settings.auto_names || self.title().is_some() || !titles::worth_naming(message) {
@@ -141,7 +141,7 @@ impl PiSession {
         let Some(provider) = self.model().map(|model| model.provider.clone()) else {
             return false;
         };
-        let Some(started) = crate::local_models::ensure_running(&provider, cx) else {
+        let Some(started) = crate::models::local::ensure_running(&provider, cx) else {
             return false;
         };
         self.local_model = Some(true);

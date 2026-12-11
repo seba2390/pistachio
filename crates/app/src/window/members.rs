@@ -18,9 +18,9 @@ use projects::shared::{Access, Member};
 
 use super::MainWindow;
 use crate::projects::Projects;
-use crate::shared_projects;
-use crate::ui::QuietButton as _;
-use crate::ui::dialog::open_form_dialog;
+use crate::projects::shared;
+use widgets::QuietButton as _;
+use widgets::dialog::open_form_dialog;
 
 /// What the invite dialog holds while it is open.
 #[derive(Default)]
@@ -61,8 +61,8 @@ pub(super) enum MenuLook {
 /// The icon of an access: a pencil for editing, an eye for viewing.
 fn access_icon(access: Access) -> Icon {
     Icon::from(match access {
-        Access::Write => crate::ui::AppIcon::Pencil,
-        Access::Read => crate::ui::AppIcon::Eye,
+        Access::Write => widgets::AppIcon::Pencil,
+        Access::Read => widgets::AppIcon::Eye,
     })
 }
 
@@ -126,7 +126,7 @@ pub(super) fn member_list(id: &str, window: &Window, cx: &App) -> AnyElement {
     let me = if hosted {
         Some(shared.account.clone())
     } else {
-        cx.try_global::<crate::google::Google>()
+        cx.try_global::<crate::projects::google::Google>()
             .and_then(|google| google.account())
             .map(|account| account.email.to_lowercase())
     };
@@ -138,7 +138,7 @@ pub(super) fn member_list(id: &str, window: &Window, cx: &App) -> AnyElement {
     let now = fileshare::now();
     let theme = cx.theme();
     let (foreground, muted, border) = (theme.foreground, theme.muted_foreground, theme.border);
-    let blue = crate::theme::palette(cx).info;
+    let blue = widgets::theme::palette(cx).info;
     let handle = window.window_handle();
     let mut list = v_flex();
     for member in &shared.members {
@@ -166,19 +166,19 @@ pub(super) fn member_list(id: &str, window: &Window, cx: &App) -> AnyElement {
                     "Removed from the project"
                 };
                 Rc::new(move |_: &mut Window, cx: &mut App| {
-                    shared_projects::remove_member(cx, &id, email.clone(), move |result, cx| {
+                    shared::remove_member(cx, &id, email.clone(), move |result, cx| {
                         report(handle, result, done, cx);
                     });
                 }) as Rc<dyn Fn(&mut Window, &mut App)>
             };
             if waiting && hosted {
-                let link = crate::hosted_projects::saved_link(cx, &id, &email);
+                let link = crate::projects::hosted::saved_link(cx, &id, &email);
                 let cancel = remove.clone();
                 Some(
                     h_flex()
                         .gap_3()
                         .children(link.map(|link| {
-                            crate::ui::CopyButton::new(
+                            widgets::CopyButton::new(
                                 SharedString::from(format!("copy:{email}")),
                                 link,
                             )
@@ -202,15 +202,9 @@ pub(super) fn member_list(id: &str, window: &Window, cx: &App) -> AnyElement {
                     access,
                     MenuLook::Plain,
                     move |access, _, cx| {
-                        shared_projects::set_access(
-                            cx,
-                            &id,
-                            email.clone(),
-                            access,
-                            move |r, cx| {
-                                report(handle, r, "Access changed", cx);
-                            },
-                        );
+                        shared::set_access(cx, &id, email.clone(), access, move |r, cx| {
+                            report(handle, r, "Access changed", cx);
+                        });
                     },
                     Some((
                         if waiting {
@@ -376,7 +370,7 @@ impl MainWindow {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        if shared_projects::is_hosted(cx, &id) {
+        if shared::is_hosted(cx, &id) {
             self.prompt_link_invite(id, window, cx);
             return;
         }
@@ -391,7 +385,7 @@ impl MainWindow {
             InputState::new(window, cx).placeholder("Add people by email: ann@gmail.com")
         });
         let invite: Rc<RefCell<Invite>> = Rc::default();
-        let send: crate::ui::dialog::Submit = {
+        let send: widgets::dialog::Submit = {
             let (invite, input, id) = (invite.clone(), input.clone(), id.clone());
             Rc::new(move |window, cx| {
                 let text = input.read(cx).value().to_string();
@@ -412,7 +406,7 @@ impl MainWindow {
                 }
                 window.close_dialog(cx);
                 let handle = window.window_handle();
-                shared_projects::invite(cx, &id, emails, access, move |result, cx| {
+                shared::invite(cx, &id, emails, access, move |result, cx| {
                     let notification = match result {
                         Ok(1) => Notification::success("Invitation sent"),
                         Ok(count) => Notification::success(format!("{count} invitations sent")),
@@ -444,7 +438,7 @@ impl MainWindow {
             .detach();
         let focus = input.focus_handle(cx);
         open_form_dialog(Some(focus), window, cx, move |dialog, window, cx| {
-            let (theme, accent) = (cx.theme(), crate::theme::palette(cx).accent);
+            let (theme, accent) = (cx.theme(), widgets::theme::palette(cx).accent);
             let (muted, danger, border, chip_bg, foreground) = (
                 theme.muted_foreground,
                 theme.danger,

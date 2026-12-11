@@ -5,9 +5,9 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use super::*;
-use crate::updater::{Install, Step};
-use crate::updates::{CURRENT_VERSION, Release};
 use gpui_kit::component::Disableable as _;
+use updates::install::{Install, Step};
+use updates::{CURRENT_VERSION, Release};
 
 const RELEASES_URL: &str = "https://github.com/seba2390/pistachio/releases";
 
@@ -78,7 +78,7 @@ impl MainWindow {
         if working {
             return;
         }
-        let install = crate::updater::detect().map_err(SharedString::from);
+        let install = updates::install::detect().map_err(SharedString::from);
         if let Err(reason) = &install {
             log::info!("this copy can't update itself: {reason}");
         }
@@ -107,10 +107,10 @@ impl MainWindow {
             });
         }
         // The first start knows no earlier version: nothing to compare with.
-        let Some(last) = last.filter(|last| crate::updates::is_newer(CURRENT_VERSION, last)) else {
+        let Some(last) = last.filter(|last| updates::is_newer(CURRENT_VERSION, last)) else {
             return;
         };
-        let Some(notes) = crate::whats_new::since(&last, CURRENT_VERSION) else {
+        let Some(notes) = updates::whats_new::since(&last, CURRENT_VERSION) else {
             return;
         };
         self.show_prompt(
@@ -195,7 +195,7 @@ impl MainWindow {
             let blurred = match frame {
                 Some(frame) => Some(
                     cx.background_executor()
-                        .spawn(async move { crate::ui::backdrop::blur(&frame, tint, 0.35) })
+                        .spawn(async move { widgets::backdrop::blur(&frame, tint, 0.35) })
                         .await,
                 ),
                 None => None,
@@ -277,7 +277,7 @@ impl MainWindow {
         let (release, install) = (release.clone(), install.clone());
         let (steps, progress) = async_channel::unbounded::<Step>();
         let task = cx.background_executor().spawn(async move {
-            crate::updater::install(&install, &release, &|step| {
+            updates::install::install(&install, &release, &|step| {
                 let _ = steps.send_blocking(step);
             })
         });
@@ -294,7 +294,7 @@ impl MainWindow {
                 }
             }
             let result = task.await.and_then(|relaunch| {
-                crate::updater::relaunch(&relaunch)?;
+                updates::install::relaunch(&relaunch)?;
                 Ok(())
             });
             let _ = this.update(cx, |this, cx| match result {
@@ -405,11 +405,11 @@ impl MainWindow {
     ) -> AnyElement {
         let theme = cx.theme();
         let (muted, border) = (theme.muted_foreground, theme.border);
-        let palette = crate::theme::palette(cx);
+        let palette = widgets::theme::palette(cx);
         let (accent, error) = (palette.accent, palette.error);
         let working = matches!(state, UpdateState::Working(_));
         let notes: SharedString = release.notes.trim().to_owned().into();
-        let current = crate::updates::compared_version();
+        let current = updates::compared_version();
 
         let status: AnyElement = match (state, install) {
             (UpdateState::Working(step), _) => render_progress(step, accent, border, muted),
@@ -591,7 +591,7 @@ fn render_sharing(
         theme.border,
         theme.secondary_hover,
     );
-    let accent = crate::theme::palette(cx).accent;
+    let accent = widgets::theme::palette(cx).accent;
     let mut rows = v_flex().gap_2();
     for (sharing, icon, title, detail) in SHARING_CHOICES {
         let picked = sharing == choice;
@@ -831,7 +831,7 @@ pub(super) fn header(
 ) -> impl IntoElement {
     let theme = cx.theme();
     let (foreground, muted) = (theme.foreground, theme.muted_foreground);
-    let accent = crate::theme::palette(cx).accent;
+    let accent = widgets::theme::palette(cx).accent;
     h_flex()
         .gap_3()
         .child(

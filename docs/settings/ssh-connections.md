@@ -69,7 +69,8 @@ On macOS, the first connection to your local network asks whether Pistachio may 
 there. The connection is retried for about 15 seconds, so it goes through once you allow it.
 
 When connecting fails, a box under the connection says why and what to do, with **Connect
-again**. If macOS may be blocking the local network, it shows the way there (System Settings →
+again**. When the host can't be reached, it says why in plain words (the name can't be found,
+nothing answered, SSH isn't on), with ssh's own message under **Details**. If macOS may be blocking the local network, it shows the way there (System Settings →
 Privacy & Security → Local Network, Pistachio on) and **Open Local Network settings**.
 
 ## pi on the host

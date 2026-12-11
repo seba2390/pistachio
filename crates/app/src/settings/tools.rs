@@ -23,10 +23,10 @@ use pi_rpc::ClientEvent;
 use pi_rpc::protocol::ExtensionUiMethod;
 use pi_sessions::Mode;
 
-use super::AppSettings;
+use crate::app_settings::AppSettings;
 use crate::config::AppConfig;
-use crate::theme::palette;
-use crate::ui::AppIcon;
+use widgets::AppIcon;
+use widgets::theme::palette;
 
 /// How long pi may take to start and report.
 const TIMEOUT: Duration = Duration::from_secs(30);
@@ -927,7 +927,7 @@ fn row(info: &RowInfo, tool: &Tool, edit: Option<Edit>, cx: &App) -> AnyElement 
             }
         });
     let switch = info.offer.switch().map(|on| {
-        crate::ui::hover_switch(
+        widgets::hover_switch(
             SharedString::from(format!("tool-switch-{}-{}", mode_id(mode), tool.name)),
             on,
             {

@@ -9,7 +9,7 @@ use std::fmt::Write as _;
 use std::path::{Path, PathBuf};
 use std::time::{SystemTime, UNIX_EPOCH};
 
-use crate::updates::CURRENT_VERSION;
+use updates::CURRENT_VERSION;
 
 const NEW_ISSUE_URL: &str = "https://github.com/seba2390/pistachio/issues/new";
 /// Reports kept; older ones are deleted.
@@ -462,8 +462,8 @@ pub fn os_version() -> Option<String> {
 
 /// How this copy was installed, for a report.
 pub fn installed() -> String {
-    use crate::updater::Install;
-    match crate::updater::detect() {
+    use updates::install::Install;
+    match updates::install::detect() {
         Ok(Install::MacApp { brew: Some(_), .. }) => "Homebrew".into(),
         Ok(Install::MacApp { brew: None, .. }) => "app bundle".into(),
         Ok(Install::Deb) => ".deb package".into(),

@@ -17,9 +17,9 @@ use gpui_kit::*;
 
 use super::viewer_dialog;
 use crate::config::AppConfig;
-use crate::theme::palette;
-use crate::ui::{QuietButton as _, spinner};
 use crate::ui_state::UiState;
+use widgets::theme::palette;
+use widgets::{QuietButton as _, spinner};
 
 /// Around the visible pages, so many more are drawn.
 const AHEAD: usize = 1;

@@ -6,7 +6,7 @@ exclude = ["vendor"]
 default-members = ["crates/app"]
 
 [workspace.package]
-version = "0.8.0"
+version = "0.8.1"
 edition = "2024"
 rust-version = "1.98"
 publish = false
@@ -29,11 +29,15 @@ projects = { path = "crates/projects" }
 platform = { path = "crates/platform" }
 python-env = { path = "crates/python-env" }
 python-tool = { path = "crates/python-tool" }
+relay = { path = "crates/relay" }
 remote = { path = "crates/remote" }
 sandbox = { path = "crates/sandbox" }
 searxng = { path = "crates/searxng" }
+shell-env = { path = "crates/shell-env" }
 transcript = { path = "crates/transcript" }
 titles = { path = "crates/titles" }
+updates = { path = "crates/updates" }
+widgets = { path = "crates/widgets" }
 workspace = { path = "crates/workspace" }
 term = { path = "crates/term" }
 
@@ -129,6 +133,16 @@ lto = "thin"
 codegen-units = 1
 strip = "debuginfo"
 panic = "abort"
+
+# Optimised builds to try on this computer (`cargo build --profile local`, then
+# `script/bundle-macos.sh local`): as fast to run as a release for most work, but rebuilt in
+# seconds after a change instead of minutes, without link-time optimisation and in parallel.
+# The downloads are built with `release`.
+[profile.local]
+inherits = "release"
+lto = false
+codegen-units = 16
+incremental = true
 
 # GPUI's macOS backend with a lower-latency frame pacing, and gpui-base's Markdown with dollar
 # amounts as prose; see vendor/README.md. Keep the versions in step with what gpui-kit pins.

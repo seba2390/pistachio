@@ -15,8 +15,8 @@ use gpui_kit::*;
 use remote::HostId;
 
 use crate::hosts::hosts;
-use crate::ui::dialog::{on_submit, open_form_dialog};
-use crate::ui::{AppIcon, FadingText, QuietButton as _, hover_switch};
+use widgets::dialog::{on_submit, open_form_dialog};
+use widgets::{AppIcon, FadingText, QuietButton as _, hover_switch};
 
 /// What the user asked for in the list.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -98,34 +98,40 @@ fn host_row(
     };
     // A failure is said in full below the row; the row says it in a word.
     let (line, line_color) = if failed.is_some() {
-        ("Can't connect".into(), crate::theme::palette(cx).error)
+        ("Can't connect".into(), widgets::theme::palette(cx).error)
     } else {
         (super::status_text(status), cx.theme().muted_foreground)
     };
-    let notice = failed.map(|message| {
-        let (retry, retry_id) = (on_action.clone(), id.clone());
-        let selector = format!("host-failure:{label}");
-        div()
-            .pl_4()
-            .pb_1()
-            .debug_selector(move || selector)
-            .child(super::failure_notice(
-                format!("host-failure:{}", id.0),
-                label,
-                &message,
-                move |window, cx| retry(SavedHostAction::Connect(retry_id.clone()), window, cx),
-            ))
-    });
+    let notice =
+        failed.map(|message| {
+            let (retry, retry_id) = (on_action.clone(), id.clone());
+            let selector = format!("host-failure:{label}");
+            // As wide as the card: it stops short of the switch and the menu beside the card.
+            div().pt_2().pb_1().pr(SIDE_CONTROLS).child(
+                div()
+                    .debug_selector(move || selector)
+                    .child(super::failure_notice(
+                        format!("host-failure:{}", id.0),
+                        label,
+                        &message,
+                        move |window, cx| {
+                            retry(SavedHostAction::Connect(retry_id.clone()), window, cx);
+                        },
+                    )),
+            )
+        });
     let muted = cx.theme().muted_foreground;
     let file_sharing = {
         let place = Some(id.clone());
-        let projects = crate::file_servers::projects_at(cx, &place).len();
-        match crate::file_servers::FileServers::look(cx, &place) {
-            Some(crate::file_servers::Look::Found(Some(found))) => Some(if found.running {
-                "File sharing"
-            } else {
-                "File sharing paused"
-            }),
+        let projects = crate::projects::file_servers::projects_at(cx, &place).len();
+        match crate::projects::file_servers::FileServers::look(cx, &place) {
+            Some(crate::projects::file_servers::Look::Found(Some(found))) => {
+                Some(if found.running {
+                    "File sharing"
+                } else {
+                    "File sharing paused"
+                })
+            }
             _ if projects > 0 => Some("File sharing"),
             _ => None,
         }
@@ -171,7 +177,13 @@ fn host_row(
         .w_full()
         .gap_2()
         .debug_selector(|| format!("host-row:{label}"))
-        .child(div().flex_1().min_w_0().child(card))
+        .child(
+            div()
+                .flex_1()
+                .min_w_0()
+                .debug_selector(|| format!("host-card:{label}"))
+                .child(card),
+        )
         .child(
             hover_switch(
                 ElementId::Name(format!("host-switch:{}", id.0).into()),
@@ -232,6 +244,10 @@ fn host_row(
         .children(notice)
         .into_any_element()
 }
+
+/// The width of what sits beside a host's card: the switch (36 px and 3 px around it), the
+/// menu's small icon button (24 px), and the row's two `gap_2`s.
+const SIDE_CONTROLS: Pixels = px(42. + 24. + 2. * 8.);
 
 /// Asks for a new name for `host`.
 pub fn open_rename_host(host: &HostId, window: &mut Window, cx: &mut App) {
@@ -326,7 +342,7 @@ mod tests {
 
     use super::SavedHostAction;
     use crate::hosts::{HostStatus, Hosts, HostsHandle};
-    use crate::ui::dialog::testing as dialog;
+    use widgets::dialog::testing as dialog;
 
     struct List(Rc<RefCell<Vec<SavedHostAction>>>);
 
@@ -443,6 +459,47 @@ mod tests {
         assert!(notice.right() <= px(600.));
         // Several lines: the explanation wraps, with the path and the buttons below it.
         assert!(notice.size.height > px(90.), "{:?}", notice.size);
+    }
+
+    /// A host that can't be reached is said in plain words, in a notice as wide as its card,
+    /// with ssh's own message behind "Details".
+    #[gpui_kit::test]
+    #[allow(clippy::unused_async)]
+    async fn an_unreachable_host_is_explained_under_its_card(cx: &mut TestAppContext) {
+        let mut store = HostStore::default();
+        let alias = "spark".to_owned();
+        let id = store.add(alias.clone(), Target::Alias { alias });
+        let failed = remote::RemoteError::Unreachable(
+            "Could not resolve hostname dgx.example.com: nodename nor servname provided, or not \
+             known"
+                .to_owned(),
+        )
+        .to_string();
+        cx.update(|cx| {
+            gpui_kit::component::init(cx);
+            let hosts = cx.new(|_| Hosts::for_tests(store.hosts));
+            hosts.update(cx, |hosts, cx| {
+                hosts.set_status_for_tests(&id, HostStatus::Failed(failed.into()), cx);
+            });
+            cx.set_global(HostsHandle(hosts));
+        });
+        let (_, cx) = cx.add_window_view(|window, cx| {
+            let list = cx.new(|_| List(Rc::default()));
+            gpui_kit::component::Root::new(list, window, cx)
+        });
+        let draw = |cx: &mut VisualTestContext| {
+            cx.run_until_parked();
+            cx.update(|window, cx| window.draw(cx).clear(cx));
+        };
+        draw(cx);
+        let notice = cx.debug_bounds("host-failure:spark").unwrap();
+        let card = cx.debug_bounds("host-card:spark").unwrap();
+        assert_eq!((notice.left(), notice.right()), (card.left(), card.right()));
+        assert!(cx.debug_bounds("notice-details").is_none());
+        let details = cx.debug_bounds("notice-details-toggle").unwrap();
+        cx.simulate_click(details.center(), Modifiers::none());
+        draw(cx);
+        assert!(cx.debug_bounds("notice-details").is_some());
     }
 
     /// A switch shows a focus ring for the keyboard, not after a click.

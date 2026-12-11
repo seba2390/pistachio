@@ -29,7 +29,7 @@ impl MainWindow {
             })
         };
         let home = cx.global::<AppConfig>().home.clone();
-        let folder = crate::ui::short_path(session.cwd(), home.as_deref());
+        let folder = widgets::short_path(session.cwd(), home.as_deref());
         // Code sessions (here or on an SSH host) have folder tools (terminal, diff, files);
         // chats have no folder, and remote folders are shown as `host:path`.
         let code = session.has_folder_tools() && !self.page_open() && !self.welcome;
@@ -56,7 +56,7 @@ impl MainWindow {
             .then(|| session.session_file())
             .flatten()
             .and_then(|file| {
-                crate::shared_projects::session_share(&file, cx).map(|share| (file, share))
+                crate::projects::shared::session_share(&file, cx).map(|share| (file, share))
             });
         let theme = cx.theme();
 
@@ -82,7 +82,7 @@ impl MainWindow {
                         Button::new("open-sidebar")
                             .quiet(cx)
                             .compact()
-                            .child(crate::ui::top_bar_icon(IconName::PanelLeftOpen))
+                            .child(widgets::top_bar_icon(IconName::PanelLeftOpen))
                             .accessibility_label("Show sidebar (⌘B)")
                             .tooltip("Show sidebar (⌘B)")
                             .on_click(cx.listener(|this, _, window, cx| {
@@ -93,7 +93,7 @@ impl MainWindow {
                         Button::new("header-new-chat")
                             .quiet(cx)
                             .compact()
-                            .child(crate::ui::top_bar_icon(component::Icon::from(
+                            .child(widgets::top_bar_icon(component::Icon::from(
                                 AppIcon::SquarePen,
                             )))
                             .accessibility_label("New chat (⌘N)")
@@ -200,7 +200,7 @@ impl MainWindow {
                             Button::new("toggle-terminal")
                                 .quiet(cx)
                                 .compact()
-                                .child(crate::ui::top_bar_icon(IconName::SquareTerminal))
+                                .child(widgets::top_bar_icon(IconName::SquareTerminal))
                                 .selected(self.terminal_open)
                                 .accessibility_label("Terminal (ctrl+`)")
                                 .tooltip("Terminal (ctrl+`)")
@@ -208,12 +208,12 @@ impl MainWindow {
                                     this.toggle_terminal(&ToggleTerminal, window, cx);
                                 })),
                         )
-                        .child(crate::demo::mark(
+                        .child(widgets::marks::mark(
                             "show-diff",
                             Button::new("show-diff")
                                 .quiet(cx)
                                 .compact()
-                                .child(crate::ui::top_bar_icon(component::Icon::from(
+                                .child(widgets::top_bar_icon(component::Icon::from(
                                     AppIcon::GitCompare,
                                 )))
                                 .selected(self.right_open && tab == RightTab::Diff)
@@ -227,9 +227,7 @@ impl MainWindow {
                             Button::new("show-files")
                                 .quiet(cx)
                                 .compact()
-                                .child(crate::ui::top_bar_icon(component::Icon::from(
-                                    AppIcon::Files,
-                                )))
+                                .child(widgets::top_bar_icon(component::Icon::from(AppIcon::Files)))
                                 .selected(self.right_open && tab == RightTab::Files)
                                 .accessibility_label("Files (⌘⇧E)")
                                 .tooltip("Files (⌘⇧E)")
@@ -241,7 +239,7 @@ impl MainWindow {
                             Button::new("toggle-right")
                                 .quiet(cx)
                                 .compact()
-                                .child(crate::ui::top_bar_icon(if self.right_open {
+                                .child(widgets::top_bar_icon(if self.right_open {
                                     IconName::PanelRightClose
                                 } else {
                                     IconName::PanelRightOpen
@@ -255,4 +253,51 @@ impl MainWindow {
                 ),
         )
     }
+}
+
+/// The top bar's Share button for conversation `file` of a shared project, or, once shared,
+/// Shared (its menu stops sharing; with Everything, all are shared and it only says so).
+fn share_header_button(
+    file: PathBuf,
+    share: crate::projects::shared::SessionShare,
+    cx: &mut Context<MainWindow>,
+) -> AnyElement {
+    let accent = widgets::theme::palette(cx).accent;
+    if !share.shared {
+        let tip = format!("Share with {}", share.project_name);
+        return Button::new("share-conversation")
+            .quiet_outline(AppIcon::Share, cx)
+            .small()
+            .label("Share")
+            .accessibility_label(tip.clone())
+            .tooltip(tip)
+            .on_click(move |_, _, cx| {
+                crate::projects::shared::share_session(cx, &share.project, &file, true);
+            })
+            .into_any_element();
+    }
+    let shared = Button::new("share-conversation")
+        .tinted(accent, cx)
+        .small()
+        .icon(component::Icon::from(AppIcon::Users))
+        .label("Shared");
+    if share.everything {
+        return shared
+            .tooltip(format!(
+                "Every conversation in {} is shared; change it in the project's settings",
+                share.project_name
+            ))
+            .into_any_element();
+    }
+    shared
+        .tooltip(format!("Shared with {}", share.project_name))
+        .dropdown_menu_with_anchor(Anchor::TopRight, move |menu, _, _| {
+            let (project, file) = (share.project.clone(), file.clone());
+            menu.item(
+                component::menu::PopupMenuItem::new("Stop sharing").on_click(move |_, _, cx| {
+                    crate::projects::shared::share_session(cx, &project, &file, false);
+                }),
+            )
+        })
+        .into_any_element()
 }

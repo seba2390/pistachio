@@ -12,11 +12,11 @@ use gpui_kit::component::{ActiveTheme as _, Icon, Sizable as _, h_flex, v_flex};
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
 
-use crate::google::Google;
 use crate::projects::Projects;
-use crate::shared_projects;
-use crate::ui::google_button::sign_in_with_google;
-use crate::ui::{AppIcon, QuietButton as _};
+use crate::projects::google::Google;
+use crate::projects::shared;
+use widgets::google_button::sign_in_with_google;
+use widgets::{AppIcon, QuietButton as _};
 
 /// The fields' width, as on the welcome screen's controls.
 const FIELD_WIDTH: Pixels = px(280.);
@@ -154,7 +154,7 @@ impl NewProjectPage {
         cx.spawn(async move |this, cx| {
             loop {
                 cx.background_executor()
-                    .timer(crate::ui::spinner::FRAME)
+                    .timer(widgets::spinner::FRAME)
                     .await;
                 let waiting = this.update(cx, |this, cx| {
                     let waiting = matches!(
@@ -232,9 +232,10 @@ impl NewProjectPage {
     /// The invite link field and its button, or the blue link that shows them.
     fn render_join(&self, cx: &mut Context<Self>) -> AnyElement {
         if !self.joining {
-            let blue = crate::theme::palette(cx).info;
+            let blue = widgets::theme::palette(cx).info;
             return div()
                 .id("new-project-have-link")
+                .debug_selector(|| "new-project-have-link".into())
                 .cursor_pointer()
                 .text_sm()
                 .text_color(blue)
@@ -270,7 +271,7 @@ impl NewProjectPage {
     /// Makes the project on `server`, the device chosen for it.
     pub fn create_hosted(
         &mut self,
-        server: crate::hosted_projects::Server,
+        server: crate::projects::hosted::Server,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
@@ -280,7 +281,7 @@ impl NewProjectPage {
         let made = std::cell::Cell::new(None);
         let early: std::rc::Rc<std::cell::RefCell<Option<String>>> = std::rc::Rc::default();
         let returned = std::rc::Rc::new(std::cell::Cell::new(false));
-        crate::hosted_projects::create(
+        crate::projects::hosted::create(
             cx,
             &name,
             server,
@@ -292,7 +293,7 @@ impl NewProjectPage {
                         return;
                     };
                     if returned.get() {
-                        shared_projects::notify(
+                        shared::notify(
                             cx,
                             Notification::error(format!(
                                 "Made the project on this computer, but couldn't share it: \
@@ -344,14 +345,14 @@ impl NewProjectPage {
         let made = std::cell::Cell::new(None);
         let early: std::rc::Rc<std::cell::RefCell<Option<String>>> = std::rc::Rc::default();
         let returned = std::rc::Rc::new(std::cell::Cell::new(false));
-        shared_projects::create(cx, &name, |id, name, _| made.set(Some((id, name))), {
+        shared::create(cx, &name, |id, name, _| made.set(Some((id, name))), {
             let (early, returned) = (early.clone(), returned.clone());
             move |result, cx| {
                 let Err(error) = result else {
                     return;
                 };
                 if returned.get() {
-                    shared_projects::notify(
+                    shared::notify(
                         cx,
                         Notification::error(format!(
                             "Made the project on this computer, but couldn't share it: \
@@ -402,7 +403,7 @@ impl NewProjectPage {
                 .h(px(36.))
                 .text_sm()
                 .text_color(muted)
-                .child(crate::ui::spinner::turning_loader(muted).small())
+                .child(widgets::spinner::turning_loader(muted).small())
                 .child(text)
         };
         match step {
@@ -472,7 +473,7 @@ impl NewProjectPage {
             .chars()
             .next()
             .map_or_default(|c| c.to_uppercase().to_string());
-        let accent = crate::theme::palette(cx).accent;
+        let accent = widgets::theme::palette(cx).accent;
         Some(
             h_flex()
                 .gap_2p5()
@@ -525,7 +526,7 @@ impl Render for NewProjectPage {
             .flatten();
         let theme = cx.theme();
         let (muted, foreground, danger) = (theme.muted_foreground, theme.foreground, theme.danger);
-        let accent = crate::theme::palette(cx).accent;
+        let accent = widgets::theme::palette(cx).accent;
         let switch = TabBar::new("new-project-kind")
             .segmented()
             .w(FIELD_WIDTH)
@@ -547,7 +548,13 @@ impl Render for NewProjectPage {
             .px_6()
             // As on the Chat and Code start screens: the π, the headline and a line below it.
             .child(Icon::from(AppIcon::PiSerif).size_12().text_color(accent))
-            .child(div().text_xl().text_color(foreground).child("New project"))
+            .child(
+                div()
+                    .debug_selector(|| "new-project-title".into())
+                    .text_xl()
+                    .text_color(foreground)
+                    .child("New project"),
+            )
             .child(
                 div()
                     .max_w(px(420.))
@@ -566,50 +573,64 @@ impl Render for NewProjectPage {
                         .child(Input::new(&self.name).disabled(self.creating)),
                 ),
             )
+            // What comes next hangs from a slot as tall as Local's one row (`pt_2` and a 36 px
+            // `quiet_outline` button), so the page above stays where it is when Shared adds
+            // rows: they go below.
             .child(
-                v_flex()
+                div()
+                    .relative()
+                    .w_full()
                     .pt_2()
-                    .gap_3()
-                    .items_center()
-                    .children(account)
-                    .child(self.render_action(step, window, cx))
-                    .when(
-                        self.shared
-                            && self.via_google
-                            && matches!(step, Step::SignIn | Step::Unavailable),
-                        |this| {
-                            this.child(
-                                Button::new("new-project-not-google")
-                                    .quiet(cx)
-                                    .small()
-                                    .label("Back")
-                                    .on_click(cx.listener(|this, _, _, cx| {
-                                        this.via_google = false;
-                                        cx.notify();
-                                    })),
+                    .child(div().h(px(36.)))
+                    .child(
+                        v_flex()
+                            .absolute()
+                            .top_0()
+                            .left_0()
+                            .right_0()
+                            .pt_2()
+                            .gap_3()
+                            .items_center()
+                            .children(account)
+                            .child(self.render_action(step, window, cx))
+                            .when(
+                                self.shared
+                                    && self.via_google
+                                    && matches!(step, Step::SignIn | Step::Unavailable),
+                                |this| {
+                                    this.child(
+                                        Button::new("new-project-not-google")
+                                            .quiet(cx)
+                                            .small()
+                                            .label("Back")
+                                            .on_click(cx.listener(|this, _, _, cx| {
+                                                this.via_google = false;
+                                                cx.notify();
+                                            })),
+                                    )
+                                },
                             )
-                        },
-                    )
-                    .when(self.shared && step == Step::Create, |this| {
-                        this.child(
-                            Button::new("new-project-other-account")
-                                .quiet(cx)
-                                .small()
-                                .label("Use another account")
-                                .on_click(|_, _, cx| Google::use_another_account(cx)),
-                        )
-                    })
-                    .when(self.shared && step == Step::Choose, |this| {
-                        this.child(self.render_join(cx))
-                    })
-                    .children(problem.map(|problem| {
-                        div()
-                            .max_w(FIELD_WIDTH)
-                            .text_xs()
-                            .text_center()
-                            .text_color(danger)
-                            .child(problem)
-                    })),
+                            .when(self.shared && step == Step::Create, |this| {
+                                this.child(
+                                    Button::new("new-project-other-account")
+                                        .quiet(cx)
+                                        .small()
+                                        .label("Use another account")
+                                        .on_click(|_, _, cx| Google::use_another_account(cx)),
+                                )
+                            })
+                            .when(self.shared && step == Step::Choose, |this| {
+                                this.child(self.render_join(cx))
+                            })
+                            .children(problem.map(|problem| {
+                                div()
+                                    .max_w(FIELD_WIDTH)
+                                    .text_xs()
+                                    .text_center()
+                                    .text_color(danger)
+                                    .child(problem)
+                            })),
+                    ),
             )
     }
 }
@@ -640,7 +661,51 @@ impl Focusable for NewProjectPage {
 
 #[cfg(test)]
 mod tests {
-    use super::{Account, Step, is_invite_link, step};
+    use gpui_kit::component::Root;
+    use gpui_kit::{AppContext as _, TestAppContext, VisualTestContext};
+
+    use super::{Account, NewProjectPage, Step, is_invite_link, step};
+    use crate::projects::google::Google;
+
+    fn draw(cx: &mut VisualTestContext) {
+        for _ in 0..3 {
+            cx.run_until_parked();
+            cx.update(|window, cx| window.draw(cx).clear(cx));
+        }
+    }
+
+    /// Choosing Shared, and opening the invite link's row, adds rows below the page: the π,
+    /// title, switch and name stay where Local has them.
+    #[gpui_kit::test]
+    fn shared_adds_rows_below_without_moving_the_page(cx: &mut TestAppContext) {
+        cx.update(|cx| {
+            gpui_kit::component::init(cx);
+            cx.set_global(Google::load());
+        });
+        let mut page = None;
+        let (_, cx) = cx.add_window_view(|window, cx| {
+            let made = cx.new(|cx| NewProjectPage::new(window, cx));
+            page = Some(made.clone());
+            Root::new(made, window, cx)
+        });
+        let page = page.expect("the page");
+        draw(cx);
+        let title =
+            |cx: &mut VisualTestContext| cx.debug_bounds("new-project-title").expect("title");
+        let local = title(cx);
+        cx.update(|window, cx| page.update(cx, |page, cx| page.set_shared(true, window, cx)));
+        draw(cx);
+        assert_eq!(title(cx), local, "Shared");
+        // The link hangs below the slot, outside its bounds: a click still reaches it.
+        let link = cx
+            .debug_bounds("new-project-have-link")
+            .expect("the invite link's link");
+        assert!(link.origin.y > local.origin.y);
+        cx.simulate_click(link.center(), gpui_kit::Modifiers::none());
+        draw(cx);
+        assert!(page.read_with(cx, |page, _| page.joining));
+        assert_eq!(title(cx), local, "Shared, joining");
+    }
 
     #[test]
     fn knows_an_invite_link() {

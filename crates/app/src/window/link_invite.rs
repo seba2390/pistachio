@@ -15,8 +15,8 @@ use projects::shared::Access;
 use super::MainWindow;
 use super::members::{MenuLook, access_menu, member_list};
 use crate::projects::Projects;
-use crate::ui::dialog::open_form_dialog;
-use crate::ui::{AppIcon, CopyButton, FadingText};
+use widgets::dialog::open_form_dialog;
+use widgets::{AppIcon, CopyButton, FadingText};
 
 /// What the dialog holds while it is open.
 #[derive(Default)]
@@ -49,7 +49,7 @@ impl MainWindow {
         };
         let input = cx.new(|cx| InputState::new(window, cx).placeholder("Their name"));
         let state: Rc<RefCell<LinkInvite>> = Rc::default();
-        let make: crate::ui::dialog::Submit = {
+        let make: widgets::dialog::Submit = {
             let (state, input, id) = (state.clone(), input.clone(), id.clone());
             Rc::new(move |window, cx| {
                 if state.borrow().making {
@@ -70,7 +70,7 @@ impl MainWindow {
                 window.refresh();
                 let handle = window.window_handle();
                 let (state, input) = (state.clone(), input.clone());
-                crate::hosted_projects::invite_link(
+                crate::projects::hosted::invite_link(
                     cx,
                     &id,
                     who.clone(),

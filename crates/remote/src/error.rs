@@ -60,6 +60,76 @@ pub fn local_network_detail(message: &str) -> Option<&str> {
         .strip_suffix(LOCAL_NETWORK_TAIL)
 }
 
+/// When `message` is a [`RemoteError::Unreachable`]'s text: ssh's own message in it.
+pub fn unreachable_detail(message: &str) -> Option<&str> {
+    if local_network_detail(message).is_some() {
+        return None;
+    }
+    message.strip_prefix("Could not reach the host: ")
+}
+
+/// Why a host could not be reached, read from ssh's message ([`unreachable_detail`]), so it
+/// can be said in plain words. `host` is the name ssh used, when its message says it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Unreachable {
+    /// The name could not be looked up.
+    NotFound { host: Option<String> },
+    /// Nothing answered in time: off, asleep, or on another network.
+    NoAnswer { host: Option<String> },
+    /// The device answered, but nothing accepts SSH on the port.
+    Refused { host: Option<String> },
+    /// No network path to it from here.
+    NoRoute { host: Option<String> },
+    /// It closed the connection before SSH could start.
+    Closed { host: Option<String> },
+    /// Something else.
+    Other,
+}
+
+/// Reads ssh's message `detail` (see [`Unreachable`]).
+pub fn why_unreachable(detail: &str) -> Unreachable {
+    let has = |needles: &[&str]| needles.iter().any(|needle| detail.contains(needle));
+    let between = |start: &str, end: &str| {
+        let rest = &detail[detail.find(start)? + start.len()..];
+        let host = rest[..rest.find(end)?].trim();
+        (!host.is_empty()).then(|| host.to_owned())
+    };
+    let host = between("Could not resolve hostname ", ":")
+        .or_else(|| between("connect to host ", " port"))
+        .or_else(|| between("Connection closed by ", " port"))
+        .or_else(|| between("Connection reset by ", " port"));
+    if has(&[
+        "Could not resolve hostname",
+        "Name or service not known",
+        "Temporary failure in name resolution",
+        "nodename nor servname",
+    ]) {
+        Unreachable::NotFound { host }
+    } else if has(&["Connection refused"]) {
+        Unreachable::Refused { host }
+    } else if has(&["No route to host", "Network is unreachable"]) {
+        Unreachable::NoRoute { host }
+    } else if has(&[
+        "timed out",
+        "no response after",
+        "Host is down",
+        "not responding",
+    ]) {
+        Unreachable::NoAnswer { host }
+    } else if has(&[
+        "Connection reset by",
+        "Connection closed by",
+        "closed by remote host",
+        "kex_exchange_identification",
+        "ssh_exchange_identification",
+        "Broken pipe",
+    ]) {
+        Unreachable::Closed { host }
+    } else {
+        Unreachable::Other
+    }
+}
+
 /// Turns the stderr of a failed `ssh` invocation into a [`RemoteError`].
 ///
 /// Pure; matches the messages OpenSSH prints for host-key, authentication and network
@@ -149,6 +219,69 @@ mod tests {
         assert_eq!(local_network_detail(&message), Some(detail));
         let other = RemoteError::Unreachable(detail.to_owned()).to_string();
         assert_eq!(local_network_detail(&other), None);
+    }
+
+    #[test]
+    fn reads_why_a_host_could_not_be_reached() {
+        let host = |name: &str| Some(name.to_owned());
+        for (detail, expected) in [
+            (
+                "Could not resolve hostname dgx-spark-1.kvantify.com: nodename nor servname \
+                 provided, or not known",
+                Unreachable::NotFound {
+                    host: host("dgx-spark-1.kvantify.com"),
+                },
+            ),
+            (
+                "Could not resolve hostname nope: Name or service not known",
+                Unreachable::NotFound { host: host("nope") },
+            ),
+            (
+                "connect to host 10.0.0.5 port 22: Connection refused",
+                Unreachable::Refused {
+                    host: host("10.0.0.5"),
+                },
+            ),
+            (
+                "connect to host spark port 22: Operation timed out",
+                Unreachable::NoAnswer {
+                    host: host("spark"),
+                },
+            ),
+            (
+                "no response after 10 seconds",
+                Unreachable::NoAnswer { host: None },
+            ),
+            (
+                "connect to host spark port 22: No route to host",
+                Unreachable::NoRoute {
+                    host: host("spark"),
+                },
+            ),
+            (
+                "Connection closed by 192.168.1.89 port 22",
+                Unreachable::Closed {
+                    host: host("192.168.1.89"),
+                },
+            ),
+            (
+                "kex_exchange_identification: read: Connection reset by peer",
+                Unreachable::Closed { host: None },
+            ),
+            ("something new", Unreachable::Other),
+        ] {
+            assert_eq!(why_unreachable(detail), expected, "{detail}");
+        }
+    }
+
+    #[test]
+    fn reads_back_an_unreachable_error() {
+        let detail = "connect to host spark port 22: Connection refused";
+        let message = RemoteError::Unreachable(detail.to_owned()).to_string();
+        assert_eq!(unreachable_detail(&message), Some(detail));
+        let local = RemoteError::LocalNetwork(detail.to_owned()).to_string();
+        assert_eq!(unreachable_detail(&local), None);
+        assert_eq!(unreachable_detail("Authentication failed"), None);
     }
 
     #[test]

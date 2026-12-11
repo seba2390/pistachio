@@ -25,7 +25,8 @@ use transcript::{BashStatus, InFlight, NoticeKind, RunStatus, Transcript};
 
 use super::queued::QueuedPrompts;
 use super::recall::{Recall, Snapshot};
-use crate::config::{AppConfig, ChildEnv};
+use crate::config::AppConfig;
+use shell_env::ChildEnv;
 
 mod branches;
 mod commands;
@@ -210,7 +211,7 @@ pub struct PiSession {
     /// The project this conversation is part of (see [`crate::projects`]): local sessions only.
     project: Option<String>,
     /// What the agent wrote in the run under way, for a project whose files join by themselves.
-    made: crate::project_files::Made,
+    made: crate::projects::files::Made,
     /// A teammate's conversation in a shared project: shown, never run.
     theirs: Option<Theirs>,
     process: Option<PiProcess>,
@@ -239,7 +240,7 @@ pub struct PiSession {
     /// second message never arrives while pi still thinks it is idle (it would start a second
     /// run or be refused as busy).
     outbox: VecDeque<PendingPrompt>,
-    /// A suggested local model is starting, so prompts wait for it (see [`crate::local_models`]).
+    /// A suggested local model is starting, so prompts wait for it (see [`crate::models::local`]).
     /// `Some(false)` once it could not start: then they go to pi, which says what is wrong.
     local_model: Option<bool>,
     /// The prompt that was sent and that pi has not answered yet.
@@ -388,7 +389,7 @@ impl PiSession {
             cwd,
             resumed_from: session_file,
             project,
-            made: crate::project_files::Made::default(),
+            made: crate::projects::files::Made::default(),
             theirs: None,
             process: None,
             client: None,
@@ -520,7 +521,7 @@ impl PiSession {
             cwd,
             resumed_from: None,
             project: None,
-            made: crate::project_files::Made::default(),
+            made: crate::projects::files::Made::default(),
             theirs: None,
             process: None,
             client: None,
@@ -1201,5 +1202,7 @@ fn web_status(
     status
 }
 
+#[cfg(all(test, unix))]
+mod fake_pi_tests;
 #[cfg(test)]
 mod tests;

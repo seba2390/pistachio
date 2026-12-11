@@ -64,7 +64,7 @@ impl Render for DemoCursor {
         if !self.ripples.is_empty() {
             window.request_animation_frame();
         }
-        let accent = crate::theme::palette(cx).accent;
+        let accent = widgets::theme::palette(cx).accent;
         let ripples = self.ripples.iter().map(|(at, start)| {
             let t = now.duration_since(*start).as_secs_f32() / RIPPLE.as_secs_f32();
             let eased = 1. - (1. - t).powi(3);

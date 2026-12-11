@@ -9,8 +9,8 @@ use std::path::{Path, PathBuf};
 
 use super::update_prompt::{Prompt, UpdateState, header, render_progress};
 use super::*;
-use crate::updater::Step;
 use gpui_kit::component::Disableable as _;
+use updates::install::Step;
 
 /// How far the card got.
 pub(super) enum PiState {
@@ -240,7 +240,7 @@ impl MainWindow {
     pub(super) fn render_pi_missing(&self, state: &PiState, cx: &mut Context<Self>) -> AnyElement {
         let theme = cx.theme();
         let (muted, border) = (theme.muted_foreground, theme.border);
-        let palette = crate::theme::palette(cx);
+        let palette = widgets::theme::palette(cx);
         let (accent, error) = (palette.accent, palette.error);
         let working = matches!(state, PiState::Working(_));
         let failed = matches!(state, PiState::Failed(_));

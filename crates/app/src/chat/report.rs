@@ -11,8 +11,8 @@ use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
 use transcript::{AboutReport, CheckItem, ClaimCounts, Problem, ProblemKind};
 
-use crate::theme::palette;
-use crate::ui::QuietButton as _;
+use widgets::QuietButton as _;
+use widgets::theme::palette;
 
 const WIDTH: Pixels = px(640.);
 /// Of the window's height, at most.

@@ -699,7 +699,7 @@ fn models_relay(tunnel: bool) {
         .to_string(),
     )
     .unwrap();
-    let launch = crate::relay::Launch {
+    let launch = relay::Launch {
         program: crate::config::default_pi_program(),
         env: vec![(
             std::ffi::OsString::from("PI_CODING_AGENT_DIR"),
@@ -720,8 +720,8 @@ fn models_relay(tunnel: bool) {
     assert!(ssh.is_connected());
     let probe = ssh.probe("pi").expect("probe");
     let host_id = remote::HostId("e2e-relay".into());
-    let link = crate::relay::link(&ssh, &host_id, &probe, None, &launch).expect("link");
-    let token = crate::relay::token(&host_id);
+    let link = relay::link(&ssh, &host_id, &probe, None, &launch).expect("link");
+    let token = relay::token(&host_id);
     assert_eq!(link.master_pid, ssh.master_pid());
     assert!(link.models.usable("fake", "fake-1") && !link.models.usable("fake", "fake-2"));
     eprintln!("linked on port {}: {:?}", link.port, link.env);
@@ -742,10 +742,10 @@ fn models_relay(tunnel: bool) {
     );
 
     // Linking again on the same connection keeps the port.
-    let again = crate::relay::link(&ssh, &host_id, &probe, Some(&link), &launch).unwrap();
+    let again = relay::link(&ssh, &host_id, &probe, Some(&link), &launch).unwrap();
     assert_eq!(again.port, link.port);
     assert_eq!(again.master_pid, link.master_pid);
-    assert_eq!(crate::relay::token(&host_id), token);
+    assert_eq!(relay::token(&host_id), token);
 
     // pi there, with its sessions in a scratch folder.
     let scratch = ssh
@@ -908,7 +908,7 @@ fn models_relay(tunnel: bool) {
         let remote::Endpoint::Port(old) = link.relay else {
             panic!("{:?}", link.relay)
         };
-        crate::relay::kill_for_tests();
+        relay::kill_for_tests();
         let deadline = std::time::Instant::now() + std::time::Duration::from_secs(20);
         while ssh
             .master_pid()
@@ -930,10 +930,10 @@ fn models_relay(tunnel: bool) {
             listener.accept().is_err(),
             "the host still reaches the old port"
         );
-        let new = crate::relay::link(&ssh, &host_id, &probe, Some(&link), &launch).unwrap();
+        let new = relay::link(&ssh, &host_id, &probe, Some(&link), &launch).unwrap();
         assert_ne!(new.relay, link.relay);
         assert_eq!(new.master_pid, ssh.master_pid());
-        assert_ne!(crate::relay::token(&host_id), token);
+        assert_ne!(relay::token(&host_id), token);
         ssh.disconnect();
         assert!(!ssh.is_connected());
     }
@@ -967,7 +967,7 @@ fn models_relay(tunnel: bool) {
         chatgpt[1].contains("only-chatgpt-can-read-this"),
         "it gets its reasoning back: {seen:?}"
     );
-    crate::relay::stop();
+    relay::stop();
 }
 
 use gpui_kit::{AppContext as _, TestAppContext};
@@ -1141,7 +1141,7 @@ async fn pi_starts_once_the_environment_is_known(cx: &mut TestAppContext) {
     std::fs::set_permissions(&script, std::fs::Permissions::from_mode(0o755)).unwrap();
     let (release, held) = std::sync::mpsc::channel::<()>();
     let mut config = AppConfig::for_tests(script);
-    config.child_env = crate::config::ChildEnv::resolve(move || {
+    config.child_env = shell_env::ChildEnv::resolve(move || {
         let _ = held.recv();
         vec![("FAKE_API_KEY".into(), "from the shell".into())]
     });
@@ -1180,7 +1180,7 @@ async fn prompts_come_back_when_a_delayed_pi_cannot_start(cx: &mut TestAppContex
     cx.executor().allow_parking();
     let (release, held) = std::sync::mpsc::channel::<()>();
     let mut config = AppConfig::for_tests("/nonexistent/pi".into());
-    config.child_env = crate::config::ChildEnv::resolve(move || {
+    config.child_env = shell_env::ChildEnv::resolve(move || {
         let _ = held.recv();
         Vec::new()
     });
@@ -1238,9 +1238,9 @@ async fn first_prompt_is_named_by_a_separate_pi(cx: &mut TestAppContext) {
     std::fs::set_permissions(&script, std::fs::Permissions::from_mode(0o755)).unwrap();
     cx.update(|cx| {
         cx.set_global(AppConfig::for_tests(script.clone()));
-        cx.set_global(crate::settings::AppSettings {
+        cx.set_global(crate::app_settings::AppSettings {
             auto_names: true,
-            ..crate::settings::AppSettings::default()
+            ..crate::app_settings::AppSettings::default()
         });
     });
     let session = cx.new(|cx| PiSession::new(std::env::temp_dir(), None, None, cx));

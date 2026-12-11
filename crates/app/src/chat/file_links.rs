@@ -362,8 +362,8 @@ impl MarkdownPlugin for FileLinkPlugin {
             .into(),
         );
         // In a conversation in a project: a share button at the link's left under the pointer.
-        let share = crate::project_files::share_target(window.window_handle().window_id(), cx)
-            .and_then(|project| crate::project_files::add_label(project, cx))
+        let share = crate::projects::files::share_target(window.window_handle().window_id(), cx)
+            .and_then(|project| crate::projects::files::add_label(project, cx))
             .map(|label| {
                 let action = super::ShareFile {
                     path: link.path.clone(),
@@ -421,9 +421,7 @@ impl MarkdownPlugin for FileLinkPlugin {
                 cx.stop_propagation();
                 window.dispatch_action(Box::new(share.clone()), cx);
             })
-            .child(
-                component::Icon::from(crate::ui::AppIcon::Share).size(context.font_size() * 0.9),
-            );
+            .child(component::Icon::from(widgets::AppIcon::Share).size(context.font_size() * 0.9));
         Some(InlineElement::new(
             div().relative().group(group).child(element).child(button),
         ))

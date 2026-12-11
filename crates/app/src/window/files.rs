@@ -104,7 +104,7 @@ impl MainWindow {
             return;
         };
         let path = session.cwd().join(&share.path);
-        crate::project_files::add(cx, &project, vec![(path, None)]);
+        crate::projects::files::add(cx, &project, vec![(path, None)]);
     }
 
     /// Asks, then adds every file of the conversation's folder (as git sees it: ignored files
@@ -126,7 +126,7 @@ impl MainWindow {
         else {
             return;
         };
-        let label = crate::project_files::add_label(&project, cx).unwrap_or("Add");
+        let label = crate::projects::files::add_label(&project, cx).unwrap_or("Add");
         let root = session.cwd().to_path_buf();
         cx.spawn_in(window, async move |_, cx| {
             let (files, cut, bytes) = cx
@@ -184,7 +184,7 @@ impl MainWindow {
                                 .iter()
                                 .map(|file| (root.join(file), Some(file.clone())))
                                 .collect();
-                            crate::project_files::add(cx, &project, paths);
+                            crate::projects::files::add(cx, &project, paths);
                             true
                         })
                 });

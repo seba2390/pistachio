@@ -18,9 +18,9 @@ use image_gen::fit::{Fit, fit, suggested};
 use image_gen::server::Server;
 use local_models::hardware::Hardware;
 
+use crate::app_settings::AppSettings;
 use crate::config::AppConfig;
 use crate::model_store::{Downloadable, Fetch, ModelStore, StoreEvent};
-use crate::settings::AppSettings;
 
 impl Downloadable for ImageModel {
     fn id(&self) -> &'static str {
@@ -89,7 +89,7 @@ pub enum Look {
     /// [`crate::ui_state::UiState::image_scan_shown`]).
     NotYet,
     /// Since when; `found` once the scan ended, which still shows until
-    /// [`crate::local_models::SCAN_TIME`] passed.
+    /// [`crate::models::local::SCAN_TIME`] passed.
     Scanning {
         since: Instant,
         found: bool,
@@ -246,7 +246,7 @@ impl Imaging {
         // Long enough to see that it looked; a scan is often quicker.
         let shown = cx
             .background_executor()
-            .timer(crate::local_models::SCAN_TIME);
+            .timer(crate::models::local::SCAN_TIME);
         cx.spawn(async move |this, cx| {
             scanned.await;
             let _ = this.update(cx, |this, cx| {
@@ -267,7 +267,7 @@ impl Imaging {
         self._ticking = Some(cx.spawn(async move |this, cx| {
             loop {
                 cx.background_executor()
-                    .timer(crate::ui::spinner::FRAME)
+                    .timer(widgets::spinner::FRAME)
                     .await;
                 if this.update(cx, |_, cx| cx.notify()).is_err() {
                     break;

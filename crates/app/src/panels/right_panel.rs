@@ -29,9 +29,9 @@ use gpui_kit::*;
 use self::diff_view::DiffView;
 use self::file_viewer::{FileViewer, FileViewerEvent};
 use self::files_view::{FilesEvent, FilesView, relative_to};
-use crate::theme::palette;
-use crate::ui::QuietButton as _;
-use crate::ui::{TOP_BAR_HEIGHT, WindowDrag};
+use widgets::QuietButton as _;
+use widgets::theme::palette;
+use widgets::{TOP_BAR_HEIGHT, WindowDrag};
 
 /// Quiet time before a burst of filesystem events triggers a reload.
 const WATCH_DEBOUNCE: Duration = Duration::from_millis(300);
@@ -393,7 +393,7 @@ impl RightPanel {
     /// The panel is always the rightmost column: its top bar keeps room for the window's
     /// buttons where the app draws them.
     fn render_header(&self, window: &Window, cx: &mut Context<Self>) -> impl IntoElement + use<> {
-        let controls = crate::ui::window_controls::inset(window);
+        let controls = widgets::window_controls::inset(window);
         let theme = cx.theme();
         let (muted, border) = (theme.muted_foreground, theme.border);
         let colors = palette(cx);

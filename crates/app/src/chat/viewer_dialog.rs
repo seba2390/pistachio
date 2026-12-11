@@ -9,8 +9,8 @@ use gpui_kit::component::{
 };
 use gpui_kit::*;
 
-use crate::ui::QuietButton as _;
-use crate::ui::dialog::leave_enter;
+use widgets::QuietButton as _;
+use widgets::dialog::leave_enter;
 
 const MAX_WIDTH: f32 = 1180.;
 pub const TOOLBAR: f32 = 44.;

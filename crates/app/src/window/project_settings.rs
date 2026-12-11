@@ -11,7 +11,7 @@ use projects::Sharing;
 use super::MainWindow;
 use super::members::member_list;
 use crate::projects::Projects;
-use crate::ui::dialog::{on_submit, open_form_dialog};
+use widgets::dialog::{on_submit, open_form_dialog};
 
 /// The ways a project can take files and conversations in by itself, as the segments show them:
 /// a shared project's are the names the card after making one uses.

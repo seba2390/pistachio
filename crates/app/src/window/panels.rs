@@ -297,7 +297,7 @@ impl MainWindow {
             .iter()
             .map(|session| crate::chat::dialogs::PickerItem {
                 label: session.title().to_owned(),
-                detail: Some(crate::ui::relative_time(session.modified, now)),
+                detail: Some(widgets::relative_time(session.modified, now)),
             })
             .collect();
         let view = cx.weak_entity();

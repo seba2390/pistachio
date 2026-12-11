@@ -7,41 +7,31 @@
 #![cfg_attr(windows, windows_subsystem = "windows")]
 
 mod actions;
+mod app_settings;
 mod assets;
-mod builtin_skills;
 mod chat;
-mod code_colors;
 mod code_highlight;
 mod config;
 mod crash;
 mod demo;
-mod device_models;
 mod devices;
 mod document_parsers;
-mod file_servers;
-mod google;
-mod hosted_projects;
 mod hosts;
 mod imaging;
-mod local_models;
 mod logfile;
-mod model_lights;
 mod model_store;
+mod models;
 mod naming;
 mod online;
 mod panels;
 mod perf;
 mod persist;
 mod pi_place;
-mod project_files;
 mod projects;
-mod relay;
 mod remote_ui;
 mod search_server;
 mod security;
 mod settings;
-mod shared_projects;
-mod shell_env;
 mod sidebar;
 mod single_instance;
 mod skills;
@@ -50,9 +40,6 @@ mod syntax;
 mod theme;
 mod ui;
 mod ui_state;
-mod updater;
-mod updates;
-mod whats_new;
 mod window;
 
 use gpui_kit::*;
@@ -75,7 +62,7 @@ fn main() {
     if let Some(code) = sandbox::cli::run_if_requested() {
         std::process::exit(code);
     }
-    // Started as the file server of shared projects on this device (hosted_projects).
+    // Started as the file server of shared projects on this device (projects::hosted).
     if let Some(code) = fileshare::cli::run_if_requested() {
         std::process::exit(code);
     }
@@ -98,13 +85,13 @@ fn main() {
     {
         log::warn!("could not move settings from the PI-gui folder: {error}");
     }
-    let settings = settings::AppSettings::load(settings::AppSettings::path().as_deref());
+    let settings = app_settings::AppSettings::load(app_settings::AppSettings::path().as_deref());
     logfile::set_enabled(settings.keep_log);
 
     // Probing the login shell takes ~50–500 ms depending on the user's shell setup. Nothing
     // needs it until the first pi or terminal starts, so it runs in the background and
     // startup never waits for it.
-    let child_env = config::ChildEnv::probe();
+    let child_env = shell_env::ChildEnv::probe();
 
     let app = application().with_assets(assets::AppAssets);
     app.on_reopen(window::reopen);
@@ -167,16 +154,16 @@ fn main() {
         syntax::init();
         stt::init(cx);
         naming::init(cx);
-        settings::init_text_size(cx);
+        app_settings::init_text_size(cx);
         actions::init(cx);
         cx.set_global(config);
         search_server::init(cx);
-        local_models::init(cx);
+        models::local::init(cx);
         imaging::init(cx);
-        settings::apply_pi_program(cx);
+        app_settings::apply_pi_program(cx);
         cx.set_global(projects::Projects::load());
-        shared_projects::init(cx);
-        project_files::init(cx);
+        projects::shared::init(cx);
+        projects::files::init(cx);
         cx.set_global(ui_state::UiState::load(
             ui_state::UiState::path().as_deref(),
         ));
@@ -197,7 +184,7 @@ fn main() {
             while let Ok(url) = urls_rx.recv().await {
                 cx.update(|cx| {
                     cx.activate(true);
-                    shared_projects::open_url(cx, &url);
+                    projects::shared::open_url(cx, &url);
                 });
             }
         })

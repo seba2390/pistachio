@@ -10,7 +10,7 @@ use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
 
 use crate::devices::Device;
-use crate::ui::{AppIcon, FadingText, QuietButton as _};
+use widgets::{AppIcon, FadingText, QuietButton as _};
 
 /// What a row of the list does when clicked.
 pub type OnDevice = Rc<dyn Fn(Device, &mut Window, &mut App)>;
@@ -69,7 +69,7 @@ pub fn device_list(
 ) -> Div {
     let theme = cx.theme();
     let (border, hover, muted) = (theme.border, theme.secondary_hover, theme.muted_foreground);
-    let blue = crate::theme::palette(cx).info;
+    let blue = widgets::theme::palette(cx).info;
     let mut rows: Vec<AnyElement> = Vec::new();
     match known {
         None => rows.push(

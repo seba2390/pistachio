@@ -21,7 +21,7 @@ fn composers<const N: usize>(
     cx.update(|cx| {
         gpui_kit::component::init(cx);
         cx.set_global(AppConfig::for_tests("pi".into()));
-        cx.set_global(crate::settings::AppSettings::default());
+        cx.set_global(crate::app_settings::AppSettings::default());
         crate::stt::init(cx);
         let hosts = cx.new(|_| Hosts::for_tests(Vec::new()));
         cx.set_global(HostsHandle(hosts));

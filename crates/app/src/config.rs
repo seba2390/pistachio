@@ -1,134 +1,11 @@
 //! Process-wide configuration, resolved once at startup.
 
-use std::convert::Infallible;
-use std::ffi::{OsStr, OsString};
 use std::path::PathBuf;
-use std::sync::{Arc, OnceLock};
+use std::sync::Arc;
 
 use gpui_kit::Global;
 
-use crate::shell_env::Vars;
-
-/// Extra environment for child processes: the login shell's (see [`crate::shell_env`]),
-/// probed in the background at startup. Until then it is not [`ready`](Self::ready), and a pi
-/// process that starts waits for it; the UI never does.
-#[derive(Clone)]
-pub struct ChildEnv(Arc<ChildEnvInner>);
-
-struct ChildEnvInner {
-    vars: OnceLock<Vars>,
-    /// Closes when the probe has finished (or could not run).
-    probed: async_channel::Receiver<Infallible>,
-}
-
-/// The variables a terminal's shell gets: enough to find programs. It reads the user's startup
-/// files itself, and some of those skip what their variables say was done already.
-const TERMINAL_VARS: &[&str] = &[
-    "PATH",
-    "NVM_DIR",
-    "NODE_PATH",
-    "VOLTA_HOME",
-    "FNM_DIR",
-    "LANG",
-];
-
-impl ChildEnv {
-    /// Starts probing the login shell on a background thread.
-    pub fn probe() -> Self {
-        Self::resolve(crate::shell_env::login_shell_env)
-    }
-
-    /// Runs `probe` on a background thread. Without its variables (the thread could not
-    /// start, or panicked) there are none.
-    pub(crate) fn resolve(probe: impl FnOnce() -> Vars + Send + 'static) -> Self {
-        // Closes when the thread drops the sender, however it ends.
-        let (sender, probed) = async_channel::bounded(1);
-        let env = Self(Arc::new(ChildEnvInner {
-            vars: OnceLock::new(),
-            probed,
-        }));
-        let inner = Arc::clone(&env.0);
-        let spawned = std::thread::Builder::new()
-            .name("login-shell-env".into())
-            .spawn(move || {
-                let _ = inner.vars.set(probe());
-                drop(sender);
-            });
-        if let Err(error) = spawned {
-            log::warn!("could not probe the login shell: {error}");
-        }
-        env
-    }
-
-    /// The variables, or `None` while the probe is still running. Never blocks.
-    pub fn ready(&self) -> Option<&[(OsString, OsString)]> {
-        self.0
-            .probed
-            .is_closed()
-            .then(|| self.0.vars.get().map_or_default(Vec::as_slice))
-    }
-
-    /// Resolves once the variables are [`ready`](Self::ready).
-    pub async fn wait(&self) {
-        let _ = self.0.probed.recv().await;
-    }
-
-    /// The variables, waiting for the probe if it is still running (which takes seconds with
-    /// a slow shell): for background threads only.
-    pub fn vars(&self) -> &[(OsString, OsString)] {
-        let _ = self.0.probed.recv_blocking();
-        self.ready().unwrap_or_default()
-    }
-
-    /// The variables for a terminal's shell ([`TERMINAL_VARS`]). Never blocks: none of them
-    /// while the probe is still running.
-    pub fn terminal_vars(&self) -> impl Iterator<Item = &(OsString, OsString)> {
-        self.ready()
-            .unwrap_or_default()
-            .iter()
-            .filter(|(key, _)| TERMINAL_VARS.iter().any(|name| key == name))
-    }
-
-    /// What child processes see as `key`: the login shell's value or else the app's own.
-    /// Waits like [`vars`](Self::vars).
-    pub fn var(&self, key: &str) -> Option<OsString> {
-        self.vars()
-            .iter()
-            .find(|(name, _)| name == OsStr::new(key))
-            .map(|(_, value)| value.clone())
-            .or_else(|| std::env::var_os(key))
-    }
-}
-
-impl Default for ChildEnv {
-    /// No variables, ready right away.
-    fn default() -> Self {
-        Vars::new().into()
-    }
-}
-
-impl From<Vars> for ChildEnv {
-    /// Ready right away.
-    fn from(vars: Vars) -> Self {
-        Self(Arc::new(ChildEnvInner {
-            vars: OnceLock::from(vars),
-            probed: async_channel::bounded(1).1,
-        }))
-    }
-}
-
-/// The names only: the values hold API keys and other secrets.
-impl std::fmt::Debug for ChildEnv {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        match self.ready() {
-            Some(vars) => {
-                let names: Vec<_> = vars.iter().map(|(name, _)| name).collect();
-                f.debug_tuple("ChildEnv").field(&names).finish()
-            }
-            None => f.write_str("ChildEnv(probing)"),
-        }
-    }
-}
+use shell_env::ChildEnv;
 
 #[derive(Debug, Clone)]
 pub struct AppConfig {
@@ -156,7 +33,7 @@ pub struct AppConfig {
     pub images_dir: PathBuf,
     /// Local models suggested for this computer: engines, models, setups (see [`local_models`]).
     pub local_models_dir: PathBuf,
-    /// Where the skills that come with the app are written (see [`crate::builtin_skills`]).
+    /// Where the skills that come with the app are written (see [`crate::skills::builtin`]).
     pub builtin_skills_dir: PathBuf,
     /// This executable, which runs deep search's web tools for pi and reads documents.
     pub exe: Option<PathBuf>,
@@ -258,7 +135,7 @@ impl AppConfig {
     /// The navigation benchmark needs marked controls and no reopened session.
     fn with_bench(mut self) -> Self {
         if crate::perf::bench::requested() {
-            crate::demo::enable();
+            widgets::marks::enable();
             self.open_at_startup.push("bench".to_owned());
         }
         self
@@ -277,7 +154,7 @@ fn demo_storyboard() -> Option<Arc<crate::demo::Storyboard>> {
     let path = PathBuf::from(std::env::var_os("PISTACHIO_DEMO")?);
     match crate::demo::Storyboard::load(&path) {
         Ok(storyboard) => {
-            crate::demo::enable();
+            widgets::marks::enable();
             Some(Arc::new(storyboard))
         }
         Err(error) => {
@@ -313,34 +190,7 @@ fn dirs_home() -> Option<PathBuf> {
 
 #[cfg(test)]
 mod tests {
-    use super::{AppConfig, ChildEnv};
-
-    #[test]
-    fn the_environment_is_ready_once_probed() {
-        let (release, held) = std::sync::mpsc::channel::<()>();
-        let env = ChildEnv::resolve(move || {
-            let _ = held.recv();
-            vec![("API_KEY".into(), "secret".into())]
-        });
-        assert_eq!(env.ready(), None);
-        assert_eq!(env.terminal_vars().count(), 0);
-        assert_eq!(format!("{env:?}"), "ChildEnv(probing)");
-        release.send(()).unwrap();
-        futures::executor::block_on(env.wait());
-        assert_eq!(
-            env.ready(),
-            Some(&[("API_KEY".into(), "secret".into())][..])
-        );
-        assert_eq!(env.vars().len(), 1);
-        assert_eq!(env.var("API_KEY"), Some("secret".into()));
-    }
-
-    #[test]
-    fn a_probe_that_fails_leaves_no_variables() {
-        let env = ChildEnv::resolve(|| std::panic::resume_unwind(Box::new(())));
-        assert_eq!(env.vars(), []);
-        assert_eq!(ChildEnv::default().ready(), Some(&[][..]));
-    }
+    use super::AppConfig;
 
     #[test]
     fn debug_shows_no_values() {
@@ -348,16 +198,5 @@ mod tests {
         config.child_env = vec![("API_KEY".into(), "secret".into())].into();
         let shown = format!("{config:?}");
         assert!(shown.contains("API_KEY") && !shown.contains("secret"));
-    }
-
-    #[test]
-    fn terminals_get_only_what_finds_programs() {
-        let env: ChildEnv = vec![
-            ("PATH".into(), "/bin".into()),
-            ("API_KEY".into(), "secret".into()),
-        ]
-        .into();
-        let names: Vec<_> = env.terminal_vars().map(|(name, _)| name).collect();
-        assert_eq!(names, ["PATH"]);
     }
 }

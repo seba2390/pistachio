@@ -78,6 +78,6 @@ Root: HKA; Subkey: "Software\Classes\pistachio\shell\open\command"; ValueType: s
 Filename: "{app}\pistachio.exe"; Description: "{cm:LaunchProgram,Pistachio}"; Flags: nowait postinstall skipifsilent
 
 [UninstallDelete]
-; Left by the app's own updates (see crates/app/src/updater.rs).
+; Left by the app's own updates (see crates/updates/src/install.rs).
 Type: files; Name: "{app}\pistachio.exe.old"
 Type: files; Name: "{app}\pistachio.exe.new"

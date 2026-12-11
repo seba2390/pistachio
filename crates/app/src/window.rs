@@ -23,6 +23,7 @@ use crate::actions::{
     ResumeSession, ShowChatMode, ShowCodeMode, ShowDiff, ShowFiles, ShowProjects, ToggleRightPanel,
     ToggleSidebar, ToggleTerminal, WINDOW_CONTEXT,
 };
+use crate::app_settings::AppSettings;
 use crate::chat::models_dialog::Open as ModelsOpen;
 use crate::chat::session::PiSession;
 use crate::chat::{ChatEvent, ChatView, ComposerEvent, Draft};
@@ -33,14 +34,13 @@ use crate::remote_ui::{
     AddHost, AddHostEvent, ConnectFlow, ConnectFlowEvent, EditHost, EditHostEvent, ManageHosts,
     ManageHostsEvent, SavedHostAction,
 };
-use crate::settings::AppSettings;
 use crate::settings::view::{SettingsEvent, SettingsView};
 use crate::sidebar::{Activity, Sidebar, SidebarEvent};
-use crate::ui::QuietButton as _;
-use crate::ui::dialog::{on_submit, open_form_dialog};
-use crate::ui::{AppIcon, TOP_BAR_HEIGHT, TRAFFIC_LIGHT_INSET, WindowDrag};
 use crate::ui_state::{LastSession, UiState};
 use remote::HostId;
+use widgets::QuietButton as _;
+use widgets::dialog::{on_submit, open_form_dialog};
+use widgets::{AppIcon, TOP_BAR_HEIGHT, TRAFFIC_LIGHT_INSET, WindowDrag};
 
 mod chats;
 mod drafts;
@@ -61,6 +61,7 @@ mod side;
 #[cfg(test)]
 mod tests;
 mod update_prompt;
+mod welcome;
 
 use drafts::{DraftKey, Drafts};
 
@@ -225,7 +226,7 @@ pub struct MainWindow {
     /// chat in it.
     welcome_project: Option<String>,
     /// The welcome screen's animated background.
-    pi_field: Entity<crate::ui::PiField>,
+    pi_field: Entity<widgets::PiField>,
     sidebar_open: bool,
     right_open: bool,
     terminal_open: bool,
@@ -399,7 +400,7 @@ impl MainWindow {
                     this.show_crash_report_if_any(window, cx);
                     this.look_for_pi(window, cx);
                     cx.background_executor()
-                        .spawn(async { crate::updater::clean_up() })
+                        .spawn(async { updates::install::clean_up() })
                         .detach();
                 }
                 if check_updates && !scripted {
@@ -452,7 +453,7 @@ impl MainWindow {
             welcome: true,
             welcome_project: None,
             finished: HashSet::new(),
-            pi_field: cx.new(|_| crate::ui::PiField::new()),
+            pi_field: cx.new(|_| widgets::PiField::new()),
             models_reload: Vec::new(),
             skills: None,
             skills_open: false,
@@ -1301,7 +1302,7 @@ impl Render for TerminalEdge {
 /// The terminal's top edge: a line that highlights on hover and drags to resize.
 fn render_terminal_edge(cx: &mut Context<MainWindow>) -> impl IntoElement + use<> {
     let theme = cx.theme();
-    let (line, hover) = (theme.border, crate::theme::palette(cx).accent);
+    let (line, hover) = (theme.border, widgets::theme::palette(cx).accent);
     div()
         .id("terminal-edge")
         .flex_none()
@@ -1391,358 +1392,6 @@ fn add_alias_host(alias: String, cx: &mut App) -> HostId {
     crate::hosts::hosts(cx).update(cx, |hosts, cx| hosts.add(alias, target, cx))
 }
 
-impl MainWindow {
-    /// The start screen: logo and a button that starts a session (Code: in a recent folder,
-    /// a chosen folder or on an SSH host; Chat: a new chat).
-    fn render_welcome(&self, cx: &mut Context<Self>) -> impl IntoElement + use<> {
-        let mode = self.sidebar.read(cx).mode();
-        let theme = cx.theme();
-        let (muted, foreground) = (theme.muted_foreground, theme.foreground);
-        let accent = crate::theme::palette(cx).accent;
-        let (headline, detail, label) = match mode {
-            Mode::Code => (
-                "Start a coding session",
-                "Open a folder on this computer or an SSH host, or pick up a session from the \
-                 sidebar.",
-                "New session",
-            ),
-            Mode::Chat => (
-                "Start a chat",
-                "A plain conversation, without access to your files.",
-                "New chat",
-            ),
-        };
-        let weak = cx.weak_entity();
-        let button = Button::new("welcome-new")
-            .quiet_outline(AppIcon::SquarePen, cx)
-            .label(label);
-        let button = match mode {
-            Mode::Chat => button
-                .child(
-                    div()
-                        .text_sm()
-                        .text_color(muted)
-                        .child(crate::actions::NEW_CHAT_KEYS),
-                )
-                .on_click(cx.listener(|this, _, window, cx| {
-                    this.new_in_default_folder(Mode::Chat, window, cx);
-                }))
-                .into_any_element(),
-            Mode::Code => button
-                .child(
-                    component::Icon::new(IconName::ChevronDown)
-                        .small()
-                        .text_color(muted),
-                )
-                .dropdown_menu_with_anchor(Anchor::TopCenter, move |menu, _, cx| {
-                    welcome_menu(menu, weak.clone(), None, cx)
-                })
-                .into_any_element(),
-        };
-        let content = v_flex()
-            .size_full()
-            .items_center()
-            .justify_center()
-            .gap_3()
-            .px_6()
-            .child(
-                component::Icon::from(AppIcon::PiSerif)
-                    .size_12()
-                    .text_color(accent),
-            )
-            .child(div().text_xl().text_color(foreground).child(headline))
-            .child(
-                div()
-                    .max_w(px(420.))
-                    .text_sm()
-                    .text_center()
-                    .text_color(muted)
-                    .child(detail),
-            )
-            .child(div().pt_2().child(crate::demo::mark("welcome-new", button)));
-        let content = match self
-            .welcome_project
-            .clone()
-            .filter(|id| cx.global::<crate::projects::Projects>().get(id).is_some())
-        {
-            Some(project) => self.render_project_welcome(project, cx),
-            None => content.into_any_element(),
-        };
-        // The field is its own cached view: its frames re-render only it, and nothing runs
-        // while it is still.
-        div()
-            .relative()
-            .flex_1()
-            .min_h_0()
-            .overflow_hidden()
-            .child(
-                div()
-                    .absolute()
-                    .top_0()
-                    .left_0()
-                    .size_full()
-                    .child(self.pi_field.clone().cached(full())),
-            )
-            .child(content)
-    }
-}
-
-/// The top bar's Share button for conversation `file` of a shared project, or, once shared,
-/// Shared (its menu stops sharing; with Everything, all are shared and it only says so).
-fn share_header_button(
-    file: PathBuf,
-    share: crate::shared_projects::SessionShare,
-    cx: &mut Context<MainWindow>,
-) -> AnyElement {
-    let accent = crate::theme::palette(cx).accent;
-    if !share.shared {
-        let tip = format!("Share with {}", share.project_name);
-        return Button::new("share-conversation")
-            .quiet_outline(AppIcon::Share, cx)
-            .small()
-            .label("Share")
-            .accessibility_label(tip.clone())
-            .tooltip(tip)
-            .on_click(move |_, _, cx| {
-                crate::shared_projects::share_session(cx, &share.project, &file, true);
-            })
-            .into_any_element();
-    }
-    let shared = Button::new("share-conversation")
-        .tinted(accent, cx)
-        .small()
-        .icon(component::Icon::from(AppIcon::Users))
-        .label("Shared");
-    if share.everything {
-        return shared
-            .tooltip(format!(
-                "Every conversation in {} is shared; change it in the project's settings",
-                share.project_name
-            ))
-            .into_any_element();
-    }
-    shared
-        .tooltip(format!("Shared with {}", share.project_name))
-        .dropdown_menu_with_anchor(Anchor::TopRight, move |menu, _, _| {
-            let (project, file) = (share.project.clone(), file.clone());
-            menu.item(
-                component::menu::PopupMenuItem::new("Stop sharing").on_click(move |_, _, cx| {
-                    crate::shared_projects::share_session(cx, &project, &file, false);
-                }),
-            )
-        })
-        .into_any_element()
-}
-
-impl MainWindow {
-    /// A just-made project's start screen: one π over two columns, a coding session (in a
-    /// recent folder or a chosen one) and a chat, each in the project.
-    fn render_project_welcome(&self, project: String, cx: &mut Context<Self>) -> AnyElement {
-        let theme = cx.theme();
-        let (muted, foreground, border) = (theme.muted_foreground, theme.foreground, theme.border);
-        let accent = crate::theme::palette(cx).accent;
-        let column = |key: &'static str,
-                      headline: &'static str,
-                      detail: &'static str,
-                      button: AnyElement| {
-            v_flex()
-                .debug_selector(move || format!("welcome-project:{key}"))
-                .w(px(240.))
-                .items_center()
-                .gap_3()
-                .child(div().text_xl().text_color(foreground).child(headline))
-                .child(
-                    div()
-                        .min_h(px(40.))
-                        .text_sm()
-                        .text_center()
-                        .text_color(muted)
-                        .child(detail),
-                )
-                .child(div().pt_2().child(button))
-        };
-        let weak = cx.weak_entity();
-        let session = {
-            let project = project.clone();
-            Button::new("welcome-project-session")
-                .quiet_outline(AppIcon::SquarePen, cx)
-                .label("New session")
-                .child(
-                    component::Icon::new(IconName::ChevronDown)
-                        .small()
-                        .text_color(muted),
-                )
-                .dropdown_menu_with_anchor(Anchor::TopCenter, move |menu, _, cx| {
-                    welcome_menu(menu, weak.clone(), Some(project.clone()), cx)
-                })
-                .into_any_element()
-        };
-        let chat = Button::new("welcome-project-chat")
-            .quiet_outline(AppIcon::SquarePen, cx)
-            .label("New chat")
-            .child(
-                div()
-                    .text_sm()
-                    .text_color(muted)
-                    .child(crate::actions::NEW_CHAT_KEYS),
-            )
-            .on_click(cx.listener(move |this, _, window, cx| {
-                this.new_in_project(project.clone(), Mode::Chat, window, cx);
-            }))
-            .into_any_element();
-        v_flex()
-            .size_full()
-            .items_center()
-            .justify_center()
-            .gap_8()
-            .px_6()
-            .child(
-                component::Icon::from(AppIcon::PiSerif)
-                    .size_16()
-                    .text_color(accent),
-            )
-            .child(
-                h_flex()
-                    .items_stretch()
-                    .gap(px(40.))
-                    .child(column(
-                        "session",
-                        "Start a coding session",
-                        "Works in a folder on this computer.",
-                        session,
-                    ))
-                    .child(div().flex_none().w(px(1.)).bg(border))
-                    .child(column(
-                        "chat",
-                        "Start a chat",
-                        "A conversation; what it makes goes to Files.",
-                        chat,
-                    )),
-            )
-            .into_any_element()
-    }
-}
-
-/// The welcome screen's "New session" menu: recent folders (checked now, not at startup),
-/// "Choose a folder…", and SSH hosts. For `project`, the session is in it, and SSH hosts
-/// aren't offered (sessions there are in no project).
-fn welcome_menu(
-    mut menu: component::menu::PopupMenu,
-    window_view: WeakEntity<MainWindow>,
-    project: Option<String>,
-    cx: &mut Context<component::menu::PopupMenu>,
-) -> component::menu::PopupMenu {
-    let home = cx.global::<AppConfig>().home.clone();
-    let recent: Vec<PathBuf> = cx
-        .try_global::<crate::config::RecentFolders>()
-        .map_or_default(|recent| recent.0.clone())
-        .into_iter()
-        .filter(|folder| folder.is_dir())
-        .take(crate::config::RECENT_FOLDERS)
-        .collect();
-    menu = menu.min_w(px(300.)).max_w(px(460.));
-    if !recent.is_empty() {
-        menu = menu.label("Recent folders");
-        for folder in recent {
-            // Name, then its folder in muted text, cut with an ellipsis: long paths must not
-            // stretch the menu.
-            let (name, parent) = crate::chat::composer::folder_label(&folder, home.as_deref());
-            let view = window_view.clone();
-            menu = menu.item(
-                component::menu::PopupMenuItem::element(move |_, cx| {
-                    let muted = cx.theme().muted_foreground;
-                    h_flex()
-                        .w_full()
-                        .max_w(px(400.))
-                        .min_w_0()
-                        .gap_2()
-                        .child(
-                            component::Icon::new(IconName::Folder)
-                                .small()
-                                .text_color(muted),
-                        )
-                        .child(
-                            div()
-                                .flex_none()
-                                .max_w(px(180.))
-                                .truncate()
-                                .child(name.clone()),
-                        )
-                        .child(
-                            div()
-                                .min_w_0()
-                                .truncate()
-                                .text_xs()
-                                .text_color(muted)
-                                .child(parent.clone()),
-                        )
-                })
-                .on_click({
-                    let project = project.clone();
-                    move |_, window, cx| {
-                        let folder = folder.clone();
-                        let _ = view.update(cx, |this, cx| match &project {
-                            Some(id) => this.start_in_project(id.clone(), folder, window, cx),
-                            None => this.new_chat_in(folder, window, cx),
-                        });
-                    }
-                }),
-            );
-        }
-        menu = menu.separator();
-    }
-    let view = window_view.clone();
-    menu = menu.item(
-        component::menu::PopupMenuItem::new("Choose a folder…")
-            .icon(IconName::FolderOpen)
-            .on_click({
-                let project = project.clone();
-                move |_, window, cx| {
-                    let _ = view.update(cx, |this, cx| match &project {
-                        Some(id) => this.choose_folder_for_project(id.clone(), window, cx),
-                        None => this.choose_folder(None, window, cx),
-                    });
-                }
-            }),
-    );
-    if project.is_some() {
-        return menu;
-    }
-    let hosts: Vec<(HostId, String, crate::hosts::HostStatus)> = {
-        let hosts = crate::hosts::hosts(cx);
-        let hosts = hosts.read(cx);
-        hosts
-            .hosts()
-            .iter()
-            .map(|host| (host.id.clone(), host.label.clone(), hosts.status(&host.id)))
-            .collect()
-    };
-    menu = menu.separator().label("On an SSH host");
-    for (id, label, status) in hosts {
-        let view = window_view.clone();
-        menu = menu.item(
-            component::menu::PopupMenuItem::element(move |_, cx| {
-                h_flex()
-                    .gap_2()
-                    .child(crate::remote_ui::status_dot(Some(&status), cx))
-                    .child(label.clone())
-            })
-            .on_click(move |_, window, cx| {
-                let id = id.clone();
-                let _ = view.update(cx, |this, cx| this.open_connect_flow(id, window, cx));
-            }),
-        );
-    }
-    let view = window_view;
-    menu.item(
-        component::menu::PopupMenuItem::new("Add SSH connection…")
-            .icon(IconName::Plus)
-            .on_click(move |_, window, cx| {
-                let _ = view.update(cx, |this, cx| this.open_add_host(window, cx));
-            }),
-    )
-}
-
 impl Focusable for MainWindow {
     fn focus_handle(&self, _: &App) -> FocusHandle {
         self.focus_handle.clone()
@@ -1757,7 +1406,7 @@ impl Render for MainWindow {
         let _timer = crate::perf::render("window");
         // The window's own buttons (Windows, Linux without server decorations) sit over the
         // right end of the rightmost column's top bar, which keeps room for them.
-        let controls = crate::ui::window_controls::inset(window);
+        let controls = widgets::window_controls::inset(window);
         let side_open = self.side_chat().is_some();
         let (chat_inset, side_inset) = match (self.right_open, side_open) {
             (true, _) => (px(0.), px(0.)),
@@ -1777,7 +1426,7 @@ impl Render for MainWindow {
                 .filter(|_| session.host().is_none() && !self.welcome)
                 .map(str::to_owned)
         };
-        crate::project_files::set_share_target(
+        crate::projects::files::set_share_target(
             window.window_handle().window_id(),
             share_target.as_deref(),
             cx,
@@ -1953,7 +1602,7 @@ impl Render for MainWindow {
                             .child(self.right_panel.clone().cached(full())),
                     ),
             )
-            .children(crate::ui::window_controls::render(window, cx))
+            .children(widgets::window_controls::render(window, cx))
             .children(self.render_update_scrim(cx))
             .children(self.render_update_card(cx))
             // Above menus and popovers (deferred at low priorities).

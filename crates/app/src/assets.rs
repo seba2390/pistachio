@@ -127,4 +127,14 @@ mod tests {
         let value: serde_json::Value = serde_json::from_slice(theme).unwrap();
         assert_eq!(value["themes"].as_array().unwrap().len(), 2);
     }
+
+    #[test]
+    fn googles_sign_in_images_are_embedded() {
+        for dark in [false, true] {
+            for scale in [1., 2., 3.] {
+                let path = widgets::google_button::image_path(dark, scale);
+                assert!(AppAssets::get(path).is_some(), "{path}");
+            }
+        }
+    }
 }

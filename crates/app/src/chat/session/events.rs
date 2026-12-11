@@ -369,7 +369,7 @@ impl PiSession {
                         // The files the run made join its project, if they do by themselves.
                         if let (Some(project), None) = (&self.project, &self.host) {
                             let made = std::mem::take(&mut self.made);
-                            crate::project_files::add_made(cx, project, &self.cwd, made);
+                            crate::projects::files::add_made(cx, project, &self.cwd, made);
                         }
                         cx.emit(SessionEvent::Settled);
                     }

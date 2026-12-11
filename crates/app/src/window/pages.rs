@@ -234,7 +234,7 @@ impl MainWindow {
         }
         let task = cx
             .background_executor()
-            .spawn(async { crate::updates::fetch_latest() });
+            .spawn(async { updates::fetch_latest() });
         cx.spawn_in(window, async move |this, cx| {
             let result = task.await;
             let _ = this.update_in(cx, |this, window, cx| {
@@ -256,13 +256,13 @@ impl MainWindow {
     pub(super) fn update_check_done(
         &mut self,
         manual: bool,
-        result: Result<Option<crate::updates::Release>, String>,
+        result: Result<Option<updates::Release>, String>,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        let current = crate::updates::compared_version();
+        let current = updates::compared_version();
         match result {
-            Ok(Some(release)) if crate::updates::is_newer(&release.version, &current) => {
+            Ok(Some(release)) if updates::is_newer(&release.version, &current) => {
                 if manual {
                     window.remove_notification::<UpdateCheck>(cx);
                 }

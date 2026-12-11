@@ -15,7 +15,7 @@ use gpui_kit::*;
 use pi_rpc::protocol::{ExtensionUiAnswer, ExtensionUiMethod, ExtensionUiRequest};
 
 use super::session::PiSession;
-use crate::ui::dialog::{Submit, leave_enter, on_submit, open_form_dialog};
+use widgets::dialog::{Submit, leave_enter, on_submit, open_form_dialog};
 
 type SendAnswer = Rc<dyn Fn(&ExtensionUiAnswer, &mut App)>;
 
@@ -379,7 +379,7 @@ mod tests {
     use pretty_assertions::assert_eq;
 
     use super::{PickerItem, Responder};
-    use crate::ui::dialog::testing::{click, draw, is_open, press, window};
+    use widgets::dialog::testing::{click, draw, is_open, press, window};
 
     type Answers = Rc<RefCell<Vec<ExtensionUiAnswer>>>;
 

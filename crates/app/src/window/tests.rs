@@ -9,14 +9,14 @@ use gpui_kit::{App, AppContext as _, Entity, TestAppContext, VisualTestContext};
 use pi_sessions::{Mode, SessionSummary};
 
 use super::MainWindow;
+use crate::app_settings::AppSettings;
 use crate::chat::ComposerEvent;
 use crate::chat::session::Lifecycle;
 use crate::config::AppConfig;
 use crate::hosts::{HostStatus, Hosts, HostsHandle};
 use crate::panels::RightTab;
-use crate::settings::AppSettings;
 use crate::ui_state::UiState;
-use crate::updates::Release;
+use updates::Release;
 
 fn fake_pi() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../pi-rpc/tests/fake_pi.py")
