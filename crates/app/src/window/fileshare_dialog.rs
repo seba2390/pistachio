@@ -5,8 +5,11 @@
 use std::rc::Rc;
 
 use gpui_kit::component::button::Button;
+use gpui_kit::component::input::{Input, InputState};
 use gpui_kit::component::{ActiveTheme as _, IconName, Sizable as _, h_flex, v_flex};
+use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
+use remote::fileshare::{FileshareSettings, FileshareStatus};
 
 use crate::devices::{self, Device};
 use crate::hosted_projects::{self, Server};
@@ -30,14 +33,64 @@ enum Screen {
     Other,
     AddDevice(Entity<AddHost>),
     /// Setting file sharing up on a device.
-    Setup(Setup),
+    Setup(Box<Setup>),
 }
 
 struct Setup {
     device: Device,
+    /// Whether the device answers over SSH, and how file sharing is set up there (`None`: not
+    /// yet); `None` while it is asked.
+    reach: Option<Result<Option<FileshareStatus>, SharedString>>,
+    folder: Entity<InputState>,
+    /// The largest file, in GB.
+    max_file: Entity<InputState>,
+    /// How many days deleted files are kept.
+    trash_days: Entity<InputState>,
+    autostart: bool,
     /// What the installer is doing, while it runs.
     step: Option<SharedString>,
     error: Option<SharedString>,
+}
+
+/// Where the files are kept unless the owner says otherwise.
+const DEFAULT_FOLDER: &str = "~/.pistachio/fileshare/data";
+
+/// A gigabyte, as the page counts the largest file.
+const GB: u64 = 1 << 30;
+
+/// The limits as typed: the largest file in bytes and the days, or what is wrong with them.
+fn limits(max_file: &str, trash_days: &str) -> Result<(u64, u64), &'static str> {
+    let max_file = max_file
+        .trim()
+        .trim_end_matches(['G', 'B', 'g', 'b', ' '])
+        .replace(',', ".")
+        .parse::<f64>()
+        .ok()
+        .filter(|gb| gb.is_finite() && *gb >= 0.001 && *gb <= 1024.)
+        .ok_or("Give the largest file in GB, like 4 or 0.5.")?;
+    let trash_days = trash_days
+        .trim()
+        .trim_end_matches(|c: char| c.is_alphabetic() || c == ' ')
+        .parse::<u64>()
+        .ok()
+        .filter(|days| (1..=3650).contains(days))
+        .ok_or("Keep deleted files for 1 to 3650 days.")?;
+    #[allow(
+        clippy::cast_possible_truncation,
+        clippy::cast_sign_loss,
+        clippy::cast_precision_loss,
+        reason = "a positive number of GB, at most 1024"
+    )]
+    let bytes = (max_file * GB as f64).round() as u64;
+    Ok((bytes, trash_days))
+}
+
+/// `bytes` in GB as the page shows it: `4`, `0.5`.
+fn in_gb(bytes: u64) -> String {
+    #[allow(clippy::cast_precision_loss, reason = "shown to two decimals")]
+    let gb = bytes as f64 / GB as f64;
+    let text = format!("{gb:.2}");
+    text.trim_end_matches('0').trim_end_matches('.').to_owned()
 }
 
 pub struct FileshareDialog {
@@ -46,6 +99,8 @@ pub struct FileshareDialog {
     known: Option<Vec<Device>>,
     /// Repainting every frame while something is waited on (the turning loader).
     ticking: bool,
+    /// The settings page shows how file sharing is set up on its device.
+    shown_status: bool,
     /// Hears that a device was added.
     _added: Option<Subscription>,
     _tasks: Vec<Task<()>>,
@@ -58,6 +113,7 @@ impl FileshareDialog {
             known: None,
             ticking: false,
             _added: None,
+            shown_status: false,
             _tasks: Vec::new(),
         };
         this.load_known(cx);
@@ -96,9 +152,9 @@ impl FileshareDialog {
 
     fn add_device(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let add = cx.new(AddHost::new);
-        let added = cx.subscribe_in(&add, window, |this, _, event: &AddHostEvent, _, cx| {
+        let added = cx.subscribe_in(&add, window, |this, _, event: &AddHostEvent, window, cx| {
             let AddHostEvent::Added(host) = event;
-            this.device_added(host.clone(), cx);
+            this.device_added(host.clone(), window, cx);
         });
         self.screen = Screen::AddDevice(add);
         self._added = Some(added);
@@ -106,16 +162,16 @@ impl FileshareDialog {
     }
 
     /// Back on one's devices with `host` among them, and sets it up.
-    fn device_added(&mut self, host: remote::HostId, cx: &mut Context<Self>) {
+    fn device_added(&mut self, host: remote::HostId, window: &mut Window, cx: &mut Context<Self>) {
         self.screen = Screen::Other;
         self.known = None;
         cx.notify();
         let hosts = crate::hosts::hosts(cx).read(cx).hosts().to_vec();
-        let task = cx.spawn(async move |this, cx| {
+        let task = cx.spawn_in(window, async move |this, cx| {
             let known = cx
                 .background_spawn(async move { devices::known(&hosts, &[]) })
                 .await;
-            let _ = this.update(cx, |this, cx| {
+            let _ = this.update_in(cx, |this, window, cx| {
                 let known: Vec<Device> = known
                     .into_iter()
                     .filter(|device| device.host.is_some())
@@ -128,7 +184,7 @@ impl FileshareDialog {
                 if let Some(device) = added
                     && matches!(this.screen, Screen::Other)
                 {
-                    this.open(device, cx);
+                    this.open(device, window, cx);
                 }
                 cx.notify();
             });
@@ -136,22 +192,99 @@ impl FileshareDialog {
         self._tasks.push(task);
     }
 
-    fn open(&mut self, device: Device, cx: &mut Context<Self>) {
-        self.screen = Screen::Setup(Setup {
+    /// The settings page of `device`, as file sharing is set up there (asked over SSH).
+    fn open(&mut self, device: Device, window: &mut Window, cx: &mut Context<Self>) {
+        let mut input = |text: &str, cx: &mut Context<Self>| {
+            let text = text.to_owned();
+            cx.new(|cx| InputState::new(window, cx).default_value(text))
+        };
+        let folder = input(DEFAULT_FOLDER, cx);
+        let max_file = input(&in_gb(fileshare::store::MAX_FILE), cx);
+        let trash_days = input(&fileshare::store::TRASH_DAYS.to_string(), cx);
+        if let Some(host) = device.host.clone() {
+            let this = cx.entity().downgrade();
+            let asked = host.clone();
+            hosted_projects::look_at(cx, &asked, move |result, cx| {
+                let _ = this.update(cx, |this, cx| {
+                    if let Screen::Setup(setup) = &mut this.screen
+                        && setup.device.host.as_ref() == Some(&host)
+                    {
+                        setup.reach = Some(result.map_err(SharedString::from));
+                        cx.notify();
+                    }
+                });
+            });
+        }
+        self.shown_status = false;
+        self.screen = Screen::Setup(Box::new(Setup {
             device,
+            reach: None,
+            folder,
+            max_file,
+            trash_days,
+            autostart: true,
             step: None,
             error: None,
-        });
+        }));
         cx.notify();
     }
 
-    /// Installs and starts the file server on the device that shows.
+    /// The page shows how file sharing is set up on the device, once that is known.
+    fn show_status(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let Screen::Setup(setup) = &mut self.screen else {
+            return;
+        };
+        let Some(Ok(Some(status))) = &setup.reach else {
+            return;
+        };
+        let status = status.clone();
+        if !status.folder.is_empty() {
+            setup.folder.update(cx, |input, cx| {
+                input.set_value(status.folder.clone(), window, cx);
+            });
+        }
+        if let Some(bytes) = status.max_file {
+            setup
+                .max_file
+                .update(cx, |input, cx| input.set_value(in_gb(bytes), window, cx));
+        }
+        if let Some(days) = status.trash_days {
+            setup.trash_days.update(cx, |input, cx| {
+                input.set_value(days.to_string(), window, cx);
+            });
+        }
+        setup.autostart = status.autostart;
+    }
+
+    /// Installs and starts the file server on the device that shows, set up as the page says.
     fn set_up(&mut self, cx: &mut Context<Self>) {
         let Screen::Setup(setup) = &mut self.screen else {
             return;
         };
         let Some(host) = setup.device.host.clone() else {
             return;
+        };
+        let (max_file, trash_days) = match limits(
+            &setup.max_file.read(cx).value(),
+            &setup.trash_days.read(cx).value(),
+        ) {
+            Ok(limits) => limits,
+            Err(error) => {
+                setup.error = Some(error.into());
+                cx.notify();
+                return;
+            }
+        };
+        let folder = setup.folder.read(cx).value().trim().to_owned();
+        let settings = FileshareSettings {
+            folder: if folder.is_empty() {
+                DEFAULT_FOLDER.to_owned()
+            } else {
+                folder
+            },
+            autostart: setup.autostart,
+            max_file: Some(max_file),
+            trash_days: Some(trash_days),
         };
         setup.step = Some("Connecting".into());
         setup.error = None;
@@ -190,7 +323,7 @@ impl FileshareDialog {
                 });
             }
         };
-        hosted_projects::install_on(cx, host, label, on_step, done);
+        hosted_projects::install_on(cx, host, label, settings, on_step, done);
         self.keep_turning(cx);
         cx.notify();
     }
@@ -295,8 +428,8 @@ impl FileshareDialog {
 
     fn render_other(&self, cx: &mut Context<Self>) -> AnyElement {
         let this = cx.entity().downgrade();
-        let open: crate::ui::devices::OnDevice = Rc::new(move |device, _, cx| {
-            let _ = this.update(cx, |this, cx| this.open(device, cx));
+        let open: crate::ui::devices::OnDevice = Rc::new(move |device, window, cx| {
+            let _ = this.update(cx, |this, cx| this.open(device, window, cx));
         });
         let this = cx.entity().downgrade();
         let add = Rc::new(move |window: &mut Window, cx: &mut App| {
@@ -321,8 +454,71 @@ impl FileshareDialog {
     }
 
     fn render_setup(&self, setup: &Setup, cx: &mut Context<Self>) -> AnyElement {
-        let muted = cx.theme().muted_foreground;
-        let error_color = crate::theme::palette(cx).error;
+        let theme = cx.theme();
+        let (muted, foreground) = (theme.muted_foreground, theme.foreground);
+        let palette = crate::theme::palette(cx);
+        let (light, state): (Hsla, &str) = match &setup.reach {
+            None => (muted, "Checking the device…"),
+            Some(Ok(Some(status))) if status.running => (palette.success, "File sharing runs"),
+            Some(Ok(_)) => (palette.success, "Device online"),
+            Some(Err(_)) => (palette.error, "Device offline"),
+        };
+        let status = h_flex()
+            .flex_none()
+            .gap_1p5()
+            .text_xs()
+            .font_weight(FontWeight::NORMAL)
+            .text_color(muted)
+            .child(crate::ui::light(light))
+            .child(state);
+        let busy = setup.step.is_some();
+        let field =
+            |name: &'static str, input: &Entity<InputState>, suffix: Option<&'static str>| {
+                v_flex()
+                    .flex_1()
+                    .min_w_0()
+                    .gap_1()
+                    .child(note(name, cx))
+                    .child(
+                        Input::new(input).aria_label(name).disabled(busy).when_some(
+                            suffix,
+                            |this, suffix| {
+                                this.suffix(div().text_sm().text_color(muted).child(suffix))
+                            },
+                        ),
+                    )
+            };
+        let folder = field("Keep the files in", &setup.folder, None);
+        let limits = h_flex()
+            .gap_3()
+            .child(field("Largest file", &setup.max_file, Some("GB")))
+            .child(field(
+                "Keep deleted files for",
+                &setup.trash_days,
+                Some("days"),
+            ));
+        let autostart = h_flex()
+            .justify_between()
+            .text_sm()
+            .text_color(foreground)
+            .child("Start when the device starts")
+            .child(crate::ui::hover_switch(
+                "fileshare-autostart",
+                setup.autostart,
+                {
+                    let this = cx.entity().downgrade();
+                    move |next: bool, _: &mut Window, cx: &mut App| {
+                        let _ = this.update(cx, |this, cx| {
+                            if let Screen::Setup(setup) = &mut this.screen {
+                                setup.autostart = next;
+                                cx.notify();
+                            }
+                        });
+                    }
+                },
+                Some("Start when the device starts".into()),
+                cx,
+            ));
         let action = match &setup.step {
             Some(step) => h_flex()
                 .gap_2()
@@ -334,28 +530,27 @@ impl FileshareDialog {
                 .into_any_element(),
             None => Button::new("fileshare-set-up")
                 .quiet_outline(AppIcon::Server, cx)
-                .label(if setup.error.is_some() {
-                    "Try again"
-                } else {
-                    "Set up file sharing"
+                .label(match &setup.reach {
+                    _ if setup.error.is_some() => "Try again",
+                    Some(Ok(Some(_))) => "Save and use this device",
+                    _ => "Set up file sharing",
                 })
                 .on_click(cx.listener(|this, _, _, cx| this.set_up(cx)))
                 .into_any_element(),
         };
+        let problem = setup.error.clone().or_else(|| match &setup.reach {
+            Some(Err(error)) => Some(error.clone()),
+            _ => None,
+        });
         v_flex()
             .gap_3()
-            .child(Self::render_top(setup.device.label.clone(), cx))
-            .child(note(
-                "Pistachio installs its file server in ~/.pistachio/fileshare on the device, \
-                 without administrator rights, and starts it again when the device starts.",
-                cx,
-            ))
-            .child(h_flex().justify_center().child(action))
+            .child(Self::render_top(setup.device.label.clone(), cx).child(status))
+            .child(folder)
+            .child(limits)
+            .child(autostart)
+            .child(h_flex().pt_1().justify_center().child(action))
             .children(
-                setup
-                    .error
-                    .clone()
-                    .map(|error| div().text_xs().text_color(error_color).child(error)),
+                problem.map(|problem| div().text_xs().text_color(palette.error).child(problem)),
             )
             .into_any_element()
     }
@@ -363,7 +558,13 @@ impl FileshareDialog {
 
 impl Render for FileshareDialog {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let _ = window;
+        if let Screen::Setup(setup) = &self.screen
+            && matches!(setup.reach, Some(Ok(Some(_))))
+            && !self.shown_status
+        {
+            self.shown_status = true;
+            self.show_status(window, cx);
+        }
         let body = match &self.screen {
             Screen::Start => self.render_start(cx),
             Screen::ThisDevice => v_flex()
@@ -393,4 +594,20 @@ fn note(text: &'static str, cx: &App) -> Div {
         .text_xs()
         .text_color(cx.theme().muted_foreground)
         .child(text)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{GB, in_gb, limits};
+
+    #[test]
+    fn reads_the_limits_as_typed() {
+        assert_eq!(limits("4", "30"), Ok((4 * GB, 30)));
+        assert_eq!(limits(" 0,5 GB", "7 days"), Ok((GB / 2, 7)));
+        assert!(limits("", "30").is_err());
+        assert!(limits("4", "0").is_err());
+        assert!(limits("-1", "30").is_err());
+        assert_eq!(in_gb(4 * GB), "4");
+        assert_eq!(in_gb(GB / 2), "0.5");
+    }
 }

@@ -62,6 +62,19 @@ pub struct Store {
     md5s: Mutex<HashMap<(String, String), Hashed>>,
     /// The largest file a member may put.
     pub max_file: u64,
+    /// How long deleted files are kept.
+    pub trash_days: u64,
+}
+
+/// What the device's owner chose for the server (`init`); read when it starts.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+pub struct Settings {
+    /// The largest file a member may put, in bytes ([`MAX_FILE`] when not set).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub max_file: Option<u64>,
+    /// How many days deleted files are kept ([`TRASH_DAYS`] when not set).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub trash_days: Option<u64>,
 }
 
 #[derive(Clone)]
@@ -76,6 +89,8 @@ struct ServerFile {
     /// The keys of the device's owners.
     #[serde(default)]
     owners: Vec<String>,
+    #[serde(default, flatten)]
+    settings: Settings,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -134,13 +149,45 @@ impl Store {
         std::fs::create_dir_all(root.join(PROJECTS))?;
         std::fs::create_dir_all(root.join(TRASH))?;
         let dir = Dir::open_ambient_dir(root, ambient_authority())?;
-        Ok(Self {
+        let mut store = Self {
             root: root.to_path_buf(),
             dir,
             lock: Mutex::new(()),
             md5s: Mutex::new(HashMap::new()),
             max_file: MAX_FILE,
-        })
+            trash_days: TRASH_DAYS,
+        };
+        let settings = store.server_file().settings;
+        store.max_file = settings.max_file.unwrap_or(MAX_FILE);
+        store.trash_days = settings.trash_days.unwrap_or(TRASH_DAYS);
+        Ok(store)
+    }
+
+    /// What the owner chose for the server in `root`, as it will be at its next start.
+    pub fn settings_in(root: &Path) -> Settings {
+        std::fs::read(root.join(SERVER_FILE))
+            .ok()
+            .and_then(|bytes| serde_json::from_slice::<ServerFile>(&bytes).ok())
+            .map_or_else(Settings::default, |file| file.settings)
+    }
+
+    /// Changes what the owner chose; `None` keeps a setting. Returns whether anything changed
+    /// (the server reads them when it starts).
+    pub fn set_settings(&self, settings: Settings) -> io::Result<bool> {
+        let _guard = self.locked();
+        let mut file = self.server_file();
+        let old = file.settings;
+        if let Some(max_file) = settings.max_file {
+            file.settings.max_file = Some(max_file.max(1 << 20));
+        }
+        if let Some(days) = settings.trash_days {
+            file.settings.trash_days = Some(days.clamp(1, 3650));
+        }
+        if file.settings == old {
+            return Ok(false);
+        }
+        write_json(&self.dir, SERVER_FILE, &file)?;
+        Ok(true)
     }
 
     pub fn root(&self) -> &Path {
@@ -581,7 +628,7 @@ impl Store {
         Ok(())
     }
 
-    /// Deletes what has been in the trashes for more than [`TRASH_DAYS`], and uploads that
+    /// Deletes what has been in the trashes for longer than they are kept, and uploads that
     /// never finished.
     pub fn purge(&self) {
         let now = now();
@@ -612,14 +659,14 @@ impl Store {
             }
         };
         if let Ok(trash) = self.dir.open_dir(TRASH) {
-            purge_in(&trash, TRASH_DAYS);
+            purge_in(&trash, self.trash_days);
         }
         for id in self.project_ids() {
             let Ok(dir) = self.project_dir(&id) else {
                 continue;
             };
             if let Ok(trash) = dir.open_dir(TRASH) {
-                purge_in(&trash, TRASH_DAYS);
+                purge_in(&trash, self.trash_days);
             }
             if let Ok(uploads) = dir.open_dir(UPLOADS) {
                 purge_in(&uploads, 1);
@@ -1127,6 +1174,23 @@ mod tests {
         assert!(store.delete_project(BO, &id).is_err());
         store.delete_project(ANN, &id).unwrap();
         assert!(store.list(ANN, &id, "").is_err());
+    }
+
+    #[test]
+    fn the_owners_settings_hold_from_the_next_start() {
+        let (_dir, store) = store();
+        assert_eq!((store.max_file, store.trash_days), (MAX_FILE, TRASH_DAYS));
+        let settings = Settings {
+            max_file: Some(10 << 20),
+            trash_days: Some(7),
+        };
+        assert!(store.set_settings(settings).unwrap());
+        assert!(!store.set_settings(settings).unwrap());
+        // Unchanged until it starts again; the owners are kept.
+        assert_eq!(store.max_file, MAX_FILE);
+        let store = Store::open(store.root()).unwrap();
+        assert_eq!((store.max_file, store.trash_days), (10 << 20, 7));
+        assert!(store.is_device_owner(ANN));
     }
 
     #[test]

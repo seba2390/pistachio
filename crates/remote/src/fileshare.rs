@@ -20,6 +20,20 @@ pub const FILESHARE_DIR: &str = ".pistachio/fileshare";
 /// Where an uploaded server goes until the installer puts it in place.
 const UPLOAD: &str = ".pistachio/fileshare/bin/pistachio-fileshare.upload";
 
+/// How the server is set up: what the device's owner chooses.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct FileshareSettings {
+    /// Where its projects are kept (`~/` for the home folder); empty keeps the folder it has,
+    /// else `~/.pistachio/fileshare/data`.
+    pub folder: String,
+    /// Whether it starts again when the device does.
+    pub autostart: bool,
+    /// The largest file a member may put, in bytes (`None`: unchanged).
+    pub max_file: Option<u64>,
+    /// How many days deleted files are kept (`None`: unchanged).
+    pub trash_days: Option<u64>,
+}
+
 /// The installed server.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Fileshare {
@@ -39,21 +53,80 @@ struct Init {
     version: String,
 }
 
-/// What `pistachio-fileshare status` says.
+/// What `pistachio-fileshare status` says, and how it is set up.
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
 pub struct FileshareStatus {
     pub id: Option<String>,
     pub running: bool,
     pub version: String,
+    #[serde(default)]
+    pub max_file: Option<u64>,
+    #[serde(default)]
+    pub trash_days: Option<u64>,
+    /// Where its projects are kept.
+    #[serde(default)]
+    pub folder: String,
+    /// Whether it starts again when the device does.
+    #[serde(default)]
+    pub autostart: bool,
 }
 
 /// The installer with its arguments.
-pub fn fileshare_script(version: &str, owner: &str) -> String {
+pub fn fileshare_script(version: &str, owner: &str, settings: &FileshareSettings) -> String {
+    let number = |value: Option<u64>| value.map_or_else(String::new, |value| value.to_string());
     format!(
-        "set -- {} {}\n{INSTALL_SCRIPT}",
+        "set -- {} {} {} {} {} {}\n{INSTALL_SCRIPT}",
         sh_quote(version),
-        sh_quote(owner)
+        sh_quote(owner),
+        sh_quote(&settings.folder),
+        if settings.autostart { "yes" } else { "no" },
+        sh_quote(&number(settings.max_file)),
+        sh_quote(&number(settings.trash_days)),
     )
+}
+
+/// Tells how the server installed on the host is: the home folder, its folder, whether it
+/// starts with the device, then `status`'s JSON.
+const STATUS_SCRIPT: &str = r#"printf 'PISTACHIO_HOME=%s\n' "$HOME"
+D=$HOME/.pistachio/fileshare
+B=$D/bin/pistachio-fileshare
+[ -x "$B" ] || B=$B.exe
+[ -x "$B" ] || exit 0
+DATA=$D/data
+[ -f "$D/data-dir" ] && DATA=$(cat "$D/data-dir")
+printf 'PISTACHIO_DATA=%s\n' "$DATA"
+if crontab -l 2>/dev/null | grep -q '# pistachio-fileshare$' \
+  || schtasks //query //tn PistachioFileshare >/dev/null 2>&1; then
+  printf 'PISTACHIO_AUTOSTART=yes\n'
+fi
+"$B" status --dir "$DATA""#;
+
+/// `folder` with the home folder `home` as `~`.
+fn tilde(folder: &str, home: &str) -> String {
+    match folder.strip_prefix(home) {
+        Some(rest) if !home.is_empty() && (rest.is_empty() || rest.starts_with('/')) => {
+            format!("~{rest}")
+        }
+        _ => folder.to_owned(),
+    }
+}
+
+/// What [`STATUS_SCRIPT`] printed.
+fn parse_status(out: &str) -> Option<FileshareStatus> {
+    let value = |name: &str| {
+        out.lines()
+            .find_map(|line| line.strip_prefix(name))
+            .map(|value| value.trim().to_owned())
+    };
+    let line = out
+        .lines()
+        .rev()
+        .find(|line| line.trim_start().starts_with('{'))?;
+    let mut status: FileshareStatus = serde_json::from_str(line).ok()?;
+    let home = value("PISTACHIO_HOME=").unwrap_or_default();
+    status.folder = tilde(&value("PISTACHIO_DATA=").unwrap_or_default(), &home);
+    status.autostart = value("PISTACHIO_AUTOSTART=").as_deref() == Some("yes");
+    Some(status)
 }
 
 impl Ssh {
@@ -65,6 +138,7 @@ impl Ssh {
         &self,
         version: &str,
         owner: &str,
+        settings: &FileshareSettings,
         binary: Option<Vec<u8>>,
         mut on_step: impl FnMut(&str),
     ) -> Result<Fileshare, RemoteError> {
@@ -72,7 +146,10 @@ impl Ssh {
             on_step("Sending file sharing");
             self.write_file(UPLOAD, binary, false)?;
         }
-        let script = format!("{{\n{}\n}} 2>&1", fileshare_script(version, owner));
+        let script = format!(
+            "{{\n{}\n}} 2>&1",
+            fileshare_script(version, owner, settings)
+        );
         let mut init = None;
         let (mut autostart, mut running) = (false, false);
         let mut log: Vec<String> = Vec::new();
@@ -121,16 +198,7 @@ impl Ssh {
 
     /// How the file server on the host is, or `None` when it isn't installed.
     pub fn fileshare_status(&self) -> Result<Option<FileshareStatus>, RemoteError> {
-        let script = format!(
-            "D=$HOME/{FILESHARE_DIR}; B=$D/bin/pistachio-fileshare; [ -x \"$B\" ] || B=$B.exe; \
-             if [ -x \"$B\" ]; then \"$B\" status --dir \"$D/data\"; fi"
-        );
-        let out = self.exec(&script)?;
-        let line = out
-            .lines()
-            .rev()
-            .find(|line| line.trim_start().starts_with('{'));
-        Ok(line.and_then(|line| serde_json::from_str(line).ok()))
+        Ok(parse_status(&self.exec(STATUS_SCRIPT)?))
     }
 }
 
@@ -138,9 +206,31 @@ impl Ssh {
 mod tests {
     use super::*;
 
+    fn settings() -> FileshareSettings {
+        FileshareSettings {
+            folder: "~/Shared files".into(),
+            autostart: true,
+            max_file: Some(1 << 30),
+            trash_days: None,
+        }
+    }
+
+    #[test]
+    fn reads_how_the_server_is() {
+        let out = "PISTACHIO_HOME=/home/ann\nPISTACHIO_DATA=/home/ann/.pistachio/fileshare/data\n\
+                   PISTACHIO_AUTOSTART=yes\n\
+                   {\"id\":\"ab\",\"running\":true,\"version\":\"0.7.9\",\"max_file\":5,\"trash_days\":30}\n";
+        let status = parse_status(out).unwrap();
+        assert_eq!(status.folder, "~/.pistachio/fileshare/data");
+        assert!(status.autostart && status.running);
+        assert_eq!((status.max_file, status.trash_days), (Some(5), Some(30)));
+        assert_eq!(tilde("/home/annie/x", "/home/ann"), "/home/annie/x");
+        assert_eq!(parse_status(""), None);
+    }
+
     #[test]
     fn script_is_valid_sh() {
-        let script = fileshare_script("0.7.9", &"ab".repeat(32));
+        let script = fileshare_script("0.7.9", &"ab".repeat(32), &settings());
         let status = std::process::Command::new("/bin/sh")
             .args(["-n", "-c", &script])
             .status()
@@ -170,7 +260,7 @@ mod tests {
         std::fs::copy(&built, &upload).unwrap();
         let owner = "ab".repeat(32);
         let out = std::process::Command::new("/bin/sh")
-            .args(["-c", &fileshare_script("0.7.8", &owner)])
+            .args(["-c", &fileshare_script("0.7.8", &owner, &settings())])
             .env("HOME", home.path())
             .env("PISTACHIO_FILESHARE_NO_AUTOSTART", "1")
             .output()
@@ -186,5 +276,14 @@ mod tests {
         assert!(out.status.success());
         assert!(stdout.contains("PISTACHIO_FILESHARE={\"id\":"));
         assert!(stdout.contains("PISTACHIO_RUNNING=yes"));
+        assert!(home.path().join("Shared files/server.json").exists());
+        let status = std::process::Command::new("/bin/sh")
+            .args(["-c", STATUS_SCRIPT])
+            .env("HOME", home.path())
+            .output()
+            .unwrap();
+        let status = parse_status(&String::from_utf8_lossy(&status.stdout)).unwrap();
+        assert_eq!(status.folder, "~/Shared files");
+        assert_eq!(status.max_file, Some(1 << 30));
     }
 }

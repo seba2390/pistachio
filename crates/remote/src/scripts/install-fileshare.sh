@@ -1,19 +1,26 @@
 # Installs and starts Pistachio's file server for shared projects (POSIX sh: Linux, macOS, and
 # Windows hosts whose SSH shell is Git Bash), without prompts or root.
 #
-# Arguments: <version> <owner key>. Everything goes into ~/.pistachio/fileshare:
+# Arguments: <version> <owner key> <data folder> <autostart: yes|no> <largest file, bytes>
+# <days deleted files are kept> (the last two may be empty: unchanged). The program goes into
+# ~/.pistachio/fileshare:
 #   bin/pistachio-fileshare   the server, from the GitHub release of <version> (SHA-256
 #                             checked), or bin/pistachio-fileshare.upload when the app sent one
-#   data/                     its projects and key (see the server's docs)
+#   data-dir                  the data folder: its projects and key (see the server's docs);
+#                             empty <data folder> keeps it, else ~/.pistachio/fileshare/data
 #   serve.log                 what it says
-# It is started in the background, and again when the device starts (a crontab @reboot line;
-# on Windows a scheduled task at log-on), if that can be set up without root.
+# It is started in the background, and with autostart again when the device starts (a crontab
+# @reboot line; on Windows a scheduled task at log-on), if that can be set up without root.
 #
 # Progress lines start with PISTACHIO_STEP=; then PISTACHIO_FILESHARE=<JSON from `init`>,
 # PISTACHIO_AUTOSTART=yes|no and PISTACHIO_RUNNING=yes|no.
 set -eu
 VERSION=$1
 OWNER=$2
+DATA=$3
+WANT_AUTOSTART=$4
+MAX_FILE=$5
+TRASH_DAYS=$6
 D=$HOME/.pistachio/fileshare
 REPO=https://github.com/seba2390/pistachio
 step() { printf 'PISTACHIO_STEP=%s\n' "$1"; }
@@ -39,7 +46,20 @@ esac
 EXE=
 [ "$os" = windows ] && EXE=.exe
 BIN=$D/bin/pistachio-fileshare$EXE
-mkdir -p "$D/bin" "$D/data"
+mkdir -p "$D/bin"
+OLD_DATA=
+[ -f "$D/data-dir" ] && OLD_DATA=$(cat "$D/data-dir")
+[ -n "$DATA" ] || DATA=${OLD_DATA:-$D/data}
+case $DATA in
+  "~") DATA=$HOME ;;
+  "~/"*) DATA=$HOME/${DATA#"~/"} ;;
+  /*) ;;
+  [A-Za-z]:*) DATA=$(cygpath -u "$DATA" 2>/dev/null || printf '%s' "$DATA") ;;
+  *) DATA=$HOME/$DATA ;;
+esac
+DATA=${DATA%/}
+mkdir -p "$DATA" || die "Couldn't make the folder $DATA."
+printf '%s\n' "$DATA" > "$D/data-dir"
 # Set when a new program is put in place: a running server is started again with it.
 RESTART=0
 
@@ -76,34 +96,51 @@ fi
 rm -f "$BIN.old" 2>/dev/null || true
 
 step "Setting up file sharing"
-printf 'PISTACHIO_FILESHARE=%s\n' "$("$BIN" init --dir "$D/data" --owner "$OWNER")"
+set -- init --dir "$DATA" --owner "$OWNER"
+[ -n "$MAX_FILE" ] && set -- "$@" --max-file "$MAX_FILE"
+[ -n "$TRASH_DAYS" ] && set -- "$@" --trash-days "$TRASH_DAYS"
+INIT=$("$BIN" "$@")
+printf 'PISTACHIO_FILESHARE=%s\n' "$INIT"
+# New limits or another folder: the server starts again with them.
+case $INIT in *'"changed":true'*) RESTART=1 ;; esac
+[ -n "$OLD_DATA" ] && [ "$OLD_DATA" != "$DATA" ] && RESTART=1
 
 step "Starting file sharing"
-running() { "$BIN" status --dir "$D/data" 2>/dev/null | grep -q '"running":true'; }
+running() { "$BIN" status --dir "$DATA" 2>/dev/null | grep -q '"running":true'; }
 if [ $RESTART = 0 ] && running; then :; else
   pkill -f "$BIN serve" 2>/dev/null || true
   sleep 1
   if command -v setsid >/dev/null 2>&1; then
-    setsid nohup "$BIN" serve --dir "$D/data" >> "$D/serve.log" 2>&1 < /dev/null &
+    setsid nohup "$BIN" serve --dir "$DATA" >> "$D/serve.log" 2>&1 < /dev/null &
   else
-    nohup "$BIN" serve --dir "$D/data" >> "$D/serve.log" 2>&1 < /dev/null &
+    nohup "$BIN" serve --dir "$DATA" >> "$D/serve.log" 2>&1 < /dev/null &
   fi
 fi
 
+q() { printf "'%s'" "$(printf '%s' "$1" | sed "s/'/'\\\\''/g")"; }
 AUTOSTART=no
 # Tests set PISTACHIO_FILESHARE_NO_AUTOSTART: the crontab is the user's, whatever $HOME is.
 if [ -n "${PISTACHIO_FILESHARE_NO_AUTOSTART:-}" ]; then :
 elif [ "$os" = windows ]; then
-  win_bin=$(cygpath -w "$BIN" 2>/dev/null || printf '%s' "$BIN")
-  win_data=$(cygpath -w "$D/data" 2>/dev/null || printf '%s' "$D/data")
-  if schtasks //create //f //tn PistachioFileshare //sc onlogon \
-       //tr "\"$win_bin\" serve --dir \"$win_data\"" >/dev/null 2>&1; then
-    AUTOSTART=yes
+  if [ "$WANT_AUTOSTART" = yes ]; then
+    win_bin=$(cygpath -w "$BIN" 2>/dev/null || printf '%s' "$BIN")
+    win_data=$(cygpath -w "$DATA" 2>/dev/null || printf '%s' "$DATA")
+    if schtasks //create //f //tn PistachioFileshare //sc onlogon \
+         //tr "\"$win_bin\" serve --dir \"$win_data\"" >/dev/null 2>&1; then
+      AUTOSTART=yes
+    fi
+  else
+    schtasks //delete //f //tn PistachioFileshare >/dev/null 2>&1 || true
   fi
 elif command -v crontab >/dev/null 2>&1; then
-  line="@reboot $BIN serve --dir $D/data >> $D/serve.log 2>&1 # pistachio-fileshare"
-  { crontab -l 2>/dev/null | grep -v '# pistachio-fileshare$' || true; printf '%s\n' "$line"; } \
-    | crontab - 2>/dev/null && AUTOSTART=yes
+  others=$(crontab -l 2>/dev/null | grep -v '# pistachio-fileshare$' || true)
+  if [ "$WANT_AUTOSTART" = yes ]; then
+    line="@reboot $(q "$BIN") serve --dir $(q "$DATA") >> $(q "$D/serve.log") 2>&1 # pistachio-fileshare"
+    { [ -n "$others" ] && printf '%s\n' "$others"; printf '%s\n' "$line"; } \
+      | crontab - 2>/dev/null && AUTOSTART=yes
+  elif crontab -l 2>/dev/null | grep -q '# pistachio-fileshare$'; then
+    printf '%s\n' "$others" | crontab - 2>/dev/null || true
+  fi
 fi
 printf 'PISTACHIO_AUTOSTART=%s\n' "$AUTOSTART"
 

@@ -301,17 +301,11 @@ pub fn install_on(
     cx: &mut App,
     host: remote::HostId,
     label: String,
+    settings: remote::fileshare::FileshareSettings,
     on_step: impl Fn(String, &mut App) + 'static,
     done: impl FnOnce(Result<Server, String>, &mut App) + 'static,
 ) {
-    let ssh = crate::hosts::hosts(cx)
-        .read(cx)
-        .ssh(&host)
-        .unwrap_or_else(|| {
-            Arc::new(remote::Ssh::new(remote::Target::Alias {
-                alias: host.0.clone(),
-            }))
-        });
+    let ssh = ssh_for(cx, &host);
     let fileshare = fileshare(cx);
     let (steps_tx, steps_rx) = async_channel::unbounded::<String>();
     cx.spawn(async move |cx| {
@@ -328,9 +322,15 @@ pub fn install_on(
                     .map(std::fs::read)
                     .transpose()?;
                 let installed = ssh
-                    .install_fileshare(fileshare::VERSION, &client.key(), binary, |step| {
-                        let _ = steps_tx.try_send(step.to_owned());
-                    })
+                    .install_fileshare(
+                        fileshare::VERSION,
+                        &client.key(),
+                        &settings,
+                        binary,
+                        |step| {
+                            let _ = steps_tx.try_send(step.to_owned());
+                        },
+                    )
                     .map_err(|error| anyhow::anyhow!("{error}"))?;
                 let _ = steps_tx.try_send("Reaching file sharing".to_owned());
                 drop(steps_tx);
@@ -352,6 +352,37 @@ pub fn install_on(
         });
     })
     .detach();
+}
+
+/// Whether the saved SSH host `host` answers, and how file sharing is set up there (`None`:
+/// not yet). `done` hears it.
+pub fn look_at(
+    cx: &mut App,
+    host: &remote::HostId,
+    done: impl FnOnce(Result<Option<remote::fileshare::FileshareStatus>, String>, &mut App) + 'static,
+) {
+    let ssh = ssh_for(cx, host);
+    cx.spawn(async move |cx| {
+        let result = cx
+            .background_spawn(
+                async move { ssh.fileshare_status().map_err(|error| error.to_string()) },
+            )
+            .await;
+        cx.update(|cx| done(result, cx));
+    })
+    .detach();
+}
+
+/// The connection to the saved SSH host `host`.
+fn ssh_for(cx: &App, host: &remote::HostId) -> Arc<remote::Ssh> {
+    crate::hosts::hosts(cx)
+        .read(cx)
+        .ssh(host)
+        .unwrap_or_else(|| {
+            Arc::new(remote::Ssh::new(remote::Target::Alias {
+                alias: host.0.clone(),
+            }))
+        })
 }
 
 /// Waits until the server `host` answers (a new one takes a moment to be found), up to a

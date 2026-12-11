@@ -2,6 +2,7 @@
 //!
 //! ```text
 //! pistachio-fileshare init --dir <folder> --owner <key>   let a Pistachio make projects here
+//!     [--max-file <bytes>] [--trash-days <days>]           and set the limits (from its next start)
 //! pistachio-fileshare serve --dir <folder>                 answer (until stopped)
 //! pistachio-fileshare status --dir <folder>                its key and whether it runs (JSON)
 //! pistachio-fileshare version
@@ -13,7 +14,7 @@ use std::sync::Arc;
 
 use fileshare::client::{load_or_create_key, public_key};
 use fileshare::confine::{self, Confined};
-use fileshare::store::Store;
+use fileshare::store::{Settings, Store};
 
 fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
@@ -30,7 +31,14 @@ fn main() -> ExitCode {
             println!("{}", fileshare::VERSION);
             Ok(())
         }
-        ("init", Some(dir)) => init(&dir, value("--owner")),
+        ("init", Some(dir)) => {
+            let number = |name: &str| value(name).and_then(|value| value.parse::<u64>().ok());
+            let settings = Settings {
+                max_file: number("--max-file"),
+                trash_days: number("--trash-days"),
+            };
+            init(&dir, value("--owner"), settings)
+        }
         ("serve", Some(dir)) => serve(&dir),
         ("status", Some(dir)) => {
             status(&dir);
@@ -38,7 +46,8 @@ fn main() -> ExitCode {
         }
         _ => {
             eprintln!(
-                "usage: {} init|serve|status --dir <folder> [--owner <key>] | version",
+                "usage: {} init|serve|status --dir <folder> [--owner <key>] [--max-file <bytes>] \
+                 [--trash-days <days>] | version",
                 fileshare::BIN
             );
             return ExitCode::from(2);
@@ -53,18 +62,23 @@ fn main() -> ExitCode {
     }
 }
 
-/// Makes the folder and the server's key, and lets `owner` make projects. Prints the server's
-/// key.
-fn init(dir: &std::path::Path, owner: Option<String>) -> anyhow::Result<()> {
+/// Makes the folder and the server's key, lets `owner` make projects, and sets the limits.
+/// Prints the server's key, and whether the limits changed (they hold from the next start).
+fn init(dir: &std::path::Path, owner: Option<String>, settings: Settings) -> anyhow::Result<()> {
     let store = Store::open(dir)?;
     let (key_path, _) = confine::paths(dir);
     let key = load_or_create_key(&key_path)?;
     if let Some(owner) = owner {
         store.add_owner(&owner.to_ascii_lowercase())?;
     }
+    let changed = store.set_settings(settings)?;
     println!(
         "{}",
-        serde_json::json!({ "id": public_key(&key), "version": fileshare::VERSION })
+        serde_json::json!({
+            "id": public_key(&key),
+            "version": fileshare::VERSION,
+            "changed": changed,
+        })
     );
     Ok(())
 }
@@ -81,9 +95,16 @@ fn status(dir: &std::path::Path) {
         .write(true)
         .open(&lock_path)
         .is_ok_and(|file| file.try_lock().is_err());
+    let settings = Store::settings_in(dir);
     println!(
         "{}",
-        serde_json::json!({ "id": id, "running": running, "version": fileshare::VERSION })
+        serde_json::json!({
+            "id": id,
+            "running": running,
+            "version": fileshare::VERSION,
+            "max_file": settings.max_file.unwrap_or(fileshare::store::MAX_FILE),
+            "trash_days": settings.trash_days.unwrap_or(fileshare::store::TRASH_DAYS),
+        })
     );
 }
 
