@@ -268,6 +268,8 @@ fn members(remote: &HostedRemote) -> anyhow::Result<Vec<Member>> {
             joined: true,
             owner: member.owner,
             reader: member.access == Access::Read,
+            since: member.joined,
+            expires: 0,
         })
         .collect();
     out.extend(invites.into_iter().map(|invite| Member {
@@ -276,6 +278,8 @@ fn members(remote: &HostedRemote) -> anyhow::Result<Vec<Member>> {
         joined: false,
         owner: false,
         reader: invite.access == Access::Read,
+        since: 0,
+        expires: invite.expires,
     }));
     Ok(out)
 }
@@ -468,6 +472,8 @@ fn create_there(
             joined: true,
             owner: true,
             reader: false,
+            since: fileshare::now(),
+            expires: 0,
         }],
         account: me,
         hosted: Some(Hosted {
@@ -475,6 +481,7 @@ fn create_there(
             project: info.id,
             device: server.device,
             ssh: server.ssh,
+            links: std::collections::BTreeMap::new(),
         }),
     })
 }
@@ -550,14 +557,58 @@ pub fn invite_link(
                 access,
             })
         },
-        move |result, cx| {
-            let result = result.and_then(|response| match response {
-                Response::Invited { secret, .. } => Ok(link(&host, &secret)),
-                _ => Err("The device didn't make the invitation.".to_owned()),
-            });
-            done(result, cx);
+        {
+            let id = id.to_owned();
+            move |result, cx| {
+                let result = result.and_then(|response| match response {
+                    Response::Invited { invite, secret } => Ok((invite.id, link(&host, &secret))),
+                    _ => Err("The device didn't make the invitation.".to_owned()),
+                });
+                if let Ok((invite, link)) = &result {
+                    keep_link(cx, &id, invite, link);
+                }
+                done(result.map(|(_, link)| link), cx);
+            }
         },
     );
+}
+
+/// Keeps the link of invitation `invite` to project `id`, to copy again, and forgets those of
+/// invitations no longer waiting.
+fn keep_link(cx: &mut App, id: &str, invite: &str, link: &str) {
+    let Some(mut shared) = cx
+        .global::<Projects>()
+        .get(id)
+        .and_then(|project| project.shared.clone())
+    else {
+        return;
+    };
+    let waiting: Vec<String> = shared
+        .members
+        .iter()
+        .filter_map(|member| member.email.strip_prefix(INVITE).map(str::to_owned))
+        .collect();
+    let Some(hosted) = &mut shared.hosted else {
+        return;
+    };
+    hosted.links.retain(|id, _| waiting.contains(id));
+    hosted.links.insert(invite.to_owned(), link.to_owned());
+    Projects::set_shared(cx, id, Some(shared));
+}
+
+/// The link of invitation `invite:<id>` (a member's `email`) to project `id`, if this
+/// computer made it.
+pub fn saved_link(cx: &App, id: &str, member: &str) -> Option<String> {
+    let invite = member.strip_prefix(INVITE)?;
+    cx.global::<Projects>()
+        .get(id)?
+        .shared
+        .as_ref()?
+        .hosted
+        .as_ref()?
+        .links
+        .get(invite)
+        .cloned()
 }
 
 /// The link of an invitation whose secret is `secret` to a project on server `host`.
@@ -793,6 +844,7 @@ fn redeem(fileshare: &Fileshare, link: &Link, name: &str) -> anyhow::Result<Shar
             project: info.id,
             device: String::new(),
             ssh: None,
+            links: std::collections::BTreeMap::new(),
         }),
     })
 }

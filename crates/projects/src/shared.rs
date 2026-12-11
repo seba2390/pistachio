@@ -71,6 +71,10 @@ pub struct Hosted {
     /// The saved SSH connection the server was installed with, on the owner's computer.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub ssh: Option<String>,
+    /// The links of the owner's invitations not used yet, by invitation id: the device keeps
+    /// only a hash of each, so they can be copied again only from here.
+    #[serde(default, skip_serializing_if = "std::collections::BTreeMap::is_empty")]
+    pub links: std::collections::BTreeMap<String, String>,
 }
 
 /// Someone a shared project is shared with.
@@ -91,6 +95,21 @@ pub struct Member {
     /// Whether they may only read (they get the files; what they add isn't shared).
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub reader: bool,
+    /// When they joined, in seconds since 1970 (0: not known).
+    #[serde(default, skip_serializing_if = "is_zero")]
+    pub since: u64,
+    /// When their invitation stops working, in seconds since 1970 (0: it doesn't, or they
+    /// joined).
+    #[serde(default, skip_serializing_if = "is_zero")]
+    pub expires: u64,
+}
+
+#[expect(
+    clippy::trivially_copy_pass_by_ref,
+    reason = "serde's skip_serializing_if"
+)]
+fn is_zero(value: &u64) -> bool {
+    *value == 0
 }
 
 /// What a member may do in a shared project.

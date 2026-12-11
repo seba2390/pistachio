@@ -80,11 +80,21 @@ pub(super) fn member_list(id: &str, window: &Window, cx: &App) -> AnyElement {
     let Some(shared) = &project.shared else {
         return div().into_any_element();
     };
-    let me = cx
-        .try_global::<crate::google::Google>()
-        .and_then(|google| google.account())
-        .map(|account| account.email.to_lowercase());
-    let owner = me.as_deref() == Some(shared.owner.to_lowercase().as_str());
+    // On a device of one's own, people are their Pistachio's key, and one's own is `account`.
+    let hosted = shared.hosted.is_some();
+    let me = if hosted {
+        Some(shared.account.clone())
+    } else {
+        cx.try_global::<crate::google::Google>()
+            .and_then(|google| google.account())
+            .map(|account| account.email.to_lowercase())
+    };
+    let owner = if hosted {
+        shared.is_mine()
+    } else {
+        me.as_deref() == Some(shared.owner.to_lowercase().as_str())
+    };
+    let now = fileshare::now();
     let theme = cx.theme();
     let (foreground, muted, chip) = (theme.foreground, theme.muted_foreground, theme.secondary);
     let handle = window.window_handle();
@@ -109,39 +119,67 @@ pub(super) fn member_list(id: &str, window: &Window, cx: &App) -> AnyElement {
             } else {
                 Access::Write
             };
+            let waiting = hosted && !member.joined;
             let remove = {
                 let (id, email) = (id.clone(), email.clone());
+                let done = if waiting {
+                    "Invitation cancelled"
+                } else {
+                    "Removed from the project"
+                };
                 move |_: &ClickEvent, _: &mut Window, cx: &mut App| {
                     shared_projects::remove_member(cx, &id, email.clone(), move |result, cx| {
-                        report(handle, result, "Removed from the project", cx);
+                        report(handle, result, done, cx);
                     });
                 }
             };
+            let remove_label = if waiting {
+                "Cancel the invitation"
+            } else {
+                "Remove from the project"
+            };
+            let link = waiting
+                .then(|| crate::hosted_projects::saved_link(cx, &id, &email))
+                .flatten();
             h_flex()
                 .gap_1()
-                .child(access_menu(
-                    SharedString::from(format!("access:{email}")),
-                    access,
-                    move |access, _, cx| {
-                        shared_projects::set_access(
-                            cx,
-                            &id,
-                            email.clone(),
-                            access,
-                            move |r, cx| {
-                                report(handle, r, "Access changed", cx);
-                            },
-                        );
-                    },
-                    cx,
-                ))
+                .children(link.map(|link| {
+                    crate::ui::CopyButton::new(SharedString::from(format!("copy:{email}")), link)
+                        .tooltip("Copy the invite link")
+                }))
+                .when(waiting, |this| {
+                    this.child(
+                        div()
+                            .text_xs()
+                            .text_color(muted)
+                            .child(access_label(access)),
+                    )
+                })
+                .when(!waiting, |this| {
+                    this.child(access_menu(
+                        SharedString::from(format!("access:{email}")),
+                        access,
+                        move |access, _, cx| {
+                            shared_projects::set_access(
+                                cx,
+                                &id,
+                                email.clone(),
+                                access,
+                                move |r, cx| {
+                                    report(handle, r, "Access changed", cx);
+                                },
+                            );
+                        },
+                        cx,
+                    ))
+                })
                 .child(
                     Button::new(SharedString::from(format!("remove:{}", member.email)))
                         .quiet(cx)
                         .xsmall()
                         .icon(IconName::Close)
-                        .accessibility_label("Remove from the project")
-                        .tooltip("Remove from the project")
+                        .accessibility_label(remove_label)
+                        .tooltip(remove_label)
                         .on_click(remove),
                 )
                 .into_any_element()
@@ -177,20 +215,40 @@ pub(super) fn member_list(id: &str, window: &Window, cx: &App) -> AnyElement {
                                 .truncate()
                                 .child(name),
                         )
-                        .when(!member.name.trim().is_empty(), |this| {
-                            this.child(
-                                div()
-                                    .text_xs()
-                                    .text_color(muted)
-                                    .truncate()
-                                    .child(member.email.clone()),
-                            )
-                        }),
+                        .children(subtitle(member, hosted, now).map(|subtitle| {
+                            div().text_xs().text_color(muted).truncate().child(subtitle)
+                        })),
                 )
                 .child(role),
         );
     }
     list.into_any_element()
+}
+
+/// What a member's row says below their name: their address (in Drive), or when they joined
+/// or how long their invitation still works (on a device of one's own, where the key would
+/// say nothing).
+fn subtitle(member: &Member, hosted: bool, now: u64) -> Option<String> {
+    const DAY: u64 = 24 * 60 * 60;
+    if !hosted {
+        return (!member.name.trim().is_empty()).then(|| member.email.clone());
+    }
+    if !member.joined {
+        let days = member.expires.saturating_sub(now).div_ceil(DAY);
+        return Some(match days {
+            0 => "Invitation expired".to_owned(),
+            1 => "Invited · 1 day left".to_owned(),
+            days => format!("Invited · {days} days left"),
+        });
+    }
+    if member.since == 0 {
+        return None;
+    }
+    Some(match now.saturating_sub(member.since) / DAY {
+        0 => "Joined today".to_owned(),
+        1 => "Joined yesterday".to_owned(),
+        days => format!("Joined {days} days ago"),
+    })
 }
 
 /// A member's initial in a circle.
@@ -263,6 +321,10 @@ impl MainWindow {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
+        if shared_projects::is_hosted(cx, &id) {
+            self.prompt_link_invite(id, window, cx);
+            return;
+        }
         let Some(name) = cx
             .global::<Projects>()
             .get(&id)
@@ -453,7 +515,46 @@ impl MainWindow {
 
 #[cfg(test)]
 mod tests {
-    use super::{Invite, take_addresses};
+    use super::{Invite, subtitle, take_addresses};
+    use projects::shared::Member;
+
+    #[test]
+    fn a_row_says_when_someone_joined_or_how_long_an_invitation_works() {
+        let day = 24 * 60 * 60;
+        let now = 100 * day;
+        let joined = Member {
+            email: "ab".repeat(32),
+            name: "Jonas".into(),
+            joined: true,
+            since: now - 2 * day - 5,
+            ..Member::default()
+        };
+        assert_eq!(
+            subtitle(&joined, true, now).as_deref(),
+            Some("Joined 2 days ago")
+        );
+        let invited = Member {
+            email: "invite:1".into(),
+            name: "Maria".into(),
+            expires: now + 7 * day,
+            ..Member::default()
+        };
+        assert_eq!(
+            subtitle(&invited, true, now).as_deref(),
+            Some("Invited · 7 days left")
+        );
+        assert_eq!(
+            subtitle(&invited, true, now + 8 * day).as_deref(),
+            Some("Invitation expired")
+        );
+        // In Drive, the address.
+        let drive = Member {
+            email: "ann@x.dk".into(),
+            name: "Ann".into(),
+            ..Member::default()
+        };
+        assert_eq!(subtitle(&drive, false, now).as_deref(), Some("ann@x.dk"));
+    }
 
     #[test]
     fn typed_addresses_become_chips() {

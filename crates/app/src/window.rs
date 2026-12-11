@@ -48,6 +48,7 @@ mod files;
 mod fileshare_dialog;
 mod header;
 mod hosts;
+mod link_invite;
 mod members;
 mod new_project;
 mod pages;

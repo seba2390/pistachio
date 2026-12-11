@@ -436,6 +436,7 @@ fn members(drive: &Drive, shared: &Shared) -> anyhow::Result<Vec<Member>> {
                 name: permission.display_name.unwrap_or_default(),
                 email,
                 owner,
+                ..Member::default()
             })
         })
         .collect();
@@ -502,6 +503,7 @@ fn make_folders(drive: &Drive, name: &str, me: &Account) -> anyhow::Result<Share
             joined: true,
             owner: true,
             reader: false,
+            ..Member::default()
         }],
         account: me.email.to_lowercase(),
         hosted: None,
