@@ -60,9 +60,9 @@ Short videos on [Pistachio's YouTube channel](https://www.youtube.com/@Pistachio
 
 <table>
   <tr>
-    <td width="33%" align="center"><a href="https://www.youtube.com/watch?v=P95B_Dh5fCk"><img src="https://i.ytimg.com/vi/P95B_Dh5fCk/maxresdefault.jpg" alt="Video: Pictures made by a model on your Mac, in your chats"></a><br><sub>Pictures made by a model on your Mac, in your chats</sub></td>
-    <td width="33%" align="center"><a href="https://www.youtube.com/watch?v=GuoYgss3jp0"><img src="https://i.ytimg.com/vi/GuoYgss3jp0/maxresdefault.jpg" alt="Video: Your own AI on your own server, over SSH"></a><br><sub>Your own AI on your own server, over SSH</sub></td>
-    <td width="33%" align="center"><a href="https://www.youtube.com/watch?v=qIhQeLP2MVE"><img src="https://i.ytimg.com/vi/qIhQeLP2MVE/maxresdefault.jpg" alt="Video: A model that runs on your own device, with web search"></a><br><sub>A model that runs on your own device, with web search</sub></td>
+    <td width="33%" align="center" valign="top"><a href="https://www.youtube.com/watch?v=P95B_Dh5fCk"><img src="https://i.ytimg.com/vi/P95B_Dh5fCk/maxresdefault.jpg" alt="Video: Pictures made by a model on your Mac, in your chats"></a><br><sub>Pictures made by a model on your Mac, in your chats</sub></td>
+    <td width="33%" align="center" valign="top"><a href="https://www.youtube.com/watch?v=GuoYgss3jp0"><img src="https://i.ytimg.com/vi/GuoYgss3jp0/maxresdefault.jpg" alt="Video: Your own AI on your own server, over SSH"></a><br><sub>Your own AI on your own server, over SSH</sub></td>
+    <td width="33%" align="center" valign="top"><a href="https://www.youtube.com/watch?v=qIhQeLP2MVE"><img src="https://i.ytimg.com/vi/qIhQeLP2MVE/maxresdefault.jpg" alt="Video: A model that runs on your own device, with web search"></a><br><sub>A model that runs on your own device, with web search</sub></td>
   </tr>
 </table>
 
