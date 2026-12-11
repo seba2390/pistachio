@@ -511,7 +511,7 @@ mod sys {
     /// The user's token at low integrity, with privileges and administrator rights dropped.
     /// Not a restricted token (restricting SIDs): programs like Git Bash's (MSYS) then can't
     /// open what they make for themselves.
-    fn low_token() -> io::Result<Owned> {
+    fn low_token(low: bool) -> io::Result<Owned> {
         let mut own: HANDLE = null_mut();
         if unsafe {
             OpenProcessToken(
@@ -547,6 +547,9 @@ mod sys {
             return Err(failed("CreateRestrictedToken"));
         }
         let token = Owned(token);
+        if !low {
+            return Ok(token);
+        }
         let low = sid(LOW)?;
         let level = TOKEN_MANDATORY_LABEL {
             Label: SID_AND_ATTRIBUTES {
@@ -593,7 +596,19 @@ mod sys {
         cwd: &Path,
         env: &[(OsString, OsString)],
     ) -> io::Result<i32> {
-        let token = low_token()?;
+        spawn_with(program, args, cwd, env, true, CREATE_NO_WINDOW)
+    }
+
+    /// [`spawn_and_wait`] at low integrity or not, with `console` among the creation flags.
+    fn spawn_with(
+        program: &Path,
+        args: &[OsString],
+        cwd: &Path,
+        env: &[(OsString, OsString)],
+        low: bool,
+        console: u32,
+    ) -> io::Result<i32> {
+        let token = low_token(low)?;
 
         let job = Owned(unsafe { CreateJobObjectW(null(), null()) });
         if job.0.is_null() {
@@ -674,7 +689,7 @@ mod sys {
         let block = environment_block(env);
         let mut process: PROCESS_INFORMATION = unsafe { std::mem::zeroed() };
         let mut start = |extended: bool| {
-            let flags = CREATE_UNICODE_ENVIRONMENT | CREATE_SUSPENDED | CREATE_NO_WINDOW;
+            let flags = CREATE_UNICODE_ENVIRONMENT | CREATE_SUSPENDED | console;
             startup.StartupInfo.cb = if extended {
                 size_of::<STARTUPINFOEXW>()
             } else {
@@ -730,6 +745,39 @@ mod sys {
             return Err(failed("GetExitCodeProcess"));
         }
         Ok(code as i32)
+    }
+
+    /// How `cmd /c exit 7` and Git Bash's `exit 7` start: at low integrity or not, with a hidden
+    /// console or none (printed with `--nocapture`, never fails).
+    #[cfg(test)]
+    #[test]
+    fn ways_to_start_a_command() {
+        use windows_sys::Win32::System::Threading::{CREATE_NEW_CONSOLE, DETACHED_PROCESS};
+        let windows = std::env::var_os("SystemRoot").map_or_else(
+            || std::path::PathBuf::from(r"C:\Windows"),
+            std::path::PathBuf::from,
+        );
+        let env = super::environment(std::env::vars_os(), []);
+        let programs = [
+            (windows.join(r"System32\cmd.exe"), ["/c", "exit 7"]),
+            (
+                std::path::PathBuf::from(r"C:\Program Files\Git\bin\bash.exe"),
+                ["-c", "exit 7"],
+            ),
+        ];
+        for (program, args) in &programs {
+            let args: Vec<OsString> = args.iter().map(OsString::from).collect();
+            for low in [true, false] {
+                for (name, console) in [
+                    ("CREATE_NO_WINDOW", CREATE_NO_WINDOW),
+                    ("DETACHED_PROCESS", DETACHED_PROCESS),
+                    ("CREATE_NEW_CONSOLE", CREATE_NEW_CONSOLE),
+                ] {
+                    let result = spawn_with(program, &args, &windows, &env, low, console);
+                    eprintln!("start {} low={low} {name}: {result:?}", program.display());
+                }
+            }
+        }
     }
 }
 
