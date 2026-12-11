@@ -349,7 +349,7 @@ pub fn install_on(
                     .map_err(|error| friendly(&error)),
                 cx,
             );
-        })
+        });
     })
     .detach();
 }
