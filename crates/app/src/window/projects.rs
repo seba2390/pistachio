@@ -21,6 +21,32 @@ use crate::ui::dialog::{on_submit, open_form_dialog};
 
 impl MainWindow {
     /// Shows the New project page in the chat column.
+    /// "Host file sharing locally" on the New project page: the device the project's files are
+    /// kept on. Once file sharing runs there, the page makes the project.
+    fn open_fileshare_dialog(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        use super::fileshare_dialog::{FileshareDialog, FileshareDialogEvent};
+        let dialog = cx.new(FileshareDialog::new);
+        self.dialog_subscription = Some(cx.subscribe_in(
+            &dialog,
+            window,
+            |this, _, event: &FileshareDialogEvent, window, cx| {
+                let FileshareDialogEvent::Ready(server) = event;
+                window.close_dialog(cx);
+                if let Some((page, _)) = &this.new_project {
+                    page.clone().update(cx, |page, cx| {
+                        page.create_hosted(server.clone(), window, cx);
+                    });
+                }
+            },
+        ));
+        open_form_dialog(None, window, cx, move |dialog_view, _, _| {
+            dialog_view
+                .title("Host file sharing")
+                .w(px(600.))
+                .child(dialog.clone())
+        });
+    }
+
     pub(super) fn prompt_new_project(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         if self.new_project.is_some() {
             return;
@@ -66,6 +92,7 @@ impl MainWindow {
                     focus_chat(&this.chat, window, cx);
                     cx.notify();
                 }
+                NewProjectEvent::HostLocally => this.open_fileshare_dialog(window, cx),
             },
         );
         self.new_project = Some((page, subscription));

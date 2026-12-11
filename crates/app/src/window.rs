@@ -45,6 +45,7 @@ use remote::HostId;
 mod chats;
 mod drafts;
 mod files;
+mod fileshare_dialog;
 mod header;
 mod hosts;
 mod members;

@@ -1,8 +1,11 @@
 //! The New project page, in the chat column like the welcome screen: Local or Shared, a name,
-//! and Create. A shared project needs a Google account: signed out, the page shows Google's
-//! "Sign in with Google" button, then waits for the browser (with Cancel).
+//! and Create. A shared project's files are kept on a device of one's own ("Host file sharing
+//! locally", which opens [`super::fileshare_dialog`]) or in Google Drive ("Share files with
+//! Google"), which needs a Google account: signed out, the page shows Google's "Sign in with
+//! Google" button, then waits for the browser (with Cancel).
 
 use gpui_kit::component::button::Button;
+use gpui_kit::component::button::ButtonVariants as _;
 use gpui_kit::component::input::{Input, InputEvent, InputState};
 use gpui_kit::component::notification::Notification;
 use gpui_kit::component::tab::{Tab, TabBar};
@@ -28,13 +31,22 @@ pub enum NewProjectEvent {
         error: Option<String>,
         shared: Option<(String, String)>,
     },
+    /// "Host file sharing locally", with a name: choose the device (then
+    /// [`NewProjectPage::create_hosted`]).
+    HostLocally,
 }
 
 impl EventEmitter<NewProjectEvent> for NewProjectPage {}
 
+#[allow(
+    clippy::struct_excessive_bools,
+    reason = "independent switches: the kind, Drive, making, repainting"
+)]
 pub struct NewProjectPage {
     name: Entity<InputState>,
     shared: bool,
+    /// Shared through Google Drive (rather than a device of one's own).
+    via_google: bool,
     /// A shared project's folders are being made in Drive.
     creating: bool,
     /// Why the name can't be used, or the project couldn't be made.
@@ -47,7 +59,9 @@ pub struct NewProjectPage {
 /// What the page offers below the name.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Step {
-    /// A local project, or a shared one when signed in.
+    /// Shared: on a device of one's own, or through Google.
+    Choose,
+    /// A local project, or a shared one in Drive when signed in.
     Create,
     /// Shared, signed out: Google's button.
     SignIn,
@@ -69,9 +83,10 @@ enum Account {
     SignedIn,
 }
 
-fn step(shared: bool, account: Account, creating: bool) -> Step {
+fn step(shared: bool, via_google: bool, account: Account, creating: bool) -> Step {
     match (shared, account) {
         _ if creating => Step::Creating,
+        (true, _) if !via_google => Step::Choose,
         (false, _) | (true, Account::SignedIn) => Step::Create,
         (true, Account::SigningIn) => Step::WaitingForBrowser,
         (true, Account::SignedOut) => Step::SignIn,
@@ -92,6 +107,7 @@ impl NewProjectPage {
         Self {
             name,
             shared: false,
+            via_google: false,
             creating: false,
             problem: None,
             ticking: false,
@@ -110,7 +126,7 @@ impl NewProjectPage {
         } else {
             Account::SignedOut
         };
-        step(self.shared, account, self.creating)
+        step(self.shared, self.via_google, account, self.creating)
     }
 
     /// Repaints every frame (for the turning loader) until nothing is waited on.
@@ -150,15 +166,93 @@ impl NewProjectPage {
             Step::WaitingForBrowser | Step::Creating | Step::Unavailable => {}
             Step::SignIn => Google::sign_in(cx),
             Step::Create => self.create(window, cx),
+            Step::Choose => self.host_locally(window, cx),
         }
     }
 
-    fn create(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+    /// The name, cleaned; else the page says it's missing.
+    fn checked_name(&mut self, window: &mut Window, cx: &mut Context<Self>) -> Option<String> {
         let text = self.name.read(cx).value().to_string();
-        let Some(name) = projects::clean_name(&text) else {
+        let name = projects::clean_name(&text);
+        if name.is_none() {
             self.problem = Some("Give the project a name.".into());
             self.name.update(cx, |input, cx| input.focus(window, cx));
             cx.notify();
+        }
+        name
+    }
+
+    /// "Host file sharing locally": the device is chosen next.
+    fn host_locally(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        if self.checked_name(window, cx).is_some() {
+            self.problem = None;
+            cx.emit(NewProjectEvent::HostLocally);
+        }
+    }
+
+    /// "Share files with Google": signs in first when signed out.
+    fn via_google(&mut self, cx: &mut Context<Self>) {
+        self.via_google = true;
+        self.problem = None;
+        if cx.global::<Google>().account().is_none() {
+            Google::sign_in(cx);
+        }
+        cx.notify();
+    }
+
+    /// Makes the project on `server`, the device chosen for it.
+    pub fn create_hosted(
+        &mut self,
+        server: crate::hosted_projects::Server,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let Some(name) = self.checked_name(window, cx) else {
+            return;
+        };
+        let made = std::cell::Cell::new(None);
+        let early: std::rc::Rc<std::cell::RefCell<Option<String>>> = std::rc::Rc::default();
+        let returned = std::rc::Rc::new(std::cell::Cell::new(false));
+        crate::hosted_projects::create(
+            cx,
+            &name,
+            server,
+            |id, name, _| made.set(Some((id, name))),
+            {
+                let (early, returned) = (early.clone(), returned.clone());
+                move |result, cx| {
+                    let Err(error) = result else {
+                        return;
+                    };
+                    if returned.get() {
+                        shared_projects::notify(
+                            cx,
+                            Notification::error(format!(
+                                "Made the project on this computer, but couldn't share it: \
+                                 {error}"
+                            )),
+                        );
+                    } else {
+                        *early.borrow_mut() = Some(error);
+                    }
+                }
+            },
+        );
+        returned.set(true);
+        if let Some((id, name)) = made.take() {
+            cx.emit(NewProjectEvent::Done {
+                project: id.clone(),
+                error: None,
+                shared: Some((id, name)),
+            });
+        } else if let Some(error) = early.borrow_mut().take() {
+            self.problem = Some(error);
+        }
+        cx.notify();
+    }
+
+    fn create(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let Some(name) = self.checked_name(window, cx) else {
             return;
         };
         if !self.shared {
@@ -221,6 +315,7 @@ impl NewProjectPage {
             return;
         }
         self.shared = shared;
+        self.via_google = false;
         self.problem = None;
         // Back to Local: the browser's sign-in page is no longer waited for.
         if !shared && cx.global::<Google>().signing_in() {
@@ -243,6 +338,29 @@ impl NewProjectPage {
                 .child(text)
         };
         match step {
+            Step::Choose => {
+                let google = cx.global::<Google>().available();
+                h_flex()
+                    .gap_2()
+                    .child(
+                        Button::new("new-project-host-locally")
+                            .primary()
+                            .icon(Icon::from(AppIcon::Server))
+                            .label("Host file sharing locally")
+                            .on_click(
+                                cx.listener(|this, _, window, cx| this.host_locally(window, cx)),
+                            ),
+                    )
+                    .when(google, |this| {
+                        this.child(
+                            Button::new("new-project-via-google")
+                                .quiet_outline(AppIcon::GoogleG, cx)
+                                .label("Share files with Google")
+                                .on_click(cx.listener(|this, _, _, cx| this.via_google(cx))),
+                        )
+                    })
+                    .into_any_element()
+            }
             Step::Create => {
                 let label = if self.shared {
                     "Create shared project"
@@ -347,8 +465,11 @@ impl Render for NewProjectPage {
         let theme = cx.theme();
         let (muted, foreground, danger) = (theme.muted_foreground, theme.foreground, theme.danger);
         let accent = crate::theme::palette(cx).accent;
-        let detail = if self.shared {
+        let detail = if self.shared && self.via_google {
             "Shared with the people you invite, through your Google Drive."
+        } else if self.shared {
+            "Shared with the people you invite. Its files are kept on a device of yours, or in \
+             your Google Drive."
         } else {
             "Conversations and files about one thing, on this computer."
         };
@@ -395,6 +516,21 @@ impl Render for NewProjectPage {
                     .items_center()
                     .children(account)
                     .child(self.render_action(step, window, cx))
+                    .when(
+                        self.shared && self.via_google && step == Step::SignIn,
+                        |this| {
+                            this.child(
+                                Button::new("new-project-not-google")
+                                    .quiet(cx)
+                                    .small()
+                                    .label("Back")
+                                    .on_click(cx.listener(|this, _, _, cx| {
+                                        this.via_google = false;
+                                        cx.notify();
+                                    })),
+                            )
+                        },
+                    )
                     .when(self.shared && step == Step::Create, |this| {
                         this.child(
                             Button::new("new-project-other-account")
@@ -441,19 +577,30 @@ mod tests {
     #[test]
     fn the_page_offers_what_the_project_needs_next() {
         // Local: always Create, signed in or not.
-        assert_eq!(step(false, Account::SignedOut, false), Step::Create);
-        assert_eq!(step(false, Account::SignedIn, false), Step::Create);
-        // Shared: sign in first, wait for the browser, then Create.
-        assert_eq!(step(true, Account::SignedOut, false), Step::SignIn);
+        assert_eq!(step(false, false, Account::SignedOut, false), Step::Create);
+        assert_eq!(step(false, false, Account::SignedIn, false), Step::Create);
+        // Shared: on a device of one's own or through Google, signed in or not.
+        assert_eq!(step(true, false, Account::SignedOut, false), Step::Choose);
+        assert_eq!(step(true, false, Account::SignedIn, false), Step::Choose);
+        assert_eq!(step(true, false, Account::Unavailable, false), Step::Choose);
+        // Through Google: sign in first, wait for the browser, then Create.
+        assert_eq!(step(true, true, Account::SignedOut, false), Step::SignIn);
         assert_eq!(
-            step(true, Account::SigningIn, false),
+            step(true, true, Account::SigningIn, false),
             Step::WaitingForBrowser
         );
-        assert_eq!(step(true, Account::SignedIn, false), Step::Create);
-        // While Drive makes the folders, nothing else.
-        assert_eq!(step(true, Account::SignedIn, true), Step::Creating);
-        // A build without Google's client: Local works, Shared says why it can't.
-        assert_eq!(step(false, Account::Unavailable, false), Step::Create);
-        assert_eq!(step(true, Account::Unavailable, false), Step::Unavailable);
+        assert_eq!(step(true, true, Account::SignedIn, false), Step::Create);
+        // While the project is made, nothing else.
+        assert_eq!(step(true, true, Account::SignedIn, true), Step::Creating);
+        assert_eq!(step(true, false, Account::SignedIn, true), Step::Creating);
+        // A build without Google's client: Local works, Drive says why it can't.
+        assert_eq!(
+            step(false, false, Account::Unavailable, false),
+            Step::Create
+        );
+        assert_eq!(
+            step(true, true, Account::Unavailable, false),
+            Step::Unavailable
+        );
     }
 }

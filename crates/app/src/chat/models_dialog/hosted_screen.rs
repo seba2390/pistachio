@@ -2,6 +2,8 @@
 //! once a device is chosen, Ollama, LM Studio and the other known servers are looked for on their
 //! usual ports there, and any server can also be connected by its address or port.
 
+use std::rc::Rc;
+
 use gpui_kit::component::button::Button;
 use gpui_kit::component::input::Input;
 use gpui_kit::component::{
@@ -1254,7 +1256,7 @@ impl ModelsDialog {
                     stage,
                     done,
                     total,
-                    Some(std::rc::Rc::new(move |_, cx| {
+                    Some(Rc::new(move |_, cx| {
                         models.cancel(cx);
                     })),
                     cx,
@@ -1325,85 +1327,20 @@ impl ModelsDialog {
     /// One's other devices, to open: saved SSH hosts and where servers in the file run, in one
     /// list that ends with adding another.
     fn render_known(&self, cx: &mut Context<Self>) -> Div {
-        let theme = cx.theme();
-        let (border, hover, muted) = (theme.border, theme.secondary_hover, theme.muted_foreground);
-        let blue = crate::theme::palette(cx).info;
-        let mut rows: Vec<AnyElement> = Vec::new();
-        match &self.known {
-            None => rows.push(
-                h_flex()
-                    .px_3()
-                    .py_2()
-                    .text_sm()
-                    .text_color(muted)
-                    .child("Looking for your devices…")
-                    .into_any_element(),
-            ),
-            Some(known) => {
-                for (ix, device) in known.iter().enumerate() {
-                    let detail: SharedString = match (&device.host_label, &device.host) {
-                        (Some(host), _) => format!("{host} · {}", device.address).into(),
-                        (None, Some(_)) => format!("SSH · {}", device.address).into(),
-                        (None, None) => device.address.clone().into(),
-                    };
-                    let selector = format!("known:{}", device.label);
-                    let name = device.label.clone();
-                    let device = device.clone();
-                    rows.push(
-                        h_flex()
-                            .id(("known-device", ix))
-                            .debug_selector(|| selector.clone())
-                            .px_3()
-                            .py_2()
-                            .gap_2p5()
-                            .cursor_pointer()
-                            .hover(move |style| style.bg(hover))
-                            .when(ix > 0, |this| this.border_t_1().border_color(border))
-                            .child(Icon::from(AppIcon::Server).small().text_color(muted))
-                            .child(div().flex_none().text_sm().child(name))
-                            .child(
-                                div()
-                                    .flex_1()
-                                    .min_w_0()
-                                    .text_xs()
-                                    .text_color(muted)
-                                    .child(FadingText::new(detail)),
-                            )
-                            .child(Icon::new(IconName::ChevronRight).small().text_color(muted))
-                            .on_click(cx.listener(move |this, _, window, cx| {
-                                this.open_device(device.clone(), false, window, cx);
-                            }))
-                            .into_any_element(),
-                    );
-                }
-            }
-        }
-        let first = rows.is_empty();
-        rows.push(
-            h_flex()
-                .id("add-device")
-                .debug_selector(|| "add-device".into())
-                .px_3()
-                .py_2()
-                .gap_1p5()
-                .justify_center()
-                .cursor_pointer()
-                .hover(move |style| style.bg(hover))
-                .when(!first, |this| this.border_t_1().border_color(border))
-                .text_sm()
-                .text_color(blue)
-                .child(Icon::new(IconName::Plus).small().text_color(blue))
-                .child("Add device")
-                .on_click(cx.listener(|this, _, window, cx| this.add_device(window, cx)))
-                .into_any_element(),
-        );
-        v_flex().gap_1p5().child(label("Your devices", cx)).child(
-            v_flex()
-                .border_1()
-                .border_color(border)
-                .rounded_md()
-                .overflow_hidden()
-                .children(rows),
+        let this = cx.entity().downgrade();
+        let open: crate::ui::devices::OnDevice = Rc::new(move |device, window, cx| {
+            let _ = this.update(cx, |this, cx| this.open_device(device, false, window, cx));
+        });
+        let this = cx.entity().downgrade();
+        let add = Rc::new(move |window: &mut Window, cx: &mut App| {
+            let _ = this.update(cx, |this, cx| this.add_device(window, cx));
+        });
+        crate::ui::devices::device_list(
+            self.known.as_deref(),
+            crate::ui::devices::host_detail,
+            open,
+            add,
+            cx,
         )
     }
 
