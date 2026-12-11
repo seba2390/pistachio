@@ -103,6 +103,10 @@ usual ports and lists their models; tick the ones to add.
 If you have no server, choose **Deploy new model**. Pistachio works out which models run well on
 this computer and sets one up for you.
 
+See it in a minute:
+
+<a class="video-card video-card-single" href="https://www.youtube.com/watch?v=qIhQeLP2MVE"><img src="https://i.ytimg.com/vi/qIhQeLP2MVE/maxresdefault.jpg" alt="Video: A model that runs on your own device, with web search" loading="lazy"><span>A model that runs on your own device, with web search (YouTube)</span></a>
+
 1. **Scan local hardware** looks at the processor, the memory, the graphics, the free disk and
    the build tools. Nothing leaves the computer.
 2. **Suggest models** offers up to four, each with the inference engine that runs it best here:

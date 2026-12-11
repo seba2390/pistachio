@@ -5,6 +5,10 @@ card, a cloud VM) as if it were here. pi runs **on the host**: its tools, `AGENT
 sessions are all there. Pistachio connects with your system `ssh`, so your `~/.ssh/config`, keys,
 ssh-agent and `known_hosts` apply.
 
+See it in a minute and a half:
+
+<a class="video-card video-card-single" href="https://www.youtube.com/watch?v=GuoYgss3jp0"><img src="https://i.ytimg.com/vi/GuoYgss3jp0/maxresdefault.jpg" alt="Video: Your own AI on your own server, over SSH" loading="lazy"><span>Your own AI on your own server, over SSH (YouTube)</span></a>
+
 ## Add a host
 
 1. Press ⌘2 for **Code**, then ⌘N.

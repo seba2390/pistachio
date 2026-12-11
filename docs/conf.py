@@ -40,6 +40,15 @@ _GITHUB_MARK = (
     '"/></svg>'
 )
 
+# YouTube's mark, drawn to the same 16-unit box.
+_YOUTUBE_MARK = (
+    '<svg fill="currentColor" viewBox="0 0 16 16"><path d="'
+    "M15.67 4.13a2 2 0 0 0-1.41-1.42C13.02 2.38 8 2.38 8 2.38s-5.02 0-6.26.33A2 2 0 0 0 .33 4.13"
+    " 21 21 0 0 0 0 8a21 21 0 0 0 .33 3.87 2 2 0 0 0 1.41 1.42c1.24.33 6.26.33 6.26.33s5.02 0 "
+    "6.26-.33a2 2 0 0 0 1.41-1.42A21 21 0 0 0 16 8a21 21 0 0 0-.33-3.87zM6.4 10.4V5.6L10.6 8z"
+    '"/></svg>'
+)
+
 html_theme = "furo"
 html_title = "Pistachio"
 # The app's own icon.
@@ -72,6 +81,12 @@ html_theme_options = {
             "name": "GitHub",
             "url": "https://github.com/seba2390/pistachio",
             "html": _GITHUB_MARK,
+            "class": "",
+        },
+        {
+            "name": "YouTube",
+            "url": "https://www.youtube.com/@Pistachio-app",
+            "html": _YOUTUBE_MARK,
             "class": "",
         },
     ],
