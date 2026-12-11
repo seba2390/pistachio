@@ -2,31 +2,35 @@
 //! connections, File sharing, Speech to text, Conversation names, Document parsing, Sandboxing & Security and
 //! Tools. Every change is saved right away.
 
-use std::path::{Path, PathBuf};
-
-use deepsearch::config::{BackendKind, Config as WebConfig, Mode as WebMode};
+use deepsearch::config::{BackendKind, Mode as WebMode};
 use deepsearch::effort::Effort;
 use gpui_kit::component::button::Button;
 use gpui_kit::component::input::{Input, InputEvent, InputState};
-use gpui_kit::component::menu::{DropdownMenu as _, PopupMenuItem};
 use gpui_kit::component::setting::{
-    RenderOptions, SelectIndex, SettingField, SettingGroup, SettingItem, SettingPage, Settings,
+    SelectIndex, SettingField, SettingGroup, SettingItem, SettingPage, Settings,
 };
 use gpui_kit::component::{
     ActiveTheme as _, Disableable as _, IconName, Sizable as _, h_flex, v_flex,
 };
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
-use pi_config::settings::{StartupDefaults, THINKING_LEVELS};
-use searxng::{Installed, Probe};
+use pi_config::settings::THINKING_LEVELS;
 
+use super::appearance::{
+    code_colors_field, code_colors_preview, demo_theme_field, indicator_field, indicator_preview,
+};
+use super::pi_startup::{PiStartupState, load_pi_startup, startup_model, update_pi_startup};
+use super::web_search::{
+    WebSearchState, backend_value, check_searxng, choose_service, download_cancelled, keep_service,
+    load_web_search, offer_searxng, update_web, web_config,
+};
 use super::{AppSettings, TextSize, ThemeChoice, local_search, web_advanced};
 use crate::chat::models_dialog::Open as ModelsOpen;
 use crate::code_colors::CodeColors;
 use crate::config::AppConfig;
 use crate::document_parsers::{DocumentParsers, document_parsers};
 use crate::remote_ui::SavedHostAction;
-use crate::search_server::{Running, SearchServerEvent, search_server};
+use crate::search_server::{SearchServerEvent, search_server};
 use crate::ui::spinner::IndicatorStyle;
 use crate::ui::{AppIcon, PiField};
 
@@ -40,33 +44,6 @@ pub enum SettingsEvent {
     Host(SavedHostAction),
     CheckForUpdates,
 }
-
-/// Web search's `config.json`, loaded when the page opens.
-struct WebSearchState {
-    dir: Option<PathBuf>,
-    config: WebConfig,
-    error: Option<String>,
-    /// SearXNG was just chosen and may have to be set up first.
-    choosing: Option<Choosing>,
-}
-
-impl Global for WebSearchState {}
-
-/// Choosing SearXNG instead of `before`, which comes back when it is not set up after all.
-struct Choosing {
-    before: BackendKind,
-    /// The user was asked whether to download it.
-    asked: bool,
-}
-
-/// The startup model and thinking level in pi's `settings.json` on this computer.
-struct PiStartupState {
-    path: Option<PathBuf>,
-    defaults: StartupDefaults,
-    error: Option<String>,
-}
-
-impl Global for PiStartupState {}
 
 pub struct SettingsView {
     /// Sandboxing & Security: the field of the allowed sites.
@@ -92,14 +69,14 @@ pub struct SettingsView {
     /// The section of it scrolled to first, if any.
     start_group: Option<usize>,
     /// The Code colors palette under the pointer in the open picker; the preview shows it.
-    code_colors_hover: Option<CodeColors>,
+    pub(super) code_colors_hover: Option<CodeColors>,
     /// The working-indicator style under the pointer in the open picker; the preview shows it.
-    indicator_hover: Option<IndicatorStyle>,
+    pub(super) indicator_hover: Option<IndicatorStyle>,
     /// The indicator preview was drawn since the last tick; its repaint loop runs only while
     /// it keeps being drawn (the General page is open).
-    indicator_drawn: std::rc::Rc<std::cell::Cell<bool>>,
+    pub(super) indicator_drawn: std::rc::Rc<std::cell::Cell<bool>>,
     /// The preview's repaint loop is running.
-    indicator_ticking: std::rc::Rc<std::cell::Cell<bool>>,
+    pub(super) indicator_ticking: std::rc::Rc<std::cell::Cell<bool>>,
     /// The drifting π signs behind the pages.
     pi_field: Entity<PiField>,
     _subscriptions: Vec<Subscription>,
@@ -1157,505 +1134,11 @@ pub(super) fn hover_switch(
     })
 }
 
-/// The Theme menu in demo mode: the stock dropdown's look, with items the demo cursor can
-/// point at (see [`crate::demo::menu_item`]).
-fn demo_theme_field() -> SettingField<SharedString> {
-    SettingField::render(|options: &RenderOptions, _: &mut Window, cx: &mut App| {
-        const CHOICES: [(ThemeChoice, &str, &str); 3] = [
-            (ThemeChoice::System, "system", "Follow system"),
-            (ThemeChoice::Light, "light", "Light"),
-            (ThemeChoice::Dark, "dark", "Dark"),
-        ];
-        let current = cx.global::<AppSettings>().theme;
-        let index = CHOICES
-            .iter()
-            .position(|(choice, ..)| *choice == current)
-            .unwrap_or_default();
-        let button = Button::new(("demo-theme", index))
-            .label(CHOICES[index].2)
-            .dropdown_caret(true)
-            .outline()
-            .with_size(options.size())
-            .dropdown_menu_with_anchor(Anchor::TopRight, move |mut menu, _, _| {
-                for (choice, value, label) in CHOICES {
-                    menu = menu.item(
-                        crate::demo::menu_item(label, format!("theme:{value}"))
-                            .checked(choice == current)
-                            .on_click(move |_, _, cx| {
-                                AppSettings::update(cx, |s| s.theme = choice);
-                            }),
-                    );
-                }
-                menu
-            });
-        crate::demo::mark("theme-picker", button)
-    })
-}
-
-/// The Code colors picker: a dropdown whose rows preview their palette while the pointer is on
-/// them; picking one saves it.
-fn code_colors_field(weak: WeakEntity<SettingsView>) -> SettingField<SharedString> {
-    SettingField::render(
-        move |options: &RenderOptions, _: &mut Window, cx: &mut App| {
-            let current = cx.global::<AppSettings>().code_colors;
-            let weak = weak.clone();
-            Button::new("code-colors-picker")
-                .label(current.label())
-                .dropdown_caret(true)
-                .outline()
-                .with_size(options.size())
-                .dropdown_menu_with_anchor(Anchor::TopRight, move |mut menu, _, cx| {
-                    // Back to the chosen palette when the menu closes, however it closes.
-                    let on_dismiss = weak.clone();
-                    cx.subscribe_self(move |_, _: &DismissEvent, cx| {
-                        set_code_colors_hover(&on_dismiss, None, cx);
-                    })
-                    .detach();
-                    for colors in CodeColors::ALL {
-                        let (on_hover, on_click) = (weak.clone(), weak.clone());
-                        menu = menu.item(
-                            PopupMenuItem::element(move |_, _| {
-                                let on_hover = on_hover.clone();
-                                div()
-                                    .id(SharedString::from(format!("code-colors-{}", colors.id())))
-                                    .w_full()
-                                    .on_hover(move |hovered, _, cx| {
-                                        if *hovered {
-                                            set_code_colors_hover(&on_hover, Some(colors), cx);
-                                        }
-                                    })
-                                    .child(colors.label())
-                            })
-                            .checked(colors == current)
-                            .on_click(move |_, _, cx| {
-                                set_code_colors_hover(&on_click, None, cx);
-                                AppSettings::update(cx, |s| s.code_colors = colors);
-                            }),
-                        );
-                    }
-                    menu
-                })
-        },
-    )
-}
-
-/// The working-indicator picker: a menu of the styles; the preview below follows the pointer.
-fn indicator_field(weak: WeakEntity<SettingsView>) -> SettingField<SharedString> {
-    SettingField::render(
-        move |options: &RenderOptions, _: &mut Window, cx: &mut App| {
-            let current = cx.global::<AppSettings>().working_indicator;
-            let weak = weak.clone();
-            Button::new("indicator-picker")
-                .label(current.label())
-                .dropdown_caret(true)
-                .outline()
-                .with_size(options.size())
-                .dropdown_menu_with_anchor(Anchor::TopRight, move |mut menu, _, cx| {
-                    let on_dismiss = weak.clone();
-                    cx.subscribe_self(move |_, _: &DismissEvent, cx| {
-                        set_indicator_hover(&on_dismiss, None, cx);
-                    })
-                    .detach();
-                    for style in IndicatorStyle::ALL {
-                        let (on_hover, on_click) = (weak.clone(), weak.clone());
-                        menu = menu.item(
-                            PopupMenuItem::element(move |_, _| {
-                                let on_hover = on_hover.clone();
-                                div()
-                                    .id(SharedString::from(format!("indicator-{}", style.id())))
-                                    .w_full()
-                                    .on_hover(move |hovered, _, cx| {
-                                        if *hovered {
-                                            set_indicator_hover(&on_hover, Some(style), cx);
-                                        }
-                                    })
-                                    .child(style.label())
-                            })
-                            .checked(style == current)
-                            .on_click(move |_, _, cx| {
-                                set_indicator_hover(&on_click, None, cx);
-                                AppSettings::update(cx, |s| s.working_indicator = style);
-                            }),
-                        );
-                    }
-                    menu
-                })
-        },
-    )
-}
-
-fn set_indicator_hover(
-    weak: &WeakEntity<SettingsView>,
-    style: Option<IndicatorStyle>,
-    cx: &mut App,
-) {
-    let _ = weak.update(cx, |view, cx| {
-        if view.indicator_hover != style {
-            view.indicator_hover = style;
-            cx.notify();
-        }
-    });
-}
-
-/// The working indicator, live, as the chat shows it: the style under the pointer in the
-/// picker, else the chosen one. It animates only while it is on screen: each draw marks it
-/// drawn, and its repaint loop stops at the first tick it wasn't.
-fn indicator_preview(weak: &WeakEntity<SettingsView>, cx: &mut App) -> AnyElement {
-    let Some(view) = weak.upgrade() else {
-        return div().into_any_element();
-    };
-    let (hovered, drawn, ticking) = {
-        let view = view.read(cx);
-        (
-            view.indicator_hover,
-            view.indicator_drawn.clone(),
-            view.indicator_ticking.clone(),
-        )
-    };
-    drawn.set(true);
-    if !ticking.replace(true) {
-        let weak = weak.clone();
-        cx.spawn(async move |cx| {
-            loop {
-                cx.background_executor()
-                    .timer(crate::ui::spinner::FRAME)
-                    .await;
-                if !drawn.replace(false) || weak.update(cx, |_, cx| cx.notify()).is_err() {
-                    ticking.set(false);
-                    break;
-                }
-            }
-        })
-        .detach();
-    }
-    let style = hovered.unwrap_or(cx.global::<AppSettings>().working_indicator);
-    let theme = cx.theme();
-    let accent = crate::theme::palette(cx).accent;
-    h_flex()
-        .w_full()
-        .justify_center()
-        .items_center()
-        .gap_1p5()
-        .py_4()
-        .rounded_lg()
-        .bg(theme.background)
-        .text_sm()
-        .child(crate::ui::spinner::working_indicator(
-            style,
-            px(13.),
-            accent,
-        ))
-        .child(crate::ui::spinner::working_label(
-            style,
-            "Working…".into(),
-            accent,
-        ))
-        .child(
-            div()
-                .text_color(theme.muted_foreground)
-                .child("12s · esc to interrupt"),
-        )
-        .into_any_element()
-}
-
-fn set_code_colors_hover(
-    weak: &WeakEntity<SettingsView>,
-    colors: Option<CodeColors>,
-    cx: &mut App,
-) {
-    let _ = weak.update(cx, |view, cx| {
-        if view.code_colors_hover != colors {
-            view.code_colors_hover = colors;
-            cx.notify();
-        }
-    });
-}
-
-/// The Code colors preview: a Python snippet in `palette`, drawn like a chat code block but
-/// without its language label.
-fn code_colors_preview(palette: CodeColors, cx: &App) -> AnyElement {
-    const SNIPPET: &str = r#"from dataclasses import dataclass
-
-@dataclass
-class Model:
-    """A model entry from models.json."""
-    id: str
-    context_window: int = 131_072
-    reasoning: bool = True
-
-    def label(self, short: bool = False) -> str | None:
-        name = self.id.split("/")[-1]  # drop the provider
-        return f"{name} ({self.context_window // 1024}k)" if not short else None"#;
-    let theme = cx.theme();
-    let syntax = crate::theme::code_colors_syntax(palette, theme.mode.is_dark(), cx);
-    div()
-        .w_full()
-        .px_4()
-        .py_3()
-        .rounded_md()
-        .border_1()
-        .border_color(theme.border)
-        .bg(theme.muted)
-        .font_family(theme.mono_font_family.clone())
-        .text_size(theme.mono_font_size)
-        .child(StyledText::new(SNIPPET).with_highlights(highlight_python(SNIPPET, &syntax)))
-        .into_any_element()
-}
-
-/// Syntax highlights for `code` (Python) in `syntax`'s colors.
-fn highlight_python(
-    code: &'static str,
-    syntax: &component::highlighter::SyntaxColors,
-) -> Vec<(std::ops::Range<usize>, HighlightStyle)> {
-    use component::highlighter::SyntaxHighlighter;
-    use component::input::Rope;
-
-    struct Colors<'a>(&'a component::highlighter::SyntaxColors);
-
-    impl base::input::HighlightStyleResolver for Colors<'_> {
-        fn style(&self, name: &str) -> Option<HighlightStyle> {
-            self.0.style(name)
-        }
-    }
-
-    thread_local! {
-        // Parsed once: the snippet never changes, only the colors.
-        static PYTHON: std::cell::RefCell<Option<SyntaxHighlighter>> =
-            const { std::cell::RefCell::new(None) };
-    }
-    PYTHON.with(|cell| {
-        let mut cell = cell.borrow_mut();
-        let highlighter = cell.get_or_insert_with(|| {
-            let mut highlighter = SyntaxHighlighter::new("python");
-            highlighter.update(None, &Rope::from(code), None);
-            highlighter
-        });
-        highlighter.styles(&(0..code.len()), &Colors(syntax))
-    })
-}
-
 fn options(pairs: &[(&'static str, &'static str)]) -> Vec<(SharedString, SharedString)> {
     pairs
         .iter()
         .map(|(value, label)| (SharedString::from(*value), SharedString::from(*label)))
         .collect()
-}
-
-fn backend_value(backend: BackendKind) -> &'static str {
-    match backend {
-        BackendKind::Duckduckgo => "duckduckgo",
-        BackendKind::Searxng => "searxng",
-        BackendKind::Brave => "brave",
-        BackendKind::Tavily => "tavily",
-    }
-}
-
-pub(super) fn web_config(cx: &App) -> &WebConfig {
-    &cx.global::<WebSearchState>().config
-}
-
-/// Makes chats search with `backend`. SearXNG may have to be set up for that: [`offer_searxng`].
-fn choose_service(backend: BackendKind, cx: &mut App) {
-    let before = web_config(cx).backend;
-    // Also when it was chosen before: it may not be set up.
-    let choosing = (backend == BackendKind::Searxng).then_some(Choosing {
-        before,
-        asked: false,
-    });
-    cx.global_mut::<WebSearchState>().choosing = choosing;
-    if backend == BackendKind::Searxng {
-        // What answered the last time it was chosen may have changed.
-        search_server(cx).update(cx, |server, _| server.forget_probe());
-    }
-    update_web(cx, |config| config.backend = backend);
-}
-
-/// Once it is known that the SearXNG just chosen cannot be used: uses the one that is installed
-/// on this computer, or asks whether to download it.
-fn offer_searxng(window: &mut Window, cx: &mut App) {
-    let state = cx.global::<WebSearchState>();
-    let Some(choosing) = &state.choosing else {
-        return;
-    };
-    if choosing.asked || state.config.backend != BackendKind::Searxng {
-        return;
-    }
-    let installed = search_server(cx).read(cx).installed() != Installed::No;
-    if !local_search::is_local(cx) {
-        match local_search::probed(cx) {
-            None => return,
-            Some(Probe::Ready) => return keep_service(cx),
-            Some(_) => {}
-        }
-    }
-    if searxng::catalog::platform().is_some() && installed {
-        keep_service(cx);
-        return local_search::use_local(cx);
-    }
-    if let Some(choosing) = &mut cx.global_mut::<WebSearchState>().choosing {
-        choosing.asked = true;
-    }
-    if searxng::catalog::platform().is_some() {
-        local_search::open_setup(window, cx);
-    } else {
-        local_search::open_address_dialog(window, cx);
-    }
-}
-
-/// The SearXNG just chosen is set up.
-pub(super) fn keep_service(cx: &mut App) {
-    cx.global_mut::<WebSearchState>().choosing = None;
-}
-
-/// The user did not set up the SearXNG they just chose: the service from before searches again.
-pub(super) fn go_back_to_previous_service(cx: &mut App) {
-    let state = cx.global_mut::<WebSearchState>();
-    if let Some(choosing) = state.choosing.take() {
-        let missing = is_missing(cx);
-        update_web(cx, |config| {
-            config.backend = choosing.before;
-            config.searxng.local &= !missing;
-        });
-    }
-}
-
-/// [`go_back_to_previous_service`], also when the page it was chosen on is gone.
-fn download_cancelled(cx: &mut App) {
-    go_back_to_previous_service(cx);
-    if is_missing(cx) {
-        update_web(cx, |config| {
-            config.backend = BackendKind::Duckduckgo;
-            config.searxng.local = false;
-        });
-    }
-}
-
-/// Chats are to search with the SearXNG on this computer, and there is none.
-fn is_missing(cx: &App) -> bool {
-    local_search::is_local(cx) && search_server(cx).read(cx).installed() == Installed::No
-}
-
-/// Checks the SearXNG that is used, now or after a change of the settings: whether the address
-/// answers, or what state the one on this computer is in. That one stops when it is not used.
-fn check_searxng(opened: bool, cx: &mut App) {
-    let config = web_config(cx);
-    let used = config.backend == BackendKind::Searxng;
-    let (local, url) = (config.searxng.local, config.searxng.url.clone());
-    search_server(cx).update(cx, |server, cx| {
-        if opened {
-            server.refresh(cx);
-        }
-        if used && !local {
-            server.probe(&url, opened, cx);
-        }
-        if !(used && local) && matches!(server.running(), Running::Here(_)) {
-            server.stop(cx);
-        }
-    });
-}
-
-fn startup_model(cx: &App) -> String {
-    let defaults = &cx.global::<PiStartupState>().defaults;
-    match (&defaults.provider, &defaults.model) {
-        (Some(provider), Some(model)) => format!("{provider}/{model}"),
-        _ => String::new(),
-    }
-}
-
-fn load_web_search(cx: &mut App) {
-    let dir = cx.global::<AppConfig>().deepsearch_dir.clone();
-    let (config, error) = match deepsearch::config::load(&dir) {
-        Ok((config, _)) => (config, None),
-        Err(error) => (
-            WebConfig::default(),
-            Some(format!("{error}; changes are not saved.")),
-        ),
-    };
-    let dir = error.is_none().then_some(dir);
-    cx.set_global(WebSearchState {
-        dir,
-        config,
-        error,
-        choosing: None,
-    });
-}
-
-/// Changes web search's settings and saves them (unless the file could not be read: then
-/// saving would replace what the user wrote).
-pub(super) fn update_web(cx: &mut App, f: impl FnOnce(&mut WebConfig)) {
-    let state = cx.global_mut::<WebSearchState>();
-    let before = state.config.clone();
-    f(&mut state.config);
-    if state.config == before {
-        return;
-    }
-    let Some(dir) = state.dir.clone() else { return };
-    let config = state.config.clone();
-    let path = dir.join(deepsearch::config::CONFIG_FILE);
-    crate::persist::save_in_background(cx, path, move |_| {
-        deepsearch::config::save(&dir, &config).map_err(std::io::Error::other)
-    });
-}
-
-fn pi_settings_path() -> Option<PathBuf> {
-    pi_sessions::agent_dir().map(|agent| agent.join("settings.json"))
-}
-
-fn load_pi_startup(cx: &mut App) {
-    let path = pi_settings_path();
-    let text = path
-        .as_deref()
-        .and_then(|path| std::fs::read_to_string(path).ok())
-        .unwrap_or_default();
-    let state = match pi_config::settings::startup_defaults(&text) {
-        Ok(defaults) => PiStartupState {
-            path,
-            defaults,
-            error: None,
-        },
-        Err(error) => PiStartupState {
-            path: None,
-            defaults: StartupDefaults::default(),
-            error: Some(format!("pi's {error}; fix the file to change these here.")),
-        },
-    };
-    cx.set_global(state);
-}
-
-/// Changes the startup defaults and writes them into pi's `settings.json`, keeping everything
-/// else in the file (read again right before writing, in case pi changed it meanwhile).
-fn update_pi_startup(cx: &mut App, f: impl FnOnce(&mut StartupDefaults)) {
-    let state = cx.global_mut::<PiStartupState>();
-    let before = state.defaults.clone();
-    f(&mut state.defaults);
-    if state.defaults == before {
-        return;
-    }
-    let Some(path) = state.path.clone() else {
-        return;
-    };
-    let defaults = state.defaults.clone();
-    crate::persist::save_in_background(cx, path, move |path| write_pi_settings(path, &defaults));
-}
-
-fn write_pi_settings(path: &Path, defaults: &StartupDefaults) -> std::io::Result<()> {
-    let text = match std::fs::read_to_string(path) {
-        Ok(text) => text,
-        Err(error) if error.kind() == std::io::ErrorKind::NotFound => String::new(),
-        Err(error) => return Err(error),
-    };
-    let updated = pi_config::settings::with_startup_defaults(&text, defaults)
-        .map_err(std::io::Error::other)?;
-    if let Some(dir) = path.parent() {
-        std::fs::create_dir_all(dir)?;
-    }
-    let tmp = path.with_extension("json.pistachio-tmp");
-    std::fs::write(&tmp, updated)?;
-    #[cfg(unix)]
-    if let Ok(meta) = std::fs::metadata(path) {
-        std::fs::set_permissions(&tmp, meta.permissions())?;
-    }
-    std::fs::rename(tmp, path)
 }
 
 /// The Google account shared projects use: who is signed in, with Use another account and
@@ -1748,9 +1231,8 @@ mod tests {
     use gpui_kit::component::Root;
     use gpui_kit::{AppContext as _, TestAppContext, VisualTestContext};
 
-    use super::{
-        AppConfig, AppSettings, Path, PathBuf, SettingsView, choose_service, update_web, web_config,
-    };
+    use super::{AppConfig, AppSettings, SettingsView, choose_service, update_web, web_config};
+    use std::path::{Path, PathBuf};
     // Only for the tests of the SearXNG that can be downloaded.
     #[cfg(any(target_os = "macos", target_os = "linux"))]
     use super::{download_cancelled, search_server};

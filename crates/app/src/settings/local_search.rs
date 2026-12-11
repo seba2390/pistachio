@@ -12,7 +12,7 @@ use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
 use searxng::{Installed, Probe, catalog};
 
-use super::view::{go_back_to_previous_service, keep_service, update_web, web_config};
+use super::web_search::{go_back_to_previous_service, keep_service, update_web, web_config};
 use crate::search_server::{Running, SearchServer, search_server};
 use crate::theme::palette;
 use crate::ui::dialog::{on_submit, open_form_dialog};

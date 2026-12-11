@@ -13,7 +13,8 @@ use gpui_kit::component::{ActiveTheme as _, Icon, IconName, Sizable as _, h_flex
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
 
-use super::view::{SettingsView, update_web, web_config};
+use super::view::SettingsView;
+use super::web_search::{update_web, web_config};
 use crate::theme::palette;
 use crate::ui::QuietButton as _;
 

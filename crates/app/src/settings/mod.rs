@@ -4,14 +4,17 @@
 //! pi's `settings.json` and web search in its own `config.json`; this file only holds what the
 //! app itself decides (look, start-up, notifications, updates, which `pi` to run).
 
+mod appearance;
 mod documents;
 mod file_sharing;
 mod local_search;
 mod models;
+mod pi_startup;
 mod security;
 mod tools;
 pub mod view;
 mod web_advanced;
+mod web_search;
 
 pub use documents::ask_to_download as ask_to_download_parser;
 pub use local_search::{open_setup as open_searxng_setup, use_local as use_local_searxng};
