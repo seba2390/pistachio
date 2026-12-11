@@ -193,13 +193,6 @@ impl FileshareDialog {
 
     /// The settings page of `device`, as file sharing is set up there (asked over SSH).
     fn open(&mut self, device: Device, window: &mut Window, cx: &mut Context<Self>) {
-        let mut input = |text: &str, cx: &mut Context<Self>| {
-            let text = text.to_owned();
-            cx.new(|cx| InputState::new(window, cx).default_value(text))
-        };
-        let folder = input(DEFAULT_FOLDER, cx);
-        let max_file = input(&in_gb(fileshare::store::MAX_FILE), cx);
-        let trash_days = input(&fileshare::store::TRASH_DAYS.to_string(), cx);
         let this = cx.entity().downgrade();
         let host = device.host.clone();
         let heard = move |result: Result<Option<FileshareStatus>, String>, cx: &mut App| {
@@ -216,6 +209,18 @@ impl FileshareDialog {
             Some(host) => hosted_projects::look_at(cx, &host, heard),
             None => hosted_projects::look_here(cx, heard),
         }
+        self.show_device(device, window, cx);
+    }
+
+    /// The device's page, with the settings file sharing starts with.
+    fn show_device(&mut self, device: Device, window: &mut Window, cx: &mut Context<Self>) {
+        let mut input = |text: &str, cx: &mut Context<Self>| {
+            let text = text.to_owned();
+            cx.new(|cx| InputState::new(window, cx).default_value(text))
+        };
+        let folder = input(DEFAULT_FOLDER, cx);
+        let max_file = input(&in_gb(fileshare::store::MAX_FILE), cx);
+        let trash_days = input(&fileshare::store::TRASH_DAYS.to_string(), cx);
         self.shown_status = false;
         self.screen = Screen::Setup(Box::new(Setup {
             device,
@@ -620,7 +625,92 @@ fn note(text: &'static str, cx: &App) -> Div {
 
 #[cfg(test)]
 mod tests {
-    use super::{GB, in_gb, limits};
+    use gpui_kit::component::Root;
+    use gpui_kit::{AppContext as _, Entity, TestAppContext, VisualTestContext};
+    use remote::fileshare::FileshareStatus;
+
+    use super::{FileshareDialog, GB, Screen, in_gb, limits, this_device};
+    use crate::ui::dialog::testing::draw;
+
+    fn dialog(cx: &mut TestAppContext) -> (Entity<FileshareDialog>, &mut VisualTestContext) {
+        cx.update(|cx| {
+            gpui_kit::component::init(cx);
+            cx.set_reduce_motion(true);
+            let hosts = cx.new(|_| crate::hosts::Hosts::for_tests(Vec::new()));
+            cx.set_global(crate::hosts::HostsHandle(hosts));
+        });
+        let mut dialog = None;
+        let (_, cx) = cx.add_window_view(|window, cx| {
+            let view = cx.new(FileshareDialog::new);
+            dialog = Some(view.clone());
+            Root::new(view, window, cx)
+        });
+        draw(cx);
+        (dialog.unwrap(), cx)
+    }
+
+    fn texts(dialog: &Entity<FileshareDialog>, cx: &mut VisualTestContext) -> [String; 3] {
+        cx.read(|cx| {
+            let Screen::Setup(setup) = &dialog.read(cx).screen else {
+                panic!("not on a device's page");
+            };
+            [&setup.folder, &setup.max_file, &setup.trash_days]
+                .map(|input| input.read(cx).value().to_string())
+        })
+    }
+
+    #[gpui_kit::test]
+    fn a_devices_page_starts_from_how_it_is_set_up_there(cx: &mut TestAppContext) {
+        let (dialog, cx) = dialog(cx);
+        assert!(cx.read(|cx| matches!(dialog.read(cx).screen, Screen::Start)));
+        dialog.update_in(cx, |dialog, window, cx| {
+            dialog.show_device(this_device(), window, cx);
+        });
+        draw(cx);
+        assert_eq!(
+            texts(&dialog, cx),
+            ["~/.pistachio/fileshare/data", "4", "30"]
+        );
+
+        // Once the device says how it is set up, the page shows that.
+        dialog.update(cx, |dialog, cx| {
+            let Screen::Setup(setup) = &mut dialog.screen else {
+                unreachable!()
+            };
+            setup.reach = Some(Ok(Some(FileshareStatus {
+                id: Some("ab".repeat(32)),
+                running: true,
+                version: fileshare::VERSION.to_owned(),
+                max_file: Some(GB / 2),
+                trash_days: Some(7),
+                folder: "~/Shared files".to_owned(),
+                autostart: false,
+            })));
+            cx.notify();
+        });
+        draw(cx);
+        assert_eq!(texts(&dialog, cx), ["~/Shared files", "0.5", "7"]);
+        cx.read(|cx| {
+            let Screen::Setup(setup) = &dialog.read(cx).screen else {
+                unreachable!()
+            };
+            assert!(!setup.autostart);
+        });
+
+        // A device that can't be reached says why.
+        dialog.update(cx, |dialog, cx| {
+            if let Screen::Setup(setup) = &mut dialog.screen {
+                setup.reach = Some(Err("no route to host".into()));
+            }
+            cx.notify();
+        });
+        draw(cx);
+        dialog.update(cx, |dialog, cx| {
+            dialog.back(cx);
+        });
+        draw(cx);
+        assert!(cx.read(|cx| matches!(dialog.read(cx).screen, Screen::Start)));
+    }
 
     #[test]
     fn reads_the_limits_as_typed() {

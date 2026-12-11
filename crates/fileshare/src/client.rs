@@ -172,7 +172,20 @@ impl Client {
                     size,
                 };
                 write_frame(&mut send, &request).await?;
-                let sent = tokio::io::copy(&mut (&mut source).take(size), &mut send).await?;
+                let sent = tokio::io::copy(&mut (&mut source).take(size), &mut send).await;
+                // A server that refuses the file (too large, not allowed) says why and stops
+                // reading: its answer is what went wrong, not the sending.
+                let sent = match sent {
+                    Ok(sent) => sent,
+                    Err(error) => {
+                        return match read_frame::<_, Response>(&mut recv).await {
+                            Ok(response) => {
+                                answer(response).and_then(|other| Err(unexpected(&other)))
+                            }
+                            Err(_) => Err(error.into()),
+                        };
+                    }
+                };
                 anyhow::ensure!(sent == size, "the file changed while it was sent");
                 send.finish()?;
                 match answer(read_frame(&mut recv).await?)? {

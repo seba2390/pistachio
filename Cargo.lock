@@ -2977,6 +2977,7 @@ dependencies = [
  "log",
  "md-5",
  "pretty_assertions",
+ "remote",
  "sandbox",
  "serde",
  "serde_json",
