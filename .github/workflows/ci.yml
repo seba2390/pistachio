@@ -96,9 +96,10 @@ jobs:
                 target/*/build/sherpa-onnx-sys-* target/*/.fingerprint/sherpa-onnx-sys-* \
                 target/*/*/build/sherpa-onnx-sys-* target/*/*/.fingerprint/sherpa-onnx-sys-*
             fi
-      - run: cargo clippy --workspace --all-targets --locked -- -D warnings
+      # First: it builds little and tells soonest whether restricted tokens work.
       - name: Test the sandbox (restricted tokens, for real)
-        run: cargo test -p sandbox --locked --no-fail-fast
+        run: cargo test -p sandbox --locked --no-fail-fast -- --nocapture
+      - run: cargo clippy --workspace --all-targets --locked -- -D warnings
       # Which other tests pass on Windows yet: reported, not required.
       - name: Test the rest of the workspace (informational)
         continue-on-error: true

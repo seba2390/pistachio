@@ -394,8 +394,8 @@ mod sys {
         DeleteProcThreadAttributeList, EXTENDED_STARTUPINFO_PRESENT, GetCurrentProcess,
         GetExitCodeProcess, INFINITE, InitializeProcThreadAttributeList,
         LPPROC_THREAD_ATTRIBUTE_LIST, OpenProcessToken, PROC_THREAD_ATTRIBUTE_HANDLE_LIST,
-        PROCESS_INFORMATION, ResumeThread, STARTF_USESTDHANDLES, STARTUPINFOEXW, TerminateProcess,
-        UpdateProcThreadAttribute, WaitForSingleObject,
+        PROCESS_INFORMATION, ResumeThread, STARTF_USESTDHANDLES, STARTUPINFOEXW, STARTUPINFOW,
+        TerminateProcess, UpdateProcThreadAttribute, WaitForSingleObject,
     };
 
     use super::{Access, Grant};
@@ -405,6 +405,12 @@ mod sys {
 
     fn wide(text: &OsStr) -> Vec<u16> {
         text.encode_wide().chain(std::iter::once(0)).collect()
+    }
+
+    /// The last Windows error, saying which call it came from.
+    fn failed(call: &str) -> io::Error {
+        let error = io::Error::last_os_error();
+        io::Error::new(error.kind(), format!("{call}: {error}"))
     }
 
     /// A handle closed when dropped.
@@ -434,7 +440,7 @@ mod sys {
         let mut sid: PSID = null_mut();
         let text = wide(OsStr::new(text));
         if unsafe { ConvertStringSidToSidW(text.as_ptr(), &raw mut sid) } == 0 {
-            return Err(io::Error::last_os_error());
+            return Err(failed("ConvertStringSidToSidW"));
         }
         Ok(Local(sid))
     }
@@ -544,7 +550,7 @@ mod sys {
             )
         } == 0
         {
-            return Err(io::Error::last_os_error());
+            return Err(failed("GetTokenInformation"));
         }
         Ok(buffer)
     }
@@ -562,7 +568,7 @@ mod sys {
             )
         } == 0
         {
-            return Err(io::Error::last_os_error());
+            return Err(failed("OpenProcessToken"));
         }
         let own = Owned(own);
         let user_info = token_info(own.0, TokenUser)?;
@@ -608,7 +614,7 @@ mod sys {
             )
         } == 0
         {
-            return Err(io::Error::last_os_error());
+            return Err(failed("CreateRestrictedToken"));
         }
         let token = Owned(token);
 
@@ -623,11 +629,11 @@ mod sys {
         let mut acl = vec![0u64; (size as usize).div_ceil(8)];
         let acl_ptr: *mut ACL = acl.as_mut_ptr().cast();
         if unsafe { InitializeAcl(acl_ptr, size, ACL_REVISION) } == 0 {
-            return Err(io::Error::last_os_error());
+            return Err(failed("InitializeAcl"));
         }
         for owner in owners {
             if unsafe { AddAccessAllowedAce(acl_ptr, ACL_REVISION, GENERIC_ALL, owner) } == 0 {
-                return Err(io::Error::last_os_error());
+                return Err(failed("AddAccessAllowedAce"));
             }
         }
         let default = TOKEN_DEFAULT_DACL {
@@ -642,7 +648,7 @@ mod sys {
             )
         } == 0
         {
-            return Err(io::Error::last_os_error());
+            return Err(failed("SetTokenInformation"));
         }
         Ok(token)
     }
@@ -678,7 +684,7 @@ mod sys {
 
         let job = Owned(unsafe { CreateJobObjectW(null(), null()) });
         if job.0.is_null() {
-            return Err(io::Error::last_os_error());
+            return Err(failed("CreateJobObjectW"));
         }
         let mut limits: JOBOBJECT_EXTENDED_LIMIT_INFORMATION = unsafe { std::mem::zeroed() };
         limits.BasicLimitInformation.LimitFlags = JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE;
@@ -691,7 +697,7 @@ mod sys {
             )
         } == 0
         {
-            return Err(io::Error::last_os_error());
+            return Err(failed("SetInformationJobObject"));
         }
 
         // Only the standard handles are passed on.
@@ -716,7 +722,7 @@ mod sys {
         let mut attributes = vec![0u64; size.div_ceil(8)];
         let list: LPPROC_THREAD_ATTRIBUTE_LIST = attributes.as_mut_ptr().cast();
         if unsafe { InitializeProcThreadAttributeList(list, 1, 0, &raw mut size) } == 0 {
-            return Err(io::Error::last_os_error());
+            return Err(failed("InitializeProcThreadAttributeList"));
         }
         struct List(LPPROC_THREAD_ATTRIBUTE_LIST);
         impl Drop for List {
@@ -738,7 +744,7 @@ mod sys {
                 )
             } == 0
         {
-            return Err(io::Error::last_os_error());
+            return Err(failed("UpdateProcThreadAttribute"));
         }
 
         let mut startup: STARTUPINFOEXW = unsafe { std::mem::zeroed() };
@@ -754,42 +760,61 @@ mod sys {
         let directory = wide(cwd.as_os_str());
         let block = environment_block(env);
         let mut process: PROCESS_INFORMATION = unsafe { std::mem::zeroed() };
-        if unsafe {
-            CreateProcessAsUserW(
-                token.0,
-                application.as_ptr(),
-                line.as_mut_ptr(),
-                null(),
-                null(),
-                i32::from(!inherit.is_empty()),
-                CREATE_UNICODE_ENVIRONMENT
-                    | EXTENDED_STARTUPINFO_PRESENT
-                    | CREATE_SUSPENDED
-                    | CREATE_NO_WINDOW,
-                block.as_ptr().cast(),
-                directory.as_ptr(),
-                &raw const startup.StartupInfo,
-                &raw mut process,
-            )
-        } == 0
-        {
-            return Err(io::Error::last_os_error());
+        let mut start = |extended: bool| {
+            let flags = CREATE_UNICODE_ENVIRONMENT | CREATE_SUSPENDED | CREATE_NO_WINDOW;
+            startup.StartupInfo.cb = if extended {
+                size_of::<STARTUPINFOEXW>()
+            } else {
+                size_of::<STARTUPINFOW>()
+            } as u32;
+            unsafe {
+                CreateProcessAsUserW(
+                    token.0,
+                    application.as_ptr(),
+                    line.as_mut_ptr(),
+                    null(),
+                    null(),
+                    i32::from(!inherit.is_empty()),
+                    if extended {
+                        flags | EXTENDED_STARTUPINFO_PRESENT
+                    } else {
+                        flags
+                    },
+                    block.as_ptr().cast(),
+                    directory.as_ptr(),
+                    &raw const startup.StartupInfo,
+                    &raw mut process,
+                )
+            }
+        };
+        if start(true) == 0 {
+            let error = failed("CreateProcessAsUserW");
+            // Some standard handles (a console's, say) can't be in a list of handles to pass
+            // on: then it inherits what this process lets inherit, which is little, as this
+            // helper starts with only its standard handles.
+            if error.raw_os_error() != Some(87) || inherit.is_empty() {
+                return Err(error);
+            }
+            eprintln!("pistachio sandbox: {error}; starting it without a handle list");
+            if start(false) == 0 {
+                return Err(failed("CreateProcessAsUserW (without a handle list)"));
+            }
         }
         let child = Owned(process.hProcess);
         let thread = Owned(process.hThread);
         if unsafe { AssignProcessToJobObject(job.0, child.0) } == 0 {
-            let error = io::Error::last_os_error();
+            let error = failed("AssignProcessToJobObject");
             unsafe { TerminateProcess(child.0, 1) };
             return Err(error);
         }
         unsafe { ResumeThread(thread.0) };
         drop(thread);
         if unsafe { WaitForSingleObject(child.0, INFINITE) } != WAIT_OBJECT_0 {
-            return Err(io::Error::last_os_error());
+            return Err(failed("WaitForSingleObject"));
         }
         let mut code = 0u32;
         if unsafe { GetExitCodeProcess(child.0, &raw mut code) } == 0 {
-            return Err(io::Error::last_os_error());
+            return Err(failed("GetExitCodeProcess"));
         }
         Ok(code as i32)
     }
