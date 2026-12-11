@@ -9,8 +9,8 @@ use std::path::{Path, PathBuf};
 
 use super::update_prompt::{Prompt, UpdateState, header, render_progress};
 use super::*;
-use crate::updater::Step;
 use gpui_kit::component::Disableable as _;
+use updates::install::Step;
 
 /// How far the card got.
 pub(super) enum PiState {

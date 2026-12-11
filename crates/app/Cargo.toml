@@ -33,6 +33,7 @@ remote.workspace = true
 searxng.workspace = true
 transcript.workspace = true
 titles.workspace = true
+updates.workspace = true
 workspace.workspace = true
 term.workspace = true
 anyhow.workspace = true

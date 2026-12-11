@@ -22,7 +22,7 @@ use std::time::{Duration, Instant};
 
 use sha2::{Digest as _, Sha256};
 
-use crate::updates::{Asset, CURRENT_VERSION, Release};
+use crate::{Asset, CURRENT_VERSION, Release};
 
 /// How this copy of Pistachio was installed, so it can be updated the same way.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -408,7 +408,7 @@ fn install_mac(
 /// The release's file for this Mac: one per architecture (Apple Silicon only from 0.4.7 to
 /// 0.7.7, Intel again from 0.7.8; 0.4.6 was the last universal build).
 fn mac_asset_name(version: &str) -> String {
-    format!("Pistachio-v{version}-{}.zip", crate::updates::platform())
+    format!("Pistachio-v{version}-{}.zip", crate::platform())
 }
 
 /// The folder Homebrew downloads to.

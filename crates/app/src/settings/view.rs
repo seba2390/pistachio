@@ -532,10 +532,7 @@ impl SettingsView {
                                 div()
                                     .text_sm()
                                     .text_color(cx.theme().muted_foreground)
-                                    .child(format!(
-                                        "Pistachio {}",
-                                        crate::updates::CURRENT_VERSION
-                                    )),
+                                    .child(format!("Pistachio {}", updates::CURRENT_VERSION)),
                             )
                             .child(
                                 Button::new("check-updates-now")

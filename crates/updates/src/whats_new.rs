@@ -17,8 +17,8 @@ pub fn since(after: &str, upto: &str) -> Option<String> {
 fn notes_between(changelog: &str, after: &str, upto: &str) -> Option<String> {
     let mut out = Vec::new();
     for (version, date, body) in sections(changelog) {
-        let newer = crate::updates::is_newer(version, after);
-        let not_too_new = !crate::updates::is_newer(version, upto);
+        let newer = crate::is_newer(version, after);
+        let not_too_new = !crate::is_newer(version, upto);
         if newer && not_too_new && !body.trim().is_empty() {
             let mut text = format!("## Pistachio {version}");
             if !date.is_empty() {

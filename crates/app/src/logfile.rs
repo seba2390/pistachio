@@ -448,7 +448,7 @@ impl Writer {
             "{}{} ---- Pistachio {} on {}, {} (pid {}) ----\n",
             if self.size > 0 { "\n" } else { "" },
             timestamp(SystemTime::now()),
-            crate::updates::CURRENT_VERSION,
+            updates::CURRENT_VERSION,
             system(),
             crate::crash::installed(),
             std::process::id(),

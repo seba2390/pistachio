@@ -399,7 +399,7 @@ impl MainWindow {
                     this.show_crash_report_if_any(window, cx);
                     this.look_for_pi(window, cx);
                     cx.background_executor()
-                        .spawn(async { crate::updater::clean_up() })
+                        .spawn(async { updates::install::clean_up() })
                         .detach();
                 }
                 if check_updates && !scripted {

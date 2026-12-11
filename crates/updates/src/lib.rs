@@ -1,5 +1,9 @@
-//! Checking GitHub for a newer release. Nothing is downloaded or installed here: when there
-//! is one, the app asks, and [`crate::updater`] installs it on a yes.
+//! Pistachio's updates. This module checks GitHub for a newer release; nothing is downloaded
+//! or installed here: when there is one, the app asks, and [`install`] installs it on a yes.
+//! [`whats_new`] says what changed since the version that ran before.
+
+pub mod install;
+pub mod whats_new;
 
 use serde::Deserialize;
 

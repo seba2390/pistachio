@@ -34,6 +34,7 @@ sandbox = { path = "crates/sandbox" }
 searxng = { path = "crates/searxng" }
 transcript = { path = "crates/transcript" }
 titles = { path = "crates/titles" }
+updates = { path = "crates/updates" }
 workspace = { path = "crates/workspace" }
 term = { path = "crates/term" }
 
