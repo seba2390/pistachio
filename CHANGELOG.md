@@ -8,6 +8,10 @@ All notable changes to PI-gui are listed here. The format follows
 
 ### Fixed
 
+- **Clearer SSH connection errors.** When a host can't be reached, Settings now says why in
+  plain words (the name can't be found, nothing answered, SSH isn't on) and what to try, with
+  ssh's own message behind Details. The box is as wide as the host's card, and Connect again
+  has an icon and sits centred.
 - **New project no longer jumps.** Choosing Shared kept moving the π, the title and the name
   field up; they now stay where they are, and Shared's choices appear below them.
 

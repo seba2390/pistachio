@@ -50,8 +50,9 @@ const LOCAL_NETWORK_SETTINGS: &str =
     "x-apple.systempreferences:com.apple.preference.security?Privacy_LocalNetwork";
 
 /// Why connecting to `label` failed (`message`), laid out: what happened, what to do, and a
-/// "Connect again" button that runs `retry`. When macOS blocks the local network, the way to
-/// allow Pistachio, with a button to its settings.
+/// "Connect again" button that runs `retry`. When the host can't be reached, ssh's reason in
+/// plain words, with its own message behind "Details". When macOS blocks the local network,
+/// the way to allow Pistachio, with a button to its settings.
 pub fn failure_notice(
     id: impl Into<SharedString>,
     label: &str,
@@ -64,10 +65,11 @@ pub fn failure_notice(
     let again = Button::new(SharedString::from(format!("{id}-again")))
         .small()
         .outline()
+        .icon(widgets::AppIcon::RotateCcw)
         .label("Connect again")
         .on_click(move |_, window, cx| retry(window, cx));
-    match remote::local_network_detail(message) {
-        Some(detail) => widgets::Notice::warning("macOS may be blocking the local network")
+    if let Some(detail) = remote::local_network_detail(message) {
+        return widgets::Notice::warning("macOS may be blocking the local network")
             .icon(widgets::AppIcon::WifiOff)
             .body(format!(
                 "Pistachio couldn't reach {label} ({detail}). If it is on, allow Pistachio to \
@@ -87,10 +89,62 @@ pub fn failure_notice(
                     .label("Open Local Network settings")
                     .on_click(|_, _, cx| cx.open_url(LOCAL_NETWORK_SETTINGS)),
             )
-            .action(again),
-        None => widgets::Notice::error(format!("Couldn't connect to {label}"))
-            .body(message.to_owned())
-            .action(again),
+            .action(again);
+    }
+    let notice = match remote::unreachable_detail(message) {
+        Some(detail) => {
+            let (title, body) = unreachable_words(label, &remote::why_unreachable(detail));
+            widgets::Notice::error(title).body(body).details(
+                SharedString::from(format!("{id}-details")),
+                detail.to_owned(),
+            )
+        }
+        None => {
+            widgets::Notice::error(format!("Couldn't connect to {label}")).body(message.to_owned())
+        }
+    };
+    notice.action(again).center_actions()
+}
+
+/// What to say when `label` can't be reached, and why: a title and what to do.
+fn unreachable_words(label: &str, why: &remote::Unreachable) -> (String, String) {
+    use remote::Unreachable as Why;
+    let name = |host: &Option<String>| host.clone().unwrap_or_else(|| label.to_owned());
+    match why {
+        Why::NotFound { host } => (
+            format!("Can't find {}", name(host)),
+            "Your Mac can't look up this address. If the device is on a VPN or another \
+             network, connect to it first."
+                .into(),
+        ),
+        Why::NoAnswer { host } => (
+            format!("{} didn't answer", name(host)),
+            "It may be off, asleep, or on another network. Check that it's on, and that you're \
+             on its network or VPN."
+                .into(),
+        ),
+        Why::Refused { host } => (
+            format!("SSH isn't open on {}", name(host)),
+            "The device answered, but nothing on it takes SSH connections. Check that SSH \
+             (Remote Login on a Mac) is turned on."
+                .into(),
+        ),
+        Why::NoRoute { host } => (
+            format!("No way to reach {}", name(host)),
+            "Your Mac has no network path to it. Check your connection, or connect to its \
+             network or VPN first."
+                .into(),
+        ),
+        Why::Closed { host } => (
+            format!("{} closed the connection", name(host)),
+            "It hung up before SSH could start. It may be busy or turning connections away; \
+             try again in a moment."
+                .into(),
+        ),
+        Why::Other => (
+            format!("Couldn't connect to {label}"),
+            "Pistachio couldn't reach it.".into(),
+        ),
     }
 }
 
@@ -108,5 +162,23 @@ pub fn status_text(status: &HostStatus) -> SharedString {
         }
         HostStatus::MissingPi { error: Some(error) } => error.clone(),
         HostStatus::Failed(message) => message.clone(),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use remote::Unreachable;
+
+    #[test]
+    fn says_why_a_host_could_not_be_reached() {
+        let host = Some("dgx.example.com".to_owned());
+        let (title, body) =
+            super::unreachable_words("spark", &Unreachable::NotFound { host: host.clone() });
+        assert_eq!(title, "Can't find dgx.example.com");
+        assert!(body.contains("VPN"), "{body}");
+        let (title, _) = super::unreachable_words("spark", &Unreachable::NoAnswer { host: None });
+        assert_eq!(title, "spark didn't answer");
+        let (title, _) = super::unreachable_words("spark", &Unreachable::Refused { host });
+        assert_eq!(title, "SSH isn't open on dgx.example.com");
     }
 }
