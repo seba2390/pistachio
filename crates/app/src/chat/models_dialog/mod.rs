@@ -23,7 +23,7 @@ use std::collections::HashMap;
 use gpui_kit::component::button::{Button, ButtonVariants as _};
 use gpui_kit::component::input::{Editor, EditorState, Input, InputEvent, InputState};
 use gpui_kit::component::{
-    ActiveTheme as _, Disableable as _, Icon, IconName, Sizable as _, h_flex, v_flex,
+    ActiveTheme as _, Disableable as _, IconName, Sizable as _, h_flex, v_flex,
 };
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
@@ -661,45 +661,7 @@ fn bottom(error: Option<&SharedString>, cx: &App) -> Div {
     )
 }
 
-/// Something to choose: what it is, more about it, and how it is at the end.
-fn card(
-    id: String,
-    icon: impl Into<Icon>,
-    title: impl Into<SharedString>,
-    detail: SharedString,
-    end: Option<AnyElement>,
-    chosen: bool,
-    cx: &App,
-) -> Button {
-    let muted = cx.theme().muted_foreground;
-    let title = title.into();
-    Button::new(SharedString::from(id))
-        .choice_card(chosen, cx)
-        .h(px(40.))
-        .accessibility_label(if detail.is_empty() {
-            title.to_string()
-        } else {
-            format!("{title}, {detail}")
-        })
-        .child(
-            h_flex()
-                .w_full()
-                .min_w_0()
-                .gap_2p5()
-                .child(icon.into().small().text_color(muted))
-                .child(div().min_w_0().child(FadingText::new(title)))
-                .child(
-                    div()
-                        .flex_1()
-                        .min_w_0()
-                        .text_xs()
-                        .font_weight(FontWeight::NORMAL)
-                        .text_color(muted)
-                        .child(FadingText::new(detail)),
-                )
-                .children(end),
-        )
-}
+use crate::ui::devices::choice_card as card;
 
 /// `12345` as `12,345`.
 pub(crate) fn grouped(number: u64) -> String {

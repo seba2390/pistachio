@@ -23,6 +23,7 @@ pub mod askpass;
 pub mod config;
 mod error;
 mod extras;
+pub mod fileshare;
 pub mod host;
 mod install;
 pub mod link;

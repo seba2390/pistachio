@@ -6,6 +6,28 @@ All notable changes to PI-gui are listed here. The format follows
 
 ## [Unreleased]
 
+## [0.7.9] - 2026-12-11
+
+### Added
+
+- **Shared projects on a device of your own.** New project → Shared has **Host file sharing
+  locally** next to **Share files with Google**: keep a shared project's files on this computer
+  or one of your SSH devices, such as a home server, with no Google account for anyone.
+  Pistachio installs a small file server there without administrator rights, with the folder,
+  largest file, how long deleted files are kept and whether it starts with the device as you
+  choose. The members' Pistachios reach it directly, end to end encrypted, with no open port or
+  VPN. The server can reach only its own folder: files are opened only through the project's
+  folder, and the operating system's sandbox keeps it there. Invite with a link for one person
+  (one use, one device, 7 days), copied at once; waiting invitations can be copied again or
+  cancelled, and removing someone takes effect at once. A link opens Pistachio, or paste it in
+  New project → Shared → **Have an invite link?**. Fixes #98.
+
+### Changed
+
+- Inside: the release script marks a draft pull request ready before it turns on auto-merge,
+  and the Intel Mac image engine on its pre-release is never replaced by a rebuild (the app
+  checks its SHA-256).
+
 ## [0.7.8] - 2026-12-11
 
 ### Added
@@ -1400,7 +1422,8 @@ chats, skills and model management. Changes since the last private build:
 - A corrupt `hosts.json` is kept as a backup.
 - A remembered terminal height can no longer squeeze out the chat.
 
-[Unreleased]: https://github.com/seba2390/pistachio/compare/v0.7.8...HEAD
+[Unreleased]: https://github.com/seba2390/pistachio/compare/v0.7.9...HEAD
+[0.7.9]: https://github.com/seba2390/pistachio/compare/v0.7.8...v0.7.9
 [0.7.8]: https://github.com/seba2390/pistachio/compare/v0.7.7...v0.7.8
 [0.7.7]: https://github.com/seba2390/pistachio/compare/v0.7.6...v0.7.7
 [0.7.6]: https://github.com/seba2390/pistachio/compare/v0.7.5...v0.7.6

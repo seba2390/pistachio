@@ -60,9 +60,9 @@ pub enum Fix {
 /// Why shared project `project` isn't syncing, if it isn't: signed out (in a build that can
 /// sign in), or its last round failed.
 pub fn problem(project: &projects::Project, cx: &App) -> Option<Problem> {
-    project.shared.as_ref()?;
+    let shared = project.shared.as_ref()?;
     let google = cx.try_global::<Google>()?;
-    if google.available() && google.account().is_none() {
+    if shared.hosted.is_none() && google.available() && google.account().is_none() {
         if google.signing_in() {
             return None;
         }
@@ -103,6 +103,7 @@ pub fn init(cx: &mut App) {
     if cfg!(test) {
         return;
     }
+    crate::hosted_projects::init(cx);
     // Signing in finishes an invitation opened while signed out. Another account starts
     // afresh: the last one's problems are no longer about it, and it syncs at once.
     cx.observe_global::<Google>(|cx| {
@@ -216,21 +217,28 @@ struct Job {
     conversations: Option<Vec<std::path::PathBuf>>,
 }
 
-/// Starts a sync round of every shared project (or asks for another after the one under way).
+/// Starts a sync round of every shared project (or asks for another after the one under way):
+/// those in Drive when signed in to Google, and those on devices of one's own.
 pub fn sync_all(cx: &mut App) {
     let google = cx.global::<Google>();
-    let (Some(drive), Some(me)) = (google.drive(), google.account().cloned()) else {
-        return;
-    };
+    let drive = google.drive().zip(google.account().cloned());
+    let fileshare = cx
+        .try_global::<crate::hosted_projects::Fileshare>()
+        .cloned()
+        .unwrap_or_default();
+    let who = crate::hosted_projects::my_name(cx);
     let projects = cx.global::<Projects>();
     let jobs: Vec<Job> = projects
         .list()
         .iter()
         .filter_map(|project| {
             let shared = project.shared.clone()?;
-            // Another account's projects wait until it signs in again.
-            if !shared.belongs_to(&me.email) {
-                return None;
+            if shared.hosted.is_none() {
+                // Another account's projects wait until it signs in again.
+                let (_, me) = drive.as_ref()?;
+                if !shared.belongs_to(&me.email) {
+                    return None;
+                }
             }
             let folder = projects.folder(&project.id)?;
             Some(Job {
@@ -257,7 +265,23 @@ pub fn sync_all(cx: &mut App) {
             .background_spawn(async move {
                 jobs.into_iter()
                     .map(|job| {
-                        let result = sync_one(&drive, &job, &me);
+                        let result = if job.shared.hosted.is_some() {
+                            crate::hosted_projects::sync_one(
+                                &fileshare,
+                                &crate::hosted_projects::Job {
+                                    shared: &job.shared,
+                                    artifacts: &job.artifacts,
+                                    state: &job.state,
+                                    folder: &job.folder,
+                                    conversations: job.conversations.as_deref(),
+                                    who: &who,
+                                },
+                            )
+                            .map_err(Failure::Hosted)
+                        } else {
+                            let (drive, me) = drive.as_ref().expect("Drive projects need it");
+                            sync_one(drive, &job, me).map_err(Failure::Drive)
+                        };
                         (job.id, result)
                     })
                     .collect::<Vec<_>>()
@@ -266,6 +290,12 @@ pub fn sync_all(cx: &mut App) {
         cx.update(|cx| synced(results, cx));
     })
     .detach();
+}
+
+/// Why a project's part of a round failed: from Drive, or from a device of one's own.
+enum Failure {
+    Drive(anyhow::Error),
+    Hosted(anyhow::Error),
 }
 
 fn sync_one(drive: &Drive, job: &Job, me: &Account) -> anyhow::Result<(Round, Vec<Member>)> {
@@ -320,7 +350,7 @@ fn sync_one(drive: &Drive, job: &Job, me: &Account) -> anyhow::Result<(Round, Ve
 }
 
 /// A project's id, and how its part of a round went.
-type Outcome = (String, anyhow::Result<(Round, Vec<Member>)>);
+type Outcome = (String, Result<(Round, Vec<Member>), Failure>);
 
 fn synced(results: Vec<Outcome>, cx: &mut App) {
     for (id, result) in results {
@@ -334,10 +364,18 @@ fn synced(results: Vec<Outcome>, cx: &mut App) {
                 }
                 set_members(cx, &id, members);
             }
-            Err(error) => {
-                log::warn!("syncing project {id}: {error:#}");
-                Google::check_signed_out(&error, cx);
-                let problem = sync_problem(&error);
+            Err(failure) => {
+                let problem = match failure {
+                    Failure::Drive(error) => {
+                        log::warn!("syncing project {id}: {error:#}");
+                        Google::check_signed_out(&error, cx);
+                        sync_problem(&error)
+                    }
+                    Failure::Hosted(error) => {
+                        log::warn!("syncing project {id}: {error:#}");
+                        crate::hosted_projects::sync_problem(&error)
+                    }
+                };
                 let new = cx
                     .default_global::<SharedProjects>()
                     .errors
@@ -360,7 +398,7 @@ fn synced(results: Vec<Outcome>, cx: &mut App) {
     cx.refresh_windows();
 }
 
-fn set_members(cx: &mut App, id: &str, members: Vec<Member>) {
+pub(crate) fn set_members(cx: &mut App, id: &str, members: Vec<Member>) {
     let Some(mut shared) = cx
         .global::<Projects>()
         .get(id)
@@ -398,6 +436,7 @@ fn members(drive: &Drive, shared: &Shared) -> anyhow::Result<Vec<Member>> {
                 name: permission.display_name.unwrap_or_default(),
                 email,
                 owner,
+                ..Member::default()
             })
         })
         .collect();
@@ -464,8 +503,10 @@ fn make_folders(drive: &Drive, name: &str, me: &Account) -> anyhow::Result<Share
             joined: true,
             owner: true,
             reader: false,
+            ..Member::default()
         }],
         account: me.email.to_lowercase(),
+        hosted: None,
     })
 }
 
@@ -516,6 +557,9 @@ pub fn shown(project: &projects::Project, cx: &App) -> bool {
     let (Some(shared), Some(google)) = (&project.shared, cx.try_global::<Google>()) else {
         return true;
     };
+    if shared.hosted.is_some() {
+        return true;
+    }
     match google.account() {
         Some(me) => shared.belongs_to(&me.email),
         None => !google.logged_out(),
@@ -563,6 +607,9 @@ pub fn can_write(project: &projects::Project, cx: &App) -> bool {
     let Some(shared) = &project.shared else {
         return true;
     };
+    if shared.hosted.is_some() {
+        return shared.can_write("");
+    }
     cx.try_global::<Google>()
         .and_then(|google| google.account())
         .is_none_or(|me| shared.can_write(&me.email))
@@ -576,6 +623,9 @@ pub fn set_access(
     access: shared::Access,
     done: impl FnOnce(Result<(), String>, &mut App) + 'static,
 ) {
+    if is_hosted(cx, id) {
+        return crate::hosted_projects::set_access(cx, id, email, access, done);
+    }
     change_member(cx, id, email, done, move |drive, folder, permission| {
         drive.set_role(folder, permission, access.role())
     });
@@ -612,9 +662,20 @@ pub fn remove_member(
         }
         done(result, cx);
     };
+    if is_hosted(cx, id) {
+        return crate::hosted_projects::remove(cx, id, email, done);
+    }
     change_member(cx, id, email, done, |drive, folder, permission| {
         drive.unshare(folder, permission)
     });
+}
+
+/// Whether project `id` is on a device of one's own.
+pub fn is_hosted(cx: &App, id: &str) -> bool {
+    cx.global::<Projects>()
+        .get(id)
+        .and_then(|project| project.shared.as_ref())
+        .is_some_and(|shared| shared.hosted.is_some())
 }
 
 /// Does `change` to member `email`'s permission on project `id`'s Drive folder, then reads the
@@ -1028,6 +1089,7 @@ fn joined_folders(
         members_id,
         members: Vec::new(),
         account: me.email.to_lowercase(),
+        hosted: None,
     };
     shared.members = members(drive, &shared)?;
     shared.owner = shared
@@ -1069,6 +1131,11 @@ fn show_projects(cx: &mut App) {
 
 /// Handles an address Pistachio was asked to open (`pistachio://join?project=...`).
 pub fn open_url(cx: &mut App, url: &str) {
+    if let Some(link) = fileshare::invite::parse(url) {
+        show_projects(cx);
+        crate::hosted_projects::join(cx, link);
+        return;
+    }
     match shared::join_target(url) {
         Some(folder) => join(cx, &folder),
         None => log::info!("ignoring the address {url}"),

@@ -19,6 +19,7 @@ mod device_models;
 mod devices;
 mod document_parsers;
 mod google;
+mod hosted_projects;
 mod hosts;
 mod imaging;
 mod local_models;
@@ -71,6 +72,10 @@ fn main() {
     // Started by the sandbox's pi extension (or the Security settings) to run a command in the
     // sandbox, or to say what it allows.
     if let Some(code) = sandbox::cli::run_if_requested() {
+        std::process::exit(code);
+    }
+    // Started as the file server of shared projects on this device (hosted_projects).
+    if let Some(code) = fileshare::cli::run_if_requested() {
         std::process::exit(code);
     }
     // Started by ssh as its askpass program (a password or passphrase prompt): hand the

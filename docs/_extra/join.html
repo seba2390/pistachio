@@ -23,18 +23,33 @@
   <a class="button" id="open" href="#">Open in Pistachio</a>
   <p class="small">No Pistachio yet? <a href="https://seba2390.github.io/pistachio/">Get it here</a>,
     then open this link again.</p>
+  <p class="small">Nothing happens? In Pistachio, choose New project, Shared, then
+    Have an invite link?, and paste this page's address.</p>
 </main>
 <script>
-  // An invitation links here with ?project=<the project's Google Drive folder id>.
-  var id = new URLSearchParams(location.search).get("project") || "";
+  // A Google Drive invitation links here with ?project=<the project's Drive folder id>; one to
+  // a project on someone's own device with #host=<its key>&invite=<secret>. The part after #
+  // never leaves the browser, so the secret reaches only Pistachio.
+  var query = new URLSearchParams(location.search);
+  var hash = new URLSearchParams(location.hash.slice(1));
+  var id = query.get("project") || "";
+  var host = (hash.get("host") || "").toLowerCase();
+  var invite = (hash.get("invite") || "").toLowerCase();
   var open = document.getElementById("open");
-  if (/^[A-Za-z0-9_-]{1,200}$/.test(id)) {
-    var target = "pistachio://join?project=" + id;
+  var target = null;
+  if (/^[0-9a-f]{64}$/.test(host) && /^[0-9a-f]{32}$/.test(invite)) {
+    target = "pistachio://join?host=" + host + "&invite=" + invite;
+  } else if (/^[A-Za-z0-9_-]{1,200}$/.test(id)) {
+    target = "pistachio://join?project=" + id;
+  }
+  if (target) {
     open.href = target;
     location.href = target;
   } else {
     document.querySelector("h1").textContent = "This invitation link is incomplete";
-    document.getElementById("text").textContent = "Open the link from the invitation email again.";
+    document.getElementById("text").textContent =
+      "Copy the whole link from the invitation again, or paste it in Pistachio: New project, " +
+      "Shared, Have an invite link?";
     open.style.display = "none";
   }
 </script>

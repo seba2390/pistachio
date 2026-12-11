@@ -31,10 +31,10 @@ cargo run            # debug build
 cargo run --release  # what users get
 ```
 
-Shared projects need a Google OAuth client (a desktop app client of your own Google Cloud
-project, with the Drive and Gmail APIs on). Set `PISTACHIO_GOOGLE_CLIENT_ID` and
+Shared projects in Google Drive need a Google OAuth client (a desktop app client of your own
+Google Cloud project, with the Drive and Gmail APIs on). Set `PISTACHIO_GOOGLE_CLIENT_ID` and
 `PISTACHIO_GOOGLE_CLIENT_SECRET` when building (they are built in) or when running. Without
-them, the app works and offers no shared projects. Never commit them: releases get them from
+them, the app works and offers only shared projects on one's own device. Never commit them: releases get them from
 the repository's secrets.
 
 ## Before you open a pull request
@@ -150,8 +150,9 @@ workflow).
   `image-engine.yml` builds the commit `crates/image-gen` pins, on an Intel Mac. It runs when the
   workflow changes; run it by hand on `main` with **publish** to upload the zip to the
   `image-engine-<release>` pre-release, then pin its size and SHA-256 in
-  `crates/image-gen/src/engine.rs`. Moving to a new stable-diffusion.cpp release means a new
-  build there too.
+  `crates/image-gen/src/engine.rs`. The upload never replaces a zip that is already there (a
+  rebuild has another SHA-256, and the app checks it): a new build needs a new name. Moving to
+  a new stable-diffusion.cpp release means a new build there too.
 - If a release build fails, read its summary and artifact first; run it again only once the
   cause is known.
 
@@ -260,6 +261,15 @@ the model back, revisions, a model that does not answer, Esc and more.
 `LOCAL_MODELS_LIVE=lfm3-1.7b/gguf-q4_k_m/llama-cpp cargo test -p local-models --test live --
 --ignored --nocapture` really downloads an engine and a model (about 1 GB), starts it and asks it
 something; any `<model>/<build>/<engine>` that runs on the computer works.
+Shared projects on one's own device: `cargo test -p remote fileshare -- --ignored` installs the
+file server into a scratch `HOME` on this computer the way the app does over SSH (run
+`cargo build -p fileshare` first). `PISTACHIO_FILESHARE_SSH_HOST=<alias>
+PISTACHIO_FILESHARE_BIN=<pistachio-fileshare built for that host> cargo test -p fileshare --test
+over_ssh -- --ignored --nocapture` installs it on a real host and has two Pistachios share a
+project through it over the Internet; it removes `~/.pistachio/fileshare` there afterwards, so
+don't run it on a host that keeps projects. The Linux builds are in the File server workflow's
+artifacts (`gh run download <run> -n asset-fileshare-linux-x86_64`).
+
 `cargo test -p local-models typical_computers -- --ignored --nocapture` prints what typical
 computers would be offered, to look over after moving the catalog.
 

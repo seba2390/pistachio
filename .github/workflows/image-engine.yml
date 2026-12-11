@@ -96,4 +96,6 @@ jobs:
           gh release view "$tag" >/dev/null 2>&1 || gh release create "$tag" --prerelease \
             --title "Image engine for Intel Macs ($RELEASE)" \
             --notes "stable-diffusion.cpp $COMMIT built for Intel Macs (macOS 11 and newer, on the processor) by .github/workflows/image-engine.yml. Pistachio downloads it; it is not a Pistachio release."
-          gh release upload "$tag" "$ARCHIVE" --clobber
+          # Never replaced: the app pins this file's size and SHA-256, and a rebuild differs.
+          # A new build goes out under a new RELEASE or ARCHIVE name, pinned in engine.rs.
+          gh release upload "$tag" "$ARCHIVE"

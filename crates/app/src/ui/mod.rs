@@ -3,6 +3,7 @@
 pub mod backdrop;
 mod button;
 mod copy_button;
+pub mod devices;
 pub mod dialog;
 pub mod download;
 mod drag;

@@ -299,7 +299,7 @@ pub fn run(command: &std::process::Command, policy: &Policy, dir: &Path) -> i32 
     let cwd = command
         .get_current_dir()
         .map_or_else(|| project.clone(), Path::to_path_buf);
-    match sys::spawn_and_wait(&program, &args, &cwd, &env) {
+    match sys::spawn_and_wait(&program, &args, &cwd, &env, false) {
         Ok(code) => code,
         Err(error) => {
             eprintln!("{}: {error}", program.display());
@@ -331,7 +331,7 @@ pub fn works() -> Result<(), String> {
             .unwrap_or_default()
             .to_string_lossy()
             .into_owned();
-        match sys::spawn_and_wait(&program, &args, &windows, &env) {
+        match sys::spawn_and_wait(&program, &args, &windows, &env, false) {
             Ok(7) => {}
             Ok(code) => {
                 return Err(format!(
@@ -346,6 +346,73 @@ pub fn works() -> Result<(), String> {
         }
     }
     Ok(())
+}
+
+/// The SID a restricted token's process is granted folders with (`RESTRICTED`).
+pub const RESTRICTED_SID: &str = "S-1-5-12";
+
+/// Runs `program` confined to `policy`'s writable folders, for a program of Pistachio's own
+/// (the file server) rather than a user's command, and returns its exit code.
+///
+/// `strict`: a restricted token besides low integrity. Its process passes an access check only
+/// if both its user and a few groups (Everyone, Users, Authenticated Users and `RESTRICTED`)
+/// are allowed in: the home folder, which only the user, the system and administrators may
+/// open, can't be read, while Windows' own files can. The writable folders are granted to
+/// `RESTRICTED` and labelled low. Without `strict`, only low integrity: it can't change
+/// anything else, but can read what the user may (see the module's notes).
+#[cfg(windows)]
+pub fn run_confined(
+    policy: &Policy,
+    program: &Path,
+    args: &[OsString],
+    extra_env: &[(&str, &str)],
+    strict: bool,
+) -> Result<i32, String> {
+    let temp = policy.project.join("tmp");
+    std::fs::create_dir_all(&temp).map_err(|error| format!("{}: {error}", temp.display()))?;
+    let mut writable = policy.writable.clone();
+    writable.push(temp.clone());
+    for path in writable.iter().filter(|path| path.exists()) {
+        sys::grant(&Grant {
+            path: path.clone(),
+            access: Access::Write,
+        })
+        .map_err(|error| format!("labelling {}: {error}", path.display()))?;
+        if strict {
+            grant_restricted(path)?;
+        }
+    }
+    let mut changes: Vec<(OsString, Option<OsString>)> = extra_env
+        .iter()
+        .map(|(name, value)| (OsString::from(name), Some(OsString::from(value))))
+        .collect();
+    for name in ["TEMP", "TMP", "TMPDIR"] {
+        changes.push((name.into(), Some(temp.clone().into_os_string())));
+    }
+    let env = environment(std::env::vars_os(), changes);
+    sys::spawn_and_wait(program, args, &policy.project, &env, strict)
+        .map_err(|error| format!("{}: {error}", program.display()))
+}
+
+/// Lets processes with a restricted token change `path` and what is in it.
+#[cfg(windows)]
+fn grant_restricted(path: &Path) -> Result<(), String> {
+    let root =
+        std::env::var_os("SystemRoot").map_or_else(|| PathBuf::from(r"C:\Windows"), PathBuf::from);
+    let output = std::process::Command::new(root.join("System32").join("icacls.exe"))
+        .arg(path)
+        .args(["/grant", &format!("*{RESTRICTED_SID}:(OI)(CI)F"), "/Q"])
+        .output()
+        .map_err(|error| format!("icacls: {error}"))?;
+    if output.status.success() {
+        Ok(())
+    } else {
+        Err(format!(
+            "granting {} to the restricted token: {}",
+            path.display(),
+            String::from_utf8_lossy(&output.stderr).trim()
+        ))
+    }
 }
 
 #[cfg(windows)]
@@ -363,6 +430,7 @@ mod sys {
     use std::path::Path;
     use std::ptr::{null, null_mut};
 
+    use windows_sys::Win32::Foundation::GENERIC_ALL;
     use windows_sys::Win32::Foundation::{
         CloseHandle, ERROR_SUCCESS, HANDLE, HANDLE_FLAG_INHERIT, INVALID_HANDLE_VALUE, LocalFree,
         SetHandleInformation, WAIT_OBJECT_0,
@@ -372,11 +440,12 @@ mod sys {
         TREE_SEC_INFO_RESET, TreeSetNamedSecurityInfoW,
     };
     use windows_sys::Win32::Security::{
-        ACL, ACL_REVISION, AddMandatoryAce, CONTAINER_INHERIT_ACE, CreateRestrictedToken,
-        DISABLE_MAX_PRIVILEGE, GetLengthSid, InitializeAcl, LABEL_SECURITY_INFORMATION,
-        OBJECT_INHERIT_ACE, PSID, SID_AND_ATTRIBUTES, SetTokenInformation, TOKEN_ADJUST_DEFAULT,
-        TOKEN_ASSIGN_PRIMARY, TOKEN_DUPLICATE, TOKEN_MANDATORY_LABEL, TOKEN_QUERY,
-        TokenIntegrityLevel,
+        ACL, ACL_REVISION, AddAccessAllowedAce, AddMandatoryAce, CONTAINER_INHERIT_ACE,
+        CreateRestrictedToken, DISABLE_MAX_PRIVILEGE, GetLengthSid, GetTokenInformation,
+        InitializeAcl, LABEL_SECURITY_INFORMATION, OBJECT_INHERIT_ACE, PSID, SID_AND_ATTRIBUTES,
+        SetTokenInformation, TOKEN_ADJUST_DEFAULT, TOKEN_ASSIGN_PRIMARY, TOKEN_DEFAULT_DACL,
+        TOKEN_DUPLICATE, TOKEN_MANDATORY_LABEL, TOKEN_QUERY, TOKEN_USER, TokenDefaultDacl,
+        TokenIntegrityLevel, TokenUser,
     };
     use windows_sys::Win32::System::Console::{
         GetStdHandle, STD_ERROR_HANDLE, STD_INPUT_HANDLE, STD_OUTPUT_HANDLE,
@@ -543,7 +612,7 @@ mod sys {
     /// it is: without it an elevated process's commands can't start (user32 fails to load,
     /// 0xC0000142). Not a restricted token (restricting SIDs) either: programs like Git Bash's
     /// (MSYS) then can't open what they make for themselves.
-    fn low_token() -> io::Result<Owned> {
+    fn low_token(restricted: bool) -> io::Result<Owned> {
         let mut own: HANDLE = null_mut();
         if unsafe {
             OpenProcessToken(
@@ -556,6 +625,22 @@ mod sys {
             return Err(failed("OpenProcessToken"));
         }
         let own = Owned(own);
+        // With `restricted`, only what these groups may open too: see `run_confined`.
+        let groups = if restricted {
+            [EVERYONE, USERS, AUTHENTICATED_USERS, RESTRICTED]
+                .iter()
+                .map(|text| sid(text))
+                .collect::<io::Result<Vec<Local>>>()?
+        } else {
+            Vec::new()
+        };
+        let restricting: Vec<SID_AND_ATTRIBUTES> = groups
+            .iter()
+            .map(|sid| SID_AND_ATTRIBUTES {
+                Sid: sid.0,
+                Attributes: 0,
+            })
+            .collect();
         let mut token: HANDLE = null_mut();
         if unsafe {
             CreateRestrictedToken(
@@ -565,8 +650,12 @@ mod sys {
                 null(),
                 0,
                 null(),
-                0,
-                null(),
+                restricting.len() as u32,
+                if restricting.is_empty() {
+                    null()
+                } else {
+                    restricting.as_ptr()
+                },
                 &raw mut token,
             )
         } == 0
@@ -574,6 +663,9 @@ mod sys {
             return Err(failed("CreateRestrictedToken"));
         }
         let token = Owned(token);
+        if restricted {
+            default_dacl(&own, &token)?;
+        }
         let low = sid(LOW)?;
         let level = TOKEN_MANDATORY_LABEL {
             Label: SID_AND_ATTRIBUTES {
@@ -593,6 +685,66 @@ mod sys {
             return Err(failed("SetTokenInformation"));
         }
         Ok(token)
+    }
+
+    const EVERYONE: &str = "S-1-1-0";
+    const USERS: &str = "S-1-5-32-545";
+    const AUTHENTICATED_USERS: &str = "S-1-5-11";
+    const RESTRICTED: &str = super::RESTRICTED_SID;
+    const SYSTEM: &str = "S-1-5-18";
+
+    /// What a restricted token's process makes for itself (its threads, events, pipes) is open
+    /// to the user, the system and `RESTRICTED`: else it couldn't open its own things, as the
+    /// usual default only names the user.
+    fn default_dacl(own: &Owned, token: &Owned) -> io::Result<()> {
+        let mut size = 0u32;
+        unsafe { GetTokenInformation(own.0, TokenUser, null_mut(), 0, &raw mut size) };
+        let mut buffer = vec![0u64; (size as usize).div_ceil(8)];
+        if unsafe {
+            GetTokenInformation(
+                own.0,
+                TokenUser,
+                buffer.as_mut_ptr().cast(),
+                size,
+                &raw mut size,
+            )
+        } == 0
+        {
+            return Err(failed("GetTokenInformation"));
+        }
+        let user: *const TOKEN_USER = buffer.as_ptr().cast();
+        let user_sid = unsafe { (*user).User.Sid };
+        let (system, restricted) = (sid(SYSTEM)?, sid(RESTRICTED)?);
+        let sids = [user_sid, system.0, restricted.0];
+        let size = 8 + sids
+            .iter()
+            .map(|sid| 8 + unsafe { GetLengthSid(*sid) })
+            .sum::<u32>();
+        let mut acl = vec![0u64; (size as usize).div_ceil(8)];
+        let acl_ptr: *mut ACL = acl.as_mut_ptr().cast();
+        if unsafe { InitializeAcl(acl_ptr, size, ACL_REVISION) } == 0 {
+            return Err(failed("InitializeAcl"));
+        }
+        for sid in sids {
+            if unsafe { AddAccessAllowedAce(acl_ptr, ACL_REVISION, GENERIC_ALL, sid) } == 0 {
+                return Err(failed("AddAccessAllowedAce"));
+            }
+        }
+        let dacl = TOKEN_DEFAULT_DACL {
+            DefaultDacl: acl_ptr,
+        };
+        if unsafe {
+            SetTokenInformation(
+                token.0,
+                TokenDefaultDacl,
+                (&raw const dacl).cast(),
+                size_of::<TOKEN_DEFAULT_DACL>() as u32,
+            )
+        } == 0
+        {
+            return Err(failed("SetTokenInformation (default DACL)"));
+        }
+        Ok(())
     }
 
     /// The environment block: `NAME=value\0…\0\0` in UTF-16.
@@ -619,8 +771,9 @@ mod sys {
         args: &[OsString],
         cwd: &Path,
         env: &[(OsString, OsString)],
+        restricted: bool,
     ) -> io::Result<i32> {
-        let token = low_token()?;
+        let token = low_token(restricted)?;
 
         let job = Owned(unsafe { CreateJobObjectW(null(), null()) });
         if job.0.is_null() {

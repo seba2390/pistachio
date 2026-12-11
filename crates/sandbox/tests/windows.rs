@@ -205,3 +205,58 @@ fn git_bash_runs_in_the_sandbox() {
     assert_eq!(windows::run(&command, &policy, &world.sandbox_dir), 0);
     assert!(world.project.join("bash.txt").exists());
 }
+
+/// `cmd /c <line>` run by [`windows::run_confined`], strict or not: its exit code.
+fn confined(policy: &Policy, line: &str, strict: bool) -> i32 {
+    let args = ["/d", "/c", line].map(std::ffi::OsString::from);
+    windows::run_confined(policy, &system32("cmd.exe"), &args, &[], strict)
+        .expect("the confined program starts")
+}
+
+/// The file server's sandbox: a restricted token at low integrity. It changes its own folder,
+/// can't read or change the user's files (the home folder is open only to the user, the system
+/// and administrators), and keeps the network.
+#[test]
+fn a_confined_server_keeps_to_its_folder() {
+    let world = World::new();
+    let policy = Policy {
+        project: world.project.clone(),
+        private: Vec::new(),
+        readable: Vec::new(),
+        writable: vec![world.project.clone()],
+        hidden: Vec::new(),
+        network: Network::On,
+        proxy: None,
+    };
+    let made = show(&world.project.join("made.txt"));
+    assert_eq!(confined(&policy, &format!("echo made> {made}"), true), 0);
+    assert!(world.project.join("made.txt").exists());
+    assert_eq!(
+        confined(&policy, "echo t> %TEMP%\\t.txt && type %TEMP%\\t.txt", true),
+        0
+    );
+    let secret = show(&world.outside.join("secret.txt"));
+    assert_ne!(
+        confined(&policy, &format!("type {secret}"), true),
+        0,
+        "read the user's file"
+    );
+    let planted = show(&world.outside.join("planted.txt"));
+    assert_ne!(confined(&policy, &format!("echo x> {planted}"), true), 0);
+    assert!(!world.outside.join("planted.txt").exists());
+    // Without `strict`, only low integrity: it reads what the user may.
+    assert_eq!(confined(&policy, &format!("type {secret}"), false), 0);
+    // The system is readable, and the Internet reachable (names and connections). Plain HTTP:
+    // Windows' own TLS (Schannel) needs the user's registry, which the token can't read; the
+    // file server brings its own TLS.
+    let curl = show(&system32("curl.exe"));
+    assert_eq!(
+        confined(
+            &policy,
+            &format!("{curl} -sS -o NUL --max-time 30 http://example.com"),
+            true
+        ),
+        0,
+        "no network in the restricted token"
+    );
+}

@@ -47,14 +47,41 @@ pub struct Shared {
     #[serde(default)]
     pub members: Vec<Member>,
     /// The Google account (email) this computer made or joined it with; empty in projects
-    /// from before it was kept.
+    /// from before it was kept. In a project on a device of one's own: this Pistachio's key.
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub account: String,
+    /// Set when the project is on a device of one's own instead of Google Drive. Then
+    /// `folder_id` and `members_id` are empty, `artifacts_id` is the path of its artifacts
+    /// folder there, `owner` and the members' `email` are Pistachio keys.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub hosted: Option<Hosted>,
+}
+
+/// Where a project on a device of one's own is.
+#[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize)]
+pub struct Hosted {
+    /// The file server's key (hex).
+    pub host: String,
+    /// The project's id on it.
+    pub project: String,
+    /// The device, as its owner named it (an SSH host's name, or "This device"); empty for
+    /// members, who don't know it.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub device: String,
+    /// The saved SSH connection the server was installed with, on the owner's computer.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub ssh: Option<String>,
+    /// The links of the owner's invitations not used yet, by invitation id: the device keeps
+    /// only a hash of each, so they can be copied again only from here.
+    #[serde(default, skip_serializing_if = "std::collections::BTreeMap::is_empty")]
+    pub links: std::collections::BTreeMap<String, String>,
 }
 
 /// Someone a shared project is shared with.
 #[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize)]
 pub struct Member {
+    /// Their Google account's email; in a project on a device of one's own, their Pistachio's
+    /// key (see [`Shared::hosted`]).
     pub email: String,
     /// The name Google has for them; empty when it has none.
     #[serde(default)]
@@ -68,6 +95,21 @@ pub struct Member {
     /// Whether they may only read (they get the files; what they add isn't shared).
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub reader: bool,
+    /// When they joined, in seconds since 1970 (0: not known).
+    #[serde(default, skip_serializing_if = "is_zero")]
+    pub since: u64,
+    /// When their invitation stops working, in seconds since 1970 (0: it doesn't, or they
+    /// joined).
+    #[serde(default, skip_serializing_if = "is_zero")]
+    pub expires: u64,
+}
+
+#[expect(
+    clippy::trivially_copy_pass_by_ref,
+    reason = "serde's skip_serializing_if"
+)]
+fn is_zero(value: &u64) -> bool {
+    *value == 0
 }
 
 /// What a member may do in a shared project.
@@ -102,6 +144,10 @@ impl Shared {
     /// Whether the project is Google account `email`'s here: the account it was made or joined
     /// with, or, when that wasn't kept, its owner or one of its members.
     pub fn belongs_to(&self, email: &str) -> bool {
+        // On a device of one's own: this computer's, whoever is signed in to Google.
+        if self.hosted.is_some() {
+            return true;
+        }
         let email = email.trim().to_lowercase();
         if !self.account.is_empty() {
             return self.account.to_lowercase() == email;
@@ -113,7 +159,11 @@ impl Shared {
     /// Whether `email` may change the project's files: yes unless the members as last read
     /// say they only read.
     pub fn can_write(&self, email: &str) -> bool {
-        let email = email.trim().to_lowercase();
+        let email = if self.hosted.is_some() {
+            self.account.clone()
+        } else {
+            email.trim().to_lowercase()
+        };
         !self
             .members
             .iter()
@@ -189,6 +239,24 @@ pub fn parse_emails(text: &str) -> (Vec<String>, Vec<String>) {
         }
     }
     (emails, invalid)
+}
+
+impl Shared {
+    /// Whether this computer's member (`account`) owns it.
+    pub fn is_mine(&self) -> bool {
+        !self.account.is_empty() && self.owner.eq_ignore_ascii_case(&self.account)
+    }
+}
+
+/// Whether `key` can be a Pistachio's key (64 lowercase hex digits): a member in a project on a
+/// device of one's own.
+pub fn is_key(key: &str) -> bool {
+    key.len() == 64 && key.bytes().all(|b| matches!(b, b'0'..=b'9' | b'a'..=b'f'))
+}
+
+/// Whether `name` can name a member's folder: their email, or their key.
+pub fn is_member_id(name: &str) -> bool {
+    is_key(name) || email_key(name).as_deref() == Some(name)
 }
 
 /// Whether `id` can be a Drive id (letters, digits, `-` and `_`).
@@ -323,6 +391,32 @@ mod tests {
         assert_eq!(Access::of_role("writer"), Access::Write);
         assert_eq!(Access::of_role("commenter"), Access::Read);
         assert_eq!(Access::Read.role(), "reader");
+    }
+
+    #[test]
+    fn a_project_on_ones_own_device_goes_by_keys() {
+        let me = "ab".repeat(32);
+        let shared = Shared {
+            owner: "cd".repeat(32),
+            account: me.clone(),
+            members: vec![Member {
+                email: me.clone(),
+                reader: true,
+                ..Member::default()
+            }],
+            hosted: Some(Hosted::default()),
+            ..Shared::default()
+        };
+        assert!(shared.belongs_to("anyone@x.dk"));
+        assert!(!shared.can_write("anyone@x.dk"));
+        assert!(!shared.is_mine());
+        assert!(is_member_id(&me) && is_member_id("ann@x.dk"));
+        assert!(!is_member_id("../x") && !is_member_id(&"AB".repeat(32)));
+        // Older project files read without it.
+        let old: Shared = serde_json::from_str(r#"{"folder_id":"f","owner":"a@b.c"}"#).unwrap();
+        assert_eq!(old.hosted, None);
+        let text = serde_json::to_string(&Shared::default()).unwrap();
+        assert!(!text.contains("hosted"));
     }
 
     #[test]

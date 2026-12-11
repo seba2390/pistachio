@@ -85,6 +85,11 @@ pi on the host reads a settings folder Pistachio writes there, `~/.pistachio/age
 own `~/.pi` is not changed, and its extensions, skills, prompts and themes are linked in. If the
 host doesn't allow port forwarding, pi there uses its own models, and the model menu says why.
 
+A saved host can also keep the files of shared projects: on **New project** → **Shared**, click
+**Host file sharing locally** → **Another device**. Pistachio installs a small file server into
+`~/.pistachio/fileshare` there, with no root access. See
+[shared projects](../general.md#shared-projects-on-a-device-of-your-own).
+
 A saved host can also run a model for you: in the Models dialog, **Locally hosted model** →
 **Another device** lists it under **Your devices**, and **Deploy new model** there suggests models
 for its hardware and runs one on it. See [pi & models](pi-and-models.md).

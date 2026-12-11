@@ -1,7 +1,8 @@
 //! A shared project's conversations, when its members share them ("Everything").
 //!
-//! Each member's conversations are copied into `conversations/<their email>/` in the project's
-//! folder here and synced with the same folder in Drive (`conversations/` beside `artifacts/`).
+//! Each member's conversations are copied into `conversations/<their email>/` (on a device of
+//! one's own: `<their key>/`) in the project's folder here and synced with the same folder in
+//! Drive or on that device (`conversations/` beside `artifacts/`).
 //! The others' folders only come down: a teammate's conversation is read here, never changed;
 //! "Copy to continue" makes a conversation of one's own from it.
 
@@ -88,7 +89,7 @@ pub fn sync(
     }
     let mut theirs = Vec::new();
     for member in members.iter().filter(|entry| entry.name != me) {
-        if crate::shared::email_key(&member.name).as_deref() != Some(member.name.as_str()) {
+        if !crate::shared::is_member_id(&member.name) {
             continue;
         }
         run_round(

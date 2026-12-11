@@ -25,6 +25,9 @@ crates/
                 passage ranking, checking reports, settings, and the pi extension that runs them via the app
   documents/    PDF and Office files as Markdown: the built-in reader, the parsers that can be downloaded
                 (pinned and checked), running one per document, and the pi extension for `read` in Code
+  fileshare/    shared projects on one's own device: the file server (store, iroh protocol,
+                confinement, invite links), its commands (`pistachio-fileshare`, or the app with
+                `--fileshare`), setting it up on this device, and the client the app syncs with
   sandbox/      the sandbox for the agent's tools in local Code sessions: settings, rules per project,
                 Seatbelt (macOS), bubblewrap and Landlock (Linux), low integrity (Windows),
                 the helper and its pi extension

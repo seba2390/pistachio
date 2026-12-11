@@ -30,13 +30,14 @@ Pistachio is started from the Dock or a desktop launcher.
 ## Projects
 
 A project keeps the chats, Code sessions and files about one thing together. It stays on this
-computer, or you share it with other people through Google Drive
+computer, or you share it with other people, through a device of your own or Google Drive
 ([shared projects](#shared-projects)).
 
 ### Make a project
 
 1. Click **Projects** (⌘3) at the top of the sidebar, then **New project**.
-2. Pick **Local** or **Shared**, type a name and click **Create project**.
+2. Pick **Local** or **Shared** and type a name. Local: click **Create project**. Shared: click
+   **Host file sharing locally** (on a device of yours) or **Share files with Google**.
 3. On the project's start screen, **New session** starts a Code session (pick its folder) and
    **New chat** starts a chat. Both belong to the project.
 
@@ -71,10 +72,20 @@ Its conversations stay, outside any project. Projects are kept in
 ### Shared projects
 
 A shared project's files, and if you like its conversations, are shared with the people you
-invite. Pistachio keeps them in a folder in your Google Drive and keeps everyone's copy the
-same. Everyone needs Pistachio and a Google account, but not the Google Drive app.
+invite, and Pistachio keeps everyone's copy the same. They are kept in one of two places, which
+you pick when you make the project:
 
-**Sign in.** The first time you make a shared project, click **Sign in with Google**. Google's
+- **On a device of your own** (**Host file sharing locally**): this computer, or another one you
+  reach over SSH, such as a home server. Nobody needs a Google account
+  ([how](#shared-projects-on-a-device-of-your-own)).
+- **In your Google Drive** (**Share files with Google**). Everyone needs a Google account, but
+  not the Google Drive app.
+
+Sharing modes, sharing one conversation and syncing work the same for both. Inviting and
+joining differ: for a device of your own, see [below](#shared-projects-on-a-device-of-your-own).
+
+**Sign in.** The first time you make a shared project with Google, click **Share files with
+Google**, then **Sign in with Google**. Google's
 page opens in your browser: allow Pistachio to use your Google Drive. Pistachio then stays
 signed in. Your account is shown at the bottom of the sidebar, above Settings, on the Projects
 tab (Chat and Code show only Settings there).
@@ -92,14 +103,14 @@ Code session in the sidebar and click the share icon, or click **Share** at the 
 the window. A shared conversation has a green people icon; **Shared** → **Stop sharing** takes
 it out of Drive.
 
-**Invite people.** Under a shared project, a face shows each member (an outlined face has been
+**Invite people (Google).** Under a shared project, a face shows each member (an outlined face has been
 invited but hasn't joined). Click **+**, type the email addresses and pick **Read and write**
 or **Read** (they get the files but share nothing). Pistachio emails each person an invitation
 from your Gmail. The first time, Google asks whether Pistachio may send email for you; if you
 say no, or the person has no Google account, Google Drive sends the invitation instead. The
 project's owner can change someone's access or remove them in the project's settings.
 
-**Join a project.** Click **Open in Pistachio** in the invitation. Pistachio shows who shared
+**Join a project (Google).** Click **Open in Pistachio** in the invitation. Pistachio shows who shared
 the project and asks before joining, because joining downloads its files to your computer. It
 joins with the Google account signed in to Pistachio; if that's someone else's, log out first
 and open the invitation again.
@@ -107,12 +118,13 @@ and open the invitation again.
 **Syncing.** While Pistachio is open, it syncs shared projects every 30 seconds, so changes
 arrive even when the others are offline. Each file shows a spinner while it uploads, a green
 light once it is shared and a red one if it failed (point at it to see why). A file deleted by
-one member is deleted for everyone (Google Drive keeps it in its trash for 30 days). If two
+one member is deleted for everyone (Google Drive keeps it in its trash for 30 days; a device of
+your own, as long as you set). If two
 people change the same file at once, both versions are kept, the second as
 `name (conflict, who).ext`. When a project can't sync (no network, signed out, its folder gone),
 a warning sign appears by its name, with the reason and **Try again** or **Sign in**.
 
-**Accounts.** On the Projects tab, point at your name at the bottom of the sidebar to see your address and a log-out
+**Accounts (Google).** On the Projects tab, point at your name at the bottom of the sidebar to see your address and a log-out
 icon. Logging out hides that account's shared projects until you sign in again; nothing is
 deleted. Signed out, a **Sign in with Google** button takes its place. **Settings → General →
 Shared projects** has **Sign out** and **Use another account**. Each account sees only its own
@@ -120,6 +132,42 @@ shared projects.
 
 **Deleting** a shared project removes it from this computer. Its folder in Google Drive stays
 there for you to keep or delete.
+
+### Shared projects on a device of your own
+
+Pistachio sets up a small file server on the device you choose, and the files stay there and
+on the members' computers. The members' Pistachios reach it directly, end to end encrypted
+(through [iroh](https://iroh.computer)): no open port, VPN or account is needed.
+
+**Set it up.** On **New project**, pick **Shared**, type a name and click **Host file sharing
+locally**. Pick **This device**, or **Another device** and one of your SSH devices (or **Add
+device**). Then choose:
+
+- **Keep the files in**: the folder on that device (`~/.pistachio/fileshare/data` unless you
+  pick another).
+- **Largest file** (GB) and **Keep deleted files for** (days).
+- **Start when the device starts**, so the files stay reachable after a restart.
+
+**Set up file sharing** installs the server in `~/.pistachio/fileshare` on the device, without
+administrator rights, and starts it; the project is made once it answers. On this device,
+Pistachio runs it apart from itself, so it answers even when Pistachio is closed. Another device
+needs Linux, macOS, or Windows with Git Bash as its SSH shell. The device must be on for others
+to get changes.
+
+**Invite people.** Click **+** under the project, type the person's name, pick **Read and
+write** or **Read** and click **Create link**. The link is copied: send it to them any way you
+like. It works once, on one device, for 7 days. Waiting invitations are listed with the days
+they have left, where you can copy the link again or cancel it. The people in the project are
+listed by name; the owner can change their access or remove them, which takes effect at once.
+
+**Join.** Open the link: it opens Pistachio, which shows the project and who shared it and asks
+before joining. If nothing opens, paste the link in **New project** → **Shared** → **Have an
+invite link?**.
+
+**Safety.** The server can only reach its own folder: every file is opened through a handle to
+the project's folder, and the operating system's sandbox (as for the agent's tools) keeps it
+there. It answers only the members' Pistachios, each known by a key of its own, and only within
+their access.
 
 ## The conversation
 

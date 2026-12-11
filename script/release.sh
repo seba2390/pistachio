@@ -145,6 +145,11 @@ else
   gh pr edit "$url" --body "$body" >/dev/null
 fi
 
+if [[ "$(gh pr view "$url" --json isDraft --jq .isDraft)" == true ]]; then
+  step "Marking the pull request ready for review"
+  gh pr ready "$url" >/dev/null
+fi
+
 step "Turning on auto-merge"
 gh pr merge "$url" --auto --merge
 

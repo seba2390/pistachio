@@ -20,7 +20,8 @@ turn more on in [Settings → Tools](settings/tools.md).
 - **Chat and Code.** Plain chats that can't touch your files, or the agent working in a
   folder, with a terminal, git changes and a file tree beside it.
 - **Projects.** Keep the chats, Code sessions and files about one thing together, and share a
-  project with other people through Google Drive ([how](general.md#projects)).
+  project with other people, through a device of your own or Google Drive
+  ([how](general.md#projects)).
 - **Local models in one click.** Pistachio scans your computer's hardware, or another device's
   over SSH, and suggests up to four models that run well on it (Tiny, Fast, Balanced, Most
   capable), each with the inference engine that runs it best there. One click downloads, verifies
@@ -53,8 +54,9 @@ Short videos on [Pistachio's YouTube channel](https://www.youtube.com/@Pistachio
 ## Pistachio and your Google account
 
 Pistachio needs no account. Signing in with Google is optional and only used for **shared
-projects**, so that several people can work on the same project's files from their own
-computers:
+projects** kept in Google Drive, so that several people can work on the same project's files
+from their own computers (shared projects can also be kept on a device of your own, with no
+account):
 
 - **Google Drive.** Pistachio makes the shared project's folder in your Google Drive, keeps its
   files the same as the copies on your computer, and shares the folder with the people you
