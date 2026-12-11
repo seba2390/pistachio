@@ -164,7 +164,8 @@ workflow).
 ## Handy tools
 
 ```bash
-script/bundle-macos.sh [debug|release]   # wrap the binary in Pistachio.app (macOS)
+cargo build --profile local -p pistachio       # optimised like a release, rebuilt in seconds
+script/bundle-macos.sh [debug|release|local]   # wrap the binary in Pistachio.app (macOS)
 script/shot.sh <folder> out.png terminal,diff   # relaunch the debug app and screenshot it
 script/measure-memory.sh                 # memory of a running instance and its pi children
 script/perf.sh [release|debug] [runs] [baseline.json]   # time startup, navigation and quitting

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Wraps a built pistachio binary in a minimal macOS .app bundle.
-# Usage: script/bundle-macos.sh [debug|release]   (default: debug)
+# Usage: script/bundle-macos.sh [debug|release|local]   (default: debug)
 set -euo pipefail
 profile="${1:-debug}"
 root="$(cd "$(dirname "$0")/.." && pwd)"
@@ -8,7 +8,7 @@ binary="$root/target/$profile/pistachio"
 app="$root/target/$profile/Pistachio.app"
 version="$(grep -m1 '^version' "$root/Cargo.toml" | cut -d'"' -f2)"
 
-[[ -x "$binary" ]] || { echo "build first: cargo build ${profile/debug/}" >&2; exit 1; }
+[[ -x "$binary" ]] || { echo "build first: cargo build --profile ${profile/debug/dev}" >&2; exit 1; }
 rm -rf "$app"
 mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
 cp "$binary" "$app/Contents/MacOS/pistachio"
