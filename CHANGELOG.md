@@ -12,16 +12,19 @@ All notable changes to PI-gui are listed here. The format follows
   (`Pistachio-…-macos-x86_64.zip`, macOS 11 or newer) next to the Apple silicon one, and
   `brew install --cask seba2390/tap/pistachio` picks the right one. Releases are checked on an
   Intel Mac before they're published, and Update installs this Mac's own build. Local models
-  run there on the processor with llama.cpp's Intel build, so Suggest models offers small ones.
+  run there on the processor with llama.cpp's Intel build, so Suggest models offers small ones,
+  and image generation works there too, on the processor (slowly), with Pistachio's own build
+  of stable-diffusion.cpp, since upstream publishes none for Intel Macs.
   Docling and MinerU have no Intel Mac build, so Settings → Document parsing grays them out and
   says so.
-- **A sandbox on Windows.** Code sessions on Windows run the agent's commands with a
-  restricted Windows token: they can change the session's folder and the folders open in
-  Settings → Sandboxing & Security, read the system, and get a temporary folder of their own,
-  while the rest of your home folder stays private. pi's file tools keep to the same rules.
-  Windows can't take the network from one program without administrator rights, so commands
-  can still reach any site, and the page says so. Asking before `git push` and watching
-  commands in the background aren't on Windows yet. ([#47](https://github.com/seba2390/pistachio/issues/47))
+- **A sandbox on Windows.** Code sessions on Windows run the agent's commands at low
+  integrity: they can change only the session's folder, the folders that may be changed in
+  Settings → Sandboxing & Security and a temporary folder of their own, and can't read hidden
+  paths (keys and logins). pi's file tools keep to the same rules. It is weaker than on macOS
+  and Linux, and the page says so: commands can read your other files, and reach any site
+  (Windows can't take the network from one program without administrator rights). Asking
+  before `git push` and watching commands in the background aren't on Windows yet.
+  ([#47](https://github.com/seba2390/pistachio/issues/47))
 
 ### Changed
 

@@ -584,7 +584,7 @@ mod sys {
         block
     }
 
-    /// Starts `program` with the restricted token, in a job that ends it and everything it
+    /// Starts `program` with the low token, in a job that ends it and everything it
     /// starts when this process ends, with this process's standard input and output, and waits
     /// for it.
     pub fn spawn_and_wait(

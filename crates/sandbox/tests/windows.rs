@@ -79,8 +79,8 @@ fn show(path: &Path) -> String {
 }
 
 #[test]
-fn restricted_tokens_work_here() {
-    windows::works().expect("a command runs in a restricted token");
+fn low_integrity_works_here() {
+    windows::works().expect("commands run at low integrity");
 }
 
 #[test]

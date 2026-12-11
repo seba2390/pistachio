@@ -25,14 +25,15 @@ on Linux, or **Landlock** where bubblewrap is missing or not allowed to run (for
 Ubuntu's AppArmor, or containers). Where bubblewrap is missing, it shows the command that
 installs it.
 
-On Windows it is **a restricted Windows token**: commands run with fewer rights than you have,
-and Windows lets them open only what the sandbox allows (the session's folder, the folders open
-in **Files** below, and a temporary folder of their own). To do so, Pistachio adds an entry for
-the project to those folders' permissions (and takes it away again when a folder is no longer
-open), so the first command in a large folder can take a moment. Windows can't take the
-network from one program without administrator rights, so there commands can reach any site:
-the page says so, and [Internet](#internet) below has no effect. Asking you before `git push` and
-watching commands in the background aren't on Windows yet.
+On Windows it is **low integrity**: commands run with your rights lowered, so Windows lets them
+change only what Pistachio labels for them (the session's folder, the folders that may be
+changed in **Files** below, and a temporary folder of their own), and never read the hidden
+paths (keys and logins). Pistachio sets those labels on the folders, and takes them away when a
+folder is no longer open, so the first command in a large folder can take a moment. Unlike on
+macOS and Linux, commands can still read your other files, and they can reach any site: Windows
+can't take the network from one program without administrator rights, so
+[Internet](#internet) below has no effect there. The page says so. Asking you before
+`git push` and watching commands in the background aren't on Windows yet.
 
 Sandbox Code sessions
 : On by default. Every `bash` command the agent runs, and every command it

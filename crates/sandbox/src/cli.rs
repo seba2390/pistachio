@@ -255,7 +255,7 @@ fn run(dir: &Path, exe: &Path, args: &[OsString]) -> i32 {
     }
     #[cfg(windows)]
     if let Some(policy) = &policy
-        && backend::current(dir, exe).backend == Some(Backend::RestrictedToken)
+        && backend::current(dir, exe).backend == Some(Backend::LowIntegrity)
     {
         return crate::windows::run(&command, policy, dir);
     }
@@ -332,7 +332,7 @@ fn sandboxed(
             Ok(plain(program, args))
         }
         // Started by [`crate::windows::run`] from this command.
-        Some(Backend::RestrictedToken) => Ok(plain(program, args)),
+        Some(Backend::LowIntegrity) => Ok(plain(program, args)),
         None => Ok(plain(program, args)),
     }
 }

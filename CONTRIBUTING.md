@@ -141,6 +141,17 @@ workflow).
   checks the program, its version information and the Start menu entry, and uninstalls it. The
   zip stays: the in-app updater uses it. Running the Release workflow by hand on a branch
   (Actions → Release → Run workflow) builds everything without publishing.
+- **Macs.** Both zips are built on Apple Silicon: `-macos-arm64.zip` and `-macos-x86_64.zip`
+  (Intel). Before publishing, the Intel one is unpacked and run on an Intel Mac
+  (`macos-15-intel`). The Homebrew cask comes from `packaging/homebrew/pistachio.rb` (one
+  download per architecture): edit it there, the release fills in the version and checksums and
+  pushes it to the tap.
+- **The image engine for Intel Macs.** stable-diffusion.cpp has no Intel Mac build, so
+  `image-engine.yml` builds the commit `crates/image-gen` pins, on an Intel Mac. It runs when the
+  workflow changes; run it by hand on `main` with **publish** to upload the zip to the
+  `image-engine-<release>` pre-release, then pin its size and SHA-256 in
+  `crates/image-gen/src/engine.rs`. Moving to a new stable-diffusion.cpp release means a new
+  build there too.
 - If a release build fails, read its summary and artifact first; run it again only once the
   cause is known.
 

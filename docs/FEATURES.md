@@ -443,10 +443,10 @@ Linux and Windows).
 - **What is sandboxed:** every `bash` command runs through the app's helper
   (`pistachio --sandbox-tool run`), which starts it under **Seatbelt** on macOS, **bubblewrap** on
   Linux, or **Landlock** where bubblewrap is missing or not allowed to run (Ubuntu's AppArmor,
-  containers), and with **a restricted token** on Windows (files only: Windows can't take the
-  network from one program without administrator rights; the folders it may use get an entry
-  for the project in their permissions, and lose it when they're no longer open; no git gate or
-  watched commands there yet). pi's file tools (`read`, `write`, `edit`, `grep`, `find`, `ls`) keep to the same
+  containers), and at **low integrity** on Windows (changes only to the labelled folders, hidden
+  paths unreadable, but other files readable and the network open: Windows can't take it from
+  one program without administrator rights; the labels are set on the folders and taken away
+  when they're no longer open; no git gate or watched commands there yet). pi's file tools (`read`, `write`, `edit`, `grep`, `find`, `ls`) keep to the same
   rules, checked by a small pi extension. pi itself, its logins and model requests, MCP servers,
   other extensions and your own `!` commands are not sandboxed.
 - **Files:** the home folder is private. Commands and file tools see only the session's folder
@@ -641,7 +641,8 @@ live in `~/.pi/agent/pistachio/speech/`.
   with the app; each file is pinned and checked, and the first download also fetches the engine
   (stable-diffusion.cpp's release build for this computer: Metal on Apple silicon with macOS 26
   or newer, CUDA 12, Vulkan or the CPU on Windows x64, Vulkan or the CPU on Linux x64 with glibc
-  2.43 or newer). Turning the tool on without a model offers one, the suggested one chosen.
+  2.43 or newer; on Intel Macs Pistachio's own build of the same version, on the CPU). Turning
+  the tool on without a model offers one, the suggested one chosen.
 - The app keeps the engine's `sd-server` running while the tool is on and a model is there, on a
   free port of 127.0.0.1 with a random key; `server.json` in `~/.pi/agent/pistachio/images/`
   tells the extension how to reach it. Weights load with the first picture and are dropped after

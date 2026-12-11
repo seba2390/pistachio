@@ -6,7 +6,8 @@
 //!
 //! - macOS: Seatbelt ([`seatbelt`]);
 //! - Linux: bubblewrap ([`bwrap`]), or Landlock ([`landlock`]) where bubblewrap can't run;
-//! - Windows: a restricted token ([`windows`]), which can't take the network away.
+//! - Windows: low integrity ([`windows`]), which keeps commands to changing what is open and
+//!   from reading hidden paths, but can't keep them from reading other files or the network.
 //!
 //! Commands may write only to the project, temporary folders, tool caches and folders the user
 //! adds; they can't read hidden paths (keys, logins), don't get secret environment variables

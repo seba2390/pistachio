@@ -88,8 +88,8 @@ use pi, Pistachio finds it and uses your setup.
   <summary>macOS without Homebrew</summary>
 
   Download `Pistachio-…-macos-arm64.zip` (Apple silicon) or `Pistachio-…-macos-x86_64.zip`
-  (Intel) from [Releases](https://github.com/seba2390/pistachio/releases), unzip it and move `Pistachio.app` to
-  Applications. The app isn't notarized yet, so macOS will block the first launch. Allow it once
+  (Intel) from [Releases](https://github.com/seba2390/pistachio/releases), unzip it and move
+  `Pistachio.app` to Applications. The app isn't notarized yet, so macOS will block the first launch. Allow it once
   with:
 
   ```bash
@@ -126,7 +126,8 @@ use pi, Pistachio finds it and uses your setup.
   Apps. The `pistachio-…-windows-x86_64.zip` holds the same `pistachio.exe` to run without
   installing.
   - Windows may warn about an unknown publisher the first time (More info → Run anyway).
-  - Code sessions run their commands in a sandbox (files only: commands can reach any site).
+  - Code sessions run their commands in a sandbox: changes stay in the project and keys stay
+    hidden, but commands can read your other files and reach any site.
 - **From source** (any platform, needs [Rust](https://rustup.rs)):
 
   ```bash

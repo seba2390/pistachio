@@ -1029,8 +1029,8 @@ fn status(cx: &mut App) -> AnyElement {
                 format!("Commands run in a sandbox ({}).", backend.label()),
                 success,
                 match backend {
-                    // Why not bubblewrap; on Windows, that the network stays.
-                    Backend::Landlock | Backend::RestrictedToken => status
+                    // Why not bubblewrap; on Windows, what it leaves (reading files, the network).
+                    Backend::Landlock | Backend::LowIntegrity => status
                         .problem
                         .clone()
                         .map(|problem| capitalize(&problem) + "."),

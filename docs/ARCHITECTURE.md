@@ -26,7 +26,8 @@ crates/
   documents/    PDF and Office files as Markdown: the built-in reader, the parsers that can be downloaded
                 (pinned and checked), running one per document, and the pi extension for `read` in Code
   sandbox/      the sandbox for the agent's tools in local Code sessions: settings, rules per project,
-                Seatbelt (macOS), bubblewrap and Landlock (Linux), the helper and its pi extension
+                Seatbelt (macOS), bubblewrap and Landlock (Linux), low integrity (Windows),
+                the helper and its pi extension
                 (which also has `monitor`: commands watched in the background that wake the agent)
   searxng/      a private SearXNG for web search: downloading it on request (pinned and checked), running it,
                 checking one at an address

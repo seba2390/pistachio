@@ -115,7 +115,8 @@ Windows (x86_64, experimental)
   adds Pistachio to the Start menu (and, if you like, the desktop) and uninstalls from Settings →
   Apps. To run it without installing, unzip `pistachio-…-windows-x86_64.zip` and run
   `pistachio.exe`. Windows may warn about an unknown publisher the first time
-  (More info → Run anyway). SSH remotes are untested on Windows, and there is no sandbox yet.
+  (More info → Run anyway). Code sessions' commands run in a sandbox that keeps their changes to
+  the project and your keys hidden, but can't keep them from reading other files or the network.
 
 From source
 : Needs [Rust](https://rustup.rs). Linux also needs the GPUI system libraries listed in

@@ -275,10 +275,11 @@ the project (shares it, in a shared one).
 
 ## Sandbox and the git gate
 
-In Code sessions on this computer (macOS and Linux), the agent's commands run in a sandbox
-(Seatbelt on macOS, bubblewrap or Landlock on Linux), and pi's file tools keep to the same
-rules. Commands see the session's folder and the folders you allow, never your keys, and reach only the
-websites you allow.
+In Code sessions on this computer, the agent's commands run in a sandbox (Seatbelt on macOS,
+bubblewrap or Landlock on Linux, low integrity on Windows), and pi's file tools keep to
+the same rules. Commands see the session's folder and the folders you allow, never your keys, and reach only the
+websites you allow. On Windows the sandbox is weaker: commands can read your other files (not
+the hidden ones) and reach any website.
 
 When the agent needs your logins (`git push` and `pull`, `gh`, signing a commit), a card above
 the message box says exactly what will happen and asks: **Allow**, **Always** (for this

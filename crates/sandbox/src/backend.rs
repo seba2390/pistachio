@@ -1,5 +1,5 @@
 //! Which sandbox this computer can use: Seatbelt on macOS; on Linux bubblewrap, or Landlock
-//! where bubblewrap is missing or can't run; a restricted token on Windows. Checking bubblewrap starts it once, so the result
+//! where bubblewrap is missing or can't run; low integrity on Windows. Checking bubblewrap starts it once, so the result
 //! is kept (`backend.json` in the sandbox's folder) until bubblewrap or the kernel changes.
 
 use std::path::{Path, PathBuf};
@@ -21,7 +21,7 @@ pub enum Backend {
     Landlock,
     /// A restricted copy of the user's token (see [`crate::windows`]).
     #[serde(rename = "windows")]
-    RestrictedToken,
+    LowIntegrity,
 }
 
 impl Backend {
@@ -31,7 +31,7 @@ impl Backend {
             Self::Seatbelt => "macOS Seatbelt",
             Self::Bubblewrap { .. } => "bubblewrap",
             Self::Landlock => "Landlock",
-            Self::RestrictedToken => "a restricted Windows token",
+            Self::LowIntegrity => "Windows' low integrity",
         }
     }
 }
@@ -170,23 +170,25 @@ fn check(exe: &Path) -> Status {
     }
 }
 
-/// The network can't be taken from one program without administrator rights (a firewall rule),
-/// so commands keep it.
+/// What the Windows sandbox leaves: commands read what the user may (low integrity keeps only
+/// writes and hidden paths from them), and the network can't be taken from one program without
+/// administrator rights (a firewall rule).
 #[cfg(windows)]
-pub const WINDOWS_NETWORK: &str = "Windows can't take the network from one program without \
-    administrator rights, so commands can reach any site";
+pub const WINDOWS_LIMITS: &str = "On Windows commands can change only the project and the \
+    folders you allow, and can't read hidden ones, but they can read your other files and reach \
+    any site";
 
 #[cfg(windows)]
 fn check(_exe: &Path) -> Status {
     match crate::windows::works() {
         Ok(()) => Status {
-            backend: Some(Backend::RestrictedToken),
+            backend: Some(Backend::LowIntegrity),
             network: false,
-            problem: Some(WINDOWS_NETWORK.to_owned()),
+            problem: Some(WINDOWS_LIMITS.to_owned()),
             fix: None,
         },
         Err(error) => Status::unavailable(
-            format!("Windows' restricted tokens don't work here: {error}"),
+            format!("Commands can't run at low integrity here: {error}"),
             None,
         ),
     }
