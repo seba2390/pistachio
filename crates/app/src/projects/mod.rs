@@ -7,6 +7,12 @@
 //! ([`Projects::set_next`]), and the session takes the mark when it is made
 //! ([`Projects::take_next`]).
 
+pub mod file_servers;
+pub mod files;
+pub mod google;
+pub mod hosted;
+pub mod shared;
+
 use std::path::{Path, PathBuf};
 
 use gpui_kit::{App, BorrowAppContext as _, Global};

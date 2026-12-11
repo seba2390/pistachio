@@ -56,7 +56,7 @@ impl MainWindow {
             .then(|| session.session_file())
             .flatten()
             .and_then(|file| {
-                crate::shared_projects::session_share(&file, cx).map(|share| (file, share))
+                crate::projects::shared::session_share(&file, cx).map(|share| (file, share))
             });
         let theme = cx.theme();
 

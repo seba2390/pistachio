@@ -18,9 +18,6 @@ mod demo;
 mod device_models;
 mod devices;
 mod document_parsers;
-mod file_servers;
-mod google;
-mod hosted_projects;
 mod hosts;
 mod imaging;
 mod local_models;
@@ -33,13 +30,11 @@ mod panels;
 mod perf;
 mod persist;
 mod pi_place;
-mod project_files;
 mod projects;
 mod remote_ui;
 mod search_server;
 mod security;
 mod settings;
-mod shared_projects;
 mod sidebar;
 mod single_instance;
 mod skills;
@@ -70,7 +65,7 @@ fn main() {
     if let Some(code) = sandbox::cli::run_if_requested() {
         std::process::exit(code);
     }
-    // Started as the file server of shared projects on this device (hosted_projects).
+    // Started as the file server of shared projects on this device (projects::hosted).
     if let Some(code) = fileshare::cli::run_if_requested() {
         std::process::exit(code);
     }
@@ -170,8 +165,8 @@ fn main() {
         imaging::init(cx);
         settings::apply_pi_program(cx);
         cx.set_global(projects::Projects::load());
-        shared_projects::init(cx);
-        project_files::init(cx);
+        projects::shared::init(cx);
+        projects::files::init(cx);
         cx.set_global(ui_state::UiState::load(
             ui_state::UiState::path().as_deref(),
         ));
@@ -192,7 +187,7 @@ fn main() {
             while let Ok(url) = urls_rx.recv().await {
                 cx.update(|cx| {
                     cx.activate(true);
-                    shared_projects::open_url(cx, &url);
+                    projects::shared::open_url(cx, &url);
                 });
             }
         })

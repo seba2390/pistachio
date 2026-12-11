@@ -92,7 +92,7 @@ Everything Pistachio does, in detail. For installation see the [README](../READM
   member: `Leave`, then the project goes to the trash here) or stops sharing it (the owner:
   `DeleteProject` on the device, then it stays here as a local project), after asking.
   Settings → Projects & file sharing also lists this computer and every saved SSH host as cards
-  (`file_servers.rs`: `look_here`/`look_at`, hosts only while connected), with whether the
+  (`projects/file_servers.rs`: `look_here`/`look_at`, hosts only while connected), with whether the
   server runs, its folder and the projects shared from there. A host's card there opens its
   file sharing (connecting quietly; a red box with Open SSH connections when it can't): Running
   or Paused with the version, a Manage menu (Pause/Resume file sharing, Remove file sharing

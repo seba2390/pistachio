@@ -12,9 +12,9 @@ use gpui_kit::component::{ActiveTheme as _, Icon, Sizable as _, h_flex, v_flex};
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
 
-use crate::google::Google;
 use crate::projects::Projects;
-use crate::shared_projects;
+use crate::projects::google::Google;
+use crate::projects::shared;
 use crate::ui::google_button::sign_in_with_google;
 use crate::ui::{AppIcon, QuietButton as _};
 
@@ -270,7 +270,7 @@ impl NewProjectPage {
     /// Makes the project on `server`, the device chosen for it.
     pub fn create_hosted(
         &mut self,
-        server: crate::hosted_projects::Server,
+        server: crate::projects::hosted::Server,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
@@ -280,7 +280,7 @@ impl NewProjectPage {
         let made = std::cell::Cell::new(None);
         let early: std::rc::Rc<std::cell::RefCell<Option<String>>> = std::rc::Rc::default();
         let returned = std::rc::Rc::new(std::cell::Cell::new(false));
-        crate::hosted_projects::create(
+        crate::projects::hosted::create(
             cx,
             &name,
             server,
@@ -292,7 +292,7 @@ impl NewProjectPage {
                         return;
                     };
                     if returned.get() {
-                        shared_projects::notify(
+                        shared::notify(
                             cx,
                             Notification::error(format!(
                                 "Made the project on this computer, but couldn't share it: \
@@ -344,14 +344,14 @@ impl NewProjectPage {
         let made = std::cell::Cell::new(None);
         let early: std::rc::Rc<std::cell::RefCell<Option<String>>> = std::rc::Rc::default();
         let returned = std::rc::Rc::new(std::cell::Cell::new(false));
-        shared_projects::create(cx, &name, |id, name, _| made.set(Some((id, name))), {
+        shared::create(cx, &name, |id, name, _| made.set(Some((id, name))), {
             let (early, returned) = (early.clone(), returned.clone());
             move |result, cx| {
                 let Err(error) = result else {
                     return;
                 };
                 if returned.get() {
-                    shared_projects::notify(
+                    shared::notify(
                         cx,
                         Notification::error(format!(
                             "Made the project on this computer, but couldn't share it: \

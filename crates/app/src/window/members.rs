@@ -18,7 +18,7 @@ use projects::shared::{Access, Member};
 
 use super::MainWindow;
 use crate::projects::Projects;
-use crate::shared_projects;
+use crate::projects::shared;
 use crate::ui::QuietButton as _;
 use crate::ui::dialog::open_form_dialog;
 
@@ -126,7 +126,7 @@ pub(super) fn member_list(id: &str, window: &Window, cx: &App) -> AnyElement {
     let me = if hosted {
         Some(shared.account.clone())
     } else {
-        cx.try_global::<crate::google::Google>()
+        cx.try_global::<crate::projects::google::Google>()
             .and_then(|google| google.account())
             .map(|account| account.email.to_lowercase())
     };
@@ -166,13 +166,13 @@ pub(super) fn member_list(id: &str, window: &Window, cx: &App) -> AnyElement {
                     "Removed from the project"
                 };
                 Rc::new(move |_: &mut Window, cx: &mut App| {
-                    shared_projects::remove_member(cx, &id, email.clone(), move |result, cx| {
+                    shared::remove_member(cx, &id, email.clone(), move |result, cx| {
                         report(handle, result, done, cx);
                     });
                 }) as Rc<dyn Fn(&mut Window, &mut App)>
             };
             if waiting && hosted {
-                let link = crate::hosted_projects::saved_link(cx, &id, &email);
+                let link = crate::projects::hosted::saved_link(cx, &id, &email);
                 let cancel = remove.clone();
                 Some(
                     h_flex()
@@ -202,15 +202,9 @@ pub(super) fn member_list(id: &str, window: &Window, cx: &App) -> AnyElement {
                     access,
                     MenuLook::Plain,
                     move |access, _, cx| {
-                        shared_projects::set_access(
-                            cx,
-                            &id,
-                            email.clone(),
-                            access,
-                            move |r, cx| {
-                                report(handle, r, "Access changed", cx);
-                            },
-                        );
+                        shared::set_access(cx, &id, email.clone(), access, move |r, cx| {
+                            report(handle, r, "Access changed", cx);
+                        });
                     },
                     Some((
                         if waiting {
@@ -376,7 +370,7 @@ impl MainWindow {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        if shared_projects::is_hosted(cx, &id) {
+        if shared::is_hosted(cx, &id) {
             self.prompt_link_invite(id, window, cx);
             return;
         }
@@ -412,7 +406,7 @@ impl MainWindow {
                 }
                 window.close_dialog(cx);
                 let handle = window.window_handle();
-                shared_projects::invite(cx, &id, emails, access, move |result, cx| {
+                shared::invite(cx, &id, emails, access, move |result, cx| {
                     let notification = match result {
                         Ok(1) => Notification::success("Invitation sent"),
                         Ok(count) => Notification::success(format!("{count} invitations sent")),

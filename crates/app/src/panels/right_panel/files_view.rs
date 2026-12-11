@@ -148,8 +148,8 @@ impl FilesView {
     ) -> Vec<AnyElement> {
         // In a conversation in a project: a share button on each file.
         let share_label =
-            crate::project_files::share_target(window.window_handle().window_id(), cx)
-                .and_then(|project| crate::project_files::add_label(project, cx));
+            crate::projects::files::share_target(window.window_handle().window_id(), cx)
+                .and_then(|project| crate::projects::files::add_label(project, cx));
         let theme = cx.theme();
         let (foreground, muted, hover, selected_bg) = (
             theme.foreground,
@@ -273,15 +273,16 @@ impl FilesView {
 
 impl Render for FilesView {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let share_all = crate::project_files::share_target(window.window_handle().window_id(), cx)
-            .and_then(|project| crate::project_files::add_label(project, cx))
-            .map(|label| {
-                if label.starts_with("Share") {
-                    "Share all files"
-                } else {
-                    "Add all files to the project"
-                }
-            });
+        let share_all =
+            crate::projects::files::share_target(window.window_handle().window_id(), cx)
+                .and_then(|project| crate::projects::files::add_label(project, cx))
+                .map(|label| {
+                    if label.starts_with("Share") {
+                        "Share all files"
+                    } else {
+                        "Add all files to the project"
+                    }
+                });
         let border = cx.theme().border;
         match self.tree.root_state() {
             RootState::Loading => placeholder("Loading files…".into(), None, cx),

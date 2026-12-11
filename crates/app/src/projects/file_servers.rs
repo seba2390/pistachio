@@ -60,8 +60,8 @@ impl FileServers {
             set(asked, look, cx);
         };
         match place {
-            Some(host) => crate::hosted_projects::look_at(cx, &host, heard),
-            None => crate::hosted_projects::look_here(cx, heard),
+            Some(host) => crate::projects::hosted::look_at(cx, &host, heard),
+            None => crate::projects::hosted::look_here(cx, heard),
         }
     }
 
@@ -165,7 +165,7 @@ pub fn control(
     type Job = Box<dyn FnOnce() -> Result<Option<String>, String> + Send>;
     let job: Job = match &place {
         Some(host) => {
-            let ssh = crate::hosted_projects::ssh_for(cx, host);
+            let ssh = crate::projects::hosted::ssh_for(cx, host);
             Box::new(move || {
                 ssh.control_fileshare(action)
                     .map_err(|error| error.to_string())

@@ -211,7 +211,7 @@ pub struct PiSession {
     /// The project this conversation is part of (see [`crate::projects`]): local sessions only.
     project: Option<String>,
     /// What the agent wrote in the run under way, for a project whose files join by themselves.
-    made: crate::project_files::Made,
+    made: crate::projects::files::Made,
     /// A teammate's conversation in a shared project: shown, never run.
     theirs: Option<Theirs>,
     process: Option<PiProcess>,
@@ -389,7 +389,7 @@ impl PiSession {
             cwd,
             resumed_from: session_file,
             project,
-            made: crate::project_files::Made::default(),
+            made: crate::projects::files::Made::default(),
             theirs: None,
             process: None,
             client: None,
@@ -521,7 +521,7 @@ impl PiSession {
             cwd,
             resumed_from: None,
             project: None,
-            made: crate::project_files::Made::default(),
+            made: crate::projects::files::Made::default(),
             theirs: None,
             process: None,
             client: None,

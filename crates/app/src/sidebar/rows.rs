@@ -55,7 +55,7 @@ pub fn session_row(
     // Side chats go where their conversation goes; sessions on SSH hosts are in no project.
     let movable = host.is_none() && row.depth == 0;
     let share = movable
-        .then(|| crate::shared_projects::session_share(&session.path, cx))
+        .then(|| crate::projects::shared::session_share(&session.path, cx))
         .flatten();
     let id = SharedString::from(format!(
         "{}{}",
@@ -273,7 +273,7 @@ pub fn session_row(
 fn share_button(
     id: &SharedString,
     session: &Path,
-    share: crate::shared_projects::SessionShare,
+    share: crate::projects::shared::SessionShare,
     cx: &mut Context<Sidebar>,
 ) -> impl IntoElement + use<> {
     let accent = crate::theme::palette(cx).accent;
@@ -292,7 +292,7 @@ fn share_button(
         .on_click(cx.listener(move |_, _, window, cx| {
             window.prevent_default();
             cx.stop_propagation();
-            crate::shared_projects::share_session(cx, &share.project, &session, !share.shared);
+            crate::projects::shared::share_session(cx, &share.project, &session, !share.shared);
         }))
 }
 
@@ -388,7 +388,7 @@ pub fn project_row(
     ));
     let toggle = project_id.clone();
     let project_id_for_tip = project_id.clone();
-    let problem = crate::shared_projects::problem(project, cx);
+    let problem = crate::projects::shared::problem(project, cx);
     let warning = crate::theme::palette(cx).warning;
     let button = |name: &str,
                   icon: Icon,
@@ -524,10 +524,10 @@ pub fn project_row(
 /// Google's sign-in page in the browser) or Try again.
 pub fn sync_problem_row(
     project_id: &str,
-    problem: crate::shared_projects::Problem,
+    problem: crate::projects::shared::Problem,
     cx: &mut Context<Sidebar>,
 ) -> impl IntoElement + use<> {
-    use crate::shared_projects::Fix;
+    use crate::projects::shared::Fix;
     let warning = crate::theme::palette(cx).warning;
     let label = match problem.fix {
         Fix::SignIn => "Sign in",
@@ -560,8 +560,8 @@ pub fn sync_problem_row(
                 .xsmall()
                 .label(label)
                 .on_click(cx.listener(move |_, _, _, cx| match fix {
-                    Fix::SignIn => crate::google::Google::sign_in(cx),
-                    Fix::TryAgain => crate::shared_projects::sync_now(cx),
+                    Fix::SignIn => crate::projects::google::Google::sign_in(cx),
+                    Fix::TryAgain => crate::projects::shared::sync_now(cx),
                 })),
         )
 }
@@ -1214,9 +1214,9 @@ pub fn account_row(
             .tooltip(tip)
             .on_click(move |_, _, cx| {
                 if signing_in {
-                    crate::google::Google::cancel_sign_in(cx);
+                    crate::projects::google::Google::cancel_sign_in(cx);
                 } else {
-                    crate::google::Google::sign_in(cx);
+                    crate::projects::google::Google::sign_in(cx);
                 }
             })
             .into_any_element();
@@ -1287,7 +1287,7 @@ pub fn account_row(
                         .on_click(|_, window, cx| {
                             window.prevent_default();
                             cx.stop_propagation();
-                            crate::google::Google::sign_out(cx);
+                            crate::projects::google::Google::sign_out(cx);
                         }),
                 ),
         )

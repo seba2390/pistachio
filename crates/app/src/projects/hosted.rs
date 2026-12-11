@@ -1,6 +1,6 @@
 //! Shared projects on a device of one's own ([`fileshare`]) instead of Google Drive: syncing
 //! with the file server, making a project there, invitation links, joining from one, and the
-//! members. `shared_projects` calls in here for projects whose [`Shared::hosted`] is set.
+//! members. [`super::shared`] calls in here for projects whose [`Shared::hosted`] is set.
 //!
 //! This Pistachio has one key for every server (`<app dir>/fileshare/key`): that key is who it
 //! is to them, so no account is needed.
@@ -21,7 +21,7 @@ use projects::shared::{self, Hosted, Member, Shared};
 use projects::sync::Direction;
 
 use crate::projects::Projects;
-use crate::shared_projects::notify;
+use crate::projects::shared::notify;
 
 /// This Pistachio's file-sharing client, started the first time it is needed (from a background
 /// thread: starting binds the network).
@@ -94,7 +94,7 @@ fn fileshare(cx: &App) -> Fileshare {
 /// The name this computer's member goes by: the Google account's name, else the user's.
 pub fn my_name(cx: &App) -> String {
     if let Some(account) = cx
-        .try_global::<crate::google::Google>()
+        .try_global::<crate::projects::google::Google>()
         .and_then(|google| google.account())
     {
         return account.label().to_owned();
@@ -497,7 +497,7 @@ fn wait_for(client: &Client, host: &str) -> anyhow::Result<()> {
     Err(last.unwrap_or_else(|| anyhow::anyhow!("the server didn't answer")))
 }
 
-/// Makes project `name` on `server`, the way [`crate::shared_projects::create`] does in Drive:
+/// Makes project `name` on `server`, the way [`crate::projects::shared::create`] does in Drive:
 /// here first (`made` hears its id and name), then there; `done` hears the id, or why it
 /// couldn't be shared.
 pub fn create(
@@ -521,7 +521,7 @@ pub fn create(
         cx.update(|cx| match result {
             Ok(shared) => {
                 Projects::set_shared(cx, &id, Some(shared));
-                crate::shared_projects::sync_all(cx);
+                crate::projects::shared::sync_all(cx);
                 done(Ok(id), cx);
             }
             Err(error) => done(Err(friendly(&error)), cx),
@@ -613,7 +613,7 @@ fn change(
         cx.update(|cx| match result {
             Ok((response, members)) => {
                 if let Some(members) = members {
-                    crate::shared_projects::set_members(cx, &id, members);
+                    crate::projects::shared::set_members(cx, &id, members);
                 }
                 done(Ok(response), cx);
             }
@@ -889,7 +889,7 @@ fn join_now(cx: &mut App, fileshare: Fileshare, link: Link, name: String) {
             Ok(shared) => match Projects::create(cx, &name) {
                 Ok(project) => {
                     Projects::set_shared(cx, &project.id, Some(shared));
-                    crate::shared_projects::sync_all(cx);
+                    crate::projects::shared::sync_all(cx);
                     notify(cx, Notification::info(format!("You joined \"{name}\".")));
                 }
                 Err(error) => notify(cx, Notification::error(error)),

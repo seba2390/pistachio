@@ -395,7 +395,7 @@ fn finished(
     let share = session
         .project()
         .filter(|_| session.host().is_none())
-        .and_then(|project| crate::project_files::add_label(project, cx.app))
+        .and_then(|project| crate::projects::files::add_label(project, cx.app))
         .map(|label| {
             let shared = path.to_string_lossy().into_owned();
             div()

@@ -44,7 +44,7 @@ My Drive/Pistachio/<project name>/   shared with the members as writers or reade
   `members/`, and invited until then. A reader's rounds only download (`Direction::Down`), so
   nothing they change here reaches Drive. The owner changes access with `permissions.update`
   and removes a member with `permissions.delete`.
-- **What joins** (`crates/app/src/project_files.rs`, `projects::tracked`): files come into
+- **What joins** (`crates/app/src/projects/files.rs`, `projects::tracked`): files come into
   `artifacts/` only through Pistachio, never from the agent, which is told just the project's
   name. A file added from elsewhere is recorded in `tracked.json` (its source, MD5, size,
   time) and checked every few seconds: copied again when it changes, renamed when a file with

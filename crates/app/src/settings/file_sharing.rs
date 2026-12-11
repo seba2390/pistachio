@@ -8,7 +8,7 @@ use gpui_kit::component::{ActiveTheme as _, Icon, IconName, Sizable as _, h_flex
 use gpui_kit::*;
 
 use super::view::{SettingsEvent, SettingsView};
-use crate::file_servers::{FileServers, Look, Place, projects_at, summary};
+use crate::projects::file_servers::{FileServers, Look, Place, projects_at, summary};
 use crate::remote_ui::SavedHostAction;
 use crate::ui::{AppIcon, FadingText, QuietButton as _};
 
@@ -125,7 +125,7 @@ fn server_row(
                 });
             }
             (None, Some(folder)) => {
-                let path = crate::hosted_projects::expand_home(folder);
+                let path = crate::projects::hosted::expand_home(folder);
                 cx.reveal_path(&path);
             }
             (None, None) => {}

@@ -195,8 +195,8 @@ impl Sidebar {
                 cx.notify();
             }),
             // A shared project's sync problem, and the account it syncs as.
-            cx.observe_global::<crate::shared_projects::SharedProjects>(|_, cx| cx.notify()),
-            cx.observe_global::<crate::google::Google>(|_, cx| cx.notify()),
+            cx.observe_global::<crate::projects::shared::SharedProjects>(|_, cx| cx.notify()),
+            cx.observe_global::<crate::projects::google::Google>(|_, cx| cx.notify()),
         ];
         let mut subscriptions = subscriptions;
         if let Some(names) = crate::naming::names(cx) {
@@ -322,7 +322,7 @@ impl Sidebar {
             })
             .collect();
         let me = cx
-            .try_global::<crate::google::Google>()
+            .try_global::<crate::projects::google::Google>()
             .and_then(|google| google.account())
             .map_or_else(String::new, |account| account.email.clone());
         self._artifacts_refresh = cx.spawn(async move |this, cx| {
@@ -481,7 +481,7 @@ impl Sidebar {
         let shared = project.shared.as_ref()?;
         if shared.hosted.is_none() {
             let google = cx
-                .try_global::<crate::google::Google>()
+                .try_global::<crate::projects::google::Google>()
                 .filter(|google| google.available())?;
             let (account, signing_in) = (google.account().cloned(), google.signing_in());
             return Some(rows::account_row(account.as_ref(), signing_in, cx));
@@ -493,7 +493,7 @@ impl Sidebar {
             .find(|member| member.email == shared.account)
             .map(|member| member.label().to_owned())
             .filter(|name| !name.trim().is_empty())
-            .unwrap_or_else(|| crate::hosted_projects::my_name(cx));
+            .unwrap_or_else(|| crate::projects::hosted::my_name(cx));
         let device = shared
             .hosted
             .as_ref()
@@ -1129,7 +1129,7 @@ impl Sidebar {
         let mut list = v_flex().w_full().gap_0p5().px_2().pb_3();
         let mut shown = 0;
         for project in &projects {
-            if !crate::shared_projects::shown(project, cx) {
+            if !crate::projects::shared::shown(project, cx) {
                 continue;
             }
             let all: Vec<&SessionSummary> = self
@@ -1157,7 +1157,7 @@ impl Sidebar {
             if project.shared.is_some() {
                 list = list.child(rows::members_row(project, cx));
             }
-            if let Some(problem) = crate::shared_projects::problem(project, cx) {
+            if let Some(problem) = crate::projects::shared::problem(project, cx) {
                 list = list.child(rows::sync_problem_row(&project.id, problem, cx));
             }
             let artifacts = self.artifacts.get(&project.id).cloned().unwrap_or_default();
@@ -1169,9 +1169,9 @@ impl Sidebar {
                 cx,
             ));
             if files_open {
-                let problem = crate::shared_projects::problem(project, cx);
+                let problem = crate::projects::shared::problem(project, cx);
                 let me = cx
-                    .try_global::<crate::google::Google>()
+                    .try_global::<crate::projects::google::Google>()
                     .and_then(|google| google.account())
                     .map(|account| account.email.to_lowercase());
                 let owner = project
@@ -1189,7 +1189,7 @@ impl Sidebar {
                     };
                     // A shared project's file is removed by who added it, or by the owner.
                     let removable = project.shared.is_none()
-                        || (crate::shared_projects::can_write(project, cx)
+                        || (crate::projects::shared::can_write(project, cx)
                             && (artifact.state.tracked || (me.is_some() && me == owner)));
                     list = list.child(rows::artifact_row(
                         &project.id,

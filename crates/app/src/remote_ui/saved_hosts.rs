@@ -119,13 +119,15 @@ fn host_row(
     let muted = cx.theme().muted_foreground;
     let file_sharing = {
         let place = Some(id.clone());
-        let projects = crate::file_servers::projects_at(cx, &place).len();
-        match crate::file_servers::FileServers::look(cx, &place) {
-            Some(crate::file_servers::Look::Found(Some(found))) => Some(if found.running {
-                "File sharing"
-            } else {
-                "File sharing paused"
-            }),
+        let projects = crate::projects::file_servers::projects_at(cx, &place).len();
+        match crate::projects::file_servers::FileServers::look(cx, &place) {
+            Some(crate::projects::file_servers::Look::Found(Some(found))) => {
+                Some(if found.running {
+                    "File sharing"
+                } else {
+                    "File sharing paused"
+                })
+            }
             _ if projects > 0 => Some("File sharing"),
             _ => None,
         }

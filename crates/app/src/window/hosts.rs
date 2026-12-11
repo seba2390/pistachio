@@ -406,8 +406,8 @@ impl MainWindow {
         };
         use remote::fileshare::FileshareAction;
 
-        use crate::file_servers::{FileServers, Look, shared_from, summary};
         use crate::hosts::HostStatus;
+        use crate::projects::file_servers::{FileServers, Look, shared_from, summary};
         use crate::ui::QuietButton as _;
 
         let hosts = crate::hosts::hosts(cx);
@@ -536,7 +536,7 @@ impl MainWindow {
                         let run = {
                             let place = place.clone();
                             move |action: FileshareAction, cx: &mut App| {
-                                crate::file_servers::control(
+                                crate::projects::file_servers::control(
                                     cx,
                                     place.clone(),
                                     action,
@@ -610,7 +610,7 @@ impl MainWindow {
                                 .label("Start file sharing upon device start")
                                 .on_click(move |checked: &bool, window, cx| {
                                     let handle = window.window_handle();
-                                    crate::file_servers::control(
+                                    crate::projects::file_servers::control(
                                         cx,
                                         place.clone(),
                                         FileshareAction::Autostart(*checked),
@@ -814,7 +814,7 @@ impl MainWindow {
     /// as local projects.
     pub(super) fn confirm_remove_file_sharing(
         &mut self,
-        place: crate::file_servers::Place,
+        place: crate::projects::file_servers::Place,
         name: String,
         window: &mut Window,
         cx: &mut Context<Self>,
@@ -822,7 +822,7 @@ impl MainWindow {
         use gpui_kit::component::WindowExt as _;
         use gpui_kit::component::button::ButtonVariant;
 
-        let projects = crate::file_servers::projects_at(cx, &place);
+        let projects = crate::projects::file_servers::projects_at(cx, &place);
         let shared = match projects.len() {
             0 => String::new(),
             1 => format!(
@@ -853,7 +853,7 @@ impl MainWindow {
                 .ok_variant(ButtonVariant::Danger)
                 .on_ok(move |_, window, cx| {
                     let handle = window.window_handle();
-                    crate::file_servers::control(
+                    crate::projects::file_servers::control(
                         cx,
                         place.clone(),
                         remote::fileshare::FileshareAction::Remove,

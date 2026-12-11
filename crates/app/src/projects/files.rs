@@ -31,7 +31,7 @@ pub fn init(cx: &mut App) {
                 .spawn(async move { look(&folders) })
                 .await;
             if changed {
-                cx.update(crate::shared_projects::sync_all);
+                cx.update(crate::projects::shared::sync_all);
             }
         }
     })
@@ -234,7 +234,7 @@ fn made_files(
 /// What adding a file to project `id` is called: sharing it, in a shared project.
 pub fn add_label(id: &str, cx: &App) -> Option<&'static str> {
     let project = cx.try_global::<Projects>()?.get(id)?;
-    if !crate::shared_projects::can_write(project, cx) {
+    if !crate::projects::shared::can_write(project, cx) {
         return None;
     }
     Some(if project.shared.is_some() {
@@ -277,7 +277,7 @@ pub fn add(cx: &mut App, id: &str, paths: Vec<(PathBuf, Option<String>)>) {
                 );
             }
             if project.shared.is_some() {
-                crate::shared_projects::sync_all(cx);
+                crate::projects::shared::sync_all(cx);
             }
         });
     })
@@ -311,7 +311,7 @@ pub fn remove(cx: &mut App, id: &str, name: String) {
                 );
             }
             if project.shared.is_some() {
-                crate::shared_projects::sync_all(cx);
+                crate::projects::shared::sync_all(cx);
             }
         });
     })

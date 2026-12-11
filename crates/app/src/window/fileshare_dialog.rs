@@ -1,6 +1,6 @@
 //! "Host file sharing locally": where a shared project's files are kept. This device, or
 //! another device, picked from one's saved SSH hosts (or added), as when hosting a model; the
-//! file server is then installed and started there (see [`crate::hosted_projects`]).
+//! file server is then installed and started there (see [`crate::projects::hosted`]).
 
 use std::rc::Rc;
 
@@ -12,7 +12,7 @@ use gpui_kit::*;
 use remote::fileshare::{FileshareSettings, FileshareStatus};
 
 use crate::devices::{self, Device};
-use crate::hosted_projects::{self, Server};
+use crate::projects::hosted::{self, Server};
 use crate::remote_ui::{AddHost, AddHostEvent};
 use crate::ui::devices::{choice_card, device_list, host_detail};
 use crate::ui::{AppIcon, FadingText, QuietButton as _};
@@ -206,8 +206,8 @@ impl FileshareDialog {
             });
         };
         match device.host.clone() {
-            Some(host) => hosted_projects::look_at(cx, &host, heard),
-            None => hosted_projects::look_here(cx, heard),
+            Some(host) => hosted::look_at(cx, &host, heard),
+            None => hosted::look_here(cx, heard),
         }
         self.show_device(device, window, cx);
     }
@@ -335,8 +335,8 @@ impl FileshareDialog {
             }
         };
         match host {
-            Some(host) => hosted_projects::install_on(cx, host, label, settings, on_step, done),
-            None => hosted_projects::install_here(cx, settings, done),
+            Some(host) => hosted::install_on(cx, host, label, settings, on_step, done),
+            None => hosted::install_here(cx, settings, done),
         }
         self.keep_turning(cx);
         cx.notify();

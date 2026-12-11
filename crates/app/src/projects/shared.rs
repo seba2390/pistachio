@@ -18,8 +18,8 @@ use projects::remote::{Remote, RemoteEntry, Round, run_round};
 use projects::shared::{self, DRIVE_MARK, MEMBERS, Member, MemberFile, Shared};
 use projects::sync::Direction;
 
-use crate::google::Google;
 use crate::projects::Projects;
+use crate::projects::google::Google;
 
 /// How often shared projects sync while Pistachio is open.
 const SYNC_EVERY: Duration = Duration::from_secs(30);
@@ -103,7 +103,7 @@ pub fn init(cx: &mut App) {
     if cfg!(test) {
         return;
     }
-    crate::hosted_projects::init(cx);
+    crate::projects::hosted::init(cx);
     // Signing in finishes an invitation opened while signed out. Another account starts
     // afresh: the last one's problems are no longer about it, and it syncs at once.
     cx.observe_global::<Google>(|cx| {
@@ -223,10 +223,10 @@ pub fn sync_all(cx: &mut App) {
     let google = cx.global::<Google>();
     let drive = google.drive().zip(google.account().cloned());
     let fileshare = cx
-        .try_global::<crate::hosted_projects::Fileshare>()
+        .try_global::<crate::projects::hosted::Fileshare>()
         .cloned()
         .unwrap_or_default();
-    let who = crate::hosted_projects::my_name(cx);
+    let who = crate::projects::hosted::my_name(cx);
     let projects = cx.global::<Projects>();
     let jobs: Vec<Job> = projects
         .list()
@@ -266,9 +266,9 @@ pub fn sync_all(cx: &mut App) {
                 jobs.into_iter()
                     .map(|job| {
                         let result = if job.shared.hosted.is_some() {
-                            crate::hosted_projects::sync_one(
+                            crate::projects::hosted::sync_one(
                                 &fileshare,
-                                &crate::hosted_projects::Job {
+                                &crate::projects::hosted::Job {
                                     shared: &job.shared,
                                     artifacts: &job.artifacts,
                                     state: &job.state,
@@ -373,7 +373,7 @@ fn synced(results: Vec<Outcome>, cx: &mut App) {
                     }
                     Failure::Hosted(error) => {
                         log::warn!("syncing project {id}: {error:#}");
-                        crate::hosted_projects::sync_problem(&error)
+                        crate::projects::hosted::sync_problem(&error)
                     }
                 };
                 let new = cx
@@ -624,7 +624,7 @@ pub fn set_access(
     done: impl FnOnce(Result<(), String>, &mut App) + 'static,
 ) {
     if is_hosted(cx, id) {
-        return crate::hosted_projects::set_access(cx, id, email, access, done);
+        return crate::projects::hosted::set_access(cx, id, email, access, done);
     }
     change_member(cx, id, email, done, move |drive, folder, permission| {
         drive.set_role(folder, permission, access.role())
@@ -663,7 +663,7 @@ pub fn remove_member(
         done(result, cx);
     };
     if is_hosted(cx, id) {
-        return crate::hosted_projects::remove(cx, id, email, done);
+        return crate::projects::hosted::remove(cx, id, email, done);
     }
     change_member(cx, id, email, done, |drive, folder, permission| {
         drive.unshare(folder, permission)
@@ -1133,7 +1133,7 @@ fn show_projects(cx: &mut App) {
 pub fn open_url(cx: &mut App, url: &str) {
     if let Some(link) = fileshare::invite::parse(url) {
         show_projects(cx);
-        crate::hosted_projects::join(cx, link);
+        crate::projects::hosted::join(cx, link);
         return;
     }
     match shared::join_target(url) {

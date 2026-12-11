@@ -348,7 +348,7 @@ jobs:
           echo "ASSET=$dir.zip" >> "$GITHUB_ENV"
           echo "PACKAGE_DIR=$dir" >> "$GITHUB_ENV"
       # The installer (packaging/windows/pistachio.iss), from the same files as the zip, which
-      # stays for the app's own updates (updater.rs) and for running without installing.
+      # stays for the app's own updates (crates/updates/src/install.rs) and for running without installing.
       - name: Installer
         shell: pwsh
         run: |

@@ -165,7 +165,7 @@ impl SettingsView {
             }),
             cx.observe(&crate::hosts::hosts(cx), |_, _, cx| cx.notify()),
             // The Google account row.
-            cx.observe_global::<crate::google::Google>(|_, cx| cx.notify()),
+            cx.observe_global::<crate::projects::google::Google>(|_, cx| cx.notify()),
             // The chosen search service's field.
             cx.observe_global_in::<WebSearchState>(window, |_, window, cx| {
                 check_searxng(false, cx);
@@ -867,7 +867,9 @@ impl SettingsView {
                     .title("Saved connections")
                     .item(SettingItem::render(move |_, _, cx| {
                         // Whether file sharing runs on the connected hosts, for their cards.
-                        cx.defer(|cx| crate::file_servers::FileServers::ask_all(cx, false));
+                        cx.defer(|cx| {
+                            crate::projects::file_servers::FileServers::ask_all(cx, false)
+                        });
                         let weak = weak.clone();
                         crate::remote_ui::saved_hosts(
                             move |action, _, cx| {
@@ -1659,7 +1661,7 @@ fn write_pi_settings(path: &Path, defaults: &StartupDefaults) -> std::io::Result
 /// The Google account shared projects use: who is signed in, with Use another account and
 /// Sign out; Google's button when signed out; Cancel while the browser's sign-in page is open.
 pub(super) fn google_account(window: &mut Window, cx: &mut App) -> AnyElement {
-    use crate::google::Google;
+    use crate::projects::google::Google;
     let theme = cx.theme();
     let (muted, danger) = (theme.muted_foreground, theme.danger);
     let Some(google) = cx.try_global::<Google>() else {

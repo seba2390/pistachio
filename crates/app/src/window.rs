@@ -1491,7 +1491,7 @@ impl MainWindow {
 /// Shared (its menu stops sharing; with Everything, all are shared and it only says so).
 fn share_header_button(
     file: PathBuf,
-    share: crate::shared_projects::SessionShare,
+    share: crate::projects::shared::SessionShare,
     cx: &mut Context<MainWindow>,
 ) -> AnyElement {
     let accent = crate::theme::palette(cx).accent;
@@ -1504,7 +1504,7 @@ fn share_header_button(
             .accessibility_label(tip.clone())
             .tooltip(tip)
             .on_click(move |_, _, cx| {
-                crate::shared_projects::share_session(cx, &share.project, &file, true);
+                crate::projects::shared::share_session(cx, &share.project, &file, true);
             })
             .into_any_element();
     }
@@ -1527,7 +1527,7 @@ fn share_header_button(
             let (project, file) = (share.project.clone(), file.clone());
             menu.item(
                 component::menu::PopupMenuItem::new("Stop sharing").on_click(move |_, _, cx| {
-                    crate::shared_projects::share_session(cx, &project, &file, false);
+                    crate::projects::shared::share_session(cx, &project, &file, false);
                 }),
             )
         })
@@ -1777,7 +1777,7 @@ impl Render for MainWindow {
                 .filter(|_| session.host().is_none() && !self.welcome)
                 .map(str::to_owned)
         };
-        crate::project_files::set_share_target(
+        crate::projects::files::set_share_target(
             window.window_handle().window_id(),
             share_target.as_deref(),
             cx,

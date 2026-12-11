@@ -70,7 +70,7 @@ impl MainWindow {
                 window.refresh();
                 let handle = window.window_handle();
                 let (state, input) = (state.clone(), input.clone());
-                crate::hosted_projects::invite_link(
+                crate::projects::hosted::invite_link(
                     cx,
                     &id,
                     who.clone(),
