@@ -96,7 +96,7 @@ function quote(text: string): string {
 function realPath(path: string, cwd: string): string {
   let p = path.trim().replace(/^@/, "");
   if (p === "~") p = homedir();
-  else if (p.startsWith("~/")) p = join(homedir(), p.slice(2));
+  else if (p.startsWith("~/") || (WINDOWS && p.startsWith("~\\"))) p = join(homedir(), p.slice(2));
   p = isAbsolute(p) ? resolve(p) : resolve(cwd, p);
   const rest: string[] = [];
   for (;;) {
@@ -111,7 +111,13 @@ function realPath(path: string, cwd: string): string {
   }
 }
 
-const under = (path: string, root: string) => path === root || path.startsWith(root.endsWith(sep) ? root : root + sep);
+// Windows doesn't tell paths apart by case.
+const WINDOWS = process.platform === "win32";
+const fold = (path: string) => (WINDOWS ? path.toLowerCase() : path);
+const under = (path: string, root: string) => {
+  const [p, r] = [fold(path), fold(root)];
+  return p === r || p.startsWith(r.endsWith(sep) ? r : r + sep);
+};
 
 const READS = new Set(["read", "grep", "find", "ls"]);
 const WRITES = new Set(["write", "edit"]);
@@ -221,6 +227,8 @@ const DENY = "Don't allow";
 
 // Listens for the wrappers in the sandbox. Returns the socket's path, or undefined.
 function startGate(project: () => string, ui: () => any): string | undefined {
+  // The wrappers talk to a Unix socket, which Windows' sandbox has no way to reach yet.
+  if (WINDOWS) return undefined;
   // A socket's path has room for about 100 bytes (104 on macOS); a short folder of this user's
   // otherwise.
   let dir = join(DIR!, "gate");
@@ -813,8 +821,9 @@ export default async function (pi: any) {
     pi.registerTool(bash);
   }
 
-  // Watched commands start like `bash`'s, through the helper, in a process group of their own.
-  registerMonitor(
+  // Watched commands start like `bash`'s, through the helper, in a process group of their own
+  // (which Windows doesn't have, so it has no monitor yet).
+  if (!WINDOWS) registerMonitor(
     pi,
     (command, cwd) =>
       spawn(BIN!, ["--sandbox-tool", "run", "--cwd", cwd, "--", shell, "-c", command], {

@@ -9,6 +9,9 @@ use serde::Deserialize;
 
 /// The tool's name, and the name of the command that stops a watcher.
 pub const TOOL: &str = "monitor";
+/// Where the extension offers it: it stops a watched command's process group, which Windows
+/// doesn't have.
+pub const SUPPORTED: bool = cfg!(unix);
 /// The widget the state comes in, and the custom type of the messages that wake the model.
 pub const KEY: &str = "pistachio-monitor";
 /// How the widget's line starts.

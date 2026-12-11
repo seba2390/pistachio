@@ -68,9 +68,9 @@ jobs:
       - run: cargo test --workspace --locked
 
   windows:
-    name: build + clippy (windows-latest)
-    # Windows support is experimental: everything (including tests) must compile and pass
-    # clippy; the test suite itself runs on macOS and Linux (many tests drive /bin/sh).
+    name: build + clippy + test (windows-latest)
+    # Everything (including tests) must compile and pass clippy. The tests of the crates that
+    # don't drive /bin/sh run too, and the sandbox's own tests run commands in it for real.
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -96,3 +96,57 @@ jobs:
                 target/*/*/build/sherpa-onnx-sys-* target/*/*/.fingerprint/sherpa-onnx-sys-*
             fi
       - run: cargo clippy --workspace --all-targets --locked -- -D warnings
+      - name: Test the sandbox (restricted tokens, for real)
+        run: cargo test -p sandbox --locked
+      # Which other tests pass on Windows yet: reported, not required.
+      - name: Test the rest of the workspace (informational)
+        continue-on-error: true
+        run: cargo test --workspace --locked --no-fail-fast
+
+  ssh-windows:
+    name: SSH from Windows (windows-latest)
+    # SSH sessions on Windows have no connection sharing: one ssh per host holds a tunnel for
+    # the model relay and tells whether the host is connected. This runs the live tunnel test
+    # with Windows' own ssh against an OpenSSH server on the same machine, whose shell is Git
+    # Bash (like a Unix host's).
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
+        with:
+          toolchain: stable
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+      - name: Start an OpenSSH server here, with a key for this user
+        shell: pwsh
+        run: |
+          if (-not (Get-Service sshd -ErrorAction SilentlyContinue)) {
+            Add-WindowsCapability -Online -Name OpenSSH.Server~~~~0.0.1.0 | Out-Null
+          }
+          New-Item -ItemType Directory -Force -Path HKLM:\SOFTWARE\OpenSSH | Out-Null
+          New-ItemProperty -Path HKLM:\SOFTWARE\OpenSSH -Name DefaultShell `
+            -Value 'C:\Program Files\Git\bin\bash.exe' -PropertyType String -Force | Out-Null
+          $ssh = Join-Path $env:USERPROFILE '.ssh'
+          New-Item -ItemType Directory -Force -Path $ssh | Out-Null
+          ssh-keygen -q -t ed25519 -N '' -f (Join-Path $ssh 'id_ed25519')
+          # An administrator's keys are read from here, open only to administrators and SYSTEM.
+          $keys = 'C:\ProgramData\ssh\administrators_authorized_keys'
+          New-Item -ItemType Directory -Force -Path C:\ProgramData\ssh | Out-Null
+          Get-Content (Join-Path $ssh 'id_ed25519.pub') | Set-Content -Encoding ascii $keys
+          icacls $keys /inheritance:r /grant '*S-1-5-32-544:F' /grant 'SYSTEM:F' | Out-Null
+          Start-Service sshd
+          @"
+          Host pistachio-test
+            HostName 127.0.0.1
+            User $env:USERNAME
+            IdentityFile ~/.ssh/id_ed25519
+            StrictHostKeyChecking accept-new
+          "@ | Set-Content -Encoding ascii (Join-Path $ssh 'config')
+          (Get-Command ssh).Source
+          ssh -o BatchMode=yes pistachio-test 'echo connected; uname -s'
+      - name: Live SSH tunnel test
+        env:
+          PISTACHIO_SSH_TEST_HOST: pistachio-test
+          PISTACHIO_SSH_TEST_LOCAL: "1"
+        run: cargo test -p remote --locked --test live -- --ignored live_tunnel --nocapture

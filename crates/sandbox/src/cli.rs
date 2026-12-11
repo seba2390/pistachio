@@ -253,6 +253,12 @@ fn run(dir: &Path, exe: &Path, args: &[OsString]) -> i32 {
             command.env("PATH", joined);
         }
     }
+    #[cfg(windows)]
+    if let Some(policy) = &policy
+        && backend::current(dir, exe).backend == Some(Backend::RestrictedToken)
+    {
+        return crate::windows::run(&command, policy, dir);
+    }
     exec(command, program)
 }
 
@@ -325,6 +331,8 @@ fn sandboxed(
             restrict_self(policy)?;
             Ok(plain(program, args))
         }
+        // Started by [`crate::windows::run`] from this command.
+        Some(Backend::RestrictedToken) => Ok(plain(program, args)),
         None => Ok(plain(program, args)),
     }
 }

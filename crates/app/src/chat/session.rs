@@ -2745,8 +2745,8 @@ pub(crate) fn optional_tool_args(tools: &[String], options: &mut SpawnOptions) {
     let added = tools
         .iter()
         .filter(|tool| pi_config::tools::OPTIONAL_CODE_TOOLS.contains(&tool.as_str()))
-        // `monitor` comes with the sandbox's extension, which loads only where there is one.
-        .filter(|tool| sandbox::SUPPORTED || tool.as_str() != sandbox::monitor::TOOL)
+        // `monitor` comes with the sandbox's extension, which offers it on macOS and Linux.
+        .filter(|tool| sandbox::monitor::SUPPORTED || tool.as_str() != sandbox::monitor::TOOL)
         .map(|tool| format!("+{tool}"))
         .collect::<Vec<_>>();
     if !added.is_empty() {
@@ -2989,7 +2989,7 @@ mod tests {
         assert!(options.extra_args.is_empty(), "nothing when none are on");
         let tools = ["grep", "codemode", "rm-rf-tool", "monitor"].map(str::to_owned);
         super::optional_tool_args(&tools, &mut options);
-        let added = if sandbox::SUPPORTED {
+        let added = if sandbox::monitor::SUPPORTED {
             "+grep,+codemode,+monitor"
         } else {
             "+grep,+codemode"

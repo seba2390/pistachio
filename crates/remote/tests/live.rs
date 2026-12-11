@@ -87,9 +87,13 @@ fn live_tunnel() {
         .or_else(|_| ssh.forward_to(0, &two))
         .unwrap();
     assert_eq!(ask(again), "two");
-    let refused = ssh.forward_to(22, &one).unwrap_err();
-    eprintln!("a privileged port: {refused}");
-    assert!(refused.to_string().contains("refused"), "{refused}");
+    // On this computer (`PISTACHIO_SSH_TEST_LOCAL`, as in CI on Windows) port 22 is sshd's own and
+    // Windows lets a forward share a port, so there is nothing to refuse.
+    if std::env::var_os("PISTACHIO_SSH_TEST_LOCAL").is_none() {
+        let refused = ssh.forward_to(22, &one).unwrap_err();
+        eprintln!("a privileged port: {refused}");
+        assert!(refused.to_string().contains("refused"), "{refused}");
+    }
     assert_eq!(ask(again), "two");
 
     // Closing a forward that is not (or no longer) there changes nothing.
