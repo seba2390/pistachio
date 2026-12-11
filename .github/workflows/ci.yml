@@ -97,7 +97,7 @@ jobs:
             fi
       - run: cargo clippy --workspace --all-targets --locked -- -D warnings
       - name: Test the sandbox (restricted tokens, for real)
-        run: cargo test -p sandbox --locked
+        run: cargo test -p sandbox --locked --no-fail-fast
       # Which other tests pass on Windows yet: reported, not required.
       - name: Test the rest of the workspace (informational)
         continue-on-error: true

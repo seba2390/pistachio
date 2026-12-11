@@ -126,7 +126,7 @@ mod tests {
     #[test]
     fn resolves_links_also_below_missing_folders() {
         let dir = tempfile::tempdir().expect("temp dir");
-        let real = dir.path().canonicalize().expect("canonical");
+        let real = plain(dir.path().canonicalize().expect("canonical"));
         std::fs::create_dir(real.join("target")).expect("mkdir");
         #[cfg(unix)]
         {
