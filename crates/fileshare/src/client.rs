@@ -249,6 +249,38 @@ pub async fn local_endpoint(key: SecretKey, alpns: Vec<Vec<u8>>) -> anyhow::Resu
         .await?)
 }
 
+/// A server on the loopback address with a key of its own, for tests (here and in the app).
+pub struct LocalServer {
+    router: iroh::protocol::Router,
+    pub addr: EndpointAddr,
+}
+
+impl LocalServer {
+    /// Starts answering from `store` on `runtime`.
+    pub fn start(
+        runtime: &Runtime,
+        store: std::sync::Arc<crate::store::Store>,
+    ) -> anyhow::Result<Self> {
+        let mut key = [0u8; 32];
+        getrandom::fill(&mut key)?;
+        let router = runtime.block_on(async {
+            let endpoint = local_endpoint(SecretKey::from_bytes(&key), vec![ALPN.to_vec()]).await?;
+            Ok::<_, anyhow::Error>(crate::server::router(endpoint, store))
+        })?;
+        let addr = router.endpoint().addr();
+        Ok(Self { router, addr })
+    }
+
+    /// Its key, what clients call it by.
+    pub fn host(&self) -> String {
+        self.addr.id.to_string()
+    }
+
+    pub fn stop(self, runtime: &Runtime) {
+        let _ = runtime.block_on(self.router.shutdown());
+    }
+}
+
 /// A server's refusal as an error; anything else as is.
 fn answer(response: Response) -> anyhow::Result<Response> {
     match response {

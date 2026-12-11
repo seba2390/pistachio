@@ -72,6 +72,17 @@ impl Projects {
         })
     }
 
+    /// The project `project` on the file server whose key is `host`.
+    pub fn by_hosted(&self, host: &str, project: &str) -> Option<&Project> {
+        self.list.iter().find(|candidate| {
+            candidate
+                .shared
+                .as_ref()
+                .and_then(|shared| shared.hosted.as_ref())
+                .is_some_and(|hosted| hosted.host == host && hosted.project == project)
+        })
+    }
+
     /// The folder that holds every project.
     pub fn dir(&self) -> Option<PathBuf> {
         self.store.as_ref().map(|store| store.dir().to_path_buf())

@@ -19,6 +19,7 @@ mod device_models;
 mod devices;
 mod document_parsers;
 mod google;
+mod hosted_projects;
 mod hosts;
 mod imaging;
 mod local_models;
