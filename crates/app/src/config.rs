@@ -33,7 +33,7 @@ pub struct AppConfig {
     pub images_dir: PathBuf,
     /// Local models suggested for this computer: engines, models, setups (see [`local_models`]).
     pub local_models_dir: PathBuf,
-    /// Where the skills that come with the app are written (see [`crate::builtin_skills`]).
+    /// Where the skills that come with the app are written (see [`crate::skills::builtin`]).
     pub builtin_skills_dir: PathBuf,
     /// This executable, which runs deep search's web tools for pi and reads documents.
     pub exe: Option<PathBuf>,

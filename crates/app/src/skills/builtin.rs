@@ -7,10 +7,7 @@ use std::io;
 use std::path::{Path, PathBuf};
 
 /// Each skill's name (its folder) and its `SKILL.md`.
-const SKILLS: [(&str, &str); 1] = [(
-    "add-skill",
-    include_str!("builtin_skills/add-skill/SKILL.md"),
-)];
+const SKILLS: [(&str, &str); 1] = [("add-skill", include_str!("builtin/add-skill/SKILL.md"))];
 
 /// Writes the skills into `dir` and returns their folders, for `--skill`.
 pub fn install(dir: &Path) -> io::Result<Vec<PathBuf>> {

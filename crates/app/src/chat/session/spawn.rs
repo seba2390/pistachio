@@ -165,10 +165,10 @@ pub(crate) fn help_tool_env(on: bool, options: &mut SpawnOptions) {
     }
 }
 
-/// `--skill` for each skill that comes with the app (see [`crate::builtin_skills`]). Chats
+/// `--skill` for each skill that comes with the app (see [`crate::skills::builtin`]). Chats
 /// leave them out: they have no tools to act on them.
 pub(super) fn builtin_skill_args(config: &AppConfig, options: &mut SpawnOptions) {
-    match crate::builtin_skills::install(&config.builtin_skills_dir) {
+    match crate::skills::builtin::install(&config.builtin_skills_dir) {
         Ok(folders) => {
             for folder in folders {
                 options.extra_args.extend(["--skill".into(), folder.into()]);
