@@ -149,10 +149,10 @@ fn a_folder_no_longer_open_is_closed_again() {
     let mut policy = world.policy();
     policy.writable.push(world.open.clone());
     let made = show(&world.open.join("made.txt"));
-    assert_eq!(world.cmd(&policy, &format!("echo 1> {made}")), 0);
+    assert_eq!(world.cmd(&policy, &format!("echo one> {made}")), 0);
     policy.writable.pop();
     assert_ne!(
-        world.cmd(&policy, &format!("echo 2> {made}")),
+        world.cmd(&policy, &format!("echo two> {made}")),
         0,
         "still open"
     );
