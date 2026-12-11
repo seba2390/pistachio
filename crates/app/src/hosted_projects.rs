@@ -293,6 +293,81 @@ pub struct Server {
     pub ssh: Option<String>,
 }
 
+/// Installs the file server on the saved SSH host `host` (called `label`) and starts it, with
+/// this Pistachio as the device's owner. `on_step` hears progress; `done` hears the server to
+/// make projects on, once it answers. A build that isn't released sends the server named by
+/// `PISTACHIO_FILESHARE_BIN` instead of downloading the release's.
+pub fn install_on(
+    cx: &mut App,
+    host: remote::HostId,
+    label: String,
+    on_step: impl Fn(String, &mut App) + 'static,
+    done: impl FnOnce(Result<Server, String>, &mut App) + 'static,
+) {
+    let ssh = crate::hosts::hosts(cx)
+        .read(cx)
+        .ssh(&host)
+        .unwrap_or_else(|| {
+            Arc::new(remote::Ssh::new(remote::Target::Alias {
+                alias: host.0.clone(),
+            }))
+        });
+    let fileshare = fileshare(cx);
+    let (steps_tx, steps_rx) = async_channel::unbounded::<String>();
+    cx.spawn(async move |cx| {
+        while let Ok(step) = steps_rx.recv().await {
+            cx.update(|cx| on_step(step, cx));
+        }
+    })
+    .detach();
+    cx.spawn(async move |cx| {
+        let result = cx
+            .background_spawn(async move {
+                let client = fileshare.client()?;
+                let binary = std::env::var_os("PISTACHIO_FILESHARE_BIN")
+                    .map(std::fs::read)
+                    .transpose()?;
+                let installed = ssh
+                    .install_fileshare(fileshare::VERSION, &client.key(), binary, |step| {
+                        let _ = steps_tx.try_send(step.to_owned());
+                    })
+                    .map_err(|error| anyhow::anyhow!("{error}"))?;
+                let _ = steps_tx.try_send("Reaching file sharing".to_owned());
+                drop(steps_tx);
+                wait_for(&client, &installed.id)?;
+                Ok::<_, anyhow::Error>(installed)
+            })
+            .await;
+        cx.update(|cx| {
+            done(
+                result
+                    .map(|installed| Server {
+                        host: installed.id,
+                        device: label,
+                        ssh: Some(host.0),
+                    })
+                    .map_err(|error| friendly(&error)),
+                cx,
+            );
+        })
+    })
+    .detach();
+}
+
+/// Waits until the server `host` answers (a new one takes a moment to be found), up to a
+/// minute.
+fn wait_for(client: &Client, host: &str) -> anyhow::Result<()> {
+    let mut last = None;
+    for _ in 0..4 {
+        match client.call(host, &Request::Hello) {
+            Ok(_) => return Ok(()),
+            Err(error) => last = Some(error),
+        }
+        std::thread::sleep(std::time::Duration::from_secs(2));
+    }
+    Err(last.unwrap_or_else(|| anyhow::anyhow!("the server didn't answer")))
+}
+
 /// Makes project `name` on `server`, the way [`crate::shared_projects::create`] does in Drive:
 /// here first (`made` hears its id and name), then there; `done` hears the id, or why it
 /// couldn't be shared.
