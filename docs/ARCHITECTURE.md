@@ -48,6 +48,11 @@ crates/
                 checking it, installing it into ~/.pistachio/server (with Node.js if needed)
   platform/     the OS: child processes without console windows on Windows (`no_window()`, for
                 every program the app starts there) and Windows' own hardware APIs
+  shell-env/    the user's login-shell environment (PATH, API keys) for the processes the app starts
+  relay/        the model relay: pi on an SSH host uses this computer's models over the connection,
+                its credentials never leaving this computer
+  updates/      the app's own updates: the latest release on GitHub, installing it in place, and
+                what changed since the version that ran before (from CHANGELOG.md)
   app/          the GPUI application (binary `pistachio`)
 ```
 
