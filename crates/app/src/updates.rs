@@ -80,10 +80,14 @@ struct GithubRelease {
     assets: Vec<Asset>,
 }
 
-/// The platform's part of release file names (Linux builds are per architecture).
+/// The platform's part of release file names (macOS and Linux builds are per architecture).
 pub fn platform() -> &'static str {
     if cfg!(target_os = "macos") {
-        "macos"
+        if cfg!(target_arch = "aarch64") {
+            "macos-arm64"
+        } else {
+            "macos-x86_64"
+        }
     } else if cfg!(windows) {
         "windows"
     } else if cfg!(target_arch = "aarch64") {
@@ -169,6 +173,7 @@ mod tests {
         "assets": [
             {"name": "Pistachio-v0.3.0-macos-arm64.zip", "browser_download_url": "https://x/mac.zip",
              "size": 42, "digest": "sha256:86098aca61dd6ca376252c05ece6a1ade9381a1bfa872e36953a5e9aadb0dd5e"},
+            {"name": "Pistachio-v0.3.0-macos-x86_64.zip", "browser_download_url": "https://x/mac-intel.zip"},
             {"name": "pistachio-v0.3.0-linux-aarch64.tar.gz", "browser_download_url": "https://x/linux-arm.tgz"},
             {"name": "pistachio-v0.3.0-linux-x86_64.tar.gz", "browser_download_url": "https://x/linux.tgz"},
             {"name": "pistachio-v0.3.0-windows-x86_64.zip", "browser_download_url": "https://x/win.zip"}
@@ -177,9 +182,14 @@ mod tests {
 
     #[test]
     fn picks_this_platforms_download() {
-        let release = parse_latest(LATEST, "macos").unwrap().unwrap();
+        let release = parse_latest(LATEST, "macos-arm64").unwrap().unwrap();
         assert_eq!(release.version, "0.3.0");
         assert_eq!(release.download_url.as_deref(), Some("https://x/mac.zip"));
+        let intel = parse_latest(LATEST, "macos-x86_64").unwrap().unwrap();
+        assert_eq!(
+            intel.download_url.as_deref(),
+            Some("https://x/mac-intel.zip")
+        );
         let windows = parse_latest(LATEST, "windows").unwrap().unwrap();
         assert_eq!(windows.download_url.as_deref(), Some("https://x/win.zip"));
         let linux = parse_latest(LATEST, "linux-x86_64").unwrap().unwrap();

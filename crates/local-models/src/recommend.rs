@@ -661,6 +661,39 @@ mod tests {
         }
     }
 
+    /// An Intel `MacBook` Pro (2019): llama.cpp's Intel build, on the processor.
+    fn intel_mac(gb: u64) -> Hardware {
+        Hardware {
+            os: Os::Macos,
+            arm64: false,
+            os_version: Some((15, 7)),
+            cpu: "Intel(R) Core(TM) i7-9750H CPU @ 2.60GHz".into(),
+            apple: None,
+            gpu_cores: None,
+            ram: gb * 1_000_000_000,
+            gpu: None,
+            avx512: false,
+            free_disk: Some(500_000_000_000),
+            tools: vec![],
+        }
+    }
+
+    #[test]
+    fn intel_macs_run_models_on_the_processor() {
+        for gb in [8, 16, 32] {
+            let suggestions = suggest(&intel_mac(gb), catalog());
+            check(&suggestions);
+            assert!(
+                !suggestions.is_empty(),
+                "a {gb} GB Intel Mac runs something"
+            );
+            for choice in suggestions.iter().flat_map(|s| s.default.iter()) {
+                assert_eq!(choice.platform, "macos-x64-cpu");
+                assert_eq!(choice.engine.id, "llama-cpp");
+            }
+        }
+    }
+
     #[test]
     fn says_why_a_processor_gets_fewer_suggestions() {
         let mut thinkpad = pc(None, 33);

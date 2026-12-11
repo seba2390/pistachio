@@ -405,10 +405,10 @@ fn install_mac(
     result
 }
 
-/// The release's file for macOS: Apple Silicon only since 0.4.7 (0.4.6 was the last universal
-/// build).
+/// The release's file for this Mac: one per architecture (Apple Silicon only from 0.4.7 to
+/// 0.7.7, Intel again from 0.7.8; 0.4.6 was the last universal build).
 fn mac_asset_name(version: &str) -> String {
-    format!("Pistachio-v{version}-macos-arm64.zip")
+    format!("Pistachio-v{version}-{}.zip", crate::updates::platform())
 }
 
 /// The folder Homebrew downloads to.

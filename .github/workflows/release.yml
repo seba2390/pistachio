@@ -43,10 +43,20 @@ jobs:
         run: gh workflow run release-retry.yml --ref "$REF" -f run_id="$RUN_ID"
 
   macos:
-    # Apple Silicon only: Intel Macs are not built for since 0.4.7 (0.4.6 was the last
-    # universal release). The zip's name says so, which also keeps updaters from 0.4.6 and
-    # earlier, which look for the `-macos-universal.zip`, from installing it on an Intel Mac.
-    name: macOS (Apple Silicon)
+    # One zip per architecture, both built on Apple Silicon: `-macos-arm64.zip` and, again since
+    # 0.7.8, `-macos-x86_64.zip` for Intel Macs (0.4.7 to 0.7.7 were Apple Silicon only, 0.4.6
+    # the last universal build). Updaters from 0.4.6 and earlier look for `-macos-universal.zip`.
+    name: macOS (${{ matrix.label }})
+    strategy:
+      fail-fast: true
+      matrix:
+        include:
+          - arch: arm64
+            target: aarch64-apple-darwin
+            label: Apple Silicon
+          - arch: x86_64
+            target: x86_64-apple-darwin
+            label: Intel
     runs-on: macos-latest
     timeout-minutes: 90
     steps:
@@ -54,11 +64,11 @@ jobs:
       - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
         with:
           toolchain: stable
-      - run: rustup target add aarch64-apple-darwin
+      - run: rustup target add ${{ matrix.target }}
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         id: cache
         with:
-          shared-key: release-macos
+          shared-key: release-macos-${{ matrix.arch }}
           save-if: false
       # sherpa-onnx-sys downloads its prebuilt libraries into target/sherpa-onnx-prebuilt and
       # skips the download whenever that folder's lib/ exists. rust-cache keeps the folder and
@@ -82,7 +92,7 @@ jobs:
         env:
           PISTACHIO_GOOGLE_CLIENT_ID: ${{ secrets.PISTACHIO_GOOGLE_CLIENT_ID }}
           PISTACHIO_GOOGLE_CLIENT_SECRET: ${{ secrets.PISTACHIO_GOOGLE_CLIENT_SECRET }}
-        run: script/ci-build.sh --release --locked --target aarch64-apple-darwin
+        run: script/ci-build.sh --release --locked --target ${{ matrix.target }}
       - name: Build report
         if: always()
         shell: bash
@@ -92,29 +102,56 @@ jobs:
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
-          name: build-log-macos
+          name: build-log-macos-${{ matrix.arch }}
           path: target/ci-logs
           if-no-files-found: ignore
           retention-days: 14
       - name: Bundle Pistachio.app
         run: |
           mkdir -p target/release
-          cp target/aarch64-apple-darwin/release/pistachio target/release/pistachio
+          cp target/${{ matrix.target }}/release/pistachio target/release/pistachio
+          # The binary is for this zip's architecture only.
+          test "$(lipo -archs target/release/pistachio)" = "${{ matrix.arch }}"
           script/bundle-macos.sh release
           res=target/release/Pistachio.app/Contents/Resources
           cp LICENSE-MIT LICENSE-APACHE "$res/"
-          python3 script/third-party-licenses.py aarch64-apple-darwin > "$res/THIRD-PARTY-LICENSES.txt"
+          python3 script/third-party-licenses.py ${{ matrix.target }} > "$res/THIRD-PARTY-LICENSES.txt"
           codesign --force --sign - target/release/Pistachio.app
-          name="Pistachio-${GITHUB_REF_NAME}-macos-arm64.zip"
+          name="Pistachio-${GITHUB_REF_NAME}-macos-${{ matrix.arch }}.zip"
           (cd target/release && ditto -c -k --keepParent Pistachio.app "$name")
           echo "ASSET=target/release/$name" >> "$GITHUB_ENV"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: asset-macos
+          name: asset-macos-${{ matrix.arch }}
           path: ${{ env.ASSET }}
           # Publish needs them only in this run; the release keeps them (and doesn't count
           # toward the Actions storage quota, which 90 days of copies filled).
           retention-days: 1
+
+  macos-intel-check:
+    # The Intel build on an Intel Mac: it starts, links what it needs and finds its sandbox.
+    name: macOS (Intel) runs on an Intel Mac
+    needs: macos
+    runs-on: macos-15-intel
+    timeout-minutes: 20
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: asset-macos-x86_64
+          path: dist
+      - name: Unpack and run it
+        run: |
+          cd dist
+          ditto -x -k Pistachio-*-macos-x86_64.zip .
+          app=Pistachio.app/Contents/MacOS/pistachio
+          file "$app"
+          test "$(uname -m)" = x86_64
+          test "$(lipo -archs "$app")" = x86_64
+          otool -L "$app"
+          # The sandbox's helper: the binary loads, then checks Seatbelt (no window).
+          status=$("$app" --sandbox-tool status)
+          echo "$status"
+          echo "$status" | grep -q '"kind":"seatbelt"'
 
   linux:
     name: Linux (${{ matrix.arch }})
@@ -355,7 +392,7 @@ jobs:
 
   publish:
     name: Publish release
-    needs: [macos, linux, linux-displays, windows]
+    needs: [macos, macos-intel-check, linux, linux-displays, windows]
     if: startsWith(github.ref, 'refs/tags/')
     runs-on: ubuntu-latest
     env:
@@ -387,18 +424,19 @@ jobs:
           TAP_KEY: ${{ secrets.HOMEBREW_TAP_DEPLOY_KEY }}
         run: |
           version="${GITHUB_REF_NAME#v}"
-          sha=$(sha256sum "dist/Pistachio-${GITHUB_REF_NAME}-macos-arm64.zip" | cut -d' ' -f1)
+          sha() { sha256sum "dist/Pistachio-${GITHUB_REF_NAME}-macos-$1.zip" | cut -d' ' -f1; }
+          arm=$(sha arm64)
+          intel=$(sha x86_64)
           mkdir -p ~/.ssh
           printf '%s\n' "$TAP_KEY" > ~/.ssh/tap && chmod 600 ~/.ssh/tap
           export GIT_SSH_COMMAND="ssh -i ~/.ssh/tap -o StrictHostKeyChecking=accept-new"
           git clone --depth 1 git@github.com:seba2390/homebrew-tap.git tap
           cd tap
-          sed -i -E "s/^  version \".*\"/  version \"$version\"/; s/^  sha256 \".*\"/  sha256 \"$sha\"/" Casks/pistachio.rb
-          # Apple Silicon only since 0.4.7: the cask's file name, and brew refuses Intel Macs
-          # (which keep 0.4.6) instead of installing an app they can't run.
-          perl -0pi -e 's/-macos-universal\.zip/-macos-arm64.zip/g;
-            s/^  depends_on macos: /  depends_on arch: :arm64\n  depends_on macos: /m
-              unless /^  depends_on arch: :arm64$/m' Casks/pistachio.rb
+          # The cask comes from packaging/homebrew/pistachio.rb (one download per architecture),
+          # without the comment that says so.
+          sed -e "s/@VERSION@/$version/" -e "s/@SHA256_ARM64@/$arm/" -e "s/@SHA256_X86_64@/$intel/" \
+            -e '/^#/d' ../packaging/homebrew/pistachio.rb > Casks/pistachio.rb
+          ruby -c Casks/pistachio.rb
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git commit -am "pistachio $version" && git push
