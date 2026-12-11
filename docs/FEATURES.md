@@ -93,6 +93,27 @@ Everything Pistachio does, in detail. For installation see the [README](../READM
   opens the Projects tab first. On Windows and Linux a link opened while
   Pistachio runs goes to it over a socket in the app folder (a loopback port and token on
   Windows) instead of starting a second copy.
+- **Shared projects on one's own device**: New project → Shared → Host file sharing locally
+  (beside Share files with Google) opens a dialog like Add model → Locally hosted: This device,
+  or Another device from the saved SSH hosts (or Add device), then the device's page (online
+  light; the folder, largest file in GB, days deleted files are kept, start with the device;
+  filled in from how it is set up there). The `fileshare` crate's server
+  (`pistachio-fileshare`; on this device the app itself, `pistachio --fileshare serve`) keeps
+  each project's files, members and invitations in its folder and answers over iroh (ALPN
+  `pistachio/fileshare/1`, length-prefixed JSON frames, file bytes streamed), checking every
+  request against the caller's key. Files only through cap-std handles to the project's folder;
+  the server confines itself with the app's sandbox (Landlock, Seatbelt by starting again under
+  sandbox-exec, Windows' restricted token with low integrity). Installed over SSH into
+  `~/.pistachio/fileshare` without root (the release's build, SHA-256 checked, or one the app
+  sends with `PISTACHIO_FILESHARE_BIN`), started with setsid, again at boot with a crontab
+  `@reboot` line or a log-on task; on this device a launch agent, crontab line or log-on task.
+  Each Pistachio has its own key (`fileshare/key` in the app folder). The + opens a link
+  invite: name and access → `join.html#host=<key>&invite=<secret>` (the secret stays in the
+  browser; the server keeps its SHA-256), one use, one device, 7 days, copied at once; waiting
+  ones show their days left, can be copied again (this computer keeps their links) or
+  cancelled. Members are listed by name with when they joined. New project → Shared → Have an
+  invite link? takes a pasted link. Sync runs through the same rounds as Drive's, every 30
+  seconds.
 - Left sidebar with a **Chat | Code | Projects** switch (⌘1 / ⌘2 / ⌘3):
   - **Code**: the coding agent in a folder; sessions are grouped under their folder
     (collapsible, "+" for a new session there), including ones started from the terminal. A new

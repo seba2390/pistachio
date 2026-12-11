@@ -1,6 +1,6 @@
 # Privacy policy
 
-Last updated: 10 December 2026.
+Last updated: 11 December 2026.
 
 Pistachio is a desktop app that runs on your computer. Its makers run no server for it: nothing
 you do in Pistachio is sent to them, and they collect no data about you.
@@ -18,6 +18,17 @@ pi, the way pi itself does, under those providers' own terms. Pistachio also con
 
 After a crash, Pistachio offers to report it as a GitHub issue that you read and post
 yourself; the app sends nothing.
+
+## Shared projects on a device of your own
+
+A shared project kept on a device of your own (**Host file sharing locally**) uses no account.
+Its files go only to that device and to the computers of the people you invite, end to end
+encrypted. To find each other, the devices use [iroh](https://iroh.computer): each Pistachio
+and each file server has a key, and n0 (iroh's makers) runs public servers where a key's current
+network address can be looked up, and relays that pass encrypted traffic along when two devices
+can't connect directly. These see which keys connect and when, and network addresses, but not
+the files or who you are. An invitation link's secret stays after the `#` in the link, which
+browsers don't send to the docs site that opens Pistachio.
 
 ## Google accounts and Google Drive
 

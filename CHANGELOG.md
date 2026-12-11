@@ -6,6 +6,20 @@ All notable changes to PI-gui are listed here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- **Shared projects on a device of your own.** New project → Shared has **Host file sharing
+  locally** next to **Share files with Google**: keep a shared project's files on this computer
+  or one of your SSH devices, such as a home server, with no Google account for anyone.
+  Pistachio installs a small file server there without administrator rights, with the folder,
+  largest file, how long deleted files are kept and whether it starts with the device as you
+  choose. The members' Pistachios reach it directly, end to end encrypted, with no open port or
+  VPN. The server can reach only its own folder: files are opened only through the project's
+  folder, and the operating system's sandbox keeps it there. Invite with a link for one person
+  (one use, one device, 7 days), copied at once; waiting invitations can be copied again or
+  cancelled, and removing someone takes effect at once. A link opens Pistachio, or paste it in
+  New project → Shared → **Have an invite link?**. Fixes #98.
+
 ### Changed
 
 - Inside: the release script marks a draft pull request ready before it turns on auto-merge,
