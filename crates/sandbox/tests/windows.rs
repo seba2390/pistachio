@@ -160,7 +160,7 @@ fn a_folder_no_longer_open_is_closed_again() {
         std::fs::read_to_string(world.open.join("made.txt"))
             .expect("made")
             .trim(),
-        "1"
+        "one"
     );
 }
 
