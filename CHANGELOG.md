@@ -6,6 +6,11 @@ All notable changes to PI-gui are listed here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- **New project no longer jumps.** Choosing Shared kept moving the π, the title and the name
+  field up; they now stay where they are, and Shared's choices appear below them.
+
 ## [0.8.0] - 2026-12-11
 
 ### Added
