@@ -1202,5 +1202,7 @@ fn web_status(
     status
 }
 
+#[cfg(all(test, unix))]
+mod fake_pi_tests;
 #[cfg(test)]
 mod tests;

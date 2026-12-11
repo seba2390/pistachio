@@ -8,7 +8,7 @@ use gpui_kit::{AppContext as _, Entity, Subscription, TestAppContext};
 use pi_rpc::protocol::{ImageContent, ThinkingLevel};
 use transcript::{BashItem, BashStatus, ItemKind, NoticeKind, RunStatus};
 
-use super::session::{Lifecycle, PiSession, SessionEvent};
+use super::{Lifecycle, PiSession, SessionEvent};
 use crate::config::AppConfig;
 
 /// A session on the fake pi, and what it emitted so far.
