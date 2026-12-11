@@ -9,7 +9,7 @@ use pi_config::providers::BuiltIn;
 
 use super::probe::{self, KeyCheck};
 use super::{ModelsDialog, ModelsDialogEvent, Screen, bottom, count, label};
-use crate::ui::QuietButton as _;
+use widgets::QuietButton as _;
 
 pub(super) struct KeyScreen {
     provider: &'static BuiltIn,
@@ -233,7 +233,7 @@ impl ModelsDialog {
             .children(screen.error.clone().map(|error| {
                 div()
                     .text_xs()
-                    .text_color(crate::theme::palette(cx).error)
+                    .text_color(widgets::theme::palette(cx).error)
                     .child(error)
             }))
             .child(

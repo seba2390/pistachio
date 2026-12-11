@@ -19,8 +19,8 @@ use projects::shared::{Access, Member};
 use super::MainWindow;
 use crate::projects::Projects;
 use crate::projects::shared;
-use crate::ui::QuietButton as _;
-use crate::ui::dialog::open_form_dialog;
+use widgets::QuietButton as _;
+use widgets::dialog::open_form_dialog;
 
 /// What the invite dialog holds while it is open.
 #[derive(Default)]
@@ -61,8 +61,8 @@ pub(super) enum MenuLook {
 /// The icon of an access: a pencil for editing, an eye for viewing.
 fn access_icon(access: Access) -> Icon {
     Icon::from(match access {
-        Access::Write => crate::ui::AppIcon::Pencil,
-        Access::Read => crate::ui::AppIcon::Eye,
+        Access::Write => widgets::AppIcon::Pencil,
+        Access::Read => widgets::AppIcon::Eye,
     })
 }
 
@@ -138,7 +138,7 @@ pub(super) fn member_list(id: &str, window: &Window, cx: &App) -> AnyElement {
     let now = fileshare::now();
     let theme = cx.theme();
     let (foreground, muted, border) = (theme.foreground, theme.muted_foreground, theme.border);
-    let blue = crate::theme::palette(cx).info;
+    let blue = widgets::theme::palette(cx).info;
     let handle = window.window_handle();
     let mut list = v_flex();
     for member in &shared.members {
@@ -178,7 +178,7 @@ pub(super) fn member_list(id: &str, window: &Window, cx: &App) -> AnyElement {
                     h_flex()
                         .gap_3()
                         .children(link.map(|link| {
-                            crate::ui::CopyButton::new(
+                            widgets::CopyButton::new(
                                 SharedString::from(format!("copy:{email}")),
                                 link,
                             )
@@ -385,7 +385,7 @@ impl MainWindow {
             InputState::new(window, cx).placeholder("Add people by email: ann@gmail.com")
         });
         let invite: Rc<RefCell<Invite>> = Rc::default();
-        let send: crate::ui::dialog::Submit = {
+        let send: widgets::dialog::Submit = {
             let (invite, input, id) = (invite.clone(), input.clone(), id.clone());
             Rc::new(move |window, cx| {
                 let text = input.read(cx).value().to_string();
@@ -438,7 +438,7 @@ impl MainWindow {
             .detach();
         let focus = input.focus_handle(cx);
         open_form_dialog(Some(focus), window, cx, move |dialog, window, cx| {
-            let (theme, accent) = (cx.theme(), crate::theme::palette(cx).accent);
+            let (theme, accent) = (cx.theme(), widgets::theme::palette(cx).accent);
             let (muted, danger, border, chip_bg, foreground) = (
                 theme.muted_foreground,
                 theme.danger,

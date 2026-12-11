@@ -271,7 +271,7 @@ impl Bench {
         cx: &mut AsyncWindowContext,
     ) -> Result<()> {
         for summary in sessions.iter().take(12) {
-            let Some((bounds, _)) = crate::demo::lookup(&row_mark(summary)) else {
+            let Some((bounds, _)) = widgets::marks::lookup(&row_mark(summary)) else {
                 continue;
             };
             self.hover(bounds.center(), "hover: sidebar row", cx)?;
@@ -340,7 +340,7 @@ impl Bench {
         })
     }
 
-    /// Clicks the middle of mark `id` (see [`crate::demo::mark`]), timed as `name`; returns
+    /// Clicks the middle of mark `id` (see [`widgets::marks::mark`]), timed as `name`; returns
     /// when the click was dispatched.
     async fn click_mark(
         &self,
@@ -350,7 +350,7 @@ impl Bench {
     ) -> Result<Instant> {
         let start = Instant::now();
         let bounds = loop {
-            if let Some((bounds, _)) = crate::demo::lookup(id)
+            if let Some((bounds, _)) = widgets::marks::lookup(id)
                 && bounds.size.width > px(0.)
             {
                 break bounds;

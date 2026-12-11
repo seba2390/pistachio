@@ -105,9 +105,9 @@ impl TextSize {
 pub struct AppSettings {
     pub theme: ThemeChoice,
     /// The palette for code (syntax colors only; the rest of the theme is unchanged).
-    pub code_colors: crate::code_colors::CodeColors,
+    pub code_colors: widgets::code_colors::CodeColors,
     /// How a working agent is shown (chat and sidebar).
-    pub working_indicator: crate::ui::spinner::IndicatorStyle,
+    pub working_indicator: widgets::spinner::IndicatorStyle,
     pub text_size: TextSize,
     /// Open the last session of the start mode (on this computer or an SSH host) at start,
     /// instead of the welcome screen.
@@ -159,8 +159,8 @@ impl Default for AppSettings {
     fn default() -> Self {
         Self {
             theme: ThemeChoice::default(),
-            code_colors: crate::code_colors::CodeColors::default(),
-            working_indicator: crate::ui::spinner::IndicatorStyle::default(),
+            code_colors: widgets::code_colors::CodeColors::default(),
+            working_indicator: widgets::spinner::IndicatorStyle::default(),
             text_size: TextSize::default(),
             reopen_last_session: false,
             background_notifications: true,
@@ -412,7 +412,7 @@ mod tests {
         let path = dir.path().join("nested/settings.json");
         let settings = AppSettings {
             text_size: TextSize::Large,
-            code_colors: crate::code_colors::CodeColors::Gruvbox,
+            code_colors: widgets::code_colors::CodeColors::Gruvbox,
             skipped_version: Some("0.3.0".into()),
             ..AppSettings::default()
         };

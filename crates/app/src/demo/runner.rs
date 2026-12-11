@@ -11,11 +11,12 @@ use anyhow::{Context as _, Result, bail};
 use gpui_kit::*;
 use serde_json::{Value, json};
 
+use super::DemoCursor;
 use super::script::{ModeName, Step, Storyboard, ThemeName, WebName};
-use super::{DemoCursor, lookup};
 use crate::chat::session::{Lifecycle, PiSession};
 use crate::settings::{AppSettings, ThemeChoice};
 use crate::window::MainWindow;
+use widgets::marks::lookup;
 
 const FRAME: Duration = Duration::from_millis(16);
 /// How long a control may take to appear (a menu opening, a panel loading).

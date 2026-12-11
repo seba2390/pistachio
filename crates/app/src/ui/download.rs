@@ -12,10 +12,10 @@ use gpui_kit::{
     App, Div, IntoElement as _, ParentElement as _, SharedString, Styled as _, Window, div, px,
 };
 
-use super::dialog::open_form_dialog;
-use super::{AppIcon, QuietButton as _};
 use crate::model_store::size_label;
-use crate::theme::palette;
+use widgets::dialog::open_form_dialog;
+use widgets::theme::palette;
+use widgets::{AppIcon, QuietButton as _};
 
 /// One thing that is downloaded.
 pub struct Part {
@@ -59,7 +59,7 @@ impl Details {
         let parts = self.parts.iter().enumerate().map(|(ix, part)| {
             let name = match &part.link {
                 Some(url) => {
-                    super::web_link(("download-part", ix), part.name.clone(), url.clone(), cx)
+                    widgets::web_link(("download-part", ix), part.name.clone(), url.clone(), cx)
                         .text_sm()
                         .into_any_element()
                 }
@@ -494,8 +494,8 @@ mod tests {
     use gpui_kit::TestAppContext;
 
     use super::{Details, Part, ask_to_download, download_label};
-    use crate::ui::AppIcon;
-    use crate::ui::dialog::testing::{click, draw, is_open, press, window};
+    use widgets::AppIcon;
+    use widgets::dialog::testing::{click, draw, is_open, press, window};
 
     #[test]
     fn speed_and_time_left() {

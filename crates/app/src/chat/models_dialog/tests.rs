@@ -11,8 +11,8 @@ use super::{ModelsDialog, Open, Place, Screen, count, grouped};
 use crate::config::AppConfig;
 use crate::hosts::{Hosts, HostsHandle};
 use crate::pi_place::PiPlace;
-use crate::ui::dialog::open_form_dialog;
-use crate::ui::dialog::testing::{click, draw, is_open, press, window};
+use widgets::dialog::open_form_dialog;
+use widgets::dialog::testing::{click, draw, is_open, press, window};
 
 /// The dialog on a models.json in `dir` that says `text`.
 fn open<'a>(

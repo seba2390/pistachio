@@ -16,8 +16,8 @@ use transcript::{Image, ToolBlock, ToolStatus, format_duration};
 
 use super::images;
 use super::session::PiSession;
-use crate::theme::Palette;
-use crate::ui::AppIcon;
+use widgets::AppIcon;
+use widgets::theme::Palette;
 
 /// The widest the picture is shown.
 const MAX_WIDTH: f32 = 384.;
@@ -137,7 +137,7 @@ pub fn render(tool: &ToolBlock, cx: &CardContext<'_>) -> AnyElement {
                 .text_color(if running {
                     cx.palette
                         .accent
-                        .opacity(crate::ui::spinner::running_opacity())
+                        .opacity(widgets::spinner::running_opacity())
                 } else if tool.status == ToolStatus::Failed {
                     cx.palette.error
                 } else {
@@ -289,7 +289,7 @@ fn request(tool: &ToolBlock, prompt: &str, cx: &CardContext<'_>) -> AnyElement {
                 .text_color(cx.muted)
                 .child(div().flex_1().child("The prompt the model sent"))
                 .child(
-                    crate::ui::CopyButton::new(
+                    widgets::CopyButton::new(
                         ElementId::Name(format!("{:?}-copy-prompt", cx.id).into()),
                         prompt.to_owned(),
                     )
@@ -341,7 +341,7 @@ fn picture(
         return None;
     }
     // While it draws, the picture itself breathes, in step with the other running indicators.
-    let breath = crate::ui::spinner::running_opacity();
+    let breath = widgets::spinner::running_opacity();
     let pulse = 0.62 + 0.38 * breath;
     let Some(preview) = tool.images.last().and_then(images::decoded) else {
         return Some(

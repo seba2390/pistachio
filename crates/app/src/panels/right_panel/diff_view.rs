@@ -24,7 +24,7 @@ use gpui_kit::*;
 
 use super::diff_lines::{self, LineKind, ParsedDiff};
 use super::diff_model::{DiffModel, DiffRow, FileEntry, LoadedStatus, Note, Phase, Summary, Tone};
-use crate::theme::palette;
+use widgets::theme::palette;
 
 const FILE_ROW_HEIGHT: Pixels = px(30.);
 const LINE_HEIGHT: Pixels = px(20.);
@@ -301,7 +301,7 @@ fn render_file(
     cx: &mut Context<DiffView>,
 ) -> AnyElement {
     let clicked = entry.clone();
-    let probe = crate::demo::probe(format!("diff-file:{}", entry.path().display()));
+    let probe = widgets::marks::probe(format!("diff-file:{}", entry.path().display()));
     h_flex()
         .id(("diff-file", ix))
         .relative()
@@ -518,7 +518,7 @@ impl Render for DiffView {
                     .track_scroll(&self.scroll),
                 )
                 .child(Scrollbar::vertical(&self.scroll))
-                .children(crate::demo::probe("diff-list"))
+                .children(widgets::marks::probe("diff-list"))
                 .into_any_element(),
         }
     }

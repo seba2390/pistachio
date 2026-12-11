@@ -15,8 +15,8 @@ use remote::HostId;
 
 use super::{Activity, RowTitle, Sidebar, SidebarEvent};
 use crate::config::AppConfig;
-use crate::ui::QuietButton as _;
-use crate::ui::{AppIcon, relative_time};
+use widgets::QuietButton as _;
+use widgets::{AppIcon, relative_time};
 
 /// How much further each level of side chats starts its text.
 const SIDE_STEP: f32 = 22.;
@@ -45,7 +45,7 @@ pub fn session_row(
     let session = row.session;
     let active = sidebar.is_active(host, &session.path);
     let activity = sidebar.activity(host, &session.path);
-    let colors = crate::theme::palette(cx);
+    let colors = widgets::theme::palette(cx);
     let theme = cx.theme();
     let (hover_bg, active_bg) = (theme.secondary_hover, theme.accent);
     let host = host.cloned();
@@ -104,7 +104,7 @@ pub fn session_row(
         .hover(|style| style.bg(hover_bg))
         .on_click(cx.listener(move |_, _, _, cx| cx.emit(open.clone())))
         .when(host.is_none(), |this| {
-            this.children(crate::demo::probe(format!(
+            this.children(widgets::marks::probe(format!(
                 "session:{}",
                 session.path.display()
             )))
@@ -127,7 +127,7 @@ pub fn session_row(
         )
         // A working agent: its indicator, before the name.
         .when(activity == Some(Activity::Working), |this| {
-            this.child(crate::ui::spinner::working_indicator(
+            this.child(widgets::spinner::working_indicator(
                 cx.global::<crate::settings::AppSettings>()
                     .working_indicator,
                 px(9.),
@@ -276,7 +276,7 @@ fn share_button(
     share: crate::projects::shared::SessionShare,
     cx: &mut Context<Sidebar>,
 ) -> impl IntoElement + use<> {
-    let accent = crate::theme::palette(cx).accent;
+    let accent = widgets::theme::palette(cx).accent;
     let (tip, icon) = if share.shared {
         ("Stop sharing".to_owned(), AppIcon::Users)
     } else {
@@ -389,7 +389,7 @@ pub fn project_row(
     let toggle = project_id.clone();
     let project_id_for_tip = project_id.clone();
     let problem = crate::projects::shared::problem(project, cx);
-    let warning = crate::theme::palette(cx).warning;
+    let warning = widgets::theme::palette(cx).warning;
     let button = |name: &str,
                   icon: Icon,
                   label: &'static str,
@@ -528,7 +528,7 @@ pub fn sync_problem_row(
     cx: &mut Context<Sidebar>,
 ) -> impl IntoElement + use<> {
     use crate::projects::shared::Fix;
-    let warning = crate::theme::palette(cx).warning;
+    let warning = widgets::theme::palette(cx).warning;
     let label = match problem.fix {
         Fix::SignIn => "Sign in",
         Fix::TryAgain => "Try again",
@@ -955,7 +955,7 @@ pub fn artifact_row(
     now: SystemTime,
     cx: &mut Context<Sidebar>,
 ) -> impl IntoElement + use<> {
-    let colors = crate::theme::palette(cx);
+    let colors = widgets::theme::palette(cx);
     let (success, danger) = (colors.success, colors.error);
     let theme = cx.theme();
     let (foreground, muted, hover_bg) = (
@@ -1018,11 +1018,11 @@ pub fn artifact_row(
         )
         .children(status_tip.map(|tip| {
             let mark = match &status {
-                FileStatus::Sharing => crate::ui::spinner::turning_loader(muted)
+                FileStatus::Sharing => widgets::spinner::turning_loader(muted)
                     .xsmall()
                     .into_any_element(),
-                FileStatus::Failed(_) => crate::ui::light(danger).into_any_element(),
-                _ => crate::ui::light(success).into_any_element(),
+                FileStatus::Failed(_) => widgets::light(danger).into_any_element(),
+                _ => widgets::light(success).into_any_element(),
             };
             div()
                 .id(ElementId::Name(format!("file-status:{id}").into()))
@@ -1347,7 +1347,7 @@ pub fn folder_row(
     let home = cx.global::<AppConfig>().home.clone();
     let full_path: SharedString = match host {
         Some(_) => folder.display().to_string().into(),
-        None => crate::ui::short_path(folder, home.as_deref()).into(),
+        None => widgets::short_path(folder, home.as_deref()).into(),
     };
     let toggle = match host {
         Some(host) => crate::ui_state::remote_key(&host.0, Some(folder)),

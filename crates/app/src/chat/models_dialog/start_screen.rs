@@ -10,7 +10,7 @@ use pi_config::providers::{BEST_KNOWN, BUILT_IN, SERVICES};
 use pi_config::server;
 
 use super::{ModelsDialog, Screen, card, count, label};
-use crate::ui::{AppIcon, FadingText, QuietButton as _, light};
+use widgets::{AppIcon, FadingText, QuietButton as _, light};
 
 /// Where the back button of a screen with one server or provider goes.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
@@ -61,7 +61,7 @@ impl ModelsDialog {
                         div()
                             .debug_selector(|| "start:hosted".into())
                             .relative()
-                            .children(crate::demo::probe("start:hosted"))
+                            .children(widgets::marks::probe("start:hosted"))
                             .child(hosted),
                     )
                     .child(
@@ -272,7 +272,7 @@ pub(super) fn available(models: Option<usize>, cx: &App) -> AnyElement {
     h_flex()
         .flex_none()
         .gap_1p5()
-        .child(light(crate::theme::palette(cx).success))
+        .child(light(widgets::theme::palette(cx).success))
         .child(label(
             match models {
                 Some(models) => count(models, "model"),

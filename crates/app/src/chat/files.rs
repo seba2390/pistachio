@@ -10,7 +10,7 @@ use pi_sessions::prompt::AttachedFile;
 
 use super::{pdf_viewer, text_viewer};
 use crate::config::AppConfig;
-use crate::theme::palette;
+use widgets::theme::palette;
 
 const WIDTH: f32 = 60.;
 const HEIGHT: f32 = 80.;

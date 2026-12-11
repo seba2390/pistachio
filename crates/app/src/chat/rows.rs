@@ -25,8 +25,8 @@ use super::{BlockKey, CONTENT_MAX_WIDTH, ChatView, markdown_view};
 use super::{files, images};
 use crate::code_highlight::{self, LineStyles, Side};
 use crate::config::AppConfig;
-use crate::theme::{Palette, palette};
-use crate::ui::{AppIcon, CopyButton, QuietButton as _};
+use widgets::theme::{Palette, palette};
+use widgets::{AppIcon, CopyButton, QuietButton as _};
 
 /// Text size of tool calls, thinking and "Explored" rows: a step below the model's prose,
 /// so its answers read as the main voice.
@@ -383,7 +383,7 @@ fn render_item(item: &TranscriptItem, cx: &RowContext<'_>, bubble: Hsla, app: &A
                         .gap_1p5()
                         .text_xs()
                         .text_color(cx.palette.subtle)
-                        .child(crate::ui::spinner::resting_pi(px(11.), cx.palette.accent))
+                        .child(widgets::spinner::resting_pi(px(11.), cx.palette.accent))
                         .child(label)
                         .children(
                             turn_check(cx.items, cx.row)
@@ -512,12 +512,12 @@ fn render_bash_running(since: Instant, cx: &RowContext<'_>) -> impl IntoElement 
         .items_center()
         .gap_1p5()
         .text_xs()
-        .child(crate::ui::spinner::working_indicator(
+        .child(widgets::spinner::working_indicator(
             style,
             px(11.),
             cx.palette.accent,
         ))
-        .child(crate::ui::spinner::working_label(
+        .child(widgets::spinner::working_label(
             style,
             "Running…".into(),
             cx.palette.accent,
@@ -1585,7 +1585,7 @@ fn tool_marker(kind: ToolKind, status: ToolStatus, size: Pixels, cx: &RowContext
         ToolStatus::Streaming | ToolStatus::Pending | ToolStatus::Running => cx
             .palette
             .accent
-            .opacity(crate::ui::spinner::running_opacity()),
+            .opacity(widgets::spinner::running_opacity()),
     };
     div()
         .flex_none()
@@ -1828,7 +1828,7 @@ fn diff_box(
         .into_any_element()
 }
 
-fn working_style(cx: &RowContext<'_>) -> crate::ui::spinner::IndicatorStyle {
+fn working_style(cx: &RowContext<'_>) -> widgets::spinner::IndicatorStyle {
     cx.app
         .global::<crate::settings::AppSettings>()
         .working_indicator
@@ -1860,12 +1860,12 @@ fn render_working(status: &RunStatus, doing: Option<&str>, cx: &RowContext<'_>) 
         .items_center()
         .gap_1p5()
         .text_sm()
-        .child(crate::ui::spinner::working_indicator(
+        .child(widgets::spinner::working_indicator(
             style,
             px(13.),
             cx.palette.accent,
         ))
-        .child(crate::ui::spinner::working_label(
+        .child(widgets::spinner::working_label(
             style,
             label.into(),
             cx.palette.accent,

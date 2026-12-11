@@ -14,9 +14,9 @@ use super::catalog::{self, DEFAULT_MODEL, MODELS, Model};
 use super::{Namer, models};
 use crate::model_store::Downloadable as _;
 use crate::settings::AppSettings;
-use crate::theme::palette;
-use crate::ui::AppIcon;
 use crate::ui::download::{self, Details, Part, download_button, transfer};
+use widgets::AppIcon;
+use widgets::theme::palette;
 
 /// Asks whether to download `model`, showing what that is.
 pub fn ask_to_download(model: &'static Model, window: &mut Window, cx: &mut App) {

@@ -230,6 +230,7 @@ impl MessageScroller {
     }
 
     /// Refine the full-width wrapper around every rendered row.
+    #[must_use]
     pub fn with_row_style(mut self, style: StyleRefinement) -> Self {
         self.row_style = style;
         self
@@ -241,6 +242,7 @@ impl MessageScroller {
     /// instead of clipping mid-line. The fade shows only while the reader is
     /// away from the live edge — at the bottom nothing is clipped. Pass the
     /// color of that surface; it sits under the jump button.
+    #[must_use]
     pub fn with_bottom_fade(mut self, color: impl Into<Hsla>) -> Self {
         self.bottom_fade = Some(color.into());
         self
@@ -406,7 +408,7 @@ mod tests {
     };
 
     use super::{MessageScroller, MessageScrollerState};
-    use crate::ui::list::ListOffset;
+    use crate::list::ListOffset;
 
     /// The scroller in a 400px square, with rows of `height(index)` that count their renders.
     struct Harness {

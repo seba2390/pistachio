@@ -28,7 +28,7 @@ pub enum Light {
 
 impl Light {
     pub fn color(self, cx: &App) -> Hsla {
-        let colors = crate::theme::palette(cx);
+        let colors = widgets::theme::palette(cx);
         match self {
             Self::Checking => colors.warning,
             Self::Answers => colors.success,

@@ -247,7 +247,7 @@ impl HostForm {
                 this.child(
                     div()
                         .text_xs()
-                        .text_color(crate::theme::palette(cx).error)
+                        .text_color(widgets::theme::palette(cx).error)
                         .child(error),
                 )
             })

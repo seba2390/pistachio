@@ -88,7 +88,7 @@ impl SkillsView {
             .border_1()
             .border_color(border)
             // The π signs show through, faintly; the cards are solid.
-            .bg(crate::theme::palette(cx).sidebar.opacity(0.4))
+            .bg(widgets::theme::palette(cx).sidebar.opacity(0.4))
             .child(
                 v_flex()
                     .flex_none()
@@ -161,7 +161,7 @@ impl SkillsView {
         let Some(Err(error)) = &self.scan else {
             return None;
         };
-        let color = crate::theme::palette(cx).error;
+        let color = widgets::theme::palette(cx).error;
         Some(
             div()
                 .flex_none()
@@ -248,7 +248,7 @@ impl SkillsView {
     /// A skill in the list.
     fn render_card(&self, entry: &Entry, cx: &mut Context<Self>) -> impl IntoElement + use<> {
         let theme = cx.theme();
-        let colors = crate::theme::palette(cx);
+        let colors = widgets::theme::palette(cx);
         let selected = self.selection == Selection::Skill(entry.path.clone());
         let hovered = theme.foreground.opacity(0.3);
         let path = entry.path.clone();
@@ -334,7 +334,7 @@ impl SkillsView {
         }
         let theme = cx.theme();
         let (muted, border) = (theme.muted_foreground, theme.border);
-        let colors = crate::theme::palette(cx);
+        let colors = widgets::theme::palette(cx);
         let body = if trust.is_trusted() {
             v_flex()
                 .gap_1()
@@ -407,7 +407,7 @@ impl SkillsView {
     fn render_new(&self, cx: &mut Context<Self>) -> AnyElement {
         let theme = cx.theme();
         let (muted, border) = (theme.muted_foreground, theme.border);
-        let error_color = crate::theme::palette(cx).error;
+        let error_color = widgets::theme::palette(cx).error;
         let untrusted = self
             .chosen_project(cx)
             .is_some_and(|project| !self.is_trusted(&project));
@@ -637,7 +637,7 @@ impl SkillsView {
     fn render_skill(&self, path: &str, cx: &mut Context<Self>) -> AnyElement {
         let theme = cx.theme();
         let (muted, border) = (theme.muted_foreground, theme.border);
-        let colors = crate::theme::palette(cx);
+        let colors = widgets::theme::palette(cx);
         let entry = self
             .entries(cx)
             .into_iter()
@@ -757,7 +757,7 @@ impl SkillsView {
     /// Below an open skill: what it is like now, and what can be done with it.
     fn render_skill_footer(&self, path: String, cx: &mut Context<Self>) -> AnyElement {
         let muted = cx.theme().muted_foreground;
-        let colors = crate::theme::palette(cx);
+        let colors = widgets::theme::palette(cx);
         let changed = self.is_changed(cx);
         let (status, color) = match (&self.detail_error, &self.notice) {
             (Some(error), _) => (Some(error.clone()), colors.error),

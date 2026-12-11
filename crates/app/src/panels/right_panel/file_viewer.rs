@@ -17,7 +17,7 @@ use gpui_kit::*;
 use workspace::viewer::{self, FileContent};
 
 use super::diff_view::placeholder;
-use crate::ui::QuietButton as _;
+use widgets::QuietButton as _;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum FileViewerEvent {

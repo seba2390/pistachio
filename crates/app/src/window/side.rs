@@ -16,7 +16,7 @@ use super::{MainWindow, focus_chat, full, keeps_working, session_key, set_draft,
 use crate::actions::OpenSideChat;
 use crate::chat::session::SideChatStart;
 use crate::chat::{ChatEvent, ChatView, ComposerEvent};
-use crate::ui::{AppIcon, QuietButton as _, TOP_BAR_HEIGHT};
+use widgets::{AppIcon, QuietButton as _, TOP_BAR_HEIGHT};
 
 /// The chat in the side column.
 pub(super) struct SideChat {
@@ -291,7 +291,7 @@ impl MainWindow {
                     Button::new("side-promote")
                         .quiet(cx)
                         .compact()
-                        .child(crate::ui::top_bar_icon(IconName::ArrowLeft))
+                        .child(widgets::top_bar_icon(IconName::ArrowLeft))
                         .accessibility_label("Show in the main column")
                         .tooltip("Show in the main column")
                         .on_click(cx.listener(|this, _, window, cx| {
@@ -302,7 +302,7 @@ impl MainWindow {
                     Button::new("side-close")
                         .quiet(cx)
                         .compact()
-                        .child(crate::ui::top_bar_icon(IconName::Close))
+                        .child(widgets::top_bar_icon(IconName::Close))
                         .accessibility_label("Close the side chat (it stays in the sidebar)")
                         .tooltip("Close the side chat (it stays in the sidebar)")
                         .on_click(cx.listener(|this, _, window, cx| {
@@ -335,7 +335,7 @@ impl MainWindow {
         }
         let opening = self.side_opening.is_some();
         let theme = cx.theme();
-        let accent = crate::theme::palette(cx).accent;
+        let accent = widgets::theme::palette(cx).accent;
         let (bg, hover, border, muted, fg) = (
             theme.background,
             theme.secondary_hover,

@@ -37,6 +37,7 @@ shell-env = { path = "crates/shell-env" }
 transcript = { path = "crates/transcript" }
 titles = { path = "crates/titles" }
 updates = { path = "crates/updates" }
+widgets = { path = "crates/widgets" }
 workspace = { path = "crates/workspace" }
 term = { path = "crates/term" }
 

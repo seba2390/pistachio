@@ -21,11 +21,11 @@ use crate::models::local::{LocalModels, Scan as Machine, Status};
 use crate::pi_place::PiPlace;
 use crate::remote_ui::{AddHost, AddHostEvent};
 use crate::ui::download::download_and_run_button;
-use crate::ui::spinner::FRAME;
-use crate::ui::{AppIcon, FadingText, Notice, QuietButton as _, web_link};
 use local_models::hardware::Accel;
 use local_models::{Choice, Suggestion};
 use remote::HostId;
+use widgets::spinner::FRAME;
+use widgets::{AppIcon, FadingText, Notice, QuietButton as _, web_link};
 
 /// How far deploying a new model on this device got.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -580,7 +580,7 @@ impl ModelsDialog {
             div()
                 .debug_selector(|| selector.into())
                 .relative()
-                .children(crate::demo::probe(selector))
+                .children(widgets::marks::probe(selector))
                 .w(relative(0.49))
                 .child(
                     card(
@@ -656,7 +656,7 @@ impl ModelsDialog {
             div()
                 .debug_selector(|| selector.into())
                 .relative()
-                .children(crate::demo::probe(selector))
+                .children(widgets::marks::probe(selector))
                 .w(relative(0.49))
                 .child(
                     card(
@@ -739,12 +739,12 @@ impl ModelsDialog {
             Machine::Done { hardware, .. } if asked => (None, Some(hardware.facts())),
             Machine::NotYet | Machine::Scanning { .. } | Machine::Done { .. } => (None, None),
         };
-        let accent = crate::theme::palette(cx).accent_icon;
+        let accent = widgets::theme::palette(cx).accent_icon;
         let scan_button = div()
             .flex_none()
             .debug_selector(|| "scan-hardware".into())
             .relative()
-            .children(crate::demo::probe("scan-hardware"))
+            .children(widgets::marks::probe("scan-hardware"))
             .child(
                 Button::new("scan-hardware")
                     .icon(Icon::new(IconName::Cpu).text_color(accent))
@@ -818,7 +818,7 @@ impl ModelsDialog {
                         div()
                             .debug_selector(|| "suggest-models".into())
                             .relative()
-                            .children(crate::demo::probe("suggest-models"))
+                            .children(widgets::marks::probe("suggest-models"))
                             .child(
                                 Button::new("suggest-models")
                                     .form_other(cx)
@@ -911,14 +911,14 @@ impl ModelsDialog {
     ) -> Div {
         let theme = cx.theme();
         let (border, muted) = (theme.border, theme.muted_foreground);
-        let accent = crate::theme::palette(cx).accent;
+        let accent = widgets::theme::palette(cx).accent;
         let tier = suggestion.tier.label();
         let expanded = self.expanded.contains(&tier);
         let toggle = div()
             .w_full()
             .debug_selector(move || format!("expand:{tier}"))
             .relative()
-            .children(crate::demo::probe(format!("expand:{tier}")))
+            .children(widgets::marks::probe(format!("expand:{tier}")))
             .child(
                 Button::new(SharedString::from(format!("expand:{tier}")))
                     .quiet(cx)
@@ -1351,7 +1351,7 @@ impl ModelsDialog {
         screen: &DeviceScreen,
         cx: &mut Context<Self>,
     ) -> AnyElement {
-        let palette = crate::theme::palette(cx);
+        let palette = widgets::theme::palette(cx);
         let muted = cx.theme().muted_foreground;
         let (color, state): (Hsla, SharedString) = match &screen.reach {
             None => (muted, "Checking the device…".into()),
@@ -1363,7 +1363,7 @@ impl ModelsDialog {
             .gap_1p5()
             .text_xs()
             .text_color(muted)
-            .child(crate::ui::light(color))
+            .child(widgets::light(color))
             .child(state)
             .into_any_element();
         let title = if screen.deploying {
@@ -1421,7 +1421,7 @@ impl ModelsDialog {
         match &self.address_error {
             Some(error) => div()
                 .text_xs()
-                .text_color(crate::theme::palette(cx).error)
+                .text_color(widgets::theme::palette(cx).error)
                 .child(error.clone()),
             None => label(help, cx),
         }

@@ -16,8 +16,8 @@ use gpui_kit::*;
 
 use super::diff_view::placeholder;
 use super::file_tree::{FileTree, Node, RootState, RowKind};
-use crate::theme::palette;
-use crate::ui::QuietButton as _;
+use widgets::QuietButton as _;
+use widgets::theme::palette;
 
 const ROW_HEIGHT: Pixels = px(26.);
 const INDENT: f32 = 14.;
@@ -219,7 +219,7 @@ impl FilesView {
                                             Button::new(("file-share", ix))
                                                 .quiet(cx)
                                                 .xsmall()
-                                                .icon(crate::ui::AppIcon::Share)
+                                                .icon(widgets::AppIcon::Share)
                                                 .accessibility_label(label)
                                                 .tooltip(label)
                                                 .on_click(cx.listener(move |_, _, window, cx| {
@@ -327,7 +327,7 @@ impl Render for FilesView {
                                 Button::new("share-all-files")
                                     .quiet(cx)
                                     .small()
-                                    .icon(crate::ui::AppIcon::Share)
+                                    .icon(widgets::AppIcon::Share)
                                     .label(label)
                                     .on_click(|_, window, cx| {
                                         window.dispatch_action(

@@ -231,8 +231,8 @@ mod tests {
     use super::{EditHost, EditHostEvent};
     use crate::config::AppConfig;
     use crate::hosts::{Hosts, HostsHandle};
-    use crate::ui::dialog::open_form_dialog;
-    use crate::ui::dialog::testing::{draw, is_open, press, window};
+    use widgets::dialog::open_form_dialog;
+    use widgets::dialog::testing::{draw, is_open, press, window};
 
     /// Enter in a field saves; what is wrong shows in the dialog, which stays.
     #[gpui_kit::test]

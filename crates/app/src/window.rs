@@ -36,11 +36,11 @@ use crate::remote_ui::{
 use crate::settings::AppSettings;
 use crate::settings::view::{SettingsEvent, SettingsView};
 use crate::sidebar::{Activity, Sidebar, SidebarEvent};
-use crate::ui::QuietButton as _;
-use crate::ui::dialog::{on_submit, open_form_dialog};
-use crate::ui::{AppIcon, TOP_BAR_HEIGHT, TRAFFIC_LIGHT_INSET, WindowDrag};
 use crate::ui_state::{LastSession, UiState};
 use remote::HostId;
+use widgets::QuietButton as _;
+use widgets::dialog::{on_submit, open_form_dialog};
+use widgets::{AppIcon, TOP_BAR_HEIGHT, TRAFFIC_LIGHT_INSET, WindowDrag};
 
 mod chats;
 mod drafts;
@@ -226,7 +226,7 @@ pub struct MainWindow {
     /// chat in it.
     welcome_project: Option<String>,
     /// The welcome screen's animated background.
-    pi_field: Entity<crate::ui::PiField>,
+    pi_field: Entity<widgets::PiField>,
     sidebar_open: bool,
     right_open: bool,
     terminal_open: bool,
@@ -453,7 +453,7 @@ impl MainWindow {
             welcome: true,
             welcome_project: None,
             finished: HashSet::new(),
-            pi_field: cx.new(|_| crate::ui::PiField::new()),
+            pi_field: cx.new(|_| widgets::PiField::new()),
             models_reload: Vec::new(),
             skills: None,
             skills_open: false,
@@ -1302,7 +1302,7 @@ impl Render for TerminalEdge {
 /// The terminal's top edge: a line that highlights on hover and drags to resize.
 fn render_terminal_edge(cx: &mut Context<MainWindow>) -> impl IntoElement + use<> {
     let theme = cx.theme();
-    let (line, hover) = (theme.border, crate::theme::palette(cx).accent);
+    let (line, hover) = (theme.border, widgets::theme::palette(cx).accent);
     div()
         .id("terminal-edge")
         .flex_none()
@@ -1406,7 +1406,7 @@ impl Render for MainWindow {
         let _timer = crate::perf::render("window");
         // The window's own buttons (Windows, Linux without server decorations) sit over the
         // right end of the rightmost column's top bar, which keeps room for them.
-        let controls = crate::ui::window_controls::inset(window);
+        let controls = widgets::window_controls::inset(window);
         let side_open = self.side_chat().is_some();
         let (chat_inset, side_inset) = match (self.right_open, side_open) {
             (true, _) => (px(0.), px(0.)),
@@ -1602,7 +1602,7 @@ impl Render for MainWindow {
                             .child(self.right_panel.clone().cached(full())),
                     ),
             )
-            .children(crate::ui::window_controls::render(window, cx))
+            .children(widgets::window_controls::render(window, cx))
             .children(self.render_update_scrim(cx))
             .children(self.render_update_card(cx))
             // Above menus and popovers (deferred at low priorities).

@@ -9,7 +9,7 @@ impl MainWindow {
         let mode = self.sidebar.read(cx).mode();
         let theme = cx.theme();
         let (muted, foreground) = (theme.muted_foreground, theme.foreground);
-        let accent = crate::theme::palette(cx).accent;
+        let accent = widgets::theme::palette(cx).accent;
         let (headline, detail, label) = match mode {
             Mode::Code => (
                 "Start a coding session",
@@ -70,7 +70,11 @@ impl MainWindow {
                     .text_color(muted)
                     .child(detail),
             )
-            .child(div().pt_2().child(crate::demo::mark("welcome-new", button)));
+            .child(
+                div()
+                    .pt_2()
+                    .child(widgets::marks::mark("welcome-new", button)),
+            );
         let content = match self
             .welcome_project
             .clone()
@@ -104,7 +108,7 @@ impl MainWindow {
     fn render_project_welcome(&self, project: String, cx: &mut Context<Self>) -> AnyElement {
         let theme = cx.theme();
         let (muted, foreground, border) = (theme.muted_foreground, theme.foreground, theme.border);
-        let accent = crate::theme::palette(cx).accent;
+        let accent = widgets::theme::palette(cx).accent;
         let column = |key: &'static str,
                       headline: &'static str,
                       detail: &'static str,

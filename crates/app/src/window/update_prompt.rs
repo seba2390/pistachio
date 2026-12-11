@@ -195,7 +195,7 @@ impl MainWindow {
             let blurred = match frame {
                 Some(frame) => Some(
                     cx.background_executor()
-                        .spawn(async move { crate::ui::backdrop::blur(&frame, tint, 0.35) })
+                        .spawn(async move { widgets::backdrop::blur(&frame, tint, 0.35) })
                         .await,
                 ),
                 None => None,
@@ -405,7 +405,7 @@ impl MainWindow {
     ) -> AnyElement {
         let theme = cx.theme();
         let (muted, border) = (theme.muted_foreground, theme.border);
-        let palette = crate::theme::palette(cx);
+        let palette = widgets::theme::palette(cx);
         let (accent, error) = (palette.accent, palette.error);
         let working = matches!(state, UpdateState::Working(_));
         let notes: SharedString = release.notes.trim().to_owned().into();
@@ -591,7 +591,7 @@ fn render_sharing(
         theme.border,
         theme.secondary_hover,
     );
-    let accent = crate::theme::palette(cx).accent;
+    let accent = widgets::theme::palette(cx).accent;
     let mut rows = v_flex().gap_2();
     for (sharing, icon, title, detail) in SHARING_CHOICES {
         let picked = sharing == choice;
@@ -831,7 +831,7 @@ pub(super) fn header(
 ) -> impl IntoElement {
     let theme = cx.theme();
     let (foreground, muted) = (theme.foreground, theme.muted_foreground);
-    let accent = crate::theme::palette(cx).accent;
+    let accent = widgets::theme::palette(cx).accent;
     h_flex()
         .gap_3()
         .child(

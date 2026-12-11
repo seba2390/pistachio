@@ -23,7 +23,7 @@ use gpui_kit::component::ActiveTheme as _;
 use gpui_kit::*;
 
 use crate::hosts::HostStatus;
-use crate::theme::palette;
+use widgets::theme::palette;
 
 /// The small status light: green connected, amber connecting / needs attention, red failed,
 /// grey not connected.
@@ -42,7 +42,7 @@ pub fn status_dot(status: Option<&HostStatus>, cx: &App) -> Div {
         Some(HostStatus::Failed(_)) => colors.error,
         Some(HostStatus::Idle) => cx.theme().muted_foreground.opacity(0.5),
     };
-    crate::ui::light(color)
+    widgets::light(color)
 }
 
 /// macOS' Local Network settings, where Pistachio is allowed to reach devices nearby.
@@ -57,7 +57,7 @@ pub fn failure_notice(
     label: &str,
     message: &str,
     retry: impl Fn(&mut Window, &mut App) + 'static,
-) -> crate::ui::Notice {
+) -> widgets::Notice {
     use gpui_kit::component::Sizable as _;
     use gpui_kit::component::button::Button;
     let id: SharedString = id.into();
@@ -67,8 +67,8 @@ pub fn failure_notice(
         .label("Connect again")
         .on_click(move |_, window, cx| retry(window, cx));
     match remote::local_network_detail(message) {
-        Some(detail) => crate::ui::Notice::warning("macOS may be blocking the local network")
-            .icon(crate::ui::AppIcon::WifiOff)
+        Some(detail) => widgets::Notice::warning("macOS may be blocking the local network")
+            .icon(widgets::AppIcon::WifiOff)
             .body(format!(
                 "Pistachio couldn't reach {label} ({detail}). If it is on, allow Pistachio to \
                  find devices on your local network, then connect again."
@@ -83,12 +83,12 @@ pub fn failure_notice(
                 Button::new(SharedString::from(format!("{id}-settings")))
                     .small()
                     .outline()
-                    .icon(crate::ui::AppIcon::ExternalLink)
+                    .icon(widgets::AppIcon::ExternalLink)
                     .label("Open Local Network settings")
                     .on_click(|_, _, cx| cx.open_url(LOCAL_NETWORK_SETTINGS)),
             )
             .action(again),
-        None => crate::ui::Notice::error(format!("Couldn't connect to {label}"))
+        None => widgets::Notice::error(format!("Couldn't connect to {label}"))
             .body(message.to_owned())
             .action(again),
     }

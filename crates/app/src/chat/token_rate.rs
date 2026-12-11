@@ -12,7 +12,7 @@ use gpui_kit::component::{ActiveTheme as _, h_flex};
 use gpui_kit::*;
 use transcript::rate::{Accuracy, HISTORY_LEN, History, RateCalibration, RateView};
 
-use crate::theme::palette;
+use widgets::theme::palette;
 
 /// How long a finished reply's rate stays.
 pub const HOLD: Duration = Duration::from_secs(4);

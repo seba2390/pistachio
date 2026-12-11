@@ -19,8 +19,8 @@ use pi_config::server;
 use remote::{HostId, Ssh};
 
 use crate::models::local::{SCAN_TIME, Scan, Status};
-use crate::ui::AppIcon;
 use crate::ui::download::{Details, Part as DownloadPart, ask_to_download_and_run};
+use widgets::AppIcon;
 
 #[derive(Debug, Clone)]
 pub enum DeviceModelsEvent {

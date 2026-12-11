@@ -12,7 +12,7 @@ const MAX_WIDTH: Rems = rems(27.5);
 
 /// A menu item with a name and, in muted text, what it is. A long text fades out where the menu
 /// ends: a plain [`PopupMenuItem::new`] would draw it past the menu's edge. In demo mode it is
-/// marked as `id` (see [`crate::demo`]).
+/// marked as `id` (see [`crate::marks`]).
 pub fn described_item(
     id: impl Into<SharedString>,
     name: impl Into<SharedString>,
@@ -44,7 +44,7 @@ pub fn lit_item(
             .max_w(MAX_WIDTH)
             .min_w_0()
             .gap_2()
-            .children(light.map(|(color, _)| crate::ui::light(color)))
+            .children(light.map(|(color, _)| crate::light(color)))
             // The description gives way first.
             .child(
                 div()
@@ -58,6 +58,6 @@ pub fn lit_item(
                     .text_color(cx.theme().muted_foreground)
                     .child(FadingText::new(description.clone())),
             )
-            .children(crate::demo::probe(id.clone()))
+            .children(crate::marks::probe(id.clone()))
     })
 }

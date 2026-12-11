@@ -14,10 +14,10 @@ use searxng::{Installed, Probe, catalog};
 
 use super::web_search::{go_back_to_previous_service, keep_service, update_web, web_config};
 use crate::search_server::{Running, SearchServer, search_server};
-use crate::theme::palette;
-use crate::ui::dialog::{on_submit, open_form_dialog};
 use crate::ui::download::{Details, Part, download_label, offline_aware};
-use crate::ui::{AppIcon, QuietButton as _, light};
+use widgets::dialog::{on_submit, open_form_dialog};
+use widgets::theme::palette;
+use widgets::{AppIcon, QuietButton as _, light};
 
 /// What an installation takes on disk, about.
 const DISK_SIZE: u64 = 190_000_000;

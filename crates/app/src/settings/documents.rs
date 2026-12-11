@@ -13,10 +13,10 @@ use gpui_kit::*;
 use super::web_advanced::{Number, number};
 use crate::document_parsers::{DocumentParsers, document_parsers, existing};
 use crate::model_store::size_label;
-use crate::theme::palette;
-use crate::ui::dialog::open_form_dialog;
 use crate::ui::download::{self, Details, Part, download_button};
-use crate::ui::{AppIcon, QuietButton as _};
+use widgets::dialog::open_form_dialog;
+use widgets::theme::palette;
+use widgets::{AppIcon, QuietButton as _};
 
 pub(super) fn page() -> SettingPage {
     SettingPage::new("Document parsing")
@@ -465,7 +465,7 @@ mod tests {
     use crate::config::AppConfig;
     use crate::settings::AppSettings;
     use crate::settings::view::SettingsView;
-    use crate::ui::dialog::testing as dialog;
+    use widgets::dialog::testing as dialog;
 
     /// The Document parsing page, with its settings in `dir`.
     fn open<'a>(dir: &Path, cx: &'a mut TestAppContext) -> &'a mut VisualTestContext {

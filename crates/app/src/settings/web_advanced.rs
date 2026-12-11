@@ -15,8 +15,8 @@ use gpui_kit::*;
 
 use super::view::SettingsView;
 use super::web_search::{update_web, web_config};
-use crate::theme::palette;
-use crate::ui::QuietButton as _;
+use widgets::QuietButton as _;
+use widgets::theme::palette;
 
 const SLIDER_WIDTH: Pixels = px(190.);
 
@@ -350,7 +350,7 @@ fn levels(level: Effort, weak: WeakEntity<SettingsView>) -> SettingItem {
                     Button::new("deep-reset")
                         .quiet(cx)
                         .small()
-                        .icon(Icon::from(crate::ui::AppIcon::RotateCcw))
+                        .icon(Icon::from(widgets::AppIcon::RotateCcw))
                         .label("Reset")
                         .tooltip(SharedString::from(format!(
                             "{} and the settings for every level, as they come",
@@ -511,7 +511,7 @@ fn slider(
         .flex_none()
         .gap_3()
         .child(
-            div().w(SLIDER_WIDTH).child(crate::ui::knob::outlined(
+            div().w(SLIDER_WIDTH).child(widgets::knob::outlined(
                 Slider::new(&slider)
                     .bg(palette(cx).accent)
                     .accessibility_label(format!("{title}: {}", (number.shown)(label))),

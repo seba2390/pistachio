@@ -9,11 +9,11 @@ use gpui_kit::*;
 
 use super::view::SettingsView;
 use super::{AppSettings, ThemeChoice};
-use crate::code_colors::CodeColors;
-use crate::ui::spinner::IndicatorStyle;
+use widgets::code_colors::CodeColors;
+use widgets::spinner::IndicatorStyle;
 
 /// The Theme menu in demo mode: the stock dropdown's look, with items the demo cursor can
-/// point at (see [`crate::demo::menu_item`]).
+/// point at (see [`widgets::marks::menu_item`]).
 pub(super) fn demo_theme_field() -> SettingField<SharedString> {
     SettingField::render(|options: &RenderOptions, _: &mut Window, cx: &mut App| {
         const CHOICES: [(ThemeChoice, &str, &str); 3] = [
@@ -34,7 +34,7 @@ pub(super) fn demo_theme_field() -> SettingField<SharedString> {
             .dropdown_menu_with_anchor(Anchor::TopRight, move |mut menu, _, _| {
                 for (choice, value, label) in CHOICES {
                     menu = menu.item(
-                        crate::demo::menu_item(label, format!("theme:{value}"))
+                        widgets::marks::menu_item(label, format!("theme:{value}"))
                             .checked(choice == current)
                             .on_click(move |_, _, cx| {
                                 AppSettings::update(cx, |s| s.theme = choice);
@@ -43,7 +43,7 @@ pub(super) fn demo_theme_field() -> SettingField<SharedString> {
                 }
                 menu
             });
-        crate::demo::mark("theme-picker", button)
+        widgets::marks::mark("theme-picker", button)
     })
 }
 
@@ -173,7 +173,7 @@ pub(super) fn indicator_preview(weak: &WeakEntity<SettingsView>, cx: &mut App) -
         cx.spawn(async move |cx| {
             loop {
                 cx.background_executor()
-                    .timer(crate::ui::spinner::FRAME)
+                    .timer(widgets::spinner::FRAME)
                     .await;
                 if !drawn.replace(false) || weak.update(cx, |_, cx| cx.notify()).is_err() {
                     ticking.set(false);
@@ -185,7 +185,7 @@ pub(super) fn indicator_preview(weak: &WeakEntity<SettingsView>, cx: &mut App) -
     }
     let style = hovered.unwrap_or(cx.global::<AppSettings>().working_indicator);
     let theme = cx.theme();
-    let accent = crate::theme::palette(cx).accent;
+    let accent = widgets::theme::palette(cx).accent;
     h_flex()
         .w_full()
         .justify_center()
@@ -195,12 +195,8 @@ pub(super) fn indicator_preview(weak: &WeakEntity<SettingsView>, cx: &mut App) -
         .rounded_lg()
         .bg(theme.background)
         .text_sm()
-        .child(crate::ui::spinner::working_indicator(
-            style,
-            px(13.),
-            accent,
-        ))
-        .child(crate::ui::spinner::working_label(
+        .child(widgets::spinner::working_indicator(style, px(13.), accent))
+        .child(widgets::spinner::working_label(
             style,
             "Working…".into(),
             accent,
@@ -242,7 +238,7 @@ class Model:
         name = self.id.split("/")[-1]  # drop the provider
         return f"{name} ({self.context_window // 1024}k)" if not short else None"#;
     let theme = cx.theme();
-    let syntax = crate::theme::code_colors_syntax(palette, theme.mode.is_dark(), cx);
+    let syntax = widgets::theme::code_colors_syntax(palette, theme.mode.is_dark(), cx);
     div()
         .w_full()
         .px_4()

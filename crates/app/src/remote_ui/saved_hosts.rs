@@ -15,8 +15,8 @@ use gpui_kit::*;
 use remote::HostId;
 
 use crate::hosts::hosts;
-use crate::ui::dialog::{on_submit, open_form_dialog};
-use crate::ui::{AppIcon, FadingText, QuietButton as _, hover_switch};
+use widgets::dialog::{on_submit, open_form_dialog};
+use widgets::{AppIcon, FadingText, QuietButton as _, hover_switch};
 
 /// What the user asked for in the list.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -98,7 +98,7 @@ fn host_row(
     };
     // A failure is said in full below the row; the row says it in a word.
     let (line, line_color) = if failed.is_some() {
-        ("Can't connect".into(), crate::theme::palette(cx).error)
+        ("Can't connect".into(), widgets::theme::palette(cx).error)
     } else {
         (super::status_text(status), cx.theme().muted_foreground)
     };
@@ -328,7 +328,7 @@ mod tests {
 
     use super::SavedHostAction;
     use crate::hosts::{HostStatus, Hosts, HostsHandle};
-    use crate::ui::dialog::testing as dialog;
+    use widgets::dialog::testing as dialog;
 
     struct List(Rc<RefCell<Vec<SavedHostAction>>>);
 

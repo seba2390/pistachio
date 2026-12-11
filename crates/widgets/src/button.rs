@@ -14,31 +14,39 @@ pub fn buttons() -> Div {
 /// gpui-kit's `ghost` hovers with the accent color at half opacity in dark mode, which is
 /// nearly invisible on the composer surface.
 pub trait QuietButton {
+    #[must_use]
     fn quiet(self, cx: &App) -> Self;
 
     /// What a form is for (Create, Save): filled green.
+    #[must_use]
     fn form_action(self, cx: &App) -> Self;
 
     /// Another button beside [`Self::form_action`]: an outline.
+    #[must_use]
     fn form_other(self, cx: &App) -> Self;
 
     /// [`Self::form_other`] for something that removes.
+    #[must_use]
     fn form_danger(self, cx: &App) -> Self;
 
     /// One of a few things to choose from, as a card that fills its place.
+    #[must_use]
     fn choice_card(self, chosen: bool, cx: &App) -> Self;
 
     /// The one button of a page that is otherwise empty (a new chat, session or skill): an
     /// outline with the accent on `icon` only. Filled like the window, so the welcome screen's
     /// drifting signs do not show through.
+    #[must_use]
     fn quiet_outline(self, icon: impl Into<Icon>, cx: &App) -> Self;
 
     /// The first of two choices side by side, filled with the text's color (light in dark mode,
     /// dark in light mode), beside a [`Self::quiet_outline`] of the same size.
+    #[must_use]
     fn light(self, icon: impl Into<Icon>, cx: &App) -> Self;
 
     /// An answer to a question docked above the composer, in its color: a light fill of it, an
     /// edge and its text, so allowing, declining and "always" tell apart at a glance.
+    #[must_use]
     fn tinted(self, color: Hsla, cx: &App) -> Self;
 }
 

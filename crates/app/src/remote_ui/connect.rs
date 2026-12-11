@@ -10,7 +10,7 @@ use gpui_kit::*;
 use remote::{DirListing, HostId};
 
 use crate::hosts::{self, HostStatus, Hosts, HostsEvent, INSTALL_PI};
-use crate::ui::{AppIcon, CopyButton, QuietButton as _};
+use widgets::{AppIcon, CopyButton, QuietButton as _};
 
 #[derive(Debug, Clone)]
 pub enum ConnectFlowEvent {
@@ -283,7 +283,7 @@ impl ConnectFlow {
         let theme = cx.theme();
         let (muted, foreground) = (theme.muted_foreground, theme.foreground);
         let (muted_bg, mono) = (theme.muted, theme.mono_font_family.clone());
-        let error_color = crate::theme::palette(cx).error;
+        let error_color = widgets::theme::palette(cx).error;
         let label = self.label(cx);
         let message = |text: String| div().text_sm().text_color(foreground).child(text);
         let progress = |text: String, cx: &App| {
@@ -425,7 +425,7 @@ impl ConnectFlow {
             theme.border,
             theme.background,
         );
-        let error_color = crate::theme::palette(cx).error;
+        let error_color = widgets::theme::palette(cx).error;
         let recent = self
             .hosts
             .read(cx)
@@ -657,7 +657,7 @@ impl ConnectFlow {
                         .form_other(cx)
                         .icon(
                             Icon::new(IconName::FolderOpen)
-                                .text_color(crate::theme::palette(cx).accent_icon),
+                                .text_color(widgets::theme::palette(cx).accent_icon),
                         )
                         .label("Open this folder")
                         .on_click(
@@ -695,8 +695,8 @@ mod tests {
 
     use super::{Browse, ConnectFlow};
     use crate::hosts::{HostStatus, Hosts, HostsHandle};
-    use crate::ui::dialog::open_form_dialog;
-    use crate::ui::dialog::testing::{click, draw, is_open, press, window};
+    use widgets::dialog::open_form_dialog;
+    use widgets::dialog::testing::{click, draw, is_open, press, window};
 
     /// Enter in the path and "New folder" fields keeps the dialog, and closing the "New
     /// folder" field leaves the keyboard in the dialog.

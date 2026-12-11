@@ -31,8 +31,8 @@ use pi_config::trust::{self, Trust};
 use crate::chat::session::{Lifecycle, PiSession};
 use crate::config::{AppConfig, RecentFolders};
 use crate::pi_place::PiPlace;
-use crate::ui::{AppIcon, PiField, QuietButton as _, buttons};
 use scan::{Found, ProjectScan, find_skills, name_of, only_on_request, scan_project, write_trust};
+use widgets::{AppIcon, PiField, QuietButton as _, buttons};
 
 /// How wide the list is beside an open skill.
 const LIST_WIDTH: Pixels = px(288.);
@@ -331,7 +331,7 @@ impl SkillsView {
             Some(place) => Some(std::path::PathBuf::from(place.home())),
             None => cx.global::<AppConfig>().home.clone(),
         };
-        crate::ui::short_path(std::path::Path::new(folder), home.as_deref())
+        widgets::short_path(std::path::Path::new(folder), home.as_deref())
     }
 
     /// The projects to choose from: the session's, then the ones used lately, there.

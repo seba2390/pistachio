@@ -191,7 +191,7 @@ fn visible(color: Hsla, dark: bool) -> Hsla {
 /// The square icon of a skill. The ones that come with Pistachio have its π.
 pub fn tile(name: &str, builtin: bool, cx: &App) -> Div {
     let (path, color) = if builtin {
-        (BUILT_IN, crate::theme::palette(cx).accent_icon)
+        (BUILT_IN, widgets::theme::palette(cx).accent_icon)
     } else {
         let dark = cx.theme().mode.is_dark();
         (icon(name), visible(own_color(name), dark))

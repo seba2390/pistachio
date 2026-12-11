@@ -15,8 +15,8 @@ use gpui_kit::*;
 use crate::projects::Projects;
 use crate::projects::google::Google;
 use crate::projects::shared;
-use crate::ui::google_button::sign_in_with_google;
-use crate::ui::{AppIcon, QuietButton as _};
+use widgets::google_button::sign_in_with_google;
+use widgets::{AppIcon, QuietButton as _};
 
 /// The fields' width, as on the welcome screen's controls.
 const FIELD_WIDTH: Pixels = px(280.);
@@ -154,7 +154,7 @@ impl NewProjectPage {
         cx.spawn(async move |this, cx| {
             loop {
                 cx.background_executor()
-                    .timer(crate::ui::spinner::FRAME)
+                    .timer(widgets::spinner::FRAME)
                     .await;
                 let waiting = this.update(cx, |this, cx| {
                     let waiting = matches!(
@@ -232,7 +232,7 @@ impl NewProjectPage {
     /// The invite link field and its button, or the blue link that shows them.
     fn render_join(&self, cx: &mut Context<Self>) -> AnyElement {
         if !self.joining {
-            let blue = crate::theme::palette(cx).info;
+            let blue = widgets::theme::palette(cx).info;
             return div()
                 .id("new-project-have-link")
                 .cursor_pointer()
@@ -402,7 +402,7 @@ impl NewProjectPage {
                 .h(px(36.))
                 .text_sm()
                 .text_color(muted)
-                .child(crate::ui::spinner::turning_loader(muted).small())
+                .child(widgets::spinner::turning_loader(muted).small())
                 .child(text)
         };
         match step {
@@ -472,7 +472,7 @@ impl NewProjectPage {
             .chars()
             .next()
             .map_or_default(|c| c.to_uppercase().to_string());
-        let accent = crate::theme::palette(cx).accent;
+        let accent = widgets::theme::palette(cx).accent;
         Some(
             h_flex()
                 .gap_2p5()
@@ -525,7 +525,7 @@ impl Render for NewProjectPage {
             .flatten();
         let theme = cx.theme();
         let (muted, foreground, danger) = (theme.muted_foreground, theme.foreground, theme.danger);
-        let accent = crate::theme::palette(cx).accent;
+        let accent = widgets::theme::palette(cx).accent;
         let switch = TabBar::new("new-project-kind")
             .segmented()
             .w(FIELD_WIDTH)

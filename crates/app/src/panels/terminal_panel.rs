@@ -24,7 +24,7 @@ use term::{
 use self::grid::{CellMetrics, GridGeometry, PaintStyle};
 use self::input::{KeyAction, ReportButton, ReportKind, TERMINAL_CONTEXT};
 use crate::config::AppConfig;
-use crate::ui::QuietButton as _;
+use widgets::QuietButton as _;
 
 /// Height of the panel's header strip.
 const HEADER_HEIGHT: Pixels = px(30.);
@@ -455,7 +455,7 @@ impl TerminalPanel {
         let home = cx.global::<AppConfig>().home.clone();
         let folder = match &self.remote {
             Some(remote) => format!("{}:{}", remote.label, self.cwd.display()),
-            None => crate::ui::short_path(&self.cwd, home.as_deref()),
+            None => widgets::short_path(&self.cwd, home.as_deref()),
         };
         h_flex()
             .h(HEADER_HEIGHT)

@@ -14,7 +14,7 @@ impl ModelsDialog {
             .clone()
             .filter(|device| device.host.is_some())
             .map(|device| {
-                let accent = crate::theme::palette(cx).accent_icon;
+                let accent = widgets::theme::palette(cx).accent_icon;
                 div().debug_selector(|| "deploy-on-device".into()).child(
                     Button::new("deploy-on-device")
                         .quiet(cx)
@@ -48,7 +48,7 @@ impl ModelsDialog {
             Some(Err(error)) => Some(error.clone()),
             _ => problem,
         };
-        let warning = crate::theme::palette(cx).warning;
+        let warning = widgets::theme::palette(cx).warning;
         let muted = cx.theme().muted_foreground;
         let can_retry = matches!(screen.state, State::Offline(_) | State::NoList(_));
         let problem = problem.map(|problem| {
@@ -406,7 +406,7 @@ impl ModelsDialog {
 
 /// How the connection is, for the top of the screen.
 fn render_state(screen: &ServerScreen, cx: &App) -> AnyElement {
-    let palette = crate::theme::palette(cx);
+    let palette = widgets::theme::palette(cx);
     let muted = cx.theme().muted_foreground;
     let device = screen
         .device
@@ -445,7 +445,7 @@ fn render_state(screen: &ServerScreen, cx: &App) -> AnyElement {
 
 fn render_row(ix: usize, screen: &ServerScreen, cx: &mut Context<ModelsDialog>) -> Div {
     let row = &screen.rows[ix];
-    let palette = crate::theme::palette(cx);
+    let palette = widgets::theme::palette(cx);
     let muted = cx.theme().muted_foreground;
     let mut facts: Vec<String> = Vec::new();
     if !row.spec.name.is_empty() {

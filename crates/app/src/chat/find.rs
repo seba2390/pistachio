@@ -22,8 +22,8 @@ use transcript::search::{self, Field};
 use transcript::{BlockKind, ItemKind, Standing};
 
 use super::{BlockKey, ChatView};
-use crate::theme::palette;
-use crate::ui::list::ListOffset;
+use widgets::list::ListOffset;
+use widgets::theme::palette;
 
 actions!(chat, [FindNext, FindPrevious]);
 

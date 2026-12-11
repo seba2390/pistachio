@@ -408,7 +408,7 @@ impl MainWindow {
 
         use crate::hosts::HostStatus;
         use crate::projects::file_servers::{FileServers, Look, shared_from, summary};
-        use crate::ui::QuietButton as _;
+        use widgets::QuietButton as _;
 
         let hosts = crate::hosts::hosts(cx);
         let status = hosts.read(cx).status(&host);
@@ -437,7 +437,7 @@ impl MainWindow {
             let theme = cx.theme();
             let (muted, foreground, border) =
                 (theme.muted_foreground, theme.foreground, theme.border);
-            let palette = crate::theme::palette(cx);
+            let palette = widgets::theme::palette(cx);
             let dot = |color: Hsla| div().flex_none().size(px(8.)).rounded_full().bg(color);
 
             // The header: no buttons (the dialog's ✕ is at its right).
@@ -556,7 +556,7 @@ impl MainWindow {
                             }
                         };
                         let pause = run.clone();
-                        let red = crate::theme::palette(cx).error;
+                        let red = widgets::theme::palette(cx).error;
                         let (this, host, name) = (this.clone(), host.clone(), name.clone());
                         menu.item(
                             PopupMenuItem::new(if running {

@@ -53,10 +53,13 @@ crates/
                 its credentials never leaving this computer
   updates/      the app's own updates: the latest release on GitHub, installing it in place, and
                 what changed since the version that ran before (from CHANGELOG.md)
+  widgets/      the shared UI on gpui-kit: theme and palette, Code colors, buttons, dialogs, lists,
+                menus, spinners and the other widgets the views share, and the demo marks; nothing
+                in it knows the app's state
   app/          the GPUI application (binary `pistachio`)
 ```
 
-Only `app` depends on the UI toolkit; everything else is plain Rust with its own tests. The app
+Only `app` and `widgets` depend on the UI toolkit; everything else is plain Rust with its own tests. The app
 keeps a pi process alive only for the visible chat, for chats whose agent is still working and for
 chats whose agent watches a command (`monitor`). The image engine's server runs only while
 `generate_image` is switched on and a model is downloaded; it drops the model's weights after five

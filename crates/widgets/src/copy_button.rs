@@ -32,6 +32,7 @@ impl CopyButton {
         }
     }
 
+    #[must_use]
     pub fn tooltip(mut self, tooltip: impl Into<SharedString>) -> Self {
         self.tooltip = tooltip.into();
         self

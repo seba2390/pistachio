@@ -135,7 +135,7 @@ impl AppConfig {
     /// The navigation benchmark needs marked controls and no reopened session.
     fn with_bench(mut self) -> Self {
         if crate::perf::bench::requested() {
-            crate::demo::enable();
+            widgets::marks::enable();
             self.open_at_startup.push("bench".to_owned());
         }
         self
@@ -154,7 +154,7 @@ fn demo_storyboard() -> Option<Arc<crate::demo::Storyboard>> {
     let path = PathBuf::from(std::env::var_os("PISTACHIO_DEMO")?);
     match crate::demo::Storyboard::load(&path) {
         Ok(storyboard) => {
-            crate::demo::enable();
+            widgets::marks::enable();
             Some(Arc::new(storyboard))
         }
         Err(error) => {

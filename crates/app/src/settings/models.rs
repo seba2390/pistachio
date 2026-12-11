@@ -16,7 +16,7 @@ use crate::models::local::RunState;
 use crate::pi_place::PiPlace;
 use gpui_kit::prelude::FluentBuilder as _;
 
-use crate::ui::{AppIcon, FadingText, QuietButton as _, buttons, light};
+use widgets::{AppIcon, FadingText, QuietButton as _, buttons, light};
 
 /// The providers in models.json on this computer.
 #[derive(Default)]
@@ -236,7 +236,7 @@ pub(super) fn rows(weak: &WeakEntity<SettingsView>, cx: &mut App) -> AnyElement 
     }
     let connected = &view.read(cx).connected;
     let (muted, accent) = {
-        let palette = crate::theme::palette(cx);
+        let palette = widgets::theme::palette(cx);
         (cx.theme().muted_foreground, palette.accent_icon)
     };
     let groups: Vec<AnyElement> = Group::ALL
@@ -279,7 +279,7 @@ pub(super) fn rows(weak: &WeakEntity<SettingsView>, cx: &mut App) -> AnyElement 
         .children(connected.error.clone().map(|error| {
             div()
                 .text_sm()
-                .text_color(crate::theme::palette(cx).error)
+                .text_color(widgets::theme::palette(cx).error)
                 .child(error)
         }))
         .children(
@@ -317,7 +317,7 @@ fn row(
     cx: &App,
 ) -> AnyElement {
     let muted = cx.theme().muted_foreground;
-    let palette = crate::theme::palette(cx);
+    let palette = widgets::theme::palette(cx);
     let (icon, detail) = models_dialog::describe(provider, &connected.available);
     // A model Pistachio runs here is as its engine is; it is not asked.
     let run = run_state(provider, cx);

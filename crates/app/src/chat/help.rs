@@ -17,8 +17,8 @@ use pi_rpc::protocol::{ExtensionUiAnswer, ExtensionUiMethod, ExtensionUiRequest}
 use sandbox::help::{DISMISS, DONE, Request};
 
 use super::question::OnAnswer;
-use crate::ui::AppIcon;
-use crate::ui::QuietButton as _;
+use widgets::AppIcon;
+use widgets::QuietButton as _;
 
 /// How long "Copied" shows after copying.
 const COPIED_FOR: Duration = Duration::from_secs(2);
@@ -156,7 +156,7 @@ impl Help {
             .small()
             .track_focus(focus)
             .on_click(cx.listener(move |this, _, window, cx| this.act(action, window, cx)));
-        let palette = crate::theme::palette(cx);
+        let palette = widgets::theme::palette(cx);
         match action {
             Action::Done => button
                 .tinted(palette.accent_icon, cx)
@@ -184,7 +184,7 @@ impl Help {
 
     /// The small round button on the pill's top edge that shows or hides the details.
     fn render_expand(&self, cx: &Context<Self>) -> impl IntoElement + use<> {
-        let surface = crate::theme::palette(cx).surface;
+        let surface = widgets::theme::palette(cx).surface;
         let (icon, tip) = if self.expanded {
             (IconName::ChevronDown, "Fewer details")
         } else {
@@ -315,7 +315,7 @@ impl Focusable for Help {
 
 impl Render for Help {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let palette = crate::theme::palette(cx);
+        let palette = widgets::theme::palette(cx);
         let theme = cx.theme();
         let expanded = self.expanded;
         let buttons: Vec<Button> = (0..self.actions.len())
@@ -419,7 +419,7 @@ mod tests {
     use pretty_assertions::assert_eq;
 
     use super::super::question::{Card, Docked, OnAnswer};
-    use crate::ui::dialog::testing::{draw, press};
+    use widgets::dialog::testing::{draw, press};
 
     struct Holder {
         docked: Option<Docked>,

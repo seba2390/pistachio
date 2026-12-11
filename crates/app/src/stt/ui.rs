@@ -14,10 +14,10 @@ use super::catalog::{self, DEFAULT_MODEL, MODELS, Model, ModelFile};
 use super::models::models;
 use crate::model_store::Downloadable as _;
 use crate::settings::AppSettings;
-use crate::theme::palette;
-use crate::ui::AppIcon;
-use crate::ui::dialog::open_form_dialog;
 use crate::ui::download::{self, Details, Part, download_button, download_label, transfer};
+use widgets::AppIcon;
+use widgets::dialog::open_form_dialog;
+use widgets::theme::palette;
 
 /// Asks whether to download a model, showing each one's size, speed and languages.
 pub fn open_download_dialog(window: &mut Window, cx: &mut App) {

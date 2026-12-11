@@ -20,8 +20,8 @@ use gpui_kit::*;
 use transcript::Image;
 
 use super::viewer_dialog::{self, button};
-use crate::theme::palette;
-use crate::ui::{AppIcon, QuietButton as _};
+use widgets::theme::palette;
+use widgets::{AppIcon, QuietButton as _};
 
 const MIN_SCALE: f32 = 0.05;
 const MAX_SCALE: f32 = 8.;

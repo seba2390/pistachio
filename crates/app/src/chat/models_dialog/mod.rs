@@ -39,7 +39,7 @@ use self::key_screen::KeyScreen;
 use self::server_screen::ServerScreen;
 use self::start_screen::Back;
 use crate::pi_place::PiPlace;
-use crate::ui::{FadingText, QuietButton as _};
+use widgets::{FadingText, QuietButton as _};
 
 #[derive(Debug, Clone)]
 pub enum ModelsDialogEvent {
@@ -505,7 +505,7 @@ impl ModelsDialog {
     fn render_json(&self, cx: &mut Context<Self>) -> AnyElement {
         let theme = cx.theme();
         let (muted, border) = (theme.muted_foreground, theme.border);
-        let error_color = crate::theme::palette(cx).error;
+        let error_color = widgets::theme::palette(cx).error;
         let home = cx.global::<crate::config::AppConfig>().home.clone();
         let place = self
             .place
@@ -606,7 +606,7 @@ impl Render for ModelsDialog {
             (Some(_), Screen::Json) if self.place.is_some() => self.render_json(cx),
             (Some(Err(error)), _) => div()
                 .text_sm()
-                .text_color(crate::theme::palette(cx).error)
+                .text_color(widgets::theme::palette(cx).error)
                 .child(error.clone())
                 .into_any_element(),
             (Some(Ok(_)), Screen::Start) => self.render_start(cx),
@@ -656,7 +656,7 @@ fn bottom(error: Option<&SharedString>, cx: &App) -> Div {
             .flex_1()
             .min_w_0()
             .text_xs()
-            .text_color(crate::theme::palette(cx).error)
+            .text_color(widgets::theme::palette(cx).error)
             .children(error.cloned()),
     )
 }

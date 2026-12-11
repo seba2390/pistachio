@@ -60,7 +60,7 @@ pub fn on_submit(
 }
 
 /// Driving dialogs in tests.
-#[cfg(test)]
+#[cfg(any(test, feature = "test-support"))]
 pub mod testing {
     use gpui_kit::component::{Root, WindowExt as _};
     use gpui_kit::test::TestWindowExt as _;
@@ -102,7 +102,9 @@ pub mod testing {
     /// Presses and releases each key (buttons act on the release).
     pub fn press(keys: &'static str, cx: &mut VisualTestContext) {
         for key in keys.split(' ') {
-            let keystroke = Keystroke::parse(key).unwrap().with_simulated_ime();
+            let keystroke = Keystroke::parse(key)
+                .expect("a valid keystroke")
+                .with_simulated_ime();
             cx.simulate_event(KeyDownEvent {
                 keystroke: keystroke.clone(),
                 is_held: false,

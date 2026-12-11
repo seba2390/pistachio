@@ -10,7 +10,7 @@ use gpui_kit::component::{ActiveTheme as _, WindowExt as _, h_flex, v_flex};
 use gpui_kit::*;
 use remote::Prompt;
 
-use crate::ui::dialog::{on_submit, open_form_dialog};
+use widgets::dialog::{on_submit, open_form_dialog};
 
 /// Shows `prompt` and answers it once: with the typed text on "Continue" (or Enter), with
 /// "cancelled" when the dialog is dismissed any other way.
@@ -76,7 +76,7 @@ mod tests {
     use gpui_kit::{TestAppContext, VisualTestContext};
     use remote::Prompt;
 
-    use crate::ui::dialog::testing::{click, draw, is_open, press, window};
+    use widgets::dialog::testing::{click, draw, is_open, press, window};
 
     fn ask(cx: &mut VisualTestContext) -> Receiver<Option<String>> {
         let (prompt, answer) = Prompt::for_tests("me@host's password:");

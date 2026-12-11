@@ -240,7 +240,7 @@ impl MainWindow {
     pub(super) fn render_pi_missing(&self, state: &PiState, cx: &mut Context<Self>) -> AnyElement {
         let theme = cx.theme();
         let (muted, border) = (theme.muted_foreground, theme.border);
-        let palette = crate::theme::palette(cx);
+        let palette = widgets::theme::palette(cx);
         let (accent, error) = (palette.accent, palette.error);
         let working = matches!(state, PiState::Working(_));
         let failed = matches!(state, PiState::Failed(_));

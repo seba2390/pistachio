@@ -11,8 +11,8 @@ use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
 
 use super::files;
-use crate::theme::palette;
-use crate::ui::{QuietButton as _, spinner};
+use widgets::theme::palette;
+use widgets::{QuietButton as _, spinner};
 
 const WIDTH: f32 = 190.;
 const PICTURE_WIDTH: f32 = 44.;

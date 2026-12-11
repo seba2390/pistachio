@@ -26,13 +26,13 @@ use super::web_search::{
 };
 use super::{AppSettings, TextSize, ThemeChoice, local_search, web_advanced};
 use crate::chat::models_dialog::Open as ModelsOpen;
-use crate::code_colors::CodeColors;
 use crate::config::AppConfig;
 use crate::document_parsers::{DocumentParsers, document_parsers};
 use crate::remote_ui::SavedHostAction;
 use crate::search_server::{SearchServerEvent, search_server};
-use crate::ui::spinner::IndicatorStyle;
-use crate::ui::{AppIcon, PiField};
+use widgets::code_colors::CodeColors;
+use widgets::spinner::IndicatorStyle;
+use widgets::{AppIcon, PiField};
 
 /// What the window does for the page (dialogs and connections live there).
 #[derive(Debug, Clone)]
@@ -327,7 +327,7 @@ impl SettingsView {
                     .title("Appearance")
                     .item(SettingItem::new(
                         "Theme",
-                        if crate::demo::enabled() {
+                        if widgets::marks::enabled() {
                             demo_theme_field()
                         } else {
                             SettingField::dropdown(
@@ -1124,7 +1124,7 @@ pub(super) fn hover_switch(
     let set_value = std::rc::Rc::new(set_value);
     SettingField::render(move |_, _, cx| {
         let set_value = set_value.clone();
-        crate::ui::hover_switch(
+        widgets::hover_switch(
             id,
             value(cx),
             move |checked, _, cx| set_value(checked, cx),
@@ -1212,7 +1212,7 @@ pub(super) fn google_account(window: &mut Window, cx: &mut App) -> AnyElement {
         .items_end()
         .gap_1()
         .child(
-            crate::ui::google_button::sign_in_with_google("settings-google-sign-in", window, cx)
+            widgets::google_button::sign_in_with_google("settings-google-sign-in", window, cx)
                 .on_click(|_, _, cx| Google::sign_in(cx)),
         )
         .children(error.map(|error| {
@@ -1236,7 +1236,7 @@ mod tests {
     // Only for the tests of the SearXNG that can be downloaded.
     #[cfg(any(target_os = "macos", target_os = "linux"))]
     use super::{download_cancelled, search_server};
-    use crate::ui::dialog::testing as dialog;
+    use widgets::dialog::testing as dialog;
 
     /// The Web search page, with its settings in `dir`.
     fn open<'a>(dir: &Path, cx: &'a mut TestAppContext) -> &'a mut VisualTestContext {

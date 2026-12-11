@@ -62,7 +62,6 @@ pub fn sign_in_with_google(id: impl Into<ElementId>, window: &Window, cx: &App) 
 #[cfg(test)]
 mod tests {
     use super::image_path;
-    use crate::assets::AppAssets;
 
     #[test]
     fn picks_googles_image_for_the_theme_and_scale() {
@@ -70,10 +69,5 @@ mod tests {
         assert_eq!(image_path(false, 2.), "google/sign-in-light@2x.png");
         assert_eq!(image_path(true, 1.5), "google/sign-in-dark@2x.png");
         assert_eq!(image_path(true, 3.), "google/sign-in-dark@3x.png");
-        for dark in [false, true] {
-            for scale in [1., 2., 3.] {
-                assert!(AppAssets::get(image_path(dark, scale)).is_some());
-            }
-        }
     }
 }

@@ -64,6 +64,12 @@ pub struct PiField {
     headline: bool,
 }
 
+impl Default for PiField {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 impl PiField {
     pub fn new() -> Self {
         Self {

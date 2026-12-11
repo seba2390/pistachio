@@ -421,9 +421,7 @@ impl MarkdownPlugin for FileLinkPlugin {
                 cx.stop_propagation();
                 window.dispatch_action(Box::new(share.clone()), cx);
             })
-            .child(
-                component::Icon::from(crate::ui::AppIcon::Share).size(context.font_size() * 0.9),
-            );
+            .child(component::Icon::from(widgets::AppIcon::Share).size(context.font_size() * 0.9));
         Some(InlineElement::new(
             div().relative().group(group).child(element).child(button),
         ))

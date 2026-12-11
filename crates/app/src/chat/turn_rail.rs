@@ -11,8 +11,8 @@ use transcript::{ItemKind, TranscriptItem};
 
 use super::ChatView;
 use super::session::PiSession;
-use crate::theme::palette;
-use crate::ui::MessageScrollerState;
+use widgets::MessageScrollerState;
+use widgets::theme::palette;
 
 /// The rail's width: the dots sit in its middle.
 const RAIL_WIDTH: f32 = 24.;

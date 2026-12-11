@@ -8488,7 +8488,6 @@ dependencies = [
  "google",
  "gpui-kit",
  "gpui-pre-macos",
- "gpui-pre-sum-tree",
  "image",
  "image-gen",
  "imagesize 0.15.0",
@@ -8529,6 +8528,7 @@ dependencies = [
  "updates",
  "ureq 3.5.2",
  "usvg 0.45.1",
+ "widgets",
  "workspace",
 ]
 
@@ -12970,6 +12970,20 @@ name = "widestring"
 version = "1.2.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "72069c3113ab32ab29e5584db3c6ec55d416895e60715417b5b883a357c3e471"
+
+[[package]]
+name = "widgets"
+version = "0.8.0"
+dependencies = [
+ "gpui-kit",
+ "gpui-pre-sum-tree",
+ "image",
+ "log",
+ "pretty_assertions",
+ "serde",
+ "serde_json",
+ "smallvec",
+]
 
 [[package]]
 name = "winapi"

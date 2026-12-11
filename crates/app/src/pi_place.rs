@@ -68,7 +68,7 @@ impl PiPlace {
     /// `path` for display: `~/…` here, `host:path` on a host.
     pub fn describe(&self, path: &str, home: Option<&Path>) -> String {
         match self {
-            Self::Local { .. } => crate::ui::short_path(Path::new(path), home),
+            Self::Local { .. } => widgets::short_path(Path::new(path), home),
             Self::Remote { label, .. } => format!("{label}:{path}"),
         }
     }

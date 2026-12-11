@@ -12,7 +12,7 @@ use gpui_kit::*;
 use super::document::AttachedDocument;
 use super::viewer_dialog;
 use crate::code_highlight::language_for_path;
-use crate::ui::{AppIcon, QuietButton as _};
+use widgets::{AppIcon, QuietButton as _};
 
 /// Of a longer file, only the start is shown.
 const MAX_SHOWN: usize = 2 * 1024 * 1024;

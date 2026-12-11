@@ -45,8 +45,8 @@ use composer::Composer;
 pub use composer::{ComposerEvent, Draft};
 use session::{PiSession, SessionEvent};
 
-use crate::theme::palette;
-use crate::ui::{MessageScroller, MessageScrollerState};
+use widgets::theme::palette;
+use widgets::{MessageScroller, MessageScrollerState};
 
 actions!(chat, [ToggleThinking, ToggleToolOutput]);
 
@@ -148,7 +148,7 @@ pub struct ChatView {
     stopped_unseen: bool,
     /// The π field behind a new, empty conversation; it fades out when the first message is
     /// sent and is then dropped.
-    pi_field: Option<Entity<crate::ui::PiField>>,
+    pi_field: Option<Entity<widgets::PiField>>,
     /// Syntax colors of edit diffs and read files in tool rows, so re-rendering (scrolling,
     /// streaming) never parses the same code twice. Filled while rendering, hence the cell.
     highlights: std::cell::RefCell<crate::code_highlight::HighlightCache>,
@@ -210,7 +210,7 @@ fn render_theirs(theirs: &session::Theirs, cx: &App) -> impl IntoElement + use<>
         .border_color(theme.border)
         .bg(theme.secondary)
         .child(
-            component::Icon::from(crate::ui::AppIcon::Users)
+            component::Icon::from(widgets::AppIcon::Users)
                 .small()
                 .text_color(theme.muted_foreground),
         )
@@ -263,7 +263,7 @@ impl ChatView {
         let session = cx.new(|cx| PiSession::new(cwd, session_file, host, cx));
         let mut this = Self::with_session(session, window, cx);
         if new {
-            this.pi_field = Some(cx.new(|_| crate::ui::PiField::new()));
+            this.pi_field = Some(cx.new(|_| widgets::PiField::new()));
         }
         this
     }
@@ -899,7 +899,7 @@ impl ChatView {
             self.ticker = Some(cx.spawn(async move |this, cx| {
                 loop {
                     cx.background_executor()
-                        .timer(crate::ui::spinner::FRAME)
+                        .timer(widgets::spinner::FRAME)
                         .await;
                     let keep = this
                         .update(cx, |this, cx| {
@@ -1179,7 +1179,7 @@ impl ChatView {
         } else {
             (
                 "What should we build?".to_owned(),
-                crate::ui::short_path(session.cwd(), home.as_deref()),
+                widgets::short_path(session.cwd(), home.as_deref()),
             )
         };
         let accent = palette(cx).accent;
@@ -1194,7 +1194,7 @@ impl ChatView {
             .gap_3()
             .px_6()
             .child(
-                component::Icon::from(crate::ui::AppIcon::PiLogo)
+                component::Icon::from(widgets::AppIcon::PiLogo)
                     .size_10()
                     .text_color(accent),
             )
@@ -1488,7 +1488,7 @@ pub(crate) fn markdown_view(state: &Entity<TextViewState>) -> TextView {
                     block.lang().filter(|lang| !lang.is_empty()),
                     |this, lang| this.child(div().pl_1().text_xs().text_color(muted).child(lang)),
                 )
-                .child(crate::ui::CopyButton::new("copy", block.code()).tooltip("Copy code"))
+                .child(widgets::CopyButton::new("copy", block.code()).tooltip("Copy code"))
         })
 }
 

@@ -15,8 +15,8 @@ use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
 use pi_rpc::protocol::{ExtensionUiAnswer, ExtensionUiMethod, ExtensionUiRequest};
 
-use crate::ui::AppIcon;
-use crate::ui::QuietButton as _;
+use widgets::AppIcon;
+use widgets::QuietButton as _;
 
 /// What an answer does, for its icon and weight.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -330,7 +330,7 @@ impl Question {
         let choice = &self.choices[index];
         let answer = choice.answer.clone();
         let label = choice.label.clone();
-        let palette = crate::theme::palette(cx);
+        let palette = widgets::theme::palette(cx);
         let button = Button::new(("question-answer", index))
             .small()
             .track_focus(&choice.focus)
@@ -369,7 +369,7 @@ impl Question {
 
     /// The small round button on the card's top edge that shows or hides the details.
     fn render_expand(&self, cx: &Context<Self>) -> impl IntoElement + use<> {
-        let surface = crate::theme::palette(cx).surface;
+        let surface = widgets::theme::palette(cx).surface;
         let (icon, tip) = if self.expanded {
             (IconName::ChevronDown, "Fewer details")
         } else {
@@ -410,7 +410,7 @@ impl Render for Question {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let theme = cx.theme();
         let (muted, warning, border) = (theme.muted_foreground, theme.warning, theme.border);
-        let palette = crate::theme::palette(cx);
+        let palette = widgets::theme::palette(cx);
         let careful = self
             .lines
             .iter()
@@ -564,7 +564,7 @@ mod tests {
     use pretty_assertions::assert_eq;
 
     use super::{Card, Docked, Kind, OnAnswer, Topic, waited};
-    use crate::ui::dialog::testing::{draw, press};
+    use widgets::dialog::testing::{draw, press};
 
     /// Holds a docked question the way the chat does, and like the chat looks at it again when
     /// the answer comes (which crashed while the card was still handling the click).

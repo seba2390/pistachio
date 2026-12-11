@@ -10,7 +10,7 @@ use gpui_kit::*;
 use super::view::{SettingsEvent, SettingsView};
 use crate::projects::file_servers::{FileServers, Look, Place, projects_at, summary};
 use crate::remote_ui::SavedHostAction;
-use crate::ui::{AppIcon, FadingText, QuietButton as _};
+use widgets::{AppIcon, FadingText, QuietButton as _};
 
 pub(super) fn page(weak: &WeakEntity<SettingsView>) -> SettingPage {
     let weak = weak.clone();
@@ -61,13 +61,13 @@ fn servers(weak: &WeakEntity<SettingsView>, cx: &mut App) -> AnyElement {
         .into_iter()
         .map(|(place, label, connected)| server_row(place, &label, connected, weak, cx))
         .collect();
-    let accent = crate::theme::palette(cx).accent_icon;
+    let accent = widgets::theme::palette(cx).accent_icon;
     v_flex()
         .w_full()
         .gap_2()
         .children(rows)
         .child(
-            crate::ui::buttons().child(
+            widgets::buttons().child(
                 Button::new("file-sharing-refresh")
                     .form_other(cx)
                     .icon(Icon::from(IconName::Redo).text_color(accent))
@@ -87,7 +87,7 @@ fn server_row(
 ) -> AnyElement {
     let theme = cx.theme();
     let muted = theme.muted_foreground;
-    let palette = crate::theme::palette(cx);
+    let palette = widgets::theme::palette(cx);
     let look = FileServers::look(cx, &place);
     let projects = projects_at(cx, &place);
     let line = summary(look.as_ref(), connected, projects.len());

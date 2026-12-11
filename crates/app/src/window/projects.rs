@@ -17,7 +17,7 @@ use crate::chat::ChatView;
 use crate::config::AppConfig;
 use crate::projects::Projects;
 use crate::projects::google::Google;
-use crate::ui::dialog::{on_submit, open_form_dialog};
+use widgets::dialog::{on_submit, open_form_dialog};
 
 impl MainWindow {
     /// Shows the New project page in the chat column.

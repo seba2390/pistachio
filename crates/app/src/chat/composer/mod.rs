@@ -45,9 +45,9 @@ use super::pdf_viewer;
 use super::session::{Lifecycle, PiSession, WebMode};
 use super::text_viewer;
 use crate::config::{AppConfig, RecentFolders};
-use crate::theme::palette;
-use crate::ui::{AppIcon, FadingText, QuietButton as _, lit_item, spinner};
 use gpui_kit::component::WindowExt as _;
+use widgets::theme::palette;
+use widgets::{AppIcon, FadingText, QuietButton as _, lit_item, spinner};
 
 mod attachments;
 mod dictation;
@@ -897,7 +897,7 @@ impl Render for Composer {
                             )
                             .child(self.render_mic(cx)),
                     )
-                    .children(crate::demo::probe("composer-input")),
+                    .children(widgets::marks::probe("composer-input")),
             )
             .child(self.render_toolbar(cx))
             .children(status)
@@ -1238,12 +1238,12 @@ fn device_menu(
 
 /// `(folder name, shortened parent)` for a menu row; the home folder is just `~`.
 pub(crate) fn folder_label(folder: &Path, home: Option<&Path>) -> (SharedString, SharedString) {
-    let short = crate::ui::short_path(folder, home);
+    let short = widgets::short_path(folder, home);
     match (folder.file_name(), folder.parent()) {
         _ if short == "~" => ("~".into(), SharedString::default()),
         (Some(name), Some(parent)) => (
             name.to_string_lossy().into_owned().into(),
-            crate::ui::short_path(parent, home).into(),
+            widgets::short_path(parent, home).into(),
         ),
         _ => (short.into(), SharedString::default()),
     }

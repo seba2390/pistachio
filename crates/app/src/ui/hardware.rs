@@ -6,8 +6,8 @@ use gpui_kit::*;
 use local_models::hardware::Fact;
 
 use crate::ui::download::progress_bar;
-use crate::ui::spinner::turning_loader;
-use crate::ui::{AppIcon, FadingText};
+use widgets::spinner::turning_loader;
+use widgets::{AppIcon, FadingText};
 
 /// A bar that fills while the hardware is scanned (scanning `since`; `found` once it ended),
 /// saying what is looked at, beside a turning loader.
@@ -21,7 +21,7 @@ pub fn render_scanning(since: std::time::Instant, found: bool, cx: &App) -> AnyE
     ];
     let theme = cx.theme();
     let (border, muted) = (theme.border, theme.muted_foreground);
-    let fill = crate::theme::palette(cx).accent;
+    let fill = widgets::theme::palette(cx).accent;
     let progress = crate::models::local::scan_progress(since.elapsed(), found);
     #[allow(
         clippy::cast_possible_truncation,

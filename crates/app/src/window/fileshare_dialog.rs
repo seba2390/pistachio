@@ -15,7 +15,7 @@ use crate::devices::{self, Device};
 use crate::projects::hosted::{self, Server};
 use crate::remote_ui::{AddHost, AddHostEvent};
 use crate::ui::devices::{choice_card, device_list, host_detail};
-use crate::ui::{AppIcon, FadingText, QuietButton as _};
+use widgets::{AppIcon, FadingText, QuietButton as _};
 
 pub enum FileshareDialogEvent {
     /// File sharing runs on a device: make the project there.
@@ -355,7 +355,7 @@ impl FileshareDialog {
         cx.spawn(async move |this, cx| {
             loop {
                 cx.background_executor()
-                    .timer(crate::ui::spinner::FRAME)
+                    .timer(widgets::spinner::FRAME)
                     .await;
                 let waiting = this.update(cx, |this, cx| {
                     let waiting = this.installing();
@@ -470,7 +470,7 @@ impl FileshareDialog {
     fn render_setup(&self, setup: &Setup, cx: &mut Context<Self>) -> AnyElement {
         let theme = cx.theme();
         let (muted, foreground) = (theme.muted_foreground, theme.foreground);
-        let palette = crate::theme::palette(cx);
+        let palette = widgets::theme::palette(cx);
         let (light, state): (Hsla, &str) = match &setup.reach {
             None => (muted, "Checking the device…"),
             Some(Ok(Some(status))) if status.running => (palette.success, "File sharing runs"),
@@ -483,7 +483,7 @@ impl FileshareDialog {
             .text_xs()
             .font_weight(FontWeight::NORMAL)
             .text_color(muted)
-            .child(crate::ui::light(light))
+            .child(widgets::light(light))
             .child(state);
         let busy = setup.step.is_some();
         let field =
@@ -516,7 +516,7 @@ impl FileshareDialog {
             .text_sm()
             .text_color(foreground)
             .child("Start when the device starts")
-            .child(crate::ui::hover_switch(
+            .child(widgets::hover_switch(
                 "fileshare-autostart",
                 setup.autostart,
                 {
@@ -539,7 +539,7 @@ impl FileshareDialog {
                 .h(px(32.))
                 .text_sm()
                 .text_color(muted)
-                .child(crate::ui::spinner::turning_loader(muted).small())
+                .child(widgets::spinner::turning_loader(muted).small())
                 .child(format!("{step}…"))
                 .into_any_element(),
             None => Button::new("fileshare-set-up")
@@ -630,7 +630,7 @@ mod tests {
     use remote::fileshare::FileshareStatus;
 
     use super::{FileshareDialog, GB, Screen, in_gb, limits, this_device};
-    use crate::ui::dialog::testing::draw;
+    use widgets::dialog::testing::draw;
 
     fn dialog(cx: &mut TestAppContext) -> (Entity<FileshareDialog>, &mut VisualTestContext) {
         cx.update(|cx| {

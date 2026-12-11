@@ -12,8 +12,8 @@ use gpui_kit::*;
 use sandbox::monitor::{State, Watcher};
 
 use super::{RightPanel, RightPanelEvent};
-use crate::theme::palette;
-use crate::ui::{AppIcon, QuietButton as _};
+use widgets::theme::palette;
+use widgets::{AppIcon, QuietButton as _};
 
 /// Lines of output a running watcher shows.
 const TAIL: usize = 6;
@@ -130,7 +130,7 @@ fn running_row(watcher: &Watcher, now: u64, cx: &mut Context<RightPanel>) -> Any
         .child(
             h_flex()
                 .gap_2()
-                .child(crate::ui::light(colors.success))
+                .child(widgets::light(colors.success))
                 .child(
                     div()
                         .flex_1()

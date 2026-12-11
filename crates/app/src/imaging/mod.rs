@@ -267,7 +267,7 @@ impl Imaging {
         self._ticking = Some(cx.spawn(async move |this, cx| {
             loop {
                 cx.background_executor()
-                    .timer(crate::ui::spinner::FRAME)
+                    .timer(widgets::spinner::FRAME)
                     .await;
                 if this.update(cx, |_, cx| cx.notify()).is_err() {
                     break;

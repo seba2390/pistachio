@@ -23,7 +23,7 @@ use super::probe::{self, Connection};
 use super::{ModelsDialog, ModelsDialogEvent, Screen, bottom, count, field, grouped, label};
 use crate::devices::{self, Device};
 use crate::models::device::{self as device_models, DeviceModels};
-use crate::ui::{AppIcon, FadingText, QuietButton as _, described_item, light};
+use widgets::{AppIcon, FadingText, QuietButton as _, described_item, light};
 
 /// The most rows drawn at once; searching finds the others.
 const MOST_ROWS: usize = 150;

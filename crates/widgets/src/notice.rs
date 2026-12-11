@@ -50,22 +50,26 @@ impl Notice {
     }
 
     /// In place of the kind's own icon.
+    #[must_use]
     pub fn icon(mut self, icon: impl Into<Icon>) -> Self {
         self.icon = Some(icon.into());
         self
     }
 
+    #[must_use]
     pub fn body(mut self, body: impl Into<SharedString>) -> Self {
         self.body = Some(body.into());
         self
     }
 
     /// Where to go, step by step (shown as chips with `›` between them).
+    #[must_use]
     pub fn path(mut self, steps: impl IntoIterator<Item = impl Into<SharedString>>) -> Self {
         self.path = steps.into_iter().map(Into::into).collect();
         self
     }
 
+    #[must_use]
     pub fn action(mut self, action: impl IntoElement) -> Self {
         self.actions.push(action.into_any_element());
         self

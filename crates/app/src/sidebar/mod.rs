@@ -27,10 +27,10 @@ use pi_sessions::{Mode, SessionSummary};
 use remote::HostId;
 
 use crate::config::{AppConfig, RECENT_FOLDERS, RecentFolders};
-use crate::theme::palette;
-use crate::ui::QuietButton as _;
-use crate::ui::{AppIcon, TOP_BAR_HEIGHT, TRAFFIC_LIGHT_INSET, WindowDrag};
 use crate::ui_state::UiState;
+use widgets::QuietButton as _;
+use widgets::theme::palette;
+use widgets::{AppIcon, TOP_BAR_HEIGHT, TRAFFIC_LIGHT_INSET, WindowDrag};
 
 /// How many of a project's newest files its Files row lists.
 const RECENT_ARTIFACTS: usize = 5;
@@ -391,7 +391,7 @@ impl Sidebar {
         cx.spawn(async move |this, cx| {
             loop {
                 cx.background_executor()
-                    .timer(crate::ui::spinner::FRAME)
+                    .timer(widgets::spinner::FRAME)
                     .await;
                 let more = this.update(cx, |this, cx| {
                     let more = this.sharing(cx);
@@ -545,7 +545,7 @@ impl Sidebar {
                     // The working π pulses; the sidebar is cheap to repaint, and only while something
                     // works.
                     cx.background_executor()
-                        .timer(crate::ui::spinner::FRAME)
+                        .timer(widgets::spinner::FRAME)
                         .await;
                     let alive = this.update(cx, |_, cx| {
                         cx.notify();
@@ -639,7 +639,7 @@ impl Sidebar {
             cx.spawn(async move |this, cx| {
                 loop {
                     cx.background_executor()
-                        .timer(crate::ui::spinner::FRAME)
+                        .timer(widgets::spinner::FRAME)
                         .await;
                     let more = this.update(cx, |this, cx| {
                         let now = Instant::now();
@@ -984,7 +984,10 @@ impl Sidebar {
                 .child(Icon::from(icon).small())
                 .child(label)
                 .relative()
-                .children(crate::demo::probe(format!("mode:{}", label.to_lowercase())))
+                .children(widgets::marks::probe(format!(
+                    "mode:{}",
+                    label.to_lowercase()
+                )))
         };
         h_flex()
             .id("mode-switch")
@@ -1370,7 +1373,7 @@ fn folder_labels<'a>(
             "~".to_owned()
         } else {
             folder.file_name().map_or_else(
-                || crate::ui::short_path(folder, home),
+                || widgets::short_path(folder, home),
                 |name| name.to_string_lossy().into_owned(),
             )
         }
@@ -1385,7 +1388,7 @@ fn folder_labels<'a>(
                 .then(|| {
                     folder
                         .parent()
-                        .map(|parent| crate::ui::short_path(parent, home))
+                        .map(|parent| widgets::short_path(parent, home))
                 })
                 .flatten(),
         })
@@ -1459,7 +1462,7 @@ impl Render for Sidebar {
                             Button::new("collapse-sidebar")
                                 .quiet(cx)
                                 .compact()
-                                .child(crate::ui::top_bar_icon(IconName::PanelLeftClose))
+                                .child(widgets::top_bar_icon(IconName::PanelLeftClose))
                                 .accessibility_label("Hide sidebar (⌘B)")
                                 .tooltip("Hide sidebar (⌘B)")
                                 .on_click(
@@ -1484,7 +1487,7 @@ impl Render for Sidebar {
                     .justify_center()
                     .into_any_element()
                 } else {
-                    crate::demo::mark(
+                    widgets::marks::mark(
                         "new-chat",
                         rows::action_row(
                             "new-chat",
@@ -1544,7 +1547,7 @@ impl Render for Sidebar {
                     .border_t_1()
                     .border_color(cx.theme().border)
                     .children(profile)
-                    .child(crate::demo::mark(
+                    .child(widgets::marks::mark(
                         "show-settings",
                         rows::action_row(
                             "show-settings",

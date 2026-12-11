@@ -261,7 +261,7 @@ impl PiSession {
             let _ = this.update(cx, |this, cx| match result {
                 Ok(path) => {
                     let path = cwd.join(path);
-                    let shown = crate::ui::short_path(&path, home.as_deref());
+                    let shown = widgets::short_path(&path, home.as_deref());
                     this.push_notice(NoticeKind::Info, format!("Exported to {shown}"), cx);
                     if this.host.is_none() {
                         cx.open_with_system(&path);

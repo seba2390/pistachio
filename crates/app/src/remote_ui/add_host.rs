@@ -11,7 +11,7 @@ use remote::{HostId, Target};
 use super::host_form::{HostFields, HostForm};
 use crate::config::AppConfig;
 use crate::hosts::{self, Hosts};
-use crate::ui::{QuietButton as _, buttons};
+use widgets::{QuietButton as _, buttons};
 
 #[derive(Debug, Clone)]
 pub enum AddHostEvent {
@@ -286,8 +286,8 @@ mod tests {
     use super::{AddHost, AddHostEvent};
     use crate::config::AppConfig;
     use crate::hosts::{Hosts, HostsHandle};
-    use crate::ui::dialog::open_form_dialog;
-    use crate::ui::dialog::testing::{click, draw, is_open, press, window};
+    use widgets::dialog::open_form_dialog;
+    use widgets::dialog::testing::{click, draw, is_open, press, window};
 
     /// Enter in a field adds the connection; what is wrong shows in the dialog, which stays.
     #[gpui_kit::test]
