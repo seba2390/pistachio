@@ -257,8 +257,9 @@ pub fn run(command: &std::process::Command, policy: &Policy, dir: &Path) -> i32 
             grants: Vec::new(),
         };
     }
-    for path in stale(&record.grants, &wanted) {
-        if let Err(error) = sys::revoke(&path) {
+    let stale = stale(&record.grants, &wanted);
+    for path in &stale {
+        if let Err(error) = sys::revoke(path) {
             eprintln!(
                 "Pistachio's sandbox: {} could not be closed again: {error}",
                 path.display()
@@ -267,11 +268,12 @@ pub fn run(command: &std::process::Command, policy: &Policy, dir: &Path) -> i32 
     }
     let mut granted = Vec::new();
     for grant in wanted {
-        let done = record.grants.contains(&grant);
+        // Taking a label back resets those inside the folder, hidden paths' among them.
+        let done = stale.is_empty() && record.grants.contains(&grant);
         if done || sys::grant(&grant).is_ok() {
             granted.push(grant);
         }
-        // A folder Windows keeps no permissions for (a FAT drive) is open to everyone anyway.
+        // A folder Windows keeps no labels for (a FAT drive) is open to everyone anyway.
     }
     record.grants = granted;
     let _ = record.save(dir, project);
@@ -363,7 +365,8 @@ mod sys {
         SetHandleInformation, WAIT_OBJECT_0,
     };
     use windows_sys::Win32::Security::Authorization::{
-        ConvertStringSidToSidW, SE_FILE_OBJECT, SetNamedSecurityInfoW,
+        ConvertStringSidToSidW, ProgressInvokeNever, SE_FILE_OBJECT, SetNamedSecurityInfoW,
+        TREE_SEC_INFO_RESET, TreeSetNamedSecurityInfoW,
     };
     use windows_sys::Win32::Security::{
         ACL, ACL_REVISION, AddMandatoryAce, CONTAINER_INHERIT_ACE, CreateRestrictedToken,
@@ -506,12 +509,29 @@ mod sys {
         }
     }
 
-    /// Takes back what was granted on `path`.
+    /// Takes back what was granted on `path`, and the labels of everything in it: what a
+    /// command made there has a low label of its own, not one inherited from the folder.
     pub fn revoke(path: &Path) -> io::Result<()> {
         if !path.exists() {
             return Ok(());
         }
-        label(path, None)
+        let mut acl = mandatory_acl(None, 0)?;
+        let name = wide(path.as_os_str());
+        check(unsafe {
+            TreeSetNamedSecurityInfoW(
+                name.as_ptr(),
+                SE_FILE_OBJECT,
+                LABEL_SECURITY_INFORMATION,
+                null_mut(),
+                null_mut(),
+                null(),
+                acl.as_mut_ptr().cast(),
+                TREE_SEC_INFO_RESET,
+                None,
+                ProgressInvokeNever,
+                null(),
+            )
+        })
     }
 
     /// The user's token at low integrity, with its privileges dropped. Low integrity keeps
