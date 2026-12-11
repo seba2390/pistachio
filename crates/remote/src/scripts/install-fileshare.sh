@@ -108,7 +108,9 @@ case $INIT in *'"changed":true'*) RESTART=1 ;; esac
 step "Starting file sharing"
 running() { "$BIN" status --dir "$DATA" 2>/dev/null | grep -q '"running":true'; }
 if [ $RESTART = 0 ] && running; then :; else
-  pkill -f "$BIN serve" 2>/dev/null || true
+  if [ "$os" = windows ]; then taskkill //f //im pistachio-fileshare.exe >/dev/null 2>&1 || true
+  else pkill -f "$BIN serve" 2>/dev/null || true
+  fi
   sleep 1
   if command -v setsid >/dev/null 2>&1; then
     setsid nohup "$BIN" serve --dir "$DATA" >> "$D/serve.log" 2>&1 < /dev/null &

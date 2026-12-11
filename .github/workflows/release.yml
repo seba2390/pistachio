@@ -8,7 +8,8 @@ name: Release
 # env below the same in both: the keys include it) and save nothing themselves.
 # Logs: script/ci-build.sh records memory, disk and CPU while building and writes a summary; the
 # build log, those samples and cargo's timings report are uploaded as `build-log-<platform>`,
-# also after a failure. The release's files are the `asset-*` artifacts.
+# also after a failure. The release's files are the `asset-*` artifacts, the file server's
+# (fileshare.yml) among them.
 on:
   push:
     tags: ["v*"]
@@ -390,9 +391,14 @@ jobs:
           # toward the Actions storage quota, which 90 days of copies filled).
           retention-days: 1
 
+  fileshare:
+    # The file server for shared projects on one's own devices (fileshare.yml): the installer
+    # downloads `pistachio-fileshare-<os>-<arch>.tar.gz` of the app's version from the release.
+    uses: ./.github/workflows/fileshare.yml
+
   publish:
     name: Publish release
-    needs: [macos, macos-intel-check, linux, linux-displays, windows]
+    needs: [macos, macos-intel-check, linux, linux-displays, windows, fileshare]
     if: startsWith(github.ref, 'refs/tags/')
     runs-on: ubuntu-latest
     env:

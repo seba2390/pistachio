@@ -17,9 +17,11 @@
 //! no name can lead out of it; and the server confines itself to its folder with the app's
 //! sandbox ([`confine`]).
 
+pub mod cli;
 pub mod client;
 pub mod confine;
 pub mod invite;
+pub mod local;
 pub mod names;
 pub mod protocol;
 pub mod server;

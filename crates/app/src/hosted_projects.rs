@@ -358,6 +358,100 @@ pub fn install_on(
     .detach();
 }
 
+/// Sets the file server up on this device as `settings` say (the app runs it, apart from
+/// itself) with this Pistachio as its owner, and starts it. `done` hears the server to make
+/// projects on, once it answers.
+pub fn install_here(
+    cx: &mut App,
+    settings: remote::fileshare::FileshareSettings,
+    done: impl FnOnce(Result<Server, String>, &mut App) + 'static,
+) {
+    let fileshare = fileshare(cx);
+    cx.spawn(async move |cx| {
+        let result = cx
+            .background_spawn(async move {
+                let client = fileshare.client()?;
+                let program = fileshare::local::Program::this_app()?;
+                let base = fileshare::local::base_dir()
+                    .ok_or_else(|| anyhow::anyhow!("there is no home folder"))?;
+                let setup = fileshare::local::Setup {
+                    folder: expand_home(&settings.folder),
+                    autostart: Some(settings.autostart),
+                    max_file: settings.max_file,
+                    trash_days: settings.trash_days,
+                };
+                let id = fileshare::local::install(&program, &base, &client.key(), &setup)?;
+                wait_for(&client, &id)?;
+                Ok::<_, anyhow::Error>(id)
+            })
+            .await;
+        cx.update(|cx| {
+            done(
+                result
+                    .map(|id| Server {
+                        host: id,
+                        device: "This device".to_owned(),
+                        ssh: None,
+                    })
+                    .map_err(|error| friendly(&error)),
+                cx,
+            );
+        });
+    })
+    .detach();
+}
+
+/// How file sharing is set up on this device (`None`: not yet), in the form a host's is told.
+pub fn look_here(
+    cx: &mut App,
+    done: impl FnOnce(Result<Option<remote::fileshare::FileshareStatus>, String>, &mut App) + 'static,
+) {
+    cx.spawn(async move |cx| {
+        let result = cx
+            .background_spawn(async move {
+                let program = fileshare::local::Program::this_app()?;
+                let Some(base) = fileshare::local::base_dir() else {
+                    return Ok(None);
+                };
+                let status = fileshare::local::status(&program, &base)?;
+                Ok::<_, anyhow::Error>(status.map(|status| remote::fileshare::FileshareStatus {
+                    id: status.id,
+                    running: status.running,
+                    version: fileshare::VERSION.to_owned(),
+                    max_file: Some(status.max_file),
+                    trash_days: Some(status.trash_days),
+                    folder: tilde(&status.folder),
+                    autostart: status.autostart,
+                }))
+            })
+            .await;
+        cx.update(|cx| done(result.map_err(|error| format!("{error:#}")), cx));
+    })
+    .detach();
+}
+
+/// `~/x` and `~` as this computer's home folder.
+fn expand_home(folder: &str) -> PathBuf {
+    let home = sandbox::paths::home();
+    match (folder.strip_prefix('~'), home) {
+        (Some(""), Some(home)) => home,
+        (Some(rest), Some(home)) if rest.starts_with(['/', '\\']) => {
+            home.join(rest.trim_start_matches(['/', '\\']))
+        }
+        _ => PathBuf::from(folder),
+    }
+}
+
+/// `folder` with this computer's home folder as `~`.
+fn tilde(folder: &Path) -> String {
+    let home = sandbox::paths::home().and_then(|home| home.canonicalize().ok());
+    match home.and_then(|home| folder.strip_prefix(home).ok().map(Path::to_path_buf)) {
+        Some(rest) if rest.as_os_str().is_empty() => "~".to_owned(),
+        Some(rest) => format!("~/{}", rest.display()),
+        None => folder.display().to_string(),
+    }
+}
+
 /// Whether the saved SSH host `host` answers, and how file sharing is set up there (`None`:
 /// not yet). `done` hears it.
 pub fn look_at(

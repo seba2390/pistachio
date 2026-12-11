@@ -27,8 +27,6 @@ impl EventEmitter<FileshareDialogEvent> for FileshareDialog {}
 enum Screen {
     /// This device or another one.
     Start,
-    /// This device (not yet offered).
-    ThisDevice,
     /// One's other devices.
     Other,
     AddDevice(Entity<AddHost>),
@@ -142,9 +140,10 @@ impl FileshareDialog {
 
     fn back(&mut self, cx: &mut Context<Self>) {
         self.screen = match &self.screen {
-            Screen::Start | Screen::ThisDevice | Screen::Other => Screen::Start,
+            Screen::Start | Screen::Other => Screen::Start,
             Screen::AddDevice(_) => Screen::Other,
             // An installer that runs is left to finish; its result is no longer waited for.
+            Screen::Setup(setup) if setup.device.host.is_none() => Screen::Start,
             Screen::Setup(_) => Screen::Other,
         };
         cx.notify();
@@ -201,19 +200,21 @@ impl FileshareDialog {
         let folder = input(DEFAULT_FOLDER, cx);
         let max_file = input(&in_gb(fileshare::store::MAX_FILE), cx);
         let trash_days = input(&fileshare::store::TRASH_DAYS.to_string(), cx);
-        if let Some(host) = device.host.clone() {
-            let this = cx.entity().downgrade();
-            let asked = host.clone();
-            hosted_projects::look_at(cx, &asked, move |result, cx| {
-                let _ = this.update(cx, |this, cx| {
-                    if let Screen::Setup(setup) = &mut this.screen
-                        && setup.device.host.as_ref() == Some(&host)
-                    {
-                        setup.reach = Some(result.map_err(SharedString::from));
-                        cx.notify();
-                    }
-                });
+        let this = cx.entity().downgrade();
+        let host = device.host.clone();
+        let heard = move |result: Result<Option<FileshareStatus>, String>, cx: &mut App| {
+            let _ = this.update(cx, |this, cx| {
+                if let Screen::Setup(setup) = &mut this.screen
+                    && setup.device.host == host
+                {
+                    setup.reach = Some(result.map_err(SharedString::from));
+                    cx.notify();
+                }
             });
+        };
+        match device.host.clone() {
+            Some(host) => hosted_projects::look_at(cx, &host, heard),
+            None => hosted_projects::look_here(cx, heard),
         }
         self.shown_status = false;
         self.screen = Screen::Setup(Box::new(Setup {
@@ -261,9 +262,7 @@ impl FileshareDialog {
         let Screen::Setup(setup) = &mut self.screen else {
             return;
         };
-        let Some(host) = setup.device.host.clone() else {
-            return;
-        };
+        let host = setup.device.host.clone();
         let (max_file, trash_days) = match limits(
             &setup.max_file.read(cx).value(),
             &setup.trash_days.read(cx).value(),
@@ -286,7 +285,14 @@ impl FileshareDialog {
             max_file: Some(max_file),
             trash_days: Some(trash_days),
         };
-        setup.step = Some("Connecting".into());
+        setup.step = Some(
+            if host.is_some() {
+                "Connecting"
+            } else {
+                "Starting file sharing"
+            }
+            .into(),
+        );
         setup.error = None;
         let label = setup.device.label.clone();
         let this = cx.entity().downgrade();
@@ -295,7 +301,7 @@ impl FileshareDialog {
             move |step: String, cx: &mut App| {
                 let _ = this.update(cx, |this, cx| {
                     if let Screen::Setup(setup) = &mut this.screen
-                        && setup.device.host.as_ref() == Some(&host)
+                        && setup.device.host == host
                         && setup.step.is_some()
                     {
                         setup.step = Some(step.into());
@@ -311,7 +317,7 @@ impl FileshareDialog {
                     let Screen::Setup(setup) = &mut this.screen else {
                         return;
                     };
-                    if setup.device.host.as_ref() != Some(&host) {
+                    if setup.device.host != host {
                         return;
                     }
                     setup.step = None;
@@ -323,7 +329,10 @@ impl FileshareDialog {
                 });
             }
         };
-        hosted_projects::install_on(cx, host, label, settings, on_step, done);
+        match host {
+            Some(host) => hosted_projects::install_on(cx, host, label, settings, on_step, done),
+            None => hosted_projects::install_here(cx, settings, done),
+        }
         self.keep_turning(cx);
         cx.notify();
     }
@@ -386,13 +395,13 @@ impl FileshareDialog {
         let card = |id: &'static str, icon: AppIcon, title, detail: &'static str, next| {
             div().w(relative(0.49)).child(
                 choice_card(id.to_owned(), icon, title, detail.into(), None, false, cx).on_click(
-                    cx.listener(move |this, _, _, cx| {
-                        this.screen = if next {
-                            Screen::Other
+                    cx.listener(move |this, _, window, cx| {
+                        if next {
+                            this.screen = Screen::Other;
+                            cx.notify();
                         } else {
-                            Screen::ThisDevice
-                        };
-                        cx.notify();
+                            this.open(this_device(), window, cx);
+                        }
                     }),
                 ),
             )
@@ -545,6 +554,13 @@ impl FileshareDialog {
         v_flex()
             .gap_3()
             .child(Self::render_top(setup.device.label.clone(), cx).child(status))
+            .when(setup.device.host.is_none(), |this| {
+                this.child(note(
+                    "File sharing runs on this computer apart from Pistachio, so the files stay \
+                     reachable while the computer is on, even when Pistachio is closed.",
+                    cx,
+                ))
+            })
             .child(folder)
             .child(limits)
             .child(autostart)
@@ -567,11 +583,6 @@ impl Render for FileshareDialog {
         }
         let body = match &self.screen {
             Screen::Start => self.render_start(cx),
-            Screen::ThisDevice => v_flex()
-                .gap_3()
-                .child(Self::render_top("This device", cx))
-                .child(note("Hosting on this device comes next.", cx))
-                .into_any_element(),
             Screen::Other => self.render_other(cx),
             Screen::AddDevice(add) => v_flex()
                 .gap_3()
@@ -585,6 +596,17 @@ impl Render for FileshareDialog {
             // Text painted by itself ([`FadingText`]) has no color in a dialog otherwise.
             .text_color(cx.theme().foreground)
             .child(body)
+    }
+}
+
+/// This computer, as a device to keep files on.
+fn this_device() -> Device {
+    Device {
+        label: "This device".to_owned(),
+        host: None,
+        host_label: None,
+        address: "localhost".to_owned(),
+        provider: None,
     }
 }
 
