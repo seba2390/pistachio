@@ -34,6 +34,8 @@ pub enum NewProjectEvent {
     /// "Host file sharing locally", with a name: choose the device (then
     /// [`NewProjectPage::create_hosted`]).
     HostLocally,
+    /// Join the project of the invite link pasted.
+    Join(String),
 }
 
 impl EventEmitter<NewProjectEvent> for NewProjectPage {}
@@ -53,7 +55,12 @@ pub struct NewProjectPage {
     problem: Option<String>,
     /// Repainting every frame while something is waited on (the turning loader).
     ticking: bool,
+    /// "Have an invite link?" was clicked: the field for it shows.
+    joining: bool,
+    /// The invite link pasted.
+    link: Entity<InputState>,
     _subscription: Subscription,
+    _link_subscription: Subscription,
 }
 
 /// What the page offers below the name.
@@ -104,6 +111,13 @@ impl NewProjectPage {
                 _ => {}
             });
         name.update(cx, |input, cx| input.focus(window, cx));
+        let link = cx.new(|cx| InputState::new(window, cx).placeholder("Paste the invite link"));
+        let link_subscription =
+            cx.subscribe_in(&link, window, |this, _, event, _, cx| match event {
+                InputEvent::PressEnter { .. } => this.join(cx),
+                InputEvent::Change if this.problem.take().is_some() => cx.notify(),
+                _ => {}
+            });
         Self {
             name,
             shared: false,
@@ -111,7 +125,10 @@ impl NewProjectPage {
             creating: false,
             problem: None,
             ticking: false,
+            joining: false,
+            link,
             _subscription: subscription,
+            _link_subscription: link_subscription,
         }
     }
 
@@ -188,6 +205,52 @@ impl NewProjectPage {
             self.problem = None;
             cx.emit(NewProjectEvent::HostLocally);
         }
+    }
+
+    /// "Join": the project of the invite link pasted, a link to a device of one's own or to
+    /// Google Drive.
+    fn join(&mut self, cx: &mut Context<Self>) {
+        let url = self.link.read(cx).value().trim().to_owned();
+        if url.is_empty() {
+            self.problem = Some("Paste the invite link you were sent.".into());
+        } else if is_invite_link(&url) {
+            self.problem = None;
+            cx.emit(NewProjectEvent::Join(url));
+        } else {
+            self.problem = Some("That isn't a Pistachio invite link.".into());
+        }
+        cx.notify();
+    }
+
+    /// "Have an invite link?": the field for it.
+    fn show_join(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.joining = true;
+        self.problem = None;
+        self.link.update(cx, |input, cx| input.focus(window, cx));
+        cx.notify();
+    }
+
+    /// The invite link field and its button, or the quiet button that shows them.
+    fn render_join(&self, cx: &mut Context<Self>) -> AnyElement {
+        if !self.joining {
+            return Button::new("new-project-have-link")
+                .quiet(cx)
+                .small()
+                .label("Have an invite link? Join a project")
+                .on_click(cx.listener(|this, _, window, cx| this.show_join(window, cx)))
+                .into_any_element();
+        }
+        h_flex()
+            .w(FIELD_WIDTH)
+            .gap_2()
+            .child(div().flex_1().min_w_0().child(Input::new(&self.link)))
+            .child(
+                Button::new("new-project-join")
+                    .quiet_outline(AppIcon::Link, cx)
+                    .label("Join")
+                    .on_click(cx.listener(|this, _, _, cx| this.join(cx))),
+            )
+            .into_any_element()
     }
 
     /// "Share files with Google": signs in first when signed out.
@@ -316,6 +379,7 @@ impl NewProjectPage {
         }
         self.shared = shared;
         self.via_google = false;
+        self.joining = false;
         self.problem = None;
         // Back to Local: the browser's sign-in page is no longer waited for.
         if !shared && cx.global::<Google>().signing_in() {
@@ -540,6 +604,9 @@ impl Render for NewProjectPage {
                                 .on_click(|_, _, cx| Google::use_another_account(cx)),
                         )
                     })
+                    .when(self.shared && step == Step::Choose, |this| {
+                        this.child(self.render_join(cx))
+                    })
                     .children(problem.map(|problem| {
                         div()
                             .max_w(FIELD_WIDTH)
@@ -550,6 +617,12 @@ impl Render for NewProjectPage {
                     })),
             )
     }
+}
+
+/// Whether `url` is an invite link Pistachio opens: to a project on a device of one's own, or in
+/// Google Drive.
+fn is_invite_link(url: &str) -> bool {
+    fileshare::invite::parse(url).is_some() || projects::shared::join_target(url).is_some()
 }
 
 /// A tab of the Local/Shared switch: its icon and name. (A tab's own `icon` shows the icon
@@ -572,7 +645,21 @@ impl Focusable for NewProjectPage {
 
 #[cfg(test)]
 mod tests {
-    use super::{Account, Step, step};
+    use super::{Account, Step, is_invite_link, step};
+
+    #[test]
+    fn knows_an_invite_link() {
+        let host = "ab".repeat(32);
+        let secret = "cd".repeat(16);
+        assert!(is_invite_link(&format!(
+            "https://seba2390.github.io/pistachio/join.html#host={host}&invite={secret}"
+        )));
+        assert!(is_invite_link(&format!(
+            "pistachio://join?host={host}&invite={secret}"
+        )));
+        assert!(!is_invite_link("https://example.com/"));
+        assert!(!is_invite_link("hello"));
+    }
 
     #[test]
     fn the_page_offers_what_the_project_needs_next() {

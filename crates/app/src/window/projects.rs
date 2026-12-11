@@ -93,6 +93,11 @@ impl MainWindow {
                     cx.notify();
                 }
                 NewProjectEvent::HostLocally => this.open_fileshare_dialog(window, cx),
+                NewProjectEvent::Join(url) => {
+                    this.close_new_project(cx);
+                    crate::shared_projects::open_url(cx, url);
+                    cx.notify();
+                }
             },
         );
         self.new_project = Some((page, subscription));
