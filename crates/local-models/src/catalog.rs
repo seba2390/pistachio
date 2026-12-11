@@ -79,6 +79,11 @@ pub struct Engine {
     /// speculative decoding with it. Never for other models: the engine may refuse them.
     #[serde(default)]
     pub mtp_args: Vec<String>,
+    /// Added to `launch` when a mixture of experts does not fit an NVIDIA card: a cache on the
+    /// card keeps the experts in use ([`MoeCache`] fills in `{moe_cache_mib}` and
+    /// `{fit_target_mib}`).
+    #[serde(default)]
+    pub moe_cache_args: Vec<String>,
     /// Answers 200 once the model is loaded.
     pub health: String,
     /// Share of the memory bandwidth it turns into decoding, by accelerator (`metal`, `cuda`,
@@ -268,6 +273,29 @@ impl Model {
         }
     }
 
+    /// The engine's command line for `build`, before its placeholders are filled in: the
+    /// engine's launch, the build's own arguments, the MTP layer's and, with `cache`, those
+    /// of the cache of experts.
+    pub fn launch<'a>(
+        &self,
+        engine: &'a Engine,
+        build: &'a Build,
+        cache: Option<MoeCache>,
+    ) -> Vec<&'a String> {
+        let cache_args: &[String] = if cache.is_some() {
+            &engine.moe_cache_args
+        } else {
+            &[]
+        };
+        engine
+            .launch
+            .iter()
+            .chain(&build.launch_args)
+            .chain(self.mtp_args(engine))
+            .chain(cache_args)
+            .collect()
+    }
+
     pub fn is_moe(&self) -> bool {
         self.active_params_b * 2.0 < self.total_params_b
     }
@@ -276,6 +304,27 @@ impl Model {
     /// (about 2 GB or less at 4 bits).
     pub fn is_tiny(&self) -> bool {
         self.total_params_b <= TINY_PARAMS_B
+    }
+}
+
+/// The graphics memory given to llama.cpp's cache of the experts in use, for a mixture of experts
+/// that does not fit the card.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct MoeCache {
+    pub mib: u64,
+}
+
+impl MoeCache {
+    /// llama.cpp's own margin on each card for `--fit`, which the cache comes on top of.
+    pub const FIT_MARGIN_MIB: u64 = 1024;
+
+    /// Fills in `{moe_cache_mib}` and `{fit_target_mib}`.
+    pub fn fill(self, arg: &str) -> String {
+        arg.replace("{moe_cache_mib}", &self.mib.to_string())
+            .replace(
+                "{fit_target_mib}",
+                &(self.mib + Self::FIT_MARGIN_MIB).to_string(),
+            )
     }
 }
 
@@ -293,10 +342,36 @@ pub struct Build {
     pub files: Vec<File>,
     pub size: u64,
     pub engines: Vec<String>,
+    /// Added to the engine's launch for this build; `{model_dir}` is filled in. Like llama.cpp's
+    /// `--ple <file>` for an n-gram table kept apart from the model's split files.
+    #[serde(default)]
+    pub launch_args: Vec<String>,
     pub note: Option<String>,
 }
 
 impl Build {
+    /// Bytes of its n-gram lookup tables, which the engine reads from the disk as needed rather
+    /// than keeping in memory.
+    pub fn table_size(&self) -> u64 {
+        self.files
+            .iter()
+            .filter(|file| file.table)
+            .map(|file| file.size)
+            .sum()
+    }
+
+    /// The file the engine is given: the first part of a split GGUF (the engine finds the rest),
+    /// never a lookup table. `None` for a format that loads a folder.
+    pub fn model_file(&self) -> Option<&File> {
+        if self.format != Format::Gguf {
+            return None;
+        }
+        self.files
+            .iter()
+            .filter(|file| !file.table && file.name.to_ascii_lowercase().ends_with(".gguf"))
+            .min_by(|a, b| a.name.cmp(&b.name))
+    }
+
     /// `GGUF`, `MLX`.
     /// The build's page on Hugging Face.
     pub fn page(&self) -> String {
@@ -318,6 +393,10 @@ pub struct File {
     pub size: u64,
     pub sha256: String,
     pub url: String,
+    /// An n-gram lookup table (per-layer embeddings): the engine reads the rows a token needs
+    /// from the disk, so it does not count as memory.
+    #[serde(default)]
+    pub table: bool,
 }
 
 /// A measured decode speed, which wins over an estimate on similar hardware.
@@ -425,6 +504,50 @@ mod tests {
                 }
             }
         }
+    }
+
+    /// A build's arguments may only name files it downloads; its model file is never a table.
+    #[test]
+    fn build_arguments_name_their_files() {
+        let catalog = catalog();
+        for model in &catalog.models {
+            for build in &model.builds {
+                for arg in &build.launch_args {
+                    if let Some(name) = arg.strip_prefix("{model_dir}/") {
+                        assert!(
+                            build.files.iter().any(|file| file.name == name),
+                            "{}/{} names {name}",
+                            model.id,
+                            build.id
+                        );
+                    } else {
+                        assert!(!arg.contains('{'), "{arg}");
+                    }
+                }
+                if let Some(file) = build.model_file() {
+                    assert!(!file.table, "{}/{}", model.id, build.id);
+                }
+                assert!(build.table_size() < build.size);
+            }
+        }
+        let qwen4 = catalog.model("qwen4-35b-a3b").unwrap();
+        let gsq = qwen4.build("gguf-gsq-iq3_xxs").unwrap();
+        assert_eq!(gsq.launch_args[0], "--ple");
+        assert!(
+            gsq.model_file()
+                .unwrap()
+                .name
+                .ends_with("IQ3_XXS-00001-of-00002.gguf")
+        );
+        let engine = catalog.engine("llama-cpp").unwrap();
+        let args = qwen4.launch(engine, gsq, Some(MoeCache { mib: 2048 }));
+        let at = |arg: &str| args.iter().position(|a| *a == arg).unwrap();
+        assert!(at("--alias") < at("--ple") && at("--ple") < at("--spec-type"));
+        assert!(at("--spec-type") < at("--cpu-moe"));
+        assert_eq!(
+            MoeCache { mib: 2048 }.fill("{moe_cache_mib}/{fit_target_mib}"),
+            "2048/3072"
+        );
     }
 
     #[test]

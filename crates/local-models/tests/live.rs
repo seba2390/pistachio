@@ -39,6 +39,7 @@ fn installs_starts_and_answers() {
         engine: choice.engine.id.clone(),
         port: setups::free_port(&[]).unwrap(),
         context: 8192,
+        moe_cache_mib: None,
     };
     let started = std::time::Instant::now();
     let server = Server::start(&dir, catalog(), &setup, None).unwrap();

@@ -438,13 +438,7 @@ impl DeviceModels {
                     if new {
                         let port = free_port(&ssh, &state.taken_ports())?;
                         setups.clone_from(&state.setups);
-                        setups.push(Setup {
-                            model: choice.model.id.clone(),
-                            build: choice.build.id.clone(),
-                            engine: choice.engine.id.clone(),
-                            port,
-                            context: choice.context,
-                        });
+                        setups.push(Setup::of(&choice, port));
                         ssh.exec(&device::save_setups_script(&setups)?)
                             .map_err(|error| error.to_string())?;
                     }

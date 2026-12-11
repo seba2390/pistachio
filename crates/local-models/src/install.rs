@@ -581,7 +581,7 @@ fn find_file(dir: &Path, name: &str) -> Option<PathBuf> {
 
 // Windows needs nothing, so it never fails there.
 #[cfg_attr(not(unix), allow(clippy::unnecessary_wraps))]
-fn make_executable(path: &Path) -> std::io::Result<()> {
+pub(crate) fn make_executable(path: &Path) -> std::io::Result<()> {
     #[cfg(unix)]
     {
         use std::os::unix::fs::PermissionsExt as _;
@@ -664,6 +664,7 @@ mod tests {
             engine: engine.id.clone(),
             port: 1,
             context: 1,
+            moe_cache_mib: None,
         };
         let (gone, stays) = (setup(engine), setup(other));
 

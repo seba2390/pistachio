@@ -1,6 +1,6 @@
 {
  "schema": 1,
- "edition": "2026-12-06",
+ "edition": "2026-12-11",
  "engines": [
   {
    "id": "llama-cpp",
@@ -40,6 +40,13 @@
     "--spec-draft-n-max",
     "3"
    ],
+   "moe_cache_args": [
+    "--cpu-moe",
+    "--moe-cache-mib",
+    "{moe_cache_mib}",
+    "--fit-target",
+    "{fit_target_mib}"
+   ],
    "families": [],
    "streams_experts": false,
    "requires": {},
@@ -63,86 +70,86 @@
    "install": {
     "kind": "archive",
     "binary": "llama-server",
-    "version": "b13030",
+    "version": "b13146",
     "assets": {
      "macos-arm64-metal": {
-      "url": "https://github.com/ggml-org/llama.cpp/releases/download/b13030/llama-b13030-bin-macos-arm64.tar.gz",
-      "name": "llama-b13030-bin-macos-arm64.tar.gz",
-      "size": 17195387,
-      "sha256": "0cb651f80c1dbc149292790f7f530b28083bbee1b1c0b5a55077f6a8a650bd98"
+      "url": "https://github.com/ggml-org/llama.cpp/releases/download/b13146/llama-b13146-bin-macos-arm64.tar.gz",
+      "name": "llama-b13146-bin-macos-arm64.tar.gz",
+      "size": 17276688,
+      "sha256": "e00958feecabd205a904fe6a3bab7083ec39bd47ee2915cb926d810cda1f8c32"
      },
      "linux-x64-vulkan": {
-      "url": "https://github.com/ggml-org/llama.cpp/releases/download/b13030/llama-b13030-bin-ubuntu-vulkan-x64.tar.gz",
-      "name": "llama-b13030-bin-ubuntu-vulkan-x64.tar.gz",
-      "size": 36598285,
-      "sha256": "b9f0296386af5d71dd9347dbb21b1a8a49dc2986e8a9c7cd1b1aa69ebd2d9b34"
+      "url": "https://github.com/ggml-org/llama.cpp/releases/download/b13146/llama-b13146-bin-ubuntu-vulkan-x64.tar.gz",
+      "name": "llama-b13146-bin-ubuntu-vulkan-x64.tar.gz",
+      "size": 36732957,
+      "sha256": "fddf8052d740f6c072e2deff3a9e8d8194a7f6a51ef57330d97eb7f51c3db331"
      },
      "linux-x64-cpu": {
-      "url": "https://github.com/ggml-org/llama.cpp/releases/download/b13030/llama-b13030-bin-ubuntu-x64.tar.gz",
-      "name": "llama-b13030-bin-ubuntu-x64.tar.gz",
-      "size": 23817194,
-      "sha256": "c2346f8fec68a454e66fb6afb9586b7bd76d4e2fd2a68cd317d57139ec28218e"
+      "url": "https://github.com/ggml-org/llama.cpp/releases/download/b13146/llama-b13146-bin-ubuntu-x64.tar.gz",
+      "name": "llama-b13146-bin-ubuntu-x64.tar.gz",
+      "size": 23896132,
+      "sha256": "804a500dba2cd0096970128fa826a8ba9b60c614ec190407d6ca520183aa9dda"
      },
      "linux-arm64-vulkan": {
-      "url": "https://github.com/ggml-org/llama.cpp/releases/download/b13030/llama-b13030-bin-ubuntu-vulkan-arm64.tar.gz",
-      "name": "llama-b13030-bin-ubuntu-vulkan-arm64.tar.gz",
-      "size": 29388487,
-      "sha256": "4cf063bf082abc2e2838c844c8d6d0378b90997b35f93b3d7ec5e8b971d55564"
+      "url": "https://github.com/ggml-org/llama.cpp/releases/download/b13146/llama-b13146-bin-ubuntu-vulkan-arm64.tar.gz",
+      "name": "llama-b13146-bin-ubuntu-vulkan-arm64.tar.gz",
+      "size": 29481188,
+      "sha256": "7b801007e62dfe3bf4849838155e053adde77183c9f53cf0df4b6ece77999c17"
      },
      "linux-arm64-cpu": {
-      "url": "https://github.com/ggml-org/llama.cpp/releases/download/b13030/llama-b13030-bin-ubuntu-arm64.tar.gz",
-      "name": "llama-b13030-bin-ubuntu-arm64.tar.gz",
-      "size": 19360525,
-      "sha256": "c47e3f6f4a84f7e6e12e1849a0c944fccde5f632ec5d1f7a82602c8f6e87475b"
+      "url": "https://github.com/ggml-org/llama.cpp/releases/download/b13146/llama-b13146-bin-ubuntu-arm64.tar.gz",
+      "name": "llama-b13146-bin-ubuntu-arm64.tar.gz",
+      "size": 19420308,
+      "sha256": "e3548c865b0e9f6d74b62b5c171909a1cfeeb06d9d304c771c6ec10d82122b9b"
      },
      "linux-x64-cuda": {
-      "url": "https://github.com/ggml-org/llama.cpp/releases/download/b13030/llama-b13030-bin-ubuntu-cuda-12.8-x64.tar.gz",
-      "name": "llama-b13030-bin-ubuntu-cuda-12.8-x64.tar.gz",
-      "size": 229952275,
-      "sha256": "f165ea262874f04445107bc6b5f4f2676cf825164faca924fe34863520ae31bb",
+      "url": "https://github.com/ggml-org/llama.cpp/releases/download/b13146/llama-b13146-bin-ubuntu-cuda-12.8-x64.tar.gz",
+      "name": "llama-b13146-bin-ubuntu-cuda-12.8-x64.tar.gz",
+      "size": 230880028,
+      "sha256": "70791e56bc2887a4d1639b2080a86dfd4e47e153d3e7566e84cc75e0105594c0",
       "extras": [
        {
-        "url": "https://github.com/ggml-org/llama.cpp/releases/download/b13030/cudart-llama-b13030-bin-ubuntu-cuda-12.8-x64.tar.gz",
-        "name": "cudart-llama-b13030-bin-ubuntu-cuda-12.8-x64.tar.gz",
-        "size": 594379723,
-        "sha256": "fb1685d3949de1b767a4563029dd6079bf879851ebbd5aa30cd9b3a15a9aff45"
+        "url": "https://github.com/ggml-org/llama.cpp/releases/download/b13146/cudart-llama-b13146-bin-ubuntu-cuda-12.8-x64.tar.gz",
+        "name": "cudart-llama-b13146-bin-ubuntu-cuda-12.8-x64.tar.gz",
+        "size": 594373579,
+        "sha256": "413ff751602f8c267e48c8836a08092123f1173ef3d1d93e52b673f029908d23"
        }
       ]
      },
      "linux-arm64-cuda": {
-      "url": "https://github.com/ggml-org/llama.cpp/releases/download/b13030/llama-b13030-bin-ubuntu-cuda-13.5-arm64.tar.gz",
-      "name": "llama-b13030-bin-ubuntu-cuda-13.5-arm64.tar.gz",
-      "size": 228781770,
-      "sha256": "7fe41d8ab9e0cc08bc2fa7342ce30c00253700f394222cab2d0e940371d458a9",
+      "url": "https://github.com/ggml-org/llama.cpp/releases/download/b13146/llama-b13146-bin-ubuntu-cuda-13.5-arm64.tar.gz",
+      "name": "llama-b13146-bin-ubuntu-cuda-13.5-arm64.tar.gz",
+      "size": 229750761,
+      "sha256": "456f83514d4647fb365d648ae0327a7d289de5c0bfe0c0d71467722bddf93bba",
       "extras": [
        {
-        "url": "https://github.com/ggml-org/llama.cpp/releases/download/b13030/cudart-llama-b13030-bin-ubuntu-cuda-13.5-arm64.tar.gz",
-        "name": "cudart-llama-b13030-bin-ubuntu-cuda-13.5-arm64.tar.gz",
-        "size": 559873948,
-        "sha256": "05a1a2912893c0ab76cb8bcc385fd82457b776279460a716112acd7f48d1a383"
+        "url": "https://github.com/ggml-org/llama.cpp/releases/download/b13146/cudart-llama-b13146-bin-ubuntu-cuda-13.5-arm64.tar.gz",
+        "name": "cudart-llama-b13146-bin-ubuntu-cuda-13.5-arm64.tar.gz",
+        "size": 559873937,
+        "sha256": "fc249884633aa56707bd6ca5b962fa55c0a40c7d3f00aef699bb695976abe2e1"
        }
       ]
      },
      "windows-x64-vulkan": {
-      "url": "https://github.com/ggml-org/llama.cpp/releases/download/b13030/llama-b13030-bin-win-vulkan-x64.zip",
-      "name": "llama-b13030-bin-win-vulkan-x64.zip",
-      "size": 38682370,
-      "sha256": "339bb9549e724218c1b662e8989bca1b99f2dc2b8280e4dfd46d84f922916e15"
+      "url": "https://github.com/ggml-org/llama.cpp/releases/download/b13146/llama-b13146-bin-win-vulkan-x64.zip",
+      "name": "llama-b13146-bin-win-vulkan-x64.zip",
+      "size": 38788427,
+      "sha256": "58b409381586c749e74fca92e13223056a1723180e15600c27fc421a69b32257"
      },
      "windows-x64-cpu": {
-      "url": "https://github.com/ggml-org/llama.cpp/releases/download/b13030/llama-b13030-bin-win-cpu-x64.zip",
-      "name": "llama-b13030-bin-win-cpu-x64.zip",
-      "size": 25631318,
-      "sha256": "7bc6ee0868f50b88f0998e5b41c01cc0c8642cfd75caa8e5b2e57c5f644bc636"
+      "url": "https://github.com/ggml-org/llama.cpp/releases/download/b13146/llama-b13146-bin-win-cpu-x64.zip",
+      "name": "llama-b13146-bin-win-cpu-x64.zip",
+      "size": 25679655,
+      "sha256": "8664888616ebdfbccf2c0bc0f41506631c36eaff766e220deaf40a5d8a28cdc8"
      },
      "windows-x64-cuda": {
-      "url": "https://github.com/ggml-org/llama.cpp/releases/download/b13030/llama-b13030-bin-win-cuda-12.4-x64.zip",
-      "name": "llama-b13030-bin-win-cuda-12.4-x64.zip",
-      "size": 375836016,
-      "sha256": "23fc852f5ecb650d3d078bf489896727995146f112db359f1e6d22068ba6f5c4",
+      "url": "https://github.com/ggml-org/llama.cpp/releases/download/b13146/llama-b13146-bin-win-cuda-12.4-x64.zip",
+      "name": "llama-b13146-bin-win-cuda-12.4-x64.zip",
+      "size": 377601578,
+      "sha256": "e37933603b409a1e0d92e13ae335a8e06986300c72e930d7571174141dff4ca0",
       "extras": [
        {
-        "url": "https://github.com/ggml-org/llama.cpp/releases/download/b13030/cudart-llama-bin-win-cuda-12.4-x64.zip",
+        "url": "https://github.com/ggml-org/llama.cpp/releases/download/b13146/cudart-llama-bin-win-cuda-12.4-x64.zip",
         "name": "cudart-llama-bin-win-cuda-12.4-x64.zip",
         "size": 391443627,
         "sha256": "8c79a9b226de4b3cacfd1f83d24f962d0773be79f1e7b75c6af4ded7e32ae1d6"
@@ -150,10 +157,10 @@
       ]
      },
      "windows-arm64-cpu": {
-      "url": "https://github.com/ggml-org/llama.cpp/releases/download/b13030/llama-b13030-bin-win-cpu-arm64.zip",
-      "name": "llama-b13030-bin-win-cpu-arm64.zip",
-      "size": 13559868,
-      "sha256": "03a0613958a68d448375e88237c6edfa84186f016c29fe8fea6d7e882ab903f8"
+      "url": "https://github.com/ggml-org/llama.cpp/releases/download/b13146/llama-b13146-bin-win-cpu-arm64.zip",
+      "name": "llama-b13146-bin-win-cpu-arm64.zip",
+      "size": 13677341,
+      "sha256": "e774605595371db996cc4bdb6980af4329ca16556e7949417b54e432486277cb"
      }
     }
    }
@@ -188,6 +195,7 @@
    },
    "template_kwargs": true,
    "mtp_args": [],
+   "moe_cache_args": [],
    "families": [],
    "streams_experts": false,
    "requires": {
@@ -234,6 +242,7 @@
    },
    "template_kwargs": true,
    "mtp_args": [],
+   "moe_cache_args": [],
    "families": [
     "qwen3.6-35b-a3b",
     "inkling-2-mini",
@@ -292,6 +301,7 @@
    },
    "template_kwargs": true,
    "mtp_args": [],
+   "moe_cache_args": [],
    "families": [],
    "streams_experts": true,
    "requires": {},
@@ -368,6 +378,7 @@
    },
    "template_kwargs": true,
    "mtp_args": [],
+   "moe_cache_args": [],
    "families": [],
    "streams_experts": false,
    "requires": {
@@ -423,6 +434,7 @@
    },
    "template_kwargs": false,
    "mtp_args": [],
+   "moe_cache_args": [],
    "families": [
     "gemma-4-26b-a4b"
    ],
@@ -498,6 +510,7 @@
       "llama-cpp",
       "ik-llama-cpp"
      ],
+     "launch_args": [],
      "note": null
     },
     {
@@ -519,6 +532,7 @@
       "llama-cpp",
       "ik-llama-cpp"
      ],
+     "launch_args": [],
      "note": null
     },
     {
@@ -599,6 +613,7 @@
      "engines": [
       "rapid-mlx"
      ],
+     "launch_args": [],
      "note": null
     }
    ],
@@ -645,6 +660,7 @@
       "llama-cpp",
       "ik-llama-cpp"
      ],
+     "launch_args": [],
      "note": null
     },
     {
@@ -719,6 +735,7 @@
      "engines": [
       "rapid-mlx"
      ],
+     "launch_args": [],
      "note": null
     }
    ],
@@ -765,6 +782,7 @@
       "llama-cpp",
       "ik-llama-cpp"
      ],
+     "launch_args": [],
      "note": null
     },
     {
@@ -786,6 +804,7 @@
       "llama-cpp",
       "ik-llama-cpp"
      ],
+     "launch_args": [],
      "note": null
     }
    ],
@@ -834,6 +853,7 @@
       "llama-cpp",
       "ik-llama-cpp"
      ],
+     "launch_args": [],
      "note": null
     }
    ],
@@ -880,6 +900,7 @@
       "llama-cpp",
       "ik-llama-cpp"
      ],
+     "launch_args": [],
      "note": null
     },
     {
@@ -948,6 +969,7 @@
      "engines": [
       "rapid-mlx"
      ],
+     "launch_args": [],
      "note": null
     }
    ],
@@ -998,6 +1020,7 @@
       "llama-cpp",
       "ik-llama-cpp"
      ],
+     "launch_args": [],
      "note": null
     }
    ],
@@ -1043,6 +1066,7 @@
       "llama-cpp",
       "ik-llama-cpp"
      ],
+     "launch_args": [],
      "note": null
     },
     {
@@ -1129,6 +1153,7 @@
      "engines": [
       "rapid-mlx"
      ],
+     "launch_args": [],
      "note": null
     }
    ],
@@ -1175,6 +1200,7 @@
       "llama-cpp",
       "ik-llama-cpp"
      ],
+     "launch_args": [],
      "note": null
     },
     {
@@ -1243,6 +1269,7 @@
      "engines": [
       "rapid-mlx"
      ],
+     "launch_args": [],
      "note": null
     }
    ],
@@ -1289,6 +1316,7 @@
       "llama-cpp",
       "ik-llama-cpp"
      ],
+     "launch_args": [],
      "note": null
     },
     {
@@ -1369,6 +1397,7 @@
      "engines": [
       "rapid-mlx"
      ],
+     "launch_args": [],
      "note": null
     }
    ],
@@ -1416,6 +1445,7 @@
       "llama-cpp",
       "ik-llama-cpp"
      ],
+     "launch_args": [],
      "note": null
     },
     {
@@ -1437,6 +1467,7 @@
       "llama-cpp",
       "ik-llama-cpp"
      ],
+     "launch_args": [],
      "note": null
     },
     {
@@ -1493,6 +1524,7 @@
      "engines": [
       "rapid-mlx"
      ],
+     "launch_args": [],
      "note": null
     }
    ],
@@ -1539,6 +1571,7 @@
       "llama-cpp",
       "ik-llama-cpp"
      ],
+     "launch_args": [],
      "note": null
     },
     {
@@ -1560,6 +1593,7 @@
       "llama-cpp",
       "ik-llama-cpp"
      ],
+     "launch_args": [],
      "note": null
     },
     {
@@ -1616,6 +1650,7 @@
      "engines": [
       "rapid-mlx"
      ],
+     "launch_args": [],
      "note": null
     }
    ],
@@ -1661,6 +1696,7 @@
       "llama-cpp",
       "ik-llama-cpp"
      ],
+     "launch_args": [],
      "note": null
     }
    ],
@@ -1705,6 +1741,7 @@
      "engines": [
       "llama-cpp"
      ],
+     "launch_args": [],
      "note": null
     }
    ],
@@ -1751,6 +1788,7 @@
       "llama-cpp",
       "ik-llama-cpp"
      ],
+     "launch_args": [],
      "note": null
     },
     {
@@ -1819,6 +1857,7 @@
      "engines": [
       "rapid-mlx"
      ],
+     "launch_args": [],
      "note": null
     }
    ],
@@ -1864,6 +1903,7 @@
       "llama-cpp",
       "ik-llama-cpp"
      ],
+     "launch_args": [],
      "note": null
     }
    ],
@@ -1913,6 +1953,7 @@
      "engines": [
       "llama-cpp"
      ],
+     "launch_args": [],
      "note": null
     }
    ],
@@ -1923,12 +1964,12 @@
    "name": "Qwen4-35B-A3B",
    "released": "4 Dec 2026",
    "license": "Apache 2.0",
-   "why": "Hybrid MoE with a large n-gram (PLE) lookup table that can stay on the SSD; text, image and video in, 1M context. 29 GB at IQ3, 35 GB at Q4; Splash runs it on 24 GB Macs",
+   "why": "Hybrid MoE with a 20B n-gram (PLE) lookup table that llama.cpp and oMLX leave on the SSD; text, image and video in, 1M context. ISTA's GSQ-RCO IQ2_S / IQ3_XXS keep 12-14 GB on the graphics (16 GB cards, 24 GB Macs); unsloth IQ3 17 GB, Q4 24 GB. On 8 GB NVIDIA laptops llama.cpp's MoE cache keeps the hot experts on the card",
    "params": "35B (3B), plus a 20B n-gram table",
    "total_params_b": 56.4,
    "active_params_b": 3.8,
    "table_params_b": 20.5,
-   "mtp_speedup": 0.0,
+   "mtp_speedup": 1.27,
    "context": 262144,
    "quality": 86,
    "vision": true,
@@ -1945,7 +1986,9 @@
     "https://huggingface.co/blog/qwen4",
     "https://huggingface.co/unsloth/Qwen4-35B-A3B-GGUF",
     "https://unsloth.ai/docs/models/qwen4",
-    "https://venturebeat.com/technology/qwen4-35b-a3b-stuns-a-small-fast-cheap-apache-2-0-open-weights-model-that-can-run-locally-on-standard-laptops"
+    "https://venturebeat.com/technology/qwen4-35b-a3b-stuns-a-small-fast-cheap-apache-2-0-open-weights-model-that-can-run-locally-on-standard-laptops",
+    "https://huggingface.co/ISTA-DASLab/Qwen4-35B-A3B-GSQ-RCO-GGUF",
+    "https://gist.github.com/akynte/4f252e4a9fa3e152f7351f19c6837fb8"
    ],
    "builds": [
     {
@@ -1965,12 +2008,45 @@
        "name": "UD-Q4_K_M/Qwen4-35B-A3B-UD-Q4_K_M-00002-of-00002.gguf",
        "size": 11520258240,
        "sha256": "419b93856e79a6f2338160d98d3b6b75042c57786af92c3010405b7b808dc4b4",
-       "url": "https://huggingface.co/unsloth/Qwen4-35B-A3B-GGUF/resolve/252c8a4e6592fd0e6e9a603f0230eb55eddcbe5c/UD-Q4_K_M/Qwen4-35B-A3B-UD-Q4_K_M-00002-of-00002.gguf"
+       "url": "https://huggingface.co/unsloth/Qwen4-35B-A3B-GGUF/resolve/252c8a4e6592fd0e6e9a603f0230eb55eddcbe5c/UD-Q4_K_M/Qwen4-35B-A3B-UD-Q4_K_M-00002-of-00002.gguf",
+       "table": true
       }
      ],
      "size": 35184587040,
      "engines": [
       "llama-cpp"
+     ],
+     "launch_args": [],
+     "note": null
+    },
+    {
+     "id": "gguf-gsq-iq3_xxs",
+     "format": "gguf",
+     "quant": "GSQ-RCO IQ3_XXS",
+     "repo": "ISTA-DASLab/Qwen4-35B-A3B-GSQ-RCO-GGUF",
+     "revision": "5ad37d0645bfce69cab202c1077fad1243e25bed",
+     "files": [
+      {
+       "name": "Qwen4-35B-A3B-GSQ-RCO-IQ3_XXS-00001-of-00002.gguf",
+       "size": 15537914144,
+       "sha256": "6c9edd5ee7913f23bb57160408b0f9c7acf9d92354b84dcaba7bdbc0a0e5b033",
+       "url": "https://huggingface.co/ISTA-DASLab/Qwen4-35B-A3B-GSQ-RCO-GGUF/resolve/5ad37d0645bfce69cab202c1077fad1243e25bed/Qwen4-35B-A3B-GSQ-RCO-IQ3_XXS-00001-of-00002.gguf"
+      },
+      {
+       "name": "ngram/Qwen4-35B-A3B-ngram-Q8_0.gguf",
+       "size": 21760487616,
+       "sha256": "537fac733dd303202d4d13e517fd27eb0726b4e6452a45ae6540fa5db067ba0e",
+       "url": "https://huggingface.co/ISTA-DASLab/Qwen4-35B-A3B-GSQ-RCO-GGUF/resolve/5ad37d0645bfce69cab202c1077fad1243e25bed/ngram/Qwen4-35B-A3B-ngram-Q8_0.gguf",
+       "table": true
+      }
+     ],
+     "size": 37298401760,
+     "engines": [
+      "llama-cpp"
+     ],
+     "launch_args": [
+      "--ple",
+      "{model_dir}/ngram/Qwen4-35B-A3B-ngram-Q8_0.gguf"
      ],
      "note": null
     },
@@ -1991,12 +2067,45 @@
        "name": "UD-IQ3_XXS/Qwen4-35B-A3B-UD-IQ3_XXS-00002-of-00002.gguf",
        "size": 11520258240,
        "sha256": "419b93856e79a6f2338160d98d3b6b75042c57786af92c3010405b7b808dc4b4",
-       "url": "https://huggingface.co/unsloth/Qwen4-35B-A3B-GGUF/resolve/252c8a4e6592fd0e6e9a603f0230eb55eddcbe5c/UD-IQ3_XXS/Qwen4-35B-A3B-UD-IQ3_XXS-00002-of-00002.gguf"
+       "url": "https://huggingface.co/unsloth/Qwen4-35B-A3B-GGUF/resolve/252c8a4e6592fd0e6e9a603f0230eb55eddcbe5c/UD-IQ3_XXS/Qwen4-35B-A3B-UD-IQ3_XXS-00002-of-00002.gguf",
+       "table": true
       }
      ],
      "size": 28735222048,
      "engines": [
       "llama-cpp"
+     ],
+     "launch_args": [],
+     "note": null
+    },
+    {
+     "id": "gguf-gsq-iq2_s",
+     "format": "gguf",
+     "quant": "GSQ-RCO IQ2_S",
+     "repo": "ISTA-DASLab/Qwen4-35B-A3B-GSQ-RCO-GGUF",
+     "revision": "5ad37d0645bfce69cab202c1077fad1243e25bed",
+     "files": [
+      {
+       "name": "Qwen4-35B-A3B-GSQ-RCO-IQ2_S-00001-of-00002.gguf",
+       "size": 13386391840,
+       "sha256": "d7d93422aa6c6dc9b98aec2e641f4d623c01345e51a7252056694c794e09af11",
+       "url": "https://huggingface.co/ISTA-DASLab/Qwen4-35B-A3B-GSQ-RCO-GGUF/resolve/5ad37d0645bfce69cab202c1077fad1243e25bed/Qwen4-35B-A3B-GSQ-RCO-IQ2_S-00001-of-00002.gguf"
+      },
+      {
+       "name": "ngram/Qwen4-35B-A3B-ngram-Q8_0.gguf",
+       "size": 21760487616,
+       "sha256": "537fac733dd303202d4d13e517fd27eb0726b4e6452a45ae6540fa5db067ba0e",
+       "url": "https://huggingface.co/ISTA-DASLab/Qwen4-35B-A3B-GSQ-RCO-GGUF/resolve/5ad37d0645bfce69cab202c1077fad1243e25bed/ngram/Qwen4-35B-A3B-ngram-Q8_0.gguf",
+       "table": true
+      }
+     ],
+     "size": 35146879456,
+     "engines": [
+      "llama-cpp"
+     ],
+     "launch_args": [
+      "--ple",
+      "{model_dir}/ngram/Qwen4-35B-A3B-ngram-Q8_0.gguf"
      ],
      "note": null
     }
@@ -2060,6 +2169,7 @@
       "llama-cpp",
       "splash"
      ],
+     "launch_args": [],
      "note": null
     },
     {
@@ -2082,6 +2192,7 @@
       "splash",
       "bigmoe"
      ],
+     "launch_args": [],
      "note": null
     },
     {
@@ -2175,6 +2286,7 @@
       "rapid-mlx",
       "splash"
      ],
+     "launch_args": [],
      "note": null
     }
    ],
@@ -2229,6 +2341,7 @@
       "llama-cpp",
       "bigmoe"
      ],
+     "launch_args": [],
      "note": null
     },
     {
@@ -2303,6 +2416,7 @@
      "engines": [
       "rapid-mlx"
      ],
+     "launch_args": [],
      "note": null
     },
     {
@@ -2316,6 +2430,7 @@
      "engines": [
       "turbo-fieldfare"
      ],
+     "launch_args": [],
      "note": "Fetched and repacked by TurboFieldfare's own installer (14.3 GB text model + 1.1 GB image pack)."
     }
    ],
@@ -2381,6 +2496,7 @@
       "splash",
       "bigmoe"
      ],
+     "launch_args": [],
      "note": null
     },
     {
@@ -2403,6 +2519,7 @@
       "splash",
       "bigmoe"
      ],
+     "launch_args": [],
      "note": null
     },
     {
@@ -2508,6 +2625,7 @@
       "rapid-mlx",
       "splash"
      ],
+     "launch_args": [],
      "note": null
     }
    ],
@@ -2600,6 +2718,7 @@
      "engines": [
       "llama-cpp"
      ],
+     "launch_args": [],
      "note": null
     },
     {
@@ -2638,6 +2757,7 @@
      "engines": [
       "llama-cpp"
      ],
+     "launch_args": [],
      "note": null
     }
    ],
@@ -2688,6 +2808,7 @@
       "llama-cpp",
       "ik-llama-cpp"
      ],
+     "launch_args": [],
      "note": null
     },
     {
@@ -2709,6 +2830,7 @@
       "llama-cpp",
       "ik-llama-cpp"
      ],
+     "launch_args": [],
      "note": null
     },
     {
@@ -2801,6 +2923,7 @@
      "engines": [
       "rapid-mlx"
      ],
+     "launch_args": [],
      "note": null
     },
     {
@@ -2911,6 +3034,7 @@
      "engines": [
       "rapid-mlx"
      ],
+     "launch_args": [],
      "note": null
     }
    ],

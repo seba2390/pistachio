@@ -19,10 +19,13 @@
 //! default is the best engine that installs unattended; a specialized engine is offered next to it
 //! when it is clearly faster.
 
-use crate::catalog::{Asset, Build, Catalog, Effort, Engine, Format, Install, Model, Speed};
+use crate::catalog::{
+    Asset, Build, Catalog, Effort, Engine, Format, Install, Model, MoeCache, Speed,
+};
 use crate::hardware::{Accel, AppleTier, Hardware};
 
 const GB: f64 = 1e9;
+const MIB: f64 = 1_048_576.;
 /// Slower than this is not worth suggesting (more than 5 tokens a second, with a margin).
 pub const MIN_TPS: f64 = 6.;
 /// Context the engine is started with (or the model's own, when smaller): enough for an agent's
@@ -35,6 +38,17 @@ const FASTER: f64 = 1.3;
 /// Tokens of an agent's first message: pi's instructions, its tools' descriptions and a
 /// project's `AGENTS.md`. Later messages reuse what the engine already read.
 pub const FIRST_PROMPT: f64 = 8_000.;
+/// Graphics memory (GB) a mixture of experts takes besides its cache of experts when they stay in
+/// the system's memory: attention and shared weights, the context's cache, llama.cpp's buffers
+/// (an 8 GB RTX 4060 Laptop ran Qwen4 with a 2.3 GB cache at 64K context, about 5 GB besides).
+const BESIDE_MOE_CACHE: f64 = 4.5;
+/// The least graphics memory (MiB) worth a cache of experts.
+const MIN_MOE_CACHE_MIB: u64 = 1024;
+/// Share of the reads from the system's memory that a cache of experts serves from the card
+/// instead: set so that decoding is about 1.8x faster than with a fixed split, as llama.cpp's PR
+/// 33612 and Unsloth's Qwen4 guide measured. (That laptop decoded Qwen4 at Q4 at 37 tok/s, where
+/// this estimates 28: on the safe side.)
+const MOE_CACHE_HITS: f64 = 0.68;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Tier {
@@ -100,6 +114,9 @@ pub struct Choice {
     pub streams: bool,
     /// Bytes kept in the system's memory beside the graphics card, which runs the rest.
     pub offloaded: u64,
+    /// The card's memory for llama.cpp's cache of the experts in use, when a mixture of experts
+    /// is too large for an NVIDIA card.
+    pub moe_cache: Option<MoeCache>,
     pub context: u64,
     /// Bytes downloaded: the engine (when not installed) and the model.
     pub download: u64,
@@ -182,6 +199,8 @@ fn weigh(
         return None;
     }
     let size = build.size as f64 / GB;
+    // n-gram tables stay on the disk: the engine reads the rows a token needs.
+    let tables = build.table_size() as f64 / GB;
     let context = model.context.min(CONTEXT);
     // The context's cache, and the engine's own (a Python one takes more).
     let overhead = if model.total_params_b > 10. { 2.0 } else { 1.0 }
@@ -203,7 +222,7 @@ fn weigh(
         let resident = if build.format == Format::Gturbo {
             3.0
         } else {
-            size + overhead
+            size - tables + overhead
         };
         let fits = resident <= budget;
         let streams = !fits && engine.streams_experts && model.is_moe();
@@ -219,9 +238,25 @@ fn weigh(
             // Perhaps on the next platform (the CPU, with the system memory).
             continue;
         }
+        // A mixture of experts too large for an NVIDIA card keeps its experts in the system's
+        // memory, and the card a cache of those in use.
+        let moe_cache = (offloads
+            && *accel == Accel::Cuda
+            && model.is_moe()
+            && !engine.moe_cache_args.is_empty())
+        .then(|| {
+            let mib = ((budget - BESIDE_MOE_CACHE).min(resident - budget) * GB / MIB) as u64;
+            (mib >= MIN_MOE_CACHE_MIB).then_some(MoeCache { mib })
+        })
+        .flatten();
         // The share of each token's reading that happens in the system's memory.
         let away = if offloads {
-            (resident - budget) / resident
+            let away = (resident - budget) / resident;
+            if moe_cache.is_some() {
+                away * (1. - MOE_CACHE_HITS)
+            } else {
+                away
+            }
         } else {
             0.
         };
@@ -240,8 +275,14 @@ fn weigh(
                 // Lookup tables fill their part of the file, but a token reads only a few rows.
                 let read = model.read_params_b();
                 let share = model.active_params_b / read;
-                let per_token = size
-                    * (read / model.total_params_b)
+                // The weights read through: the files without their tables, or where the
+                // catalog does not mark them, the share of parameters outside them.
+                let weights = if tables > 0. {
+                    size - tables
+                } else {
+                    size * (read / model.total_params_b)
+                };
+                let per_token = weights
                     * if model.is_moe() {
                         (share * 1.4 + 0.02).min(1.)
                     } else {
@@ -286,7 +327,12 @@ fn weigh(
             measured,
             memory: ((if streams { budget.min(size) } else { resident }) * GB) as u64,
             streams,
-            offloaded: ((away * resident) * GB) as u64,
+            offloaded: if offloads {
+                ((resident - budget) * GB) as u64
+            } else {
+                0
+            },
+            moe_cache,
             context,
             download,
             missing_tools: engine
@@ -547,11 +593,21 @@ fn pick(ways: &[&Choice], effort: Effort) -> Option<Choice> {
         .map(|c| (*c).clone())
 }
 
-/// Whole bits per weight of the choice's build.
+/// Whole bits per weight of the choice's build, leaving out lookup tables its catalog entry marks
+/// (stored at their own precision, which says nothing of the model's).
 #[allow(clippy::cast_possible_truncation, clippy::cast_precision_loss)]
 fn precision(choice: &Choice) -> i64 {
-    let weights = choice.model.total_params_b * GB;
-    (choice.build.size as f64 * 8. / weights.max(1.)).floor() as i64
+    let (model, build) = (choice.model, choice.build);
+    let tables = build.table_size();
+    let (bytes, params) = if tables > 0 {
+        (
+            build.size - tables,
+            model.total_params_b - model.table_params_b,
+        )
+    } else {
+        (build.size, model.total_params_b)
+    };
+    (bytes as f64 * 8. / (params * GB).max(1.)).floor() as i64
 }
 
 /// For [`Tier::Tiny`], whose point is to be light: the smallest download (the model and its
@@ -912,9 +968,67 @@ mod tests {
         assert!(qwen4.model.table_params_b > 0.);
         assert!(qwen4.tps > 45., "{}", qwen4.tps);
         assert!(
-            qwen4.memory >= qwen4.build.size,
-            "the table still takes memory"
+            qwen4.memory + qwen4.build.table_size() / 2 < qwen4.build.size,
+            "the table stays on the disk"
         );
+    }
+
+    /// An 8 GB RTX 4060 Laptop runs Qwen4 with its experts in the system's memory and a cache
+    /// of those in use on the card, at about the 37 tok/s measured there.
+    #[test]
+    fn caches_the_experts_in_use_on_a_small_nvidia_card() {
+        let laptop = pc(
+            Some(Gpu {
+                name: "NVIDIA GeForce RTX 4060 Laptop GPU".into(),
+                vendor: Vendor::Nvidia,
+                vram: 8_000_000_000,
+                unified: false,
+                driver: Some(580),
+            }),
+            64,
+        );
+        let all = choices(&laptop, catalog());
+        let qwen4 = |build: &str| {
+            all.iter()
+                .find(|c| c.model.id == "qwen4-35b-a3b" && c.build.id == build)
+                .unwrap_or_else(|| panic!("Qwen4 {build} runs on an 8 GB card"))
+        };
+        let q4 = qwen4("gguf-ud-q4_k_m");
+        assert!(q4.platform.ends_with("-cuda"));
+        let cache = q4.moe_cache.expect("a cache of experts on the card");
+        assert!((1024..=3072).contains(&cache.mib), "{}", cache.mib);
+        let without_mtp = q4.tps / q4.model.mtp_speedup;
+        assert!((25. ..=50.).contains(&without_mtp), "{without_mtp}");
+        // Not on a Mac, nor for a model that fits the card.
+        assert!(all.iter().all(|c| c.moe_cache.is_none() || c.offloaded > 0));
+        let mac = mac(4, AppleTier::Pro, 48, (26, 4));
+        assert!(
+            choices(&mac, catalog())
+                .iter()
+                .all(|c| c.moe_cache.is_none())
+        );
+    }
+
+    /// Where Q4 runs, it is picked over the 3-bit builds, whose n-gram table file is larger.
+    #[test]
+    fn the_table_does_not_count_as_precision() {
+        let suggestions = suggest(&mac(4, AppleTier::Max, 128, (26, 4)), catalog());
+        let qwen4 = suggestions
+            .iter()
+            .find(|s| s.model.id == "qwen4-35b-a3b")
+            .expect("Qwen4 on a 128 GB Mac");
+        assert_eq!(qwen4.default.as_ref().unwrap().build.id, "gguf-ud-q4_k_m");
+    }
+
+    /// With the n-gram table on the disk, ISTA's smallest GSQ-RCO build fits a 24 GB Mac.
+    #[test]
+    fn small_qwen4_builds_fit_a_24_gb_mac() {
+        let all = choices(&mac(4, AppleTier::Pro, 24, (26, 4)), catalog());
+        let gsq = all
+            .iter()
+            .find(|c| c.model.id == "qwen4-35b-a3b" && c.build.id == "gguf-gsq-iq2_s")
+            .expect("Qwen4 GSQ-RCO IQ2_S on a 24 GB Mac");
+        assert!(gsq.memory < 17_000_000_000, "{}", gsq.memory);
     }
 
     #[test]

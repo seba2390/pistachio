@@ -1069,7 +1069,12 @@ impl ModelsDialog {
         if choice.streams {
             notes.push("Reads the model from the disk as it goes".to_owned());
         }
-        if choice.offloaded > 0 {
+        if choice.moe_cache.is_some() {
+            notes.push(
+                "Its experts stay in the system's memory; the card keeps the ones in use"
+                    .to_owned(),
+            );
+        } else if choice.offloaded > 0 {
             notes.push("Part of it stays in the system's memory, which is slower".to_owned());
         }
         if choice.first_reply() >= 30. {

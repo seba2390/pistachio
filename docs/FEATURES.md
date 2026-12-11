@@ -305,8 +305,10 @@ Everything Pistachio does, in detail. For installation see the [README](../READM
   **Most capable**, each clearly better than Tiny or left out, and fast enough at writing and at
   reading an agent's first message), each showing its inference engine, checkpoint and
   quantization, memory and speed here (a model larger than a graphics card's memory keeps the
-  rest in the system's): a default engine that installs unattended (llama.cpp with CUDA on NVIDIA,
-  Vulkan on AMD, and for ARM Linux and Windows on ARM; MLX engines on Macs) and,
+  rest in the system's; on NVIDIA a mixture of experts keeps its experts there and the card a
+  cache of the ones in use, and n-gram lookup tables stay on the disk): a default engine that
+  installs unattended (llama.cpp with CUDA on NVIDIA, Vulkan on AMD, and for ARM Linux and
+  Windows on ARM; MLX engines on Macs) and,
   where faster, a specialized engine built on the computer. Download asks first and lists exactly
   what is downloaded, then shows its progress (speed and time left), and the × beside the bar
   cancels it; everything is pinned and checked, runs for this computer only, starts when a
