@@ -8481,6 +8481,7 @@ dependencies = [
  "documents",
  "embed-resource",
  "env_logger",
+ "fileshare",
  "futures",
  "getrandom 0.4.3",
  "google",

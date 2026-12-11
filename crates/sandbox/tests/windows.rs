@@ -246,12 +246,14 @@ fn a_confined_server_keeps_to_its_folder() {
     assert!(!world.outside.join("planted.txt").exists());
     // Without `strict`, only low integrity: it reads what the user may.
     assert_eq!(confined(&policy, &format!("type {secret}"), false), 0);
-    // The system is readable, and the Internet reachable.
+    // The system is readable, and the Internet reachable (names and connections). Plain HTTP:
+    // Windows' own TLS (Schannel) needs the user's registry, which the token can't read; the
+    // file server brings its own TLS.
     let curl = show(&system32("curl.exe"));
     assert_eq!(
         confined(
             &policy,
-            &format!("{curl} -sS -o NUL --max-time 30 https://example.com"),
+            &format!("{curl} -sS -o NUL --max-time 30 http://example.com"),
             true
         ),
         0,
