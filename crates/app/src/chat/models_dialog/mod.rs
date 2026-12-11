@@ -8,7 +8,7 @@
 //! can also be edited as text.
 //!
 //! The file is the one the session's pi reads: in pi's agent folder on this computer (also for
-//! a remote session, whose pi uses this computer's models; see [`crate::relay`]), or on the
+//! a remote session, whose pi uses this computer's models; see [`relay`]), or on the
 //! SSH host when pi there uses the host's own models. pi only reads it when it starts, so
 //! after saving the window restarts pi on the same session and selects the new model.
 

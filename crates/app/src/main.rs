@@ -35,7 +35,6 @@ mod persist;
 mod pi_place;
 mod project_files;
 mod projects;
-mod relay;
 mod remote_ui;
 mod search_server;
 mod security;

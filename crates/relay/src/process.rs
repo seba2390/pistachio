@@ -98,7 +98,7 @@ pub fn stop() {
     }
 }
 
-#[cfg(all(test, unix))]
+#[cfg(all(feature = "test-support", unix))]
 pub fn kill_for_tests() {
     if let Some(relay) = running().as_mut() {
         let _ = relay.child.kill();

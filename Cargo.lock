@@ -8505,6 +8505,7 @@ dependencies = [
  "projects",
  "python-env",
  "python-tool",
+ "relay",
  "remote",
  "sandbox",
  "searxng",
@@ -9539,6 +9540,20 @@ name = "regex-syntax"
 version = "0.8.12"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "d902046e6a28a1e4c3cab97258a0ce11e994903f01c2d97a9447a0b3df85f4f6"
+
+[[package]]
+name = "relay"
+version = "0.8.0"
+dependencies = [
+ "getrandom 0.4.3",
+ "log",
+ "pi-sessions",
+ "platform",
+ "remote",
+ "serde_json",
+ "sha2 0.11.1",
+ "shell-env",
+]
 
 [[package]]
 name = "remote"

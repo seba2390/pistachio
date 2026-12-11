@@ -1,0 +1,26 @@
+[package]
+name = "relay"
+description = "The model relay: pi on an SSH host uses this computer's models over the connection"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+remote.workspace = true
+pi-sessions.workspace = true
+platform.workspace = true
+shell-env.workspace = true
+log.workspace = true
+serde_json.workspace = true
+sha2 = "0.11.1"
+getrandom = "0.4"
+
+[lints]
+workspace = true
+
+[features]
+# kill_for_tests: the app's tests end the relay's pi as if it crashed.
+test-support = []

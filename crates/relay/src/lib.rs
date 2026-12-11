@@ -248,7 +248,7 @@ pub fn stop() {
 }
 
 /// Ends the relay's pi as if it crashed.
-#[cfg(all(test, unix))]
+#[cfg(all(feature = "test-support", unix))]
 pub fn kill_for_tests() {
     process::kill_for_tests();
 }

@@ -29,6 +29,7 @@ projects = { path = "crates/projects" }
 platform = { path = "crates/platform" }
 python-env = { path = "crates/python-env" }
 python-tool = { path = "crates/python-tool" }
+relay = { path = "crates/relay" }
 remote = { path = "crates/remote" }
 sandbox = { path = "crates/sandbox" }
 searxng = { path = "crates/searxng" }

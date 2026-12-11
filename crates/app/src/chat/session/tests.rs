@@ -699,7 +699,7 @@ fn models_relay(tunnel: bool) {
         .to_string(),
     )
     .unwrap();
-    let launch = crate::relay::Launch {
+    let launch = relay::Launch {
         program: crate::config::default_pi_program(),
         env: vec![(
             std::ffi::OsString::from("PI_CODING_AGENT_DIR"),
@@ -720,8 +720,8 @@ fn models_relay(tunnel: bool) {
     assert!(ssh.is_connected());
     let probe = ssh.probe("pi").expect("probe");
     let host_id = remote::HostId("e2e-relay".into());
-    let link = crate::relay::link(&ssh, &host_id, &probe, None, &launch).expect("link");
-    let token = crate::relay::token(&host_id);
+    let link = relay::link(&ssh, &host_id, &probe, None, &launch).expect("link");
+    let token = relay::token(&host_id);
     assert_eq!(link.master_pid, ssh.master_pid());
     assert!(link.models.usable("fake", "fake-1") && !link.models.usable("fake", "fake-2"));
     eprintln!("linked on port {}: {:?}", link.port, link.env);
@@ -742,10 +742,10 @@ fn models_relay(tunnel: bool) {
     );
 
     // Linking again on the same connection keeps the port.
-    let again = crate::relay::link(&ssh, &host_id, &probe, Some(&link), &launch).unwrap();
+    let again = relay::link(&ssh, &host_id, &probe, Some(&link), &launch).unwrap();
     assert_eq!(again.port, link.port);
     assert_eq!(again.master_pid, link.master_pid);
-    assert_eq!(crate::relay::token(&host_id), token);
+    assert_eq!(relay::token(&host_id), token);
 
     // pi there, with its sessions in a scratch folder.
     let scratch = ssh
@@ -908,7 +908,7 @@ fn models_relay(tunnel: bool) {
         let remote::Endpoint::Port(old) = link.relay else {
             panic!("{:?}", link.relay)
         };
-        crate::relay::kill_for_tests();
+        relay::kill_for_tests();
         let deadline = std::time::Instant::now() + std::time::Duration::from_secs(20);
         while ssh
             .master_pid()
@@ -930,10 +930,10 @@ fn models_relay(tunnel: bool) {
             listener.accept().is_err(),
             "the host still reaches the old port"
         );
-        let new = crate::relay::link(&ssh, &host_id, &probe, Some(&link), &launch).unwrap();
+        let new = relay::link(&ssh, &host_id, &probe, Some(&link), &launch).unwrap();
         assert_ne!(new.relay, link.relay);
         assert_eq!(new.master_pid, ssh.master_pid());
-        assert_ne!(crate::relay::token(&host_id), token);
+        assert_ne!(relay::token(&host_id), token);
         ssh.disconnect();
         assert!(!ssh.is_connected());
     }
@@ -967,7 +967,7 @@ fn models_relay(tunnel: bool) {
         chatgpt[1].contains("only-chatgpt-can-read-this"),
         "it gets its reasoning back: {seen:?}"
     );
-    crate::relay::stop();
+    relay::stop();
 }
 
 use gpui_kit::{AppContext as _, TestAppContext};

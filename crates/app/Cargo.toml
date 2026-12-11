@@ -29,6 +29,7 @@ projects.workspace = true
 fileshare.workspace = true
 google.workspace = true
 python-env.workspace = true
+relay.workspace = true
 remote.workspace = true
 searxng.workspace = true
 shell-env.workspace = true
@@ -87,6 +88,7 @@ pretty_assertions.workspace = true
 futures.workspace = true
 tempfile.workspace = true
 gpui-kit = { workspace = true, features = ["test-support"] }
+relay = { workspace = true, features = ["test-support"] }
 
 [lints]
 workspace = true

@@ -18,8 +18,6 @@ use remote::{
     Target,
 };
 
-use crate::relay;
-
 /// How often live connections are re-checked (a dropped one turns its dot grey) and their
 /// session lists refreshed.
 const CHECK_EVERY: Duration = Duration::from_secs(30);
@@ -119,7 +117,7 @@ pub struct Hosts {
     refreshing: HashSet<HostId>,
     askpass: Option<AskpassServer>,
     prompts: VecDeque<Prompt>,
-    /// Whether pi on each host uses this computer's models (see [`crate::relay`]).
+    /// Whether pi on each host uses this computer's models (see [`relay`]).
     links: HashMap<HostId, LinkState>,
     /// Counts each host's connection attempts and disconnects, so one that was overtaken
     /// (turned off meanwhile) no longer changes the status.
