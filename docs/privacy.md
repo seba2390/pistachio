@@ -65,8 +65,8 @@ of your shared projects' files in the projects' folders on your computer.
 
 **Removing access.** Remove Pistachio's access at any time on
 [your Google account's connections page](https://myaccount.google.com/connections). Logging
-out (the log-out icon by your name at the bottom of the sidebar on the Projects tab, or **Sign out** in Settings →
-General → Shared projects) removes the token from your computer and withdraws it at Google.
+out (the log-out icon by your name at the bottom of the sidebar in a project shared through
+Google Drive, or **Sign out** in Settings → Projects & file sharing) removes the token from your computer and withdraws it at Google.
 Deleting `~/.pi/agent/pistachio/google/` also removes it from your computer. The project folders in
 your Drive stay yours to keep or delete.
 

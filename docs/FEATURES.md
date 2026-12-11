@@ -93,8 +93,16 @@ Everything Pistachio does, in detail. For installation see the [README](../READM
   `DeleteProject` on the device, then it stays here as a local project), after asking.
   Settings → Projects & file sharing also lists this computer and every saved SSH host as cards
   (`file_servers.rs`: `look_here`/`look_at`, hosts only while connected), with whether the
-  server runs, its folder and the projects shared from there; a saved host's card in Settings →
-  SSH connections opens its view (connection, address, pi command, file sharing); a project keeps the account it was made
+  server runs, its folder and the projects shared from there. A host's card there opens its
+  file sharing (connecting quietly; a red box with Open SSH connections when it can't): Running
+  or Paused with the version, a Manage menu (Pause/Resume file sharing, Remove file sharing
+  from device…, which `control-fileshare.sh` does over SSH: stops it, takes it out of start-up,
+  deletes `~/.pistachio/fileshare` and keeps a data folder outside it; the projects shared from
+  there become local), the folder, a row per project with its people and files and a bin that
+  stops sharing it, and Start file sharing upon device start below. A saved host's card in
+  Settings → SSH connections opens its settings: Name, Host, User, Port and Key as rows, each
+  changed in place (a pencil on hover; Enter saves, as Change… would), pi's version from the
+  probe, Remove connection… and Open in Terminal. A project keeps the account it was made
   or joined with (`account` in `project.json`), and only that account's shared projects are
   listed and synced; after logging out none are (a `signed-out` marker keeps it so across
   restarts), while a sign-out by Google keeps them listed with Sign in. An invitation link
@@ -735,6 +743,9 @@ the Sandboxing & Security page light up under the pointer and scroll by themselv
   per message, and local network access.
 - **SSH connections:** whether saved connections connect when the app opens (off by
   default), and the saved hosts with their status, connecting, adding and managing them.
+- **Projects & file sharing:** this computer and each saved SSH host as a card with whether file
+  sharing runs there, its folder and the projects shared from it (a host's card opens its file
+  sharing), and the Google account shared projects in Drive sync through.
 - **Speech to text:** the dictation models (download, use, remove), how long a silence ends
   dictation, and the language for Whisper models.
 - **Conversation names:** automatic names for new conversations (off by default), whether the

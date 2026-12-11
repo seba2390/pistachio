@@ -171,6 +171,9 @@ first.
 
 **Where it runs.** **Settings → Projects & file sharing** lists this computer and your SSH devices, with
 whether file sharing runs there, where its files are kept and the projects you share from each.
+Click a device to pause file sharing there, start it with the device, stop sharing one project,
+or remove file sharing from the device (see
+[Projects & file sharing](settings/file-sharing.md)).
 
 **Join.** Open the link: it opens Pistachio, which shows the project and who shared it and asks
 before joining. If nothing opens, paste the link in **New project** → **Shared** → **Have an
