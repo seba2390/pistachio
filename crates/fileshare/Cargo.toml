@@ -30,6 +30,8 @@ getrandom = "0.4"
 
 [dev-dependencies]
 tempfile.workspace = true
+# tests/over_ssh.rs installs the server as the app does.
+remote.workspace = true
 pretty_assertions.workspace = true
 
 [lints]
