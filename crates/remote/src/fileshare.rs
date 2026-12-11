@@ -261,10 +261,10 @@ mod tests {
     #[test]
     fn a_removal_says_which_folder_it_kept() {
         assert_eq!(
-            super::kept_folder("PISTACHIO_KEPT=/home/ann/Shared\n").as_deref(),
+            kept_folder("PISTACHIO_KEPT=/home/ann/Shared\n").as_deref(),
             Some("/home/ann/Shared")
         );
-        assert_eq!(super::kept_folder(""), None);
+        assert_eq!(kept_folder(""), None);
     }
 
     #[test]

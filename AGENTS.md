@@ -40,7 +40,7 @@ Only when the user asks to release a version. After a documentation review, it i
    write the summary to a file outside the repository. If something stays unclear or validation
    fails, stop and tell the user instead of releasing.
 3. Run `script/release.sh <version> --docs-review <file>` on the branch with the changes (allow
-   about 10 minutes: it runs the tests). It opens the pull request, with the review in it, and
+   a few minutes: it runs fmt and clippy). It opens the pull request, with the review in it, and
    turns on auto-merge.
 4. Watch it through to the published release, as "Watch pull requests yourself" below says. The
    merge, tag, builds, GitHub release and Homebrew update happen on GitHub: don't merge, tag or

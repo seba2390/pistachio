@@ -9,7 +9,8 @@
 # --docs-review names the summary of the documentation review done before every release (see
 # Releasing in CONTRIBUTING.md); it goes into the pull request. Keep it outside the repository.
 #
-# --skip-checks leaves out fmt, clippy and the tests (CI runs them too). Running it again after
+# It runs fmt and clippy first, which are quick; the tests run in the pull request's CI.
+# --skip-checks leaves out fmt and clippy too. Running it again after
 # a failure goes on where it stopped.
 set -euo pipefail
 
@@ -100,10 +101,9 @@ PY
 changes="$(script/release-notes.sh "$version" | sed "1,/^## What's new in /d")"
 
 if [[ -z "$skip_checks" ]]; then
-  step "Running CI's checks (a few minutes)"
+  step "Running fmt and clippy (the tests run in the pull request's CI)"
   cargo fmt --all --check
   cargo clippy --workspace --all-targets --locked --quiet -- -D warnings
-  cargo test --workspace --locked --quiet
 fi
 
 if [[ -n "$dry_run" ]]; then

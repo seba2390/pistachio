@@ -242,7 +242,7 @@ pub fn summary(look: Option<&Look>, connected: bool, projects: usize) -> String 
 
 #[cfg(test)]
 mod tests {
-    use remote::fileshare::{FileshareAction, FileshareStatus};
+    use remote::fileshare::FileshareStatus;
 
     use super::{Look, summary};
 
