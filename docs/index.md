@@ -40,6 +40,16 @@ turn more on in [Settings → Tools](settings/tools.md).
 - **Background sessions, branches and side chats**, so several things can run at once. The agent
   can also watch a command (CI, a long build, a server's log) and be woken when it needs to act.
 
+## See it in action
+
+Short videos on [Pistachio's YouTube channel](https://www.youtube.com/@Pistachio-app), a minute or so each:
+
+<div class="video-cards">
+<a class="video-card" href="https://www.youtube.com/watch?v=P95B_Dh5fCk"><img src="https://i.ytimg.com/vi/P95B_Dh5fCk/maxresdefault.jpg" alt="Video: Pictures made by a model on your Mac, in your chats" loading="lazy"><span>Pictures made by a model on your Mac, in your chats</span></a>
+<a class="video-card" href="https://www.youtube.com/watch?v=GuoYgss3jp0"><img src="https://i.ytimg.com/vi/GuoYgss3jp0/maxresdefault.jpg" alt="Video: Your own AI on your own server, over SSH" loading="lazy"><span>Your own AI on your own server, over SSH</span></a>
+<a class="video-card" href="https://www.youtube.com/watch?v=qIhQeLP2MVE"><img src="https://i.ytimg.com/vi/qIhQeLP2MVE/maxresdefault.jpg" alt="Video: A model that runs on your own device, with web search" loading="lazy"><span>A model that runs on your own device, with web search</span></a>
+</div>
+
 ## Pistachio and your Google account
 
 Pistachio needs no account. Signing in with Google is optional and only used for **shared
@@ -184,6 +194,7 @@ settings/tools
 
 GitHub <https://github.com/seba2390/pistachio>
 Releases <https://github.com/seba2390/pistachio/releases>
+YouTube <https://www.youtube.com/@Pistachio-app>
 Changelog <https://github.com/seba2390/pistachio/blob/main/CHANGELOG.md>
 Contributing <https://github.com/seba2390/pistachio/blob/main/CONTRIBUTING.md>
 Privacy policy <privacy>

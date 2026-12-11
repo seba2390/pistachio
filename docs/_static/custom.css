@@ -17,3 +17,36 @@ article img.shot {
   height: auto;
   margin: 1rem auto 1.5rem;
 }
+
+/* Thumbnails of the videos on YouTube, each a link to its video. */
+.video-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+  gap: 1rem;
+  margin: 1rem 0 1.5rem;
+}
+a.video-card {
+  display: block;
+  text-decoration: none;
+  color: var(--color-foreground-primary);
+}
+a.video-card img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  border-radius: 0.5rem;
+}
+a.video-card span {
+  display: block;
+  margin-top: 0.4rem;
+  font-size: var(--font-size--small);
+}
+a.video-card:hover span {
+  text-decoration: underline;
+}
+a.video-card-single {
+  max-width: 28rem;
+  margin: 1rem 0 1.5rem;
+}

@@ -14,6 +14,7 @@
   <a href="https://github.com/seba2390/pistachio/actions/workflows/ci.yml"><img src="https://github.com/seba2390/pistachio/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
   <a href="https://github.com/seba2390/pistachio/releases"><img src="https://img.shields.io/github/v/release/seba2390/pistachio?include_prereleases" alt="Release"></a>
   <a href="https://seba2390.github.io/pistachio/"><img src="https://img.shields.io/badge/docs-seba2390.github.io%2Fpistachio-00664A" alt="Documentation"></a>
+  <a href="https://www.youtube.com/@Pistachio-app"><img src="https://img.shields.io/badge/YouTube-%40Pistachio--app-FF0000?logo=youtube&logoColor=white" alt="YouTube"></a>
   <a href="#license"><img src="https://img.shields.io/badge/license-MIT%20OR%20Apache--2.0-blue" alt="License"></a>
 </p>
 
@@ -52,6 +53,18 @@ turn more on in [Settings → Tools](https://seba2390.github.io/pistachio/settin
   and a step the sandbox blocks can be handed to you to do yourself.
 - **Background sessions, branches and side chats**, so several things can run at once. The agent
   can also watch a command (CI, a long build, a server's log) and be woken when it needs to act.
+
+## See it in action
+
+Short videos on [Pistachio's YouTube channel](https://www.youtube.com/@Pistachio-app), a minute or so each:
+
+<table>
+  <tr>
+    <td width="33%" align="center"><a href="https://www.youtube.com/watch?v=P95B_Dh5fCk"><img src="https://i.ytimg.com/vi/P95B_Dh5fCk/maxresdefault.jpg" alt="Video: Pictures made by a model on your Mac, in your chats"></a><br><sub>Pictures made by a model on your Mac, in your chats</sub></td>
+    <td width="33%" align="center"><a href="https://www.youtube.com/watch?v=GuoYgss3jp0"><img src="https://i.ytimg.com/vi/GuoYgss3jp0/maxresdefault.jpg" alt="Video: Your own AI on your own server, over SSH"></a><br><sub>Your own AI on your own server, over SSH</sub></td>
+    <td width="33%" align="center"><a href="https://www.youtube.com/watch?v=qIhQeLP2MVE"><img src="https://i.ytimg.com/vi/qIhQeLP2MVE/maxresdefault.jpg" alt="Video: A model that runs on your own device, with web search"></a><br><sub>A model that runs on your own device, with web search</sub></td>
+  </tr>
+</table>
 
 The [documentation](https://seba2390.github.io/pistachio/) explains each feature and Settings
 page. See [docs/FEATURES.md](docs/FEATURES.md) for the full list and keyboard shortcuts.

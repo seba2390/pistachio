@@ -4,6 +4,10 @@ The `generate_image` tool lets the model make pictures on this computer: in chat
 sessions, or both. Nothing comes with the app and nothing is sent anywhere: you download a model
 here, then turn the tool on in [Settings → Tools](tools.md).
 
+See it in a minute:
+
+<a class="video-card video-card-single" href="https://www.youtube.com/watch?v=P95B_Dh5fCk"><img src="https://i.ytimg.com/vi/P95B_Dh5fCk/maxresdefault.jpg" alt="Video: Pictures made by a model on your Mac, in your chats" loading="lazy"><span>Pictures made by a model on your Mac, in your chats (YouTube)</span></a>
+
 ## This computer
 
 The page says what the pictures are made on (Apple silicon's graphics, an NVIDIA card with CUDA,
