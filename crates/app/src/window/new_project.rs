@@ -5,7 +5,6 @@
 //! Google" button, then waits for the browser (with Cancel).
 
 use gpui_kit::component::button::Button;
-use gpui_kit::component::button::ButtonVariants as _;
 use gpui_kit::component::input::{Input, InputEvent, InputState};
 use gpui_kit::component::notification::Notification;
 use gpui_kit::component::tab::{Tab, TabBar};
@@ -230,13 +229,17 @@ impl NewProjectPage {
         cx.notify();
     }
 
-    /// The invite link field and its button, or the quiet button that shows them.
+    /// The invite link field and its button, or the blue link that shows them.
     fn render_join(&self, cx: &mut Context<Self>) -> AnyElement {
         if !self.joining {
-            return Button::new("new-project-have-link")
-                .quiet(cx)
-                .small()
-                .label("Have an invite link? Join a project")
+            let blue = crate::theme::palette(cx).info;
+            return div()
+                .id("new-project-have-link")
+                .cursor_pointer()
+                .text_sm()
+                .text_color(blue)
+                .hover(|style| style.underline())
+                .child("Have an invite link? Join a project")
                 .on_click(cx.listener(|this, _, window, cx| this.show_join(window, cx)))
                 .into_any_element();
         }
@@ -257,7 +260,8 @@ impl NewProjectPage {
     fn via_google(&mut self, cx: &mut Context<Self>) {
         self.via_google = true;
         self.problem = None;
-        if cx.global::<Google>().account().is_none() {
+        let google = cx.global::<Google>();
+        if google.available() && google.account().is_none() {
             Google::sign_in(cx);
         }
         cx.notify();
@@ -373,7 +377,7 @@ impl NewProjectPage {
         cx.notify();
     }
 
-    fn set_shared(&mut self, shared: bool, window: &mut Window, cx: &mut Context<Self>) {
+    pub fn set_shared(&mut self, shared: bool, window: &mut Window, cx: &mut Context<Self>) {
         if self.creating || self.shared == shared {
             return;
         }
@@ -402,29 +406,22 @@ impl NewProjectPage {
                 .child(text)
         };
         match step {
-            Step::Choose => {
-                let google = cx.global::<Google>().available();
-                h_flex()
-                    .gap_2()
-                    .child(
-                        Button::new("new-project-host-locally")
-                            .primary()
-                            .icon(Icon::from(AppIcon::Server))
-                            .label("Host file sharing locally")
-                            .on_click(
-                                cx.listener(|this, _, window, cx| this.host_locally(window, cx)),
-                            ),
-                    )
-                    .when(google, |this| {
-                        this.child(
-                            Button::new("new-project-via-google")
-                                .quiet_outline(AppIcon::GoogleG, cx)
-                                .label("Share files with Google")
-                                .on_click(cx.listener(|this, _, _, cx| this.via_google(cx))),
-                        )
-                    })
-                    .into_any_element()
-            }
+            Step::Choose => h_flex()
+                .gap_2()
+                .child(
+                    Button::new("new-project-host-locally")
+                        .light(AppIcon::Server, cx)
+                        .label("Host file sharing locally")
+                        .on_click(cx.listener(|this, _, window, cx| this.host_locally(window, cx))),
+                )
+                .child(
+                    Button::new("new-project-via-google")
+                        .quiet_outline(AppIcon::GoogleG, cx)
+                        .icon(Icon::from(AppIcon::GoogleG).text_color(cx.theme().foreground))
+                        .label("Share files with Google")
+                        .on_click(cx.listener(|this, _, _, cx| this.via_google(cx))),
+                )
+                .into_any_element(),
             Step::Create => {
                 let label = if self.shared {
                     "Create shared project"
@@ -460,7 +457,7 @@ impl NewProjectPage {
                 .text_color(muted)
                 .child(
                     "This copy of Pistachio was built without Google sign-in, so it can't share \
-                     projects.",
+                     through Google Drive. Host file sharing locally instead.",
                 )
                 .into_any_element(),
         }
@@ -529,14 +526,6 @@ impl Render for NewProjectPage {
         let theme = cx.theme();
         let (muted, foreground, danger) = (theme.muted_foreground, theme.foreground, theme.danger);
         let accent = crate::theme::palette(cx).accent;
-        let detail = if self.shared && self.via_google {
-            "Shared with the people you invite, through your Google Drive."
-        } else if self.shared {
-            "Shared with the people you invite. Its files are kept on a device of yours, or in \
-             your Google Drive."
-        } else {
-            "Conversations and files about one thing, on this computer."
-        };
         let switch = TabBar::new("new-project-kind")
             .segmented()
             .w(FIELD_WIDTH)
@@ -556,15 +545,19 @@ impl Render for NewProjectPage {
             .justify_center()
             .gap_3()
             .px_6()
+            // As on the Chat and Code start screens: the π, the headline and a line below it.
             .child(Icon::from(AppIcon::PiSerif).size_12().text_color(accent))
             .child(div().text_xl().text_color(foreground).child("New project"))
             .child(
                 div()
-                    .max_w(px(460.))
+                    .max_w(px(420.))
                     .text_sm()
                     .text_center()
                     .text_color(muted)
-                    .child(detail),
+                    .child(
+                        "Conversations and files about one thing. Keep it on this computer, or \
+                         share it with people you invite.",
+                    ),
             )
             .child(
                 v_flex().pt_2().gap_3().items_center().child(switch).child(
@@ -581,7 +574,9 @@ impl Render for NewProjectPage {
                     .children(account)
                     .child(self.render_action(step, window, cx))
                     .when(
-                        self.shared && self.via_google && step == Step::SignIn,
+                        self.shared
+                            && self.via_google
+                            && matches!(step, Step::SignIn | Step::Unavailable),
                         |this| {
                             this.child(
                                 Button::new("new-project-not-google")

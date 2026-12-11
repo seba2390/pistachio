@@ -73,7 +73,7 @@ Everything Pistachio does, in detail. For installation see the [README](../READM
   `sync.json`; deletions travel; a conflict keeps both copies). Faces under the project show
   its members, outlined while invited. A file's row shows a spinner while it uploads, a green
   light once in Drive, a red one when syncing fails. After Create, a card over the blurred window
-  asks for the sharing mode. Invites are Read and write (Drive `writer`) or Read (`reader`: their
+  asks for the sharing mode. Invites are Can edit (Drive `writer`) or Can view (`reader`: their
   sync only downloads, and they get no share or remove buttons); the invite dialog takes
   addresses as chips, with the access in a menu beside them and the members below, where the
   owner changes access (`permissions.update`) or removes them (gone from the list at once,
@@ -83,10 +83,18 @@ Everything Pistachio does, in detail. For installation see the [README](../READM
   continue (a copy with a new id in the user's chat folder, in the same project). No Drive for
   desktop. A project that can't sync gets a
   warning with the reason and Try again / Sign in (straight to Google's page; after a failed
-  sign-in, the reason it failed); Settings → General → Shared projects shows
-  the account, with Sign out and Use another account. The account is also at the bottom of the
+  sign-in, the reason it failed); Settings → Projects & file sharing shows
+  the account, with Sign out and Use another account. While a project shared through Drive is
+  shown (its start screen or a conversation of it), the account is also at the bottom of the
   sidebar, centered above a centered Settings (face and name, the address as the tooltip, a
-  log-out icon while hovered; signed out, an outlined Sign in with Google button); a project keeps the account it was made
+  log-out icon while hovered; signed out, an outlined Sign in with Google button); in a project
+  on a device of one's own, that row is one's name in it, with a log-out icon that leaves it (a
+  member: `Leave`, then the project goes to the trash here) or stops sharing it (the owner:
+  `DeleteProject` on the device, then it stays here as a local project), after asking.
+  Settings → Projects & file sharing also lists this computer and every saved SSH host as cards
+  (`file_servers.rs`: `look_here`/`look_at`, hosts only while connected), with whether the
+  server runs, its folder and the projects shared from there; a saved host's card in Settings →
+  SSH connections opens its view (connection, address, pi command, file sharing); a project keeps the account it was made
   or joined with (`account` in `project.json`), and only that account's shared projects are
   listed and synced; after logging out none are (a `signed-out` marker keeps it so across
   restarts), while a sign-out by Google keeps them listed with Sign in. An invitation link

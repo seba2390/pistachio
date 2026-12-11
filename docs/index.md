@@ -184,6 +184,7 @@ tutorials/dictation
 settings/pi-and-models
 settings/web-search
 settings/ssh-connections
+settings/file-sharing
 settings/speech-to-text
 settings/conversation-names
 settings/document-parsing

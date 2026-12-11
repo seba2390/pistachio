@@ -1,5 +1,5 @@
 //! The Settings page, shown in the chat column: General, pi & models, Web search, SSH
-//! connections, Speech to text, Conversation names, Document parsing, Sandboxing & Security and
+//! connections, File sharing, Speech to text, Conversation names, Document parsing, Sandboxing & Security and
 //! Tools. Every change is saved right away.
 
 use std::path::{Path, PathBuf};
@@ -438,21 +438,6 @@ impl SettingsView {
                 ),
             )
             .group(
-                SettingGroup::new().title("Shared projects").item(
-                    SettingItem::new(
-                        "Google account",
-                        SettingField::render(|_, window, cx| google_account(window, cx)),
-                    )
-                    .description(
-                        "Shared projects sync through this account's Google Drive. Another \
-                         account sees only the projects it was invited to.",
-                    )
-                    .keywords([
-                        "google", "sign in", "sign out", "log out", "account", "drive",
-                    ]),
-                ),
-            )
-            .group(
                 SettingGroup::new().title("Chat mode").item(
                     SettingItem::new(
                         "Compute with Python",
@@ -884,6 +869,8 @@ impl SettingsView {
                 SettingGroup::new()
                     .title("Saved connections")
                     .item(SettingItem::render(move |_, _, cx| {
+                        // Whether file sharing runs on the connected hosts, for their cards.
+                        cx.defer(|cx| crate::file_servers::FileServers::ask_all(cx, false));
                         let weak = weak.clone();
                         crate::remote_ui::saved_hosts(
                             move |action, _, cx| {
@@ -915,6 +902,12 @@ impl SettingsView {
         self.advanced.open_all();
     }
 
+    /// Opens on the Projects & file sharing page (before the first render).
+    pub fn start_on_file_sharing(&mut self) {
+        self.start_page = 4;
+        self.start_group = None;
+    }
+
     /// Opens on the SSH connections page (before the first render).
     pub fn start_on_ssh(&mut self) {
         self.start_page = 3;
@@ -922,12 +915,12 @@ impl SettingsView {
 
     /// Opens on the Speech to text page (before the first render).
     pub fn start_on_speech(&mut self) {
-        self.start_page = 4;
+        self.start_page = 5;
     }
 
     /// Opens on the Conversation names page (before the first render).
     pub fn start_on_names(&mut self) {
-        self.start_page = 5;
+        self.start_page = 6;
     }
 
     /// Opens on the pi & models page (before the first render).
@@ -937,24 +930,24 @@ impl SettingsView {
 
     /// Opens on the Document parsing page (before the first render).
     pub fn start_on_documents(&mut self) {
-        self.start_page = 6;
+        self.start_page = 7;
     }
 
     /// Opens on the Security page (before the first render).
     pub fn start_on_security(&mut self) {
-        self.start_page = 8;
+        self.start_page = 9;
     }
 
     /// Opens on the Image generation page (before the first render).
     #[allow(dead_code)] // for links to the page
     pub fn start_on_images(&mut self) {
-        self.start_page = 7;
+        self.start_page = 8;
         self.start_group = None;
     }
 
     /// Opens on the Tools page (before the first render).
     pub fn start_on_tools(&mut self) {
-        self.start_page = 9;
+        self.start_page = 10;
     }
 
     /// Opens on page `page`, scrolled to its section `group` (before the first render; for
@@ -966,7 +959,7 @@ impl SettingsView {
 
     /// Opens on the Security page's Git and GitHub section (before the first render).
     pub fn start_on_git(&mut self) {
-        self.start_page = 8;
+        self.start_page = 9;
         self.start_group = Some(3);
     }
 
@@ -1049,6 +1042,7 @@ impl Render for SettingsView {
                     self.pi_page(&weak, cx),
                     self.web_search_page(&weak, cx),
                     self.ssh_page(&weak),
+                    super::file_sharing::page(&weak),
                     self.speech_page(),
                     naming_page(cx),
                     super::documents::page(),
@@ -1667,7 +1661,7 @@ fn write_pi_settings(path: &Path, defaults: &StartupDefaults) -> std::io::Result
 
 /// The Google account shared projects use: who is signed in, with Use another account and
 /// Sign out; Google's button when signed out; Cancel while the browser's sign-in page is open.
-fn google_account(window: &mut Window, cx: &mut App) -> AnyElement {
+pub(super) fn google_account(window: &mut Window, cx: &mut App) -> AnyElement {
     use crate::google::Google;
     let theme = cx.theme();
     let (muted, danger) = (theme.muted_foreground, theme.danger);

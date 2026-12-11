@@ -10,7 +10,7 @@ use gpui_kit::component::input::{Input, InputEvent, InputState};
 use gpui_kit::component::menu::{DropdownMenu as _, PopupMenuItem};
 use gpui_kit::component::notification::Notification;
 use gpui_kit::component::{
-    ActiveTheme as _, Icon, IconName, Sizable as _, WindowExt as _, h_flex, v_flex,
+    ActiveTheme as _, Icon, IconName, Side, Sizable as _, WindowExt as _, h_flex, v_flex,
 };
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
@@ -34,8 +34,8 @@ struct Invite {
 /// What access is called.
 pub(super) fn access_label(access: Access) -> &'static str {
     match access {
-        Access::Read => "Read",
-        Access::Write => "Read and write",
+        Access::Read => "Can view",
+        Access::Write => "Can edit",
     }
 }
 
@@ -44,35 +44,76 @@ const ACCESS: [(Access, &str); 2] = [
     (Access::Read, "Gets the files; shares nothing"),
 ];
 
+/// A menu item's label and what it does.
+pub(super) type MenuAction = (&'static str, Rc<dyn Fn(&mut Window, &mut App)>);
+
+/// How [`access_menu`]'s button looks.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) enum MenuLook {
+    /// An outline as tall as a text field, beside one.
+    Outline,
+    /// Its text and a caret only, at the end of a member's row.
+    Plain,
+}
+
 /// A button showing `access` that opens a menu of the others; `pick` hears the one chosen.
+/// With `remove` (its label and what it does), the menu ends with it.
+/// The icon of an access: a pencil for editing, an eye for viewing.
+fn access_icon(access: Access) -> Icon {
+    Icon::from(match access {
+        Access::Write => crate::ui::AppIcon::Pencil,
+        Access::Read => crate::ui::AppIcon::Eye,
+    })
+}
+
 pub(super) fn access_menu(
     id: impl Into<ElementId>,
     access: Access,
+    look: MenuLook,
     pick: impl Fn(Access, &mut Window, &mut App) + 'static,
+    remove: Option<MenuAction>,
     cx: &App,
 ) -> AnyElement {
     let pick = Rc::new(pick);
-    Button::new(id)
-        .quiet(cx)
-        .xsmall()
+    let button = Button::new(id)
+        .icon(access_icon(access))
         .label(access_label(access))
-        .dropdown_caret(true)
+        .dropdown_caret(true);
+    let button = match look {
+        MenuLook::Outline => button.outline(),
+        MenuLook::Plain => button
+            .quiet(cx)
+            .small()
+            .text_color(cx.theme().muted_foreground),
+    };
+    button
         .dropdown_menu(move |menu, _, _| {
-            ACCESS.iter().fold(menu, |menu, (choice, _)| {
+            // The check at the right, so each choice keeps its icon.
+            let menu = menu.check_side(Side::Right);
+            let menu = ACCESS.iter().fold(menu, |menu, (choice, _)| {
                 let pick = pick.clone();
                 let choice = *choice;
                 menu.item(
                     PopupMenuItem::new(access_label(choice))
+                        .icon(access_icon(choice))
                         .checked(choice == access)
                         .on_click(move |_, window, cx| pick(choice, window, cx)),
                 )
-            })
+            });
+            match remove.clone() {
+                Some((label, remove)) => menu.separator().item(
+                    PopupMenuItem::new(label).on_click(move |_, window, cx| remove(window, cx)),
+                ),
+                None => menu,
+            }
         })
         .into_any_element()
 }
 
-/// Project `id`'s members, one row each: their initial, name and access. Its owner can change a
-/// member's access and remove them.
+/// Project `id`'s members, one row each between lines: their initial in a circle, their name
+/// with "Owner", when they joined or how long their invitation works below it, and their
+/// access. Its owner can change a member's access and remove them (from the access menu), and
+/// copy a waiting invitation's link again or cancel it.
 pub(super) fn member_list(id: &str, window: &Window, cx: &App) -> AnyElement {
     let Some(project) = cx.global::<Projects>().get(id) else {
         return div().into_any_element();
@@ -96,9 +137,10 @@ pub(super) fn member_list(id: &str, window: &Window, cx: &App) -> AnyElement {
     };
     let now = fileshare::now();
     let theme = cx.theme();
-    let (foreground, muted, chip) = (theme.foreground, theme.muted_foreground, theme.secondary);
+    let (foreground, muted, border) = (theme.foreground, theme.muted_foreground, theme.border);
+    let blue = crate::theme::palette(cx).info;
     let handle = window.window_handle();
-    let mut list = v_flex().gap_1();
+    let mut list = v_flex();
     for member in &shared.members {
         let you = me.as_deref() == Some(member.email.as_str());
         let name = if you {
@@ -106,20 +148,16 @@ pub(super) fn member_list(id: &str, window: &Window, cx: &App) -> AnyElement {
         } else {
             member.label().to_owned()
         };
-        let role: AnyElement = if member.owner {
-            div()
-                .text_xs()
-                .text_color(muted)
-                .child("Owner")
-                .into_any_element()
+        let access = if member.reader {
+            Access::Read
+        } else {
+            Access::Write
+        };
+        let waiting = !member.joined && (hosted || !member.owner);
+        let role: Option<AnyElement> = if member.owner {
+            None
         } else if owner {
             let (id, email) = (id.to_owned(), member.email.clone());
-            let access = if member.reader {
-                Access::Read
-            } else {
-                Access::Write
-            };
-            let waiting = hosted && !member.joined;
             let remove = {
                 let (id, email) = (id.clone(), email.clone());
                 let done = if waiting {
@@ -127,83 +165,90 @@ pub(super) fn member_list(id: &str, window: &Window, cx: &App) -> AnyElement {
                 } else {
                     "Removed from the project"
                 };
-                move |_: &ClickEvent, _: &mut Window, cx: &mut App| {
+                Rc::new(move |_: &mut Window, cx: &mut App| {
                     shared_projects::remove_member(cx, &id, email.clone(), move |result, cx| {
                         report(handle, result, done, cx);
                     });
-                }
+                }) as Rc<dyn Fn(&mut Window, &mut App)>
             };
-            let remove_label = if waiting {
-                "Cancel the invitation"
-            } else {
-                "Remove from the project"
-            };
-            let link = waiting
-                .then(|| crate::hosted_projects::saved_link(cx, &id, &email))
-                .flatten();
-            h_flex()
-                .gap_1()
-                .children(link.map(|link| {
-                    crate::ui::CopyButton::new(SharedString::from(format!("copy:{email}")), link)
-                        .tooltip("Copy the invite link")
-                }))
-                .when(waiting, |this| {
-                    this.child(
-                        div()
-                            .text_xs()
-                            .text_color(muted)
-                            .child(access_label(access)),
-                    )
-                })
-                .when(!waiting, |this| {
-                    this.child(access_menu(
-                        SharedString::from(format!("access:{email}")),
-                        access,
-                        move |access, _, cx| {
-                            shared_projects::set_access(
-                                cx,
-                                &id,
-                                email.clone(),
-                                access,
-                                move |r, cx| {
-                                    report(handle, r, "Access changed", cx);
-                                },
-                            );
-                        },
-                        cx,
-                    ))
-                })
-                .child(
-                    Button::new(SharedString::from(format!("remove:{}", member.email)))
-                        .quiet(cx)
-                        .xsmall()
-                        .icon(IconName::Close)
-                        .accessibility_label(remove_label)
-                        .tooltip(remove_label)
-                        .on_click(remove),
+            if waiting && hosted {
+                let link = crate::hosted_projects::saved_link(cx, &id, &email);
+                let cancel = remove.clone();
+                Some(
+                    h_flex()
+                        .gap_3()
+                        .children(link.map(|link| {
+                            crate::ui::CopyButton::new(
+                                SharedString::from(format!("copy:{email}")),
+                                link,
+                            )
+                            .tooltip("Copy the invite link")
+                        }))
+                        .child(
+                            div()
+                                .id(SharedString::from(format!("cancel:{email}")))
+                                .cursor_pointer()
+                                .text_sm()
+                                .text_color(blue)
+                                .hover(|style| style.underline())
+                                .child("Cancel")
+                                .on_click(move |_, window, cx| cancel(window, cx)),
+                        )
+                        .into_any_element(),
                 )
-                .into_any_element()
+            } else {
+                Some(access_menu(
+                    SharedString::from(format!("access:{email}")),
+                    access,
+                    MenuLook::Plain,
+                    move |access, _, cx| {
+                        shared_projects::set_access(
+                            cx,
+                            &id,
+                            email.clone(),
+                            access,
+                            move |r, cx| {
+                                report(handle, r, "Access changed", cx);
+                            },
+                        );
+                    },
+                    Some((
+                        if waiting {
+                            "Cancel the invitation"
+                        } else {
+                            "Remove from the project"
+                        },
+                        remove,
+                    )),
+                    cx,
+                ))
+            }
         } else {
             let text = if member.joined {
-                access_label(if member.reader {
-                    Access::Read
-                } else {
-                    Access::Write
-                })
+                access_label(access)
             } else {
                 "Invited"
             };
-            div()
-                .text_xs()
-                .text_color(muted)
-                .child(text)
-                .into_any_element()
+            Some(
+                div()
+                    .text_sm()
+                    .text_color(muted)
+                    .child(text)
+                    .into_any_element(),
+            )
+        };
+        let subtitle = if member.owner {
+            Some("Owner".to_owned())
+        } else {
+            subtitle(member, hosted, now)
         };
         list = list.child(
             h_flex()
-                .gap_2()
-                .min_h(px(28.))
-                .child(initial(member, chip, foreground))
+                .gap_3()
+                .py_2()
+                .border_t_1()
+                .border_color(border)
+                .child(initial(member, waiting, blue, border, muted))
                 .child(
                     v_flex()
                         .flex_1()
@@ -215,11 +260,11 @@ pub(super) fn member_list(id: &str, window: &Window, cx: &App) -> AnyElement {
                                 .truncate()
                                 .child(name),
                         )
-                        .children(subtitle(member, hosted, now).map(|subtitle| {
+                        .children(subtitle.map(|subtitle| {
                             div().text_xs().text_color(muted).truncate().child(subtitle)
                         })),
                 )
-                .child(role),
+                .children(role),
         );
     }
     list.into_any_element()
@@ -251,19 +296,29 @@ fn subtitle(member: &Member, hosted: bool, now: u64) -> Option<String> {
     })
 }
 
-/// A member's initial in a circle.
-fn initial(member: &Member, background: Hsla, foreground: Hsla) -> impl IntoElement {
+/// A member's initial in a circle: tinted blue once they joined, an outline while invited.
+fn initial(
+    member: &Member,
+    waiting: bool,
+    blue: Hsla,
+    edge: Hsla,
+    muted: Hsla,
+) -> impl IntoElement {
     div()
         .flex_none()
-        .size(px(22.))
+        .size(px(32.))
         .rounded_full()
-        .bg(background)
         .flex()
         .items_center()
         .justify_center()
-        .text_xs()
-        .font_weight(FontWeight::SEMIBOLD)
-        .text_color(foreground)
+        .text_sm()
+        .line_height(px(32.))
+        .when(waiting, |this| {
+            this.border_1().border_color(edge).text_color(muted)
+        })
+        .when(!waiting, |this| {
+            this.bg(blue.opacity(0.16)).text_color(blue)
+        })
         .child(member.initial())
 }
 
@@ -439,10 +494,12 @@ impl MainWindow {
                 access_menu(
                     "invite-access",
                     access,
+                    MenuLook::Plain,
                     move |access, window, _| {
                         invite.borrow_mut().access = access;
                         window.refresh();
                     },
+                    None,
                     cx,
                 )
             };

@@ -28,6 +28,15 @@ pub struct HostEdit {
 }
 
 impl HostEdit {
+    pub(super) fn new(host: HostId, label: String, target: Target, pi_command: String) -> Self {
+        Self {
+            host,
+            label,
+            target,
+            pi_command,
+        }
+    }
+
     /// Whether saving ends the host's connection (it connects again with the new settings).
     pub fn reconnects(&self, cx: &App) -> bool {
         hosts(cx)
@@ -44,6 +53,26 @@ impl HostEdit {
             hosts.set_pi_command(&self.host, self.pi_command.clone(), cx);
         });
     }
+}
+
+/// The entry of the user's ssh config that a saved connection uses, if any (`ssh -G`: run it
+/// in the background).
+pub(super) fn config_entry(
+    target: Target,
+    home: Option<std::path::PathBuf>,
+) -> Option<ConfigEntry> {
+    let alias = match target {
+        Target::Alias { alias } => alias,
+        // Changed here before: still the config's host with overrides.
+        Target::Custom { host, .. } => {
+            let known = remote::discover_hosts(&home?);
+            known.into_iter().find(|known| known.alias == host)?.alias
+        }
+    };
+    let values = remote::config_values(&alias)
+        .map_err(|error| log::warn!("reading ssh config of {alias}: {error}"))
+        .ok()?;
+    Some(ConfigEntry { alias, values })
 }
 
 struct Form {
@@ -74,20 +103,7 @@ impl EditHost {
             let load = cx.spawn_in(window, async move |this, cx| {
                 let config = cx
                     .background_executor()
-                    .spawn(async move {
-                        let alias = match target {
-                            Target::Alias { alias } => alias,
-                            // Changed here before: still the config's host with overrides.
-                            Target::Custom { host, .. } => {
-                                let known = remote::discover_hosts(&home?);
-                                known.into_iter().find(|known| known.alias == host)?.alias
-                            }
-                        };
-                        let values = remote::config_values(&alias)
-                            .map_err(|error| log::warn!("reading ssh config of {alias}: {error}"))
-                            .ok()?;
-                        Some(ConfigEntry { alias, values })
-                    })
+                    .spawn(async move { config_entry(target, home) })
                     .await;
                 let _ = this.update_in(cx, |this, window, cx| this.show(config, window, cx));
             });

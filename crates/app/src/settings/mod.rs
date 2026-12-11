@@ -5,6 +5,7 @@
 //! app itself decides (look, start-up, notifications, updates, which `pi` to run).
 
 mod documents;
+mod file_sharing;
 mod local_search;
 mod models;
 mod security;

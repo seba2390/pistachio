@@ -104,8 +104,8 @@ the window. A shared conversation has a green people icon; **Shared** → **Stop
 it out of Drive.
 
 **Invite people (Google).** Under a shared project, a face shows each member (an outlined face has been
-invited but hasn't joined). Click **+**, type the email addresses and pick **Read and write**
-or **Read** (they get the files but share nothing). Pistachio emails each person an invitation
+invited but hasn't joined). Click **+**, type the email addresses and pick **Can edit**
+or **Can view** (they get the files but share nothing). Pistachio emails each person an invitation
 from your Gmail. The first time, Google asks whether Pistachio may send email for you; if you
 say no, or the person has no Google account, Google Drive sends the invitation instead. The
 project's owner can change someone's access or remove them in the project's settings.
@@ -124,11 +124,12 @@ people change the same file at once, both versions are kept, the second as
 `name (conflict, who).ext`. When a project can't sync (no network, signed out, its folder gone),
 a warning sign appears by its name, with the reason and **Try again** or **Sign in**.
 
-**Accounts (Google).** On the Projects tab, point at your name at the bottom of the sidebar to see your address and a log-out
-icon. Logging out hides that account's shared projects until you sign in again; nothing is
-deleted. Signed out, a **Sign in with Google** button takes its place. **Settings → General →
-Shared projects** has **Sign out** and **Use another account**. Each account sees only its own
-shared projects.
+**Accounts (Google).** While you are in a project shared through Google Drive (its start
+screen or one of its conversations), your Google account shows at the bottom of the sidebar,
+above Settings: point at it to see your address and a log-out icon. Logging out hides that
+account's shared projects until you sign in again; nothing is deleted. Signed out, a **Sign in
+with Google** button takes its place. **Settings → Projects & file sharing** has **Sign out** and **Use
+another account**. Each account sees only its own shared projects.
 
 **Deleting** a shared project removes it from this computer. Its folder in Google Drive stays
 there for you to keep or delete.
@@ -154,11 +155,22 @@ Pistachio runs it apart from itself, so it answers even when Pistachio is closed
 needs Linux, macOS, or Windows with Git Bash as its SSH shell. The device must be on for others
 to get changes.
 
-**Invite people.** Click **+** under the project, type the person's name, pick **Read and
-write** or **Read** and click **Create link**. The link is copied: send it to them any way you
-like. It works once, on one device, for 7 days. Waiting invitations are listed with the days
-they have left, where you can copy the link again or cancel it. The people in the project are
-listed by name; the owner can change their access or remove them, which takes effect at once.
+**Invite people.** Click **+** under the project, type the person's name, pick **Can edit** or
+**Can view** and click **Create link**. The link is copied and shown, for that person only: send
+it to them any way you like. It works once, on one device, for 7 days. Under **People**, waiting
+invitations are listed with the days they have left, where you can copy the link again or
+**Cancel** it. The people in the project are listed by name; the owner can change their access
+or remove them from the menu by their access, which takes effect at once.
+
+**You in the project.** While you are in a shared project (its start screen or one of its
+conversations), your name shows at the bottom of the sidebar, above Settings. Point at it for
+a log-out icon: a member **leaves** the project (its files stop coming, and it goes to the
+trash on this computer; your conversations are kept), and the owner **stops sharing** it (it is
+deleted from its device for everyone, and stays on this computer as a local project). Both ask
+first.
+
+**Where it runs.** **Settings → Projects & file sharing** lists this computer and your SSH devices, with
+whether file sharing runs there, where its files are kept and the projects you share from each.
 
 **Join.** Open the link: it opens Pistachio, which shows the project and who shared it and asks
 before joining. If nothing opens, paste the link in **New project** → **Shared** → **Have an
@@ -389,10 +401,6 @@ Appearance
 Start
 : Pistachio starts in Chat, on its start screen. **Reopen the last session** opens the last
   session instead, also for sessions on SSH hosts.
-
-Shared projects
-: **Google account**: the account [shared projects](#shared-projects) sync through, with
-  **Sign out** and **Use another account**; **Sign in with Google** when signed out.
 
 Chat mode
 : **Compute with Python** turns [Python in chats](#python-in-chats) on or off. Applies from the

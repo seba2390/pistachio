@@ -570,6 +570,44 @@ impl MainWindow {
                         settings.update(cx, |settings, _| settings.start_on_ssh());
                     }
                 }
+                // The New project page on Shared.
+                "new-project-shared" => {
+                    self.prompt_new_project(window, cx);
+                    if let Some(page) = self.new_project.as_ref().map(|p| p.0.clone()) {
+                        page.update(cx, |page, cx| page.set_shared(true, window, cx));
+                    }
+                }
+                // `invite:<project id>`: its invite dialog.
+                other if other.starts_with("invite:") => {
+                    self.prompt_invite(other["invite:".len()..].to_owned(), window, cx);
+                }
+                // `host-view:<host id>`: a saved connection's own view.
+                other if other.starts_with("host-view:") => {
+                    let host = HostId(other["host-view:".len()..].to_owned());
+                    self.open_host_view(&host, window, cx);
+                }
+                // `file-server:<host id>`: file sharing on a saved connection.
+                other if other.starts_with("file-server:") => {
+                    let host = HostId(other["file-server:".len()..].to_owned());
+                    self.open_file_server_view(host, window, cx);
+                }
+                // `project-start:<project id>`: its start screen, on the Projects tab.
+                other if other.starts_with("project-start:") => {
+                    let id = other["project-start:".len()..].to_owned();
+                    let mode = self.mode(cx);
+                    self.show_welcome(mode, window, cx);
+                    self.welcome_project = Some(id.clone());
+                    self.sidebar.update(cx, |sidebar, cx| {
+                        sidebar.set_projects_tab(true, window, cx);
+                        sidebar.set_welcome_project(Some(id), cx);
+                    });
+                }
+                "settings-file-sharing" => {
+                    self.open_settings(&OpenSettings, window, cx);
+                    if let Some(settings) = self.settings.as_ref().map(|s| s.0.clone()) {
+                        settings.update(cx, |settings, _| settings.start_on_file_sharing());
+                    }
+                }
                 "settings-speech" => {
                     self.open_settings(&OpenSettings, window, cx);
                     if let Some(settings) = self.settings.as_ref().map(|s| s.0.clone()) {
@@ -1086,6 +1124,9 @@ impl MainWindow {
             }
             SidebarEvent::DeleteProject(id) => {
                 self.confirm_delete_project(id.clone(), window, cx);
+            }
+            SidebarEvent::LeaveSharedProject(id) => {
+                self.confirm_leave_shared_project(id.clone(), window, cx);
             }
             SidebarEvent::ShowArtifacts(id) => self.show_artifacts(id, cx),
             SidebarEvent::OpenTheirs(project, file, author) => {

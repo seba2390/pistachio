@@ -10,6 +10,39 @@ use crate::process;
 use crate::ssh::{Ssh, script_result, sh_quote};
 
 const INSTALL_SCRIPT: &str = include_str!("scripts/install-fileshare.sh");
+const CONTROL_SCRIPT: &str = include_str!("scripts/control-fileshare.sh");
+
+/// What [`Ssh::control_fileshare`] does to the file server on a host.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum FileshareAction {
+    Stop,
+    Start,
+    /// Start it again when the device starts (`true`), or not.
+    Autostart(bool),
+    /// Stop it and delete it, with its data folder when that is its own.
+    Remove,
+}
+
+impl FileshareAction {
+    fn word(self) -> &'static str {
+        match self {
+            Self::Stop => "stop",
+            Self::Start => "start",
+            Self::Autostart(true) => "autostart-on",
+            Self::Autostart(false) => "autostart-off",
+            Self::Remove => "remove",
+        }
+    }
+}
+
+/// The data folder a removal kept (one chosen outside `~/.pistachio/fileshare`), from what
+/// [`CONTROL_SCRIPT`] printed.
+fn kept_folder(out: &str) -> Option<String> {
+    out.lines()
+        .find_map(|line| line.strip_prefix("PISTACHIO_KEPT="))
+        .map(|folder| folder.trim().to_owned())
+        .filter(|folder| !folder.is_empty())
+}
 
 /// Downloads can be slow; give up after this long.
 const INSTALL_TIMEOUT: Duration = Duration::from_mins(10);
@@ -196,6 +229,16 @@ impl Ssh {
         }
     }
 
+    /// Stops, starts or removes the file server on the host. A removal returns the data folder
+    /// it kept, if one was chosen outside `~/.pistachio/fileshare`.
+    pub fn control_fileshare(
+        &self,
+        action: FileshareAction,
+    ) -> Result<Option<String>, RemoteError> {
+        let out = self.exec(&format!("set -- {}\n{CONTROL_SCRIPT}", action.word()))?;
+        Ok(kept_folder(&out))
+    }
+
     /// How the file server on the host is, or `None` when it isn't installed.
     pub fn fileshare_status(&self) -> Result<Option<FileshareStatus>, RemoteError> {
         Ok(parse_status(&self.exec(STATUS_SCRIPT)?))
@@ -213,6 +256,15 @@ mod tests {
             max_file: Some(1 << 30),
             trash_days: None,
         }
+    }
+
+    #[test]
+    fn a_removal_says_which_folder_it_kept() {
+        assert_eq!(
+            super::kept_folder("PISTACHIO_KEPT=/home/ann/Shared\n").as_deref(),
+            Some("/home/ann/Shared")
+        );
+        assert_eq!(super::kept_folder(""), None);
     }
 
     #[test]

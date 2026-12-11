@@ -68,6 +68,9 @@ impl MainWindow {
                     let mode = this.mode(cx);
                     this.show_welcome(mode, window, cx);
                     this.welcome_project = Some(project.clone());
+                    this.sidebar.update(cx, |sidebar, cx| {
+                        sidebar.set_welcome_project(Some(project.clone()), cx);
+                    });
                     // Shared: how it shares by itself.
                     if let Some((project, name)) = shared.clone() {
                         this.show_prompt(
@@ -200,6 +203,79 @@ impl MainWindow {
                             cx,
                         );
                     }
+                    true
+                })
+        });
+    }
+
+    /// Asks, then leaves shared project `id` (a member: it goes to the trash here), or stops
+    /// sharing it (its owner: it is deleted from its device, and stays here as a local
+    /// project).
+    pub(super) fn confirm_leave_shared_project(
+        &mut self,
+        id: String,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let Some((name, mine, device)) = cx.global::<Projects>().get(&id).and_then(|project| {
+            let shared = project.shared.as_ref()?;
+            let device = shared
+                .hosted
+                .as_ref()
+                .map(|hosted| hosted.device.clone())
+                .filter(|device| !device.is_empty())
+                .unwrap_or_else(|| "its device".to_owned());
+            Some((project.name.clone(), shared.is_mine(), device))
+        }) else {
+            return;
+        };
+        let (title, description, ok) = if mine {
+            (
+                format!("Stop sharing “{name}”?"),
+                format!(
+                    "It is deleted from {device} for everyone in it. It stays on this computer \
+                     as a local project, with its files and conversations."
+                ),
+                "Stop sharing",
+            )
+        } else {
+            (
+                format!("Leave “{name}”?"),
+                "Its files stop coming here, and the project goes to the trash on this \
+                 computer. Your conversations are kept. Its owner can invite you again."
+                    .to_owned(),
+                "Leave",
+            )
+        };
+        window.open_alert_dialog(cx, move |alert, _, _| {
+            let id = id.clone();
+            alert
+                .title(title.clone())
+                .description(description.clone())
+                .confirm()
+                .ok_text(ok)
+                .ok_variant(component::button::ButtonVariant::Danger)
+                .on_ok(move |_, window, cx| {
+                    let handle = window.window_handle();
+                    let id = id.clone();
+                    crate::hosted_projects::leave_or_delete(cx, &id.clone(), move |result, cx| {
+                        let result = result.and_then(|()| {
+                            if mine {
+                                Projects::set_shared(cx, &id, None);
+                                Ok(())
+                            } else {
+                                Projects::trash(cx, &id)
+                            }
+                        });
+                        let notification = match result {
+                            Ok(()) if mine => Notification::success("Stopped sharing the project"),
+                            Ok(()) => Notification::success("Left the project"),
+                            Err(error) => Notification::error(format!("Couldn't do that: {error}")),
+                        };
+                        let _ = handle.update(cx, |_, window, cx| {
+                            window.push_notification(notification, cx);
+                        });
+                    });
                     true
                 })
         });
