@@ -256,3 +256,50 @@ impl MainWindow {
         )
     }
 }
+
+/// The top bar's Share button for conversation `file` of a shared project, or, once shared,
+/// Shared (its menu stops sharing; with Everything, all are shared and it only says so).
+fn share_header_button(
+    file: PathBuf,
+    share: crate::projects::shared::SessionShare,
+    cx: &mut Context<MainWindow>,
+) -> AnyElement {
+    let accent = crate::theme::palette(cx).accent;
+    if !share.shared {
+        let tip = format!("Share with {}", share.project_name);
+        return Button::new("share-conversation")
+            .quiet_outline(AppIcon::Share, cx)
+            .small()
+            .label("Share")
+            .accessibility_label(tip.clone())
+            .tooltip(tip)
+            .on_click(move |_, _, cx| {
+                crate::projects::shared::share_session(cx, &share.project, &file, true);
+            })
+            .into_any_element();
+    }
+    let shared = Button::new("share-conversation")
+        .tinted(accent, cx)
+        .small()
+        .icon(component::Icon::from(AppIcon::Users))
+        .label("Shared");
+    if share.everything {
+        return shared
+            .tooltip(format!(
+                "Every conversation in {} is shared; change it in the project's settings",
+                share.project_name
+            ))
+            .into_any_element();
+    }
+    shared
+        .tooltip(format!("Shared with {}", share.project_name))
+        .dropdown_menu_with_anchor(Anchor::TopRight, move |menu, _, _| {
+            let (project, file) = (share.project.clone(), file.clone());
+            menu.item(
+                component::menu::PopupMenuItem::new("Stop sharing").on_click(move |_, _, cx| {
+                    crate::projects::shared::share_session(cx, &project, &file, false);
+                }),
+            )
+        })
+        .into_any_element()
+}
