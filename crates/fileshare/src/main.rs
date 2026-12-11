@@ -88,9 +88,11 @@ fn status(dir: &std::path::Path) {
 }
 
 fn serve(dir: &std::path::Path) -> anyhow::Result<()> {
-    env_logger::Builder::from_env(env_logger::Env::default().default_filter_or("info,iroh=warn,tracing=warn"))
-        .format_timestamp_secs()
-        .init();
+    env_logger::Builder::from_env(
+        env_logger::Env::default().default_filter_or("info,iroh=warn,tracing=warn"),
+    )
+    .format_timestamp_secs()
+    .init();
     std::fs::create_dir_all(dir)?;
     let dir = dir.canonicalize()?;
     // Before anything else: on macOS this starts the server again, confined.
