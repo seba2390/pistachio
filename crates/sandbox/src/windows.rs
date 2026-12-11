@@ -48,8 +48,9 @@ pub struct Grant {
     pub access: Access,
 }
 
-/// The SID of commands in `project`: a capability SID (`S-1-15-3-1024-…`) made from a hash of
-/// its path, the same every time and for no other folder.
+/// The SID of commands in `project`, made from a hash of its path: the same every time and for
+/// no other folder. It has the form of an account's (`S-1-5-21-…`, four numbers): Windows takes
+/// no capability SID (`S-1-15-3-…`, an app container's) among a restricted token's SIDs.
 pub fn capability_sid(project: &Path) -> String {
     let key = project.to_string_lossy().to_lowercase();
     let hash = Sha256::digest(format!("pistachio-sandbox\0{key}").as_bytes());
@@ -57,9 +58,10 @@ pub fn capability_sid(project: &Path) -> String {
         .as_chunks::<4>()
         .0
         .iter()
+        .take(4)
         .map(|chunk| u32::from_le_bytes([chunk[0], chunk[1], chunk[2], chunk[3]]).to_string())
         .collect();
-    format!("S-1-15-3-1024-{}", parts.join("-"))
+    format!("S-1-5-21-{}", parts.join("-"))
 }
 
 /// A short name for the project's own files (its temporary folder, what was granted).
@@ -818,6 +820,62 @@ mod sys {
         }
         Ok(code as i32)
     }
+
+    /// Which SIDs Windows takes among a restricted token's, one at a time (printed with
+    /// `--nocapture`; it fails only if the project's own kind is refused).
+    #[cfg(test)]
+    #[test]
+    fn which_sids_a_restricted_token_takes() {
+        let mut own: HANDLE = null_mut();
+        assert_ne!(
+            unsafe {
+                OpenProcessToken(
+                    GetCurrentProcess(),
+                    TOKEN_DUPLICATE | TOKEN_QUERY,
+                    &raw mut own,
+                )
+            },
+            0
+        );
+        let own = Owned(own);
+        let try_one = |text: &str| -> Result<(), io::Error> {
+            let one = sid(text)?;
+            let restricting = [SID_AND_ATTRIBUTES {
+                Sid: one.0,
+                Attributes: 0,
+            }];
+            let mut token: HANDLE = null_mut();
+            if unsafe {
+                CreateRestrictedToken(
+                    own.0,
+                    DISABLE_MAX_PRIVILEGE,
+                    0,
+                    null(),
+                    0,
+                    null(),
+                    1,
+                    restricting.as_ptr(),
+                    &raw mut token,
+                )
+            } == 0
+            {
+                return Err(failed("CreateRestrictedToken"));
+            }
+            drop(Owned(token));
+            Ok(())
+        };
+        let project = super::capability_sid(Path::new(r"C:\project"));
+        for text in [
+            project.as_str(),
+            "S-1-15-3-1024-1-2-3-4-5-6-7-8",
+            "S-1-1-0",
+            "S-1-5-32-545",
+            "S-1-5-12",
+        ] {
+            eprintln!("restricting SID {text}: {:?}", try_one(text));
+        }
+        try_one(&project).expect("the project's SID is taken");
+    }
 }
 
 #[cfg(test)]
@@ -840,8 +898,8 @@ mod tests {
     #[test]
     fn each_project_has_its_own_sid() {
         let a = capability_sid(Path::new(r"C:\Users\ana\one"));
-        assert!(a.starts_with("S-1-15-3-1024-"));
-        assert_eq!(a.split('-').count(), 13);
+        assert!(a.starts_with("S-1-5-21-"));
+        assert_eq!(a.split('-').count(), 8);
         assert_eq!(a, capability_sid(Path::new(r"C:\USERS\ana\ONE")));
         assert_ne!(a, capability_sid(Path::new(r"C:\Users\ana\two")));
     }
