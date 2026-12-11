@@ -1238,9 +1238,9 @@ async fn first_prompt_is_named_by_a_separate_pi(cx: &mut TestAppContext) {
     std::fs::set_permissions(&script, std::fs::Permissions::from_mode(0o755)).unwrap();
     cx.update(|cx| {
         cx.set_global(AppConfig::for_tests(script.clone()));
-        cx.set_global(crate::settings::AppSettings {
+        cx.set_global(crate::app_settings::AppSettings {
             auto_names: true,
-            ..crate::settings::AppSettings::default()
+            ..crate::app_settings::AppSettings::default()
         });
     });
     let session = cx.new(|cx| PiSession::new(std::env::temp_dir(), None, None, cx));

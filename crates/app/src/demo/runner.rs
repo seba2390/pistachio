@@ -13,8 +13,8 @@ use serde_json::{Value, json};
 
 use super::DemoCursor;
 use super::script::{ModeName, Step, Storyboard, ThemeName, WebName};
+use crate::app_settings::{AppSettings, ThemeChoice};
 use crate::chat::session::{Lifecycle, PiSession};
-use crate::settings::{AppSettings, ThemeChoice};
 use crate::window::MainWindow;
 use widgets::marks::lookup;
 

@@ -277,7 +277,7 @@ impl Hosts {
         // the background so their dots and sessions are there when needed. Quiet: no prompts
         // and no installs; failures only colour the dot.
         let at_start = cx
-            .try_global::<crate::settings::AppSettings>()
+            .try_global::<crate::app_settings::AppSettings>()
             .is_some_and(|settings| settings.connect_hosts_at_start);
         if at_start {
             let ids: Vec<HostId> = this

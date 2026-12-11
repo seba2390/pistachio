@@ -23,6 +23,7 @@ use crate::actions::{
     ResumeSession, ShowChatMode, ShowCodeMode, ShowDiff, ShowFiles, ShowProjects, ToggleRightPanel,
     ToggleSidebar, ToggleTerminal, WINDOW_CONTEXT,
 };
+use crate::app_settings::AppSettings;
 use crate::chat::models_dialog::Open as ModelsOpen;
 use crate::chat::session::PiSession;
 use crate::chat::{ChatEvent, ChatView, ComposerEvent, Draft};
@@ -33,7 +34,6 @@ use crate::remote_ui::{
     AddHost, AddHostEvent, ConnectFlow, ConnectFlowEvent, EditHost, EditHostEvent, ManageHosts,
     ManageHostsEvent, SavedHostAction,
 };
-use crate::settings::AppSettings;
 use crate::settings::view::{SettingsEvent, SettingsView};
 use crate::sidebar::{Activity, Sidebar, SidebarEvent};
 use crate::ui_state::{LastSession, UiState};

@@ -12,8 +12,8 @@ use gpui_kit::*;
 
 use super::catalog::{self, DEFAULT_MODEL, MODELS, Model};
 use super::{Namer, models};
+use crate::app_settings::AppSettings;
 use crate::model_store::Downloadable as _;
-use crate::settings::AppSettings;
 use crate::ui::download::{self, Details, Part, download_button, transfer};
 use widgets::AppIcon;
 use widgets::theme::palette;

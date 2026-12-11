@@ -7,6 +7,7 @@
 #![cfg_attr(windows, windows_subsystem = "windows")]
 
 mod actions;
+mod app_settings;
 mod assets;
 mod chat;
 mod code_highlight;
@@ -84,7 +85,7 @@ fn main() {
     {
         log::warn!("could not move settings from the PI-gui folder: {error}");
     }
-    let settings = settings::AppSettings::load(settings::AppSettings::path().as_deref());
+    let settings = app_settings::AppSettings::load(app_settings::AppSettings::path().as_deref());
     logfile::set_enabled(settings.keep_log);
 
     // Probing the login shell takes ~50–500 ms depending on the user's shell setup. Nothing
@@ -153,13 +154,13 @@ fn main() {
         syntax::init();
         stt::init(cx);
         naming::init(cx);
-        settings::init_text_size(cx);
+        app_settings::init_text_size(cx);
         actions::init(cx);
         cx.set_global(config);
         search_server::init(cx);
         models::local::init(cx);
         imaging::init(cx);
-        settings::apply_pi_program(cx);
+        app_settings::apply_pi_program(cx);
         cx.set_global(projects::Projects::load());
         projects::shared::init(cx);
         projects::files::init(cx);

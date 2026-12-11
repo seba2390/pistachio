@@ -23,7 +23,7 @@ use pi_rpc::ClientEvent;
 use pi_rpc::protocol::ExtensionUiMethod;
 use pi_sessions::Mode;
 
-use super::AppSettings;
+use crate::app_settings::AppSettings;
 use crate::config::AppConfig;
 use widgets::AppIcon;
 use widgets::theme::palette;

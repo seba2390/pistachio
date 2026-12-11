@@ -462,8 +462,8 @@ mod tests {
     use pretty_assertions::assert_eq;
 
     use super::{Action, Parser, details, existing, size_label, state};
+    use crate::app_settings::AppSettings;
     use crate::config::AppConfig;
-    use crate::settings::AppSettings;
     use crate::settings::view::SettingsView;
     use widgets::dialog::testing as dialog;
 

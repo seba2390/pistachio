@@ -228,9 +228,9 @@ async fn a_started_prompt_is_not_given_back(cx: &mut TestAppContext) {
 #[gpui_kit::test]
 async fn a_refused_first_prompt_does_not_name_the_conversation(cx: &mut TestAppContext) {
     cx.update(|cx| {
-        cx.set_global(crate::settings::AppSettings {
+        cx.set_global(crate::app_settings::AppSettings {
             auto_names: true,
-            ..crate::settings::AppSettings::default()
+            ..crate::app_settings::AppSettings::default()
         });
     });
     let fake = Fake::ready(cx).await;

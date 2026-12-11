@@ -24,7 +24,8 @@ use super::web_search::{
     WebSearchState, backend_value, check_searxng, choose_service, download_cancelled, keep_service,
     load_web_search, offer_searxng, update_web, web_config,
 };
-use super::{AppSettings, TextSize, ThemeChoice, local_search, web_advanced};
+use super::{local_search, web_advanced};
+use crate::app_settings::{AppSettings, TextSize, ThemeChoice};
 use crate::chat::models_dialog::Open as ModelsOpen;
 use crate::config::AppConfig;
 use crate::document_parsers::{DocumentParsers, document_parsers};

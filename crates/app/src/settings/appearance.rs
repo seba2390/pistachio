@@ -8,7 +8,7 @@ use gpui_kit::component::{ActiveTheme as _, Sizable as _, h_flex};
 use gpui_kit::*;
 
 use super::view::SettingsView;
-use super::{AppSettings, ThemeChoice};
+use crate::app_settings::{AppSettings, ThemeChoice};
 use widgets::code_colors::CodeColors;
 use widgets::spinner::IndicatorStyle;
 

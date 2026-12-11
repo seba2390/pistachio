@@ -1830,7 +1830,7 @@ fn diff_box(
 
 fn working_style(cx: &RowContext<'_>) -> widgets::spinner::IndicatorStyle {
     cx.app
-        .global::<crate::settings::AppSettings>()
+        .global::<crate::app_settings::AppSettings>()
         .working_indicator
 }
 

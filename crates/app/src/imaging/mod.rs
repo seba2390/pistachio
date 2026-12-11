@@ -18,9 +18,9 @@ use image_gen::fit::{Fit, fit, suggested};
 use image_gen::server::Server;
 use local_models::hardware::Hardware;
 
+use crate::app_settings::AppSettings;
 use crate::config::AppConfig;
 use crate::model_store::{Downloadable, Fetch, ModelStore, StoreEvent};
-use crate::settings::AppSettings;
 
 impl Downloadable for ImageModel {
     fn id(&self) -> &'static str {

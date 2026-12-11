@@ -128,7 +128,7 @@ pub fn session_row(
         // A working agent: its indicator, before the name.
         .when(activity == Some(Activity::Working), |this| {
             this.child(widgets::spinner::working_indicator(
-                cx.global::<crate::settings::AppSettings>()
+                cx.global::<crate::app_settings::AppSettings>()
                     .working_indicator,
                 px(9.),
                 colors.accent,

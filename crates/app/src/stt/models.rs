@@ -30,7 +30,7 @@ pub fn active_model(cx: &App) -> Option<&'static Model> {
     let models = models(cx);
     let models = models.read(cx);
     let chosen = cx
-        .global::<crate::settings::AppSettings>()
+        .global::<crate::app_settings::AppSettings>()
         .speech_model
         .as_str();
     catalog::model(chosen)
