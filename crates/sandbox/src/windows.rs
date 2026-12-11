@@ -1,28 +1,25 @@
-//! The sandbox on Windows: a restricted copy of the user's own access token.
+//! The sandbox on Windows: the user's own access token at low integrity.
 //!
 //! Windows has no sandbox an ordinary user can put one program in the way Seatbelt or
-//! bubblewrap do, but it can run a program with a *restricted token*: the user's token with a
-//! second list of SIDs (the restricting SIDs) that every access is checked against as well. A file
-//! opens only when both the user and one of those SIDs may open it. The list is:
+//! bubblewrap do, but every process and file has an *integrity level*, and a process may not
+//! change what has a higher one (nor read it, where its label says so). Commands run with the
+//! user's token at **low** integrity, with privileges and administrator rights dropped, while
+//! the user's files are **medium** (the default). Pistachio labels what the rules open
+//! ([`plan`]):
 //!
-//! - a SID of the project's own ([`capability_sid`]), which Pistachio adds to the permissions of
-//!   the folders the rules open ([`plan`]): the project and what may be changed get read and
-//!   write, what may be read inside the home folder gets read;
-//! - Everyone, Users and RESTRICTED, which the system's own folders (Windows, Program Files) and
-//!   the registry already allow to read, so programs and their libraries load;
-//! - the logon session's SID, which the desktop and the session's objects allow.
+//! - the project, the folders that may be changed and the command's own temporary folder get
+//!   the low label, so commands may change them (and what they make in them is low too);
+//! - hidden paths (keys and logins) get the medium label that lower levels may neither read nor
+//!   write, so commands can't read them; the user's programs, at medium, are not affected.
 //!
-//! The home folder allows only the user, the system and administrators, so it stays private
-//! except for what the rules open in it, and keys and logins in it stay hidden (a hidden path
-//! inside an opened folder is denied to the project's SID). Administrator rights, when the user
-//! has them, are only used to deny, and privileges are dropped. A job object ends everything the
-//! command started when the helper ends.
-//!
-//! What it can't do: block the network for one program (that needs administrator rights for a
-//! firewall rule), so commands keep it ([`crate::Status::network`] is `false`), and the
-//! permissions it adds stay on the folders (they name only this project's SID, which no other
-//! process has). The first command in a big folder waits while Windows writes the permission to
-//! everything in it; later ones don't.
+//! What it can't do: keep the rest of the home folder from being read (low processes read what
+//! the user may; denying that would mean labelling every file of the home folder), block the
+//! network for one program (that needs administrator rights for a firewall rule), so commands
+//! keep it ([`crate::Status::network`] is `false`). A restricted token (restricting SIDs) would
+//! keep files private, but Git Bash, the shell pi runs commands in on Windows, can't start in
+//! one: MSYS can't open the pipes it makes for itself. Labels stay on the folders until they're
+//! no longer open; the first command in a big folder waits while Windows labels everything in it.
+//! A job object ends everything the command started when the helper ends.
 
 use std::ffi::{OsStr, OsString};
 use std::path::{Path, PathBuf};
@@ -48,22 +45,6 @@ pub struct Grant {
     pub access: Access,
 }
 
-/// The SID of commands in `project`, made from a hash of its path: the same every time and for
-/// no other folder. It has the form of an account's (`S-1-5-21-…`, four numbers): Windows takes
-/// no capability SID (`S-1-15-3-…`, an app container's) among a restricted token's SIDs.
-pub fn capability_sid(project: &Path) -> String {
-    let key = project.to_string_lossy().to_lowercase();
-    let hash = Sha256::digest(format!("pistachio-sandbox\0{key}").as_bytes());
-    let parts: Vec<String> = hash
-        .as_chunks::<4>()
-        .0
-        .iter()
-        .take(4)
-        .map(|chunk| u32::from_le_bytes([chunk[0], chunk[1], chunk[2], chunk[3]]).to_string())
-        .collect();
-    format!("S-1-5-21-{}", parts.join("-"))
-}
-
 /// A short name for the project's own files (its temporary folder, what was granted).
 pub fn short_id(project: &Path) -> String {
     let hash = Sha256::digest(project.to_string_lossy().to_lowercase().as_bytes());
@@ -80,10 +61,13 @@ pub fn temp_dir(dir: &Path, project: &Path) -> PathBuf {
     dir.join("windows").join("temp").join(short_id(project))
 }
 
-/// The permissions `policy` needs, given the project's temporary folder `temp`. The system's
+/// How grants are made: integrity labels.
+pub const SCHEME: &str = "integrity-labels";
+
+/// The labels `policy` needs, given the project's temporary folder `temp`. The system's
 /// temporary folders are left out (`temp` takes their place), and so is what doesn't exist:
-/// a folder made later is granted on the next command. Hidden paths are denied only inside a
-/// folder that is granted, since elsewhere in the home folder nothing is.
+/// a folder made later is labelled on the next command. Every hidden path is denied, as low
+/// commands read the whole home folder otherwise.
 pub fn plan(policy: &Policy, temp: &Path, system_temp: &[PathBuf]) -> Vec<Grant> {
     let mut grants: Vec<Grant> = Vec::new();
     let add = |path: &Path, access: Access, grants: &mut Vec<Grant>| {
@@ -105,11 +89,8 @@ pub fn plan(policy: &Policy, temp: &Path, system_temp: &[PathBuf]) -> Vec<Grant>
     for path in &policy.readable {
         add(path, Access::Read, &mut grants);
     }
-    let granted: Vec<PathBuf> = grants.iter().map(|grant| grant.path.clone()).collect();
     for hidden in &policy.hidden {
-        if granted.iter().any(|root| inside(hidden, root)) {
-            add(hidden, Access::Deny, &mut grants);
-        }
+        add(hidden, Access::Deny, &mut grants);
     }
     grants
 }
@@ -128,19 +109,12 @@ fn same(a: &Path, b: &Path) -> bool {
     a.to_string_lossy().to_lowercase() == b.to_string_lossy().to_lowercase()
 }
 
-fn inside(path: &Path, root: &Path) -> bool {
-    let (path, root) = (
-        path.to_string_lossy().to_lowercase(),
-        root.to_string_lossy().to_lowercase(),
-    );
-    let root = root.trim_end_matches(['\\', '/']);
-    path == root || path.starts_with(&format!("{root}\\")) || path.starts_with(&format!("{root}/"))
-}
-
-/// What was granted to a project's SID: `<sandbox dir>/windows/grants/<id>.json`.
+/// What was labelled for a project: `<sandbox dir>/windows/grants/<id>.json`. `scheme` is
+/// [`SCHEME`]; a record of another kind of grant is started again.
 #[derive(Debug, Default, Serialize, Deserialize)]
 pub struct Record {
-    pub sid: String,
+    #[serde(alias = "sid")]
+    pub scheme: String,
     pub grants: Vec<Grant>,
 }
 
@@ -274,18 +248,17 @@ pub fn run(command: &std::process::Command, policy: &Policy, dir: &Path) -> i32 
     let project = &policy.project;
     let temp = temp_dir(dir, project);
     let _ = std::fs::create_dir_all(&temp);
-    let sid = capability_sid(project);
     let system_temp = [crate::paths::resolve(&std::env::temp_dir())];
     let wanted = plan(policy, &temp, &system_temp);
     let mut record = Record::load(dir, project);
-    if record.sid != sid {
+    if record.scheme != SCHEME {
         record = Record {
-            sid: sid.clone(),
+            scheme: SCHEME.to_owned(),
             grants: Vec::new(),
         };
     }
     for path in stale(&record.grants, &wanted) {
-        if let Err(error) = sys::revoke(&path, &sid) {
+        if let Err(error) = sys::revoke(&path) {
             eprintln!(
                 "Pistachio's sandbox: {} could not be closed again: {error}",
                 path.display()
@@ -295,7 +268,7 @@ pub fn run(command: &std::process::Command, policy: &Policy, dir: &Path) -> i32 
     let mut granted = Vec::new();
     for grant in wanted {
         let done = record.grants.contains(&grant);
-        if done || sys::grant(&grant, &sid).is_ok() {
+        if done || sys::grant(&grant).is_ok() {
             granted.push(grant);
         }
         // A folder Windows keeps no permissions for (a FAT drive) is open to everyone anyway.
@@ -321,7 +294,7 @@ pub fn run(command: &std::process::Command, policy: &Policy, dir: &Path) -> i32 
     let cwd = command
         .get_current_dir()
         .map_or_else(|| project.clone(), Path::to_path_buf);
-    match sys::spawn_and_wait(&sid, &program, &args, &cwd, &env) {
+    match sys::spawn_and_wait(&program, &args, &cwd, &env) {
         Ok(code) => code,
         Err(error) => {
             eprintln!("{}: {error}", program.display());
@@ -330,21 +303,44 @@ pub fn run(command: &std::process::Command, policy: &Policy, dir: &Path) -> i32 
     }
 }
 
-/// Whether restricted tokens work here: `cmd /c exit 7` in one, from the Windows folder.
+/// Whether commands run here at low integrity: `cmd /c exit 7`, and Git Bash's `exit 7` where
+/// it is installed (pi runs commands in it), from the Windows folder.
 #[cfg(windows)]
 pub fn works() -> Result<(), String> {
     let windows =
         std::env::var_os("SystemRoot").map_or_else(|| PathBuf::from(r"C:\Windows"), PathBuf::from);
-    let cmd = windows.join("System32").join("cmd.exe");
     let env = environment(std::env::vars_os(), []);
-    let sid = capability_sid(Path::new("pistachio-sandbox-check"));
-    match sys::spawn_and_wait(&sid, &cmd, &["/c".into(), "exit 7".into()], &windows, &env) {
-        Ok(7) => Ok(()),
-        Ok(code) => Err(format!(
-            "a test command in it ended with {code} instead of 7"
-        )),
-        Err(error) => Err(format!("a test command could not start in it: {error}")),
+    let mut tests = vec![(
+        windows.join("System32").join("cmd.exe"),
+        vec![OsString::from("/c"), OsString::from("exit 7")],
+    )];
+    let bash = std::env::var_os("ProgramFiles")
+        .map_or_else(|| PathBuf::from(r"C:\Program Files"), PathBuf::from)
+        .join(r"Git\bin\bash.exe");
+    if bash.is_file() {
+        tests.push((bash, vec![OsString::from("-c"), OsString::from("exit 7")]));
     }
+    for (program, args) in tests {
+        let name = program
+            .file_name()
+            .unwrap_or_default()
+            .to_string_lossy()
+            .into_owned();
+        match sys::spawn_and_wait(&program, &args, &windows, &env) {
+            Ok(7) => {}
+            Ok(code) => {
+                return Err(format!(
+                    "a test command ({name}) in it ended with {code} instead of 7"
+                ));
+            }
+            Err(error) => {
+                return Err(format!(
+                    "a test command ({name}) could not start in it: {error}"
+                ));
+            }
+        }
+    }
+    Ok(())
 }
 
 #[cfg(windows)]
@@ -363,25 +359,18 @@ mod sys {
     use std::ptr::{null, null_mut};
 
     use windows_sys::Win32::Foundation::{
-        CloseHandle, ERROR_SUCCESS, GENERIC_ALL, HANDLE, HANDLE_FLAG_INHERIT, INVALID_HANDLE_VALUE,
-        LocalFree, SetHandleInformation, WAIT_OBJECT_0,
+        CloseHandle, ERROR_SUCCESS, HANDLE, HANDLE_FLAG_INHERIT, INVALID_HANDLE_VALUE, LocalFree,
+        SetHandleInformation, WAIT_OBJECT_0,
     };
     use windows_sys::Win32::Security::Authorization::{
-        ConvertStringSidToSidW, DENY_ACCESS, EXPLICIT_ACCESS_W, GetNamedSecurityInfoW,
-        REVOKE_ACCESS, SE_FILE_OBJECT, SET_ACCESS, SetEntriesInAclW, SetNamedSecurityInfoW,
-        TRUSTEE_IS_SID, TRUSTEE_IS_UNKNOWN, TRUSTEE_W,
+        ConvertStringSidToSidW, SE_FILE_OBJECT, SetNamedSecurityInfoW,
     };
     use windows_sys::Win32::Security::{
-        ACL, ACL_REVISION, AddAccessAllowedAce, CreateRestrictedToken, DACL_SECURITY_INFORMATION,
-        DISABLE_MAX_PRIVILEGE, GetLengthSid, GetTokenInformation, InitializeAcl, NO_INHERITANCE,
-        PSECURITY_DESCRIPTOR, PSID, SID_AND_ATTRIBUTES, SUB_CONTAINERS_AND_OBJECTS_INHERIT,
-        SetTokenInformation, TOKEN_ADJUST_DEFAULT, TOKEN_ASSIGN_PRIMARY, TOKEN_DEFAULT_DACL,
-        TOKEN_DUPLICATE, TOKEN_GROUPS, TOKEN_QUERY, TOKEN_USER, TokenDefaultDacl, TokenGroups,
-        TokenUser,
-    };
-    use windows_sys::Win32::Storage::FileSystem::{
-        DELETE, FILE_ALL_ACCESS, FILE_DELETE_CHILD, FILE_GENERIC_EXECUTE, FILE_GENERIC_READ,
-        FILE_GENERIC_WRITE,
+        ACL, ACL_REVISION, AddMandatoryAce, CONTAINER_INHERIT_ACE, CreateRestrictedToken,
+        DISABLE_MAX_PRIVILEGE, GetLengthSid, InitializeAcl, LABEL_SECURITY_INFORMATION,
+        OBJECT_INHERIT_ACE, PSID, SID_AND_ATTRIBUTES, SetTokenInformation, TOKEN_ADJUST_DEFAULT,
+        TOKEN_ASSIGN_PRIMARY, TOKEN_DUPLICATE, TOKEN_MANDATORY_LABEL, TOKEN_QUERY,
+        TokenIntegrityLevel,
     };
     use windows_sys::Win32::System::Console::{
         GetStdHandle, STD_ERROR_HANDLE, STD_INPUT_HANDLE, STD_OUTPUT_HANDLE,
@@ -401,9 +390,6 @@ mod sys {
     };
 
     use super::{Access, Grant};
-
-    /// A group's attribute that marks the logon session's SID.
-    const SE_GROUP_LOGON_ID: u32 = 0xC000_0000;
 
     fn wide(text: &OsStr) -> Vec<u16> {
         text.encode_wide().chain(std::iter::once(0)).collect()
@@ -455,112 +441,77 @@ mod sys {
         }
     }
 
-    /// Changes what `trustee` has on `path` in one entry of its permissions.
-    fn set(path: &Path, entry: &mut EXPLICIT_ACCESS_W) -> io::Result<()> {
+    /// Integrity levels: commands run at low, the user's programs at medium.
+    const LOW: &str = "S-1-16-4096";
+    const MEDIUM: &str = "S-1-16-8192";
+    /// A label's policy: lower levels may not write, or read, the object.
+    const NO_WRITE_UP: u32 = 0x1;
+    const NO_READ_UP: u32 = 0x2;
+    /// The attribute of a token's integrity level.
+    const SE_GROUP_INTEGRITY: u32 = 0x20;
+
+    /// Sets the integrity label of `path` (`None`: takes its own label away, so it has its
+    /// folder's again, or medium). On a folder the label passes on to what is in it, and
+    /// Windows passes it on to everything already there.
+    fn label(path: &Path, level: Option<(&str, u32)>) -> io::Result<()> {
+        let level = level
+            .map(|(text, policy)| sid(text).map(|sid| (sid, policy)))
+            .transpose()?;
+        let size = 8 + level
+            .as_ref()
+            .map_or(0, |(sid, _)| 8 + unsafe { GetLengthSid(sid.0) });
+        let mut acl = vec![0u64; (size as usize).div_ceil(8)];
+        let acl_ptr: *mut ACL = acl.as_mut_ptr().cast();
+        if unsafe { InitializeAcl(acl_ptr, size, ACL_REVISION) } == 0 {
+            return Err(failed("InitializeAcl"));
+        }
+        if let Some((sid, policy)) = &level {
+            let inherit = if path.is_dir() {
+                OBJECT_INHERIT_ACE | CONTAINER_INHERIT_ACE
+            } else {
+                0
+            };
+            if unsafe { AddMandatoryAce(acl_ptr, ACL_REVISION, inherit, *policy, sid.0) } == 0 {
+                return Err(failed("AddMandatoryAce"));
+            }
+        }
         let name = wide(path.as_os_str());
-        let mut dacl: *mut ACL = null_mut();
-        let mut descriptor: PSECURITY_DESCRIPTOR = null_mut();
-        check(unsafe {
-            GetNamedSecurityInfoW(
-                name.as_ptr(),
-                SE_FILE_OBJECT,
-                DACL_SECURITY_INFORMATION,
-                null_mut(),
-                null_mut(),
-                &raw mut dacl,
-                null_mut(),
-                &raw mut descriptor,
-            )
-        })?;
-        let _descriptor = Local(descriptor);
-        let mut updated: *mut ACL = null_mut();
-        check(unsafe { SetEntriesInAclW(1, entry, dacl, &raw mut updated) })?;
-        let _updated = Local(updated.cast());
-        // Windows passes inheritable entries on to everything already in a folder.
         check(unsafe {
             SetNamedSecurityInfoW(
                 name.as_ptr(),
                 SE_FILE_OBJECT,
-                DACL_SECURITY_INFORMATION,
+                LABEL_SECURITY_INFORMATION,
                 null_mut(),
                 null_mut(),
-                updated,
                 null(),
+                acl_ptr,
             )
         })
     }
 
-    fn entry(sid: PSID, permissions: u32, mode: i32, folder: bool) -> EXPLICIT_ACCESS_W {
-        EXPLICIT_ACCESS_W {
-            grfAccessPermissions: permissions,
-            grfAccessMode: mode,
-            grfInheritance: if folder {
-                SUB_CONTAINERS_AND_OBJECTS_INHERIT
-            } else {
-                NO_INHERITANCE
-            },
-            Trustee: TRUSTEE_W {
-                pMultipleTrustee: null_mut(),
-                MultipleTrusteeOperation: 0,
-                TrusteeForm: TRUSTEE_IS_SID,
-                TrusteeType: TRUSTEE_IS_UNKNOWN,
-                ptstrName: sid.cast(),
-            },
+    /// Opens `grant`'s path to commands: a folder they may change gets the low label, one they
+    /// must not read (`Deny`) the medium label that low commands may neither read nor write.
+    /// Reading needs nothing: low commands read what the user may.
+    pub fn grant(grant: &Grant) -> io::Result<()> {
+        match grant.access {
+            Access::Read => Ok(()),
+            Access::Write => label(&grant.path, Some((LOW, NO_WRITE_UP))),
+            Access::Deny => label(&grant.path, Some((MEDIUM, NO_WRITE_UP | NO_READ_UP))),
         }
     }
 
-    /// Gives the project's SID what `grant` says on its path.
-    pub fn grant(grant: &Grant, sid_text: &str) -> io::Result<()> {
-        let sid = sid(sid_text)?;
-        let folder = grant.path.is_dir();
-        let (permissions, mode) = match grant.access {
-            Access::Read => (FILE_GENERIC_READ | FILE_GENERIC_EXECUTE, SET_ACCESS),
-            Access::Write => (
-                FILE_GENERIC_READ
-                    | FILE_GENERIC_WRITE
-                    | FILE_GENERIC_EXECUTE
-                    | DELETE
-                    | if folder { FILE_DELETE_CHILD } else { 0 },
-                SET_ACCESS,
-            ),
-            Access::Deny => (FILE_ALL_ACCESS, DENY_ACCESS),
-        };
-        set(&grant.path, &mut entry(sid.0, permissions, mode, folder))
-    }
-
-    /// Takes back everything the project's SID has on `path`.
-    pub fn revoke(path: &Path, sid_text: &str) -> io::Result<()> {
+    /// Takes back what was granted on `path`.
+    pub fn revoke(path: &Path) -> io::Result<()> {
         if !path.exists() {
             return Ok(());
         }
-        let sid = sid(sid_text)?;
-        set(path, &mut entry(sid.0, 0, REVOKE_ACCESS, path.is_dir()))
+        label(path, None)
     }
 
-    /// A token's information of one class, in a buffer of the size it needs.
-    fn token_info(token: HANDLE, class: i32) -> io::Result<Vec<u64>> {
-        let mut size = 0u32;
-        unsafe { GetTokenInformation(token, class, null_mut(), 0, &raw mut size) };
-        let mut buffer = vec![0u64; (size as usize).div_ceil(8).max(1)];
-        if unsafe {
-            GetTokenInformation(
-                token,
-                class,
-                buffer.as_mut_ptr().cast(),
-                size,
-                &raw mut size,
-            )
-        } == 0
-        {
-            return Err(failed("GetTokenInformation"));
-        }
-        Ok(buffer)
-    }
-
-    /// The user's token restricted to the project's SID, Everyone, Users, RESTRICTED and the
-    /// logon session, with privileges and administrator rights dropped, and a default
-    /// permission for what the command creates that the restricted check lets it open again.
-    fn restricted_token(project_sid: PSID) -> io::Result<Owned> {
+    /// The user's token at low integrity, with privileges and administrator rights dropped.
+    /// Not a restricted token (restricting SIDs): programs like Git Bash's (MSYS) then can't
+    /// open what they make for themselves.
+    fn low_token() -> io::Result<Owned> {
         let mut own: HANDLE = null_mut();
         if unsafe {
             OpenProcessToken(
@@ -573,30 +524,7 @@ mod sys {
             return Err(failed("OpenProcessToken"));
         }
         let own = Owned(own);
-        let user_info = token_info(own.0, TokenUser)?;
-        let user: PSID = unsafe { (*user_info.as_ptr().cast::<TOKEN_USER>()).User.Sid };
-        let groups_info = token_info(own.0, TokenGroups)?;
-        let logon: Option<PSID> = unsafe {
-            let groups = &*groups_info.as_ptr().cast::<TOKEN_GROUPS>();
-            std::slice::from_raw_parts(groups.Groups.as_ptr(), groups.GroupCount as usize)
-                .iter()
-                .find(|group| group.Attributes & SE_GROUP_LOGON_ID == SE_GROUP_LOGON_ID)
-                .map(|group| group.Sid)
-        };
-        let everyone = sid("S-1-1-0")?;
-        let users = sid("S-1-5-32-545")?;
-        let restricted = sid("S-1-5-12")?;
-        let system = sid("S-1-5-18")?;
         let administrators = sid("S-1-5-32-544")?;
-        let mut restricting = vec![project_sid, everyone.0, users.0, restricted.0];
-        restricting.extend(logon);
-        let restricting: Vec<SID_AND_ATTRIBUTES> = restricting
-            .into_iter()
-            .map(|sid| SID_AND_ATTRIBUTES {
-                Sid: sid,
-                Attributes: 0,
-            })
-            .collect();
         let disabled = [SID_AND_ATTRIBUTES {
             Sid: administrators.0,
             Attributes: 0,
@@ -610,8 +538,8 @@ mod sys {
                 disabled.as_ptr(),
                 0,
                 null(),
-                restricting.len() as u32,
-                restricting.as_ptr(),
+                0,
+                null(),
                 &raw mut token,
             )
         } == 0
@@ -619,34 +547,19 @@ mod sys {
             return Err(failed("CreateRestrictedToken"));
         }
         let token = Owned(token);
-
-        // What the command creates (pipes, its own processes' objects) is open to the user, the
-        // project's SID, the logon session and the system, so both checks pass for it.
-        let mut owners = vec![user, project_sid, system.0];
-        owners.extend(logon);
-        let size = 8 + owners
-            .iter()
-            .map(|sid| 8 + unsafe { GetLengthSid(*sid) })
-            .sum::<u32>();
-        let mut acl = vec![0u64; (size as usize).div_ceil(8)];
-        let acl_ptr: *mut ACL = acl.as_mut_ptr().cast();
-        if unsafe { InitializeAcl(acl_ptr, size, ACL_REVISION) } == 0 {
-            return Err(failed("InitializeAcl"));
-        }
-        for owner in owners {
-            if unsafe { AddAccessAllowedAce(acl_ptr, ACL_REVISION, GENERIC_ALL, owner) } == 0 {
-                return Err(failed("AddAccessAllowedAce"));
-            }
-        }
-        let default = TOKEN_DEFAULT_DACL {
-            DefaultDacl: acl_ptr,
+        let low = sid(LOW)?;
+        let level = TOKEN_MANDATORY_LABEL {
+            Label: SID_AND_ATTRIBUTES {
+                Sid: low.0,
+                Attributes: SE_GROUP_INTEGRITY,
+            },
         };
         if unsafe {
             SetTokenInformation(
                 token.0,
-                TokenDefaultDacl,
-                (&raw const default).cast(),
-                size_of::<TOKEN_DEFAULT_DACL>() as u32,
+                TokenIntegrityLevel,
+                (&raw const level).cast(),
+                size_of::<TOKEN_MANDATORY_LABEL>() as u32 + GetLengthSid(low.0),
             )
         } == 0
         {
@@ -675,14 +588,12 @@ mod sys {
     /// starts when this process ends, with this process's standard input and output, and waits
     /// for it.
     pub fn spawn_and_wait(
-        sid_text: &str,
         program: &Path,
         args: &[OsString],
         cwd: &Path,
         env: &[(OsString, OsString)],
     ) -> io::Result<i32> {
-        let project_sid = sid(sid_text)?;
-        let token = restricted_token(project_sid.0)?;
+        let token = low_token()?;
 
         let job = Owned(unsafe { CreateJobObjectW(null(), null()) });
         if job.0.is_null() {
@@ -820,62 +731,6 @@ mod sys {
         }
         Ok(code as i32)
     }
-
-    /// Which SIDs Windows takes among a restricted token's, one at a time (printed with
-    /// `--nocapture`; it fails only if the project's own kind is refused).
-    #[cfg(test)]
-    #[test]
-    fn which_sids_a_restricted_token_takes() {
-        let mut own: HANDLE = null_mut();
-        assert_ne!(
-            unsafe {
-                OpenProcessToken(
-                    GetCurrentProcess(),
-                    TOKEN_DUPLICATE | TOKEN_QUERY,
-                    &raw mut own,
-                )
-            },
-            0
-        );
-        let own = Owned(own);
-        let try_one = |text: &str| -> Result<(), io::Error> {
-            let one = sid(text)?;
-            let restricting = [SID_AND_ATTRIBUTES {
-                Sid: one.0,
-                Attributes: 0,
-            }];
-            let mut token: HANDLE = null_mut();
-            if unsafe {
-                CreateRestrictedToken(
-                    own.0,
-                    DISABLE_MAX_PRIVILEGE,
-                    0,
-                    null(),
-                    0,
-                    null(),
-                    1,
-                    restricting.as_ptr(),
-                    &raw mut token,
-                )
-            } == 0
-            {
-                return Err(failed("CreateRestrictedToken"));
-            }
-            drop(Owned(token));
-            Ok(())
-        };
-        let project = super::capability_sid(Path::new(r"C:\project"));
-        for text in [
-            project.as_str(),
-            "S-1-15-3-1024-1-2-3-4-5-6-7-8",
-            "S-1-1-0",
-            "S-1-5-32-545",
-            "S-1-5-12",
-        ] {
-            eprintln!("restricting SID {text}: {:?}", try_one(text));
-        }
-        try_one(&project).expect("the project's SID is taken");
-    }
 }
 
 #[cfg(test)]
@@ -896,16 +751,7 @@ mod tests {
     }
 
     #[test]
-    fn each_project_has_its_own_sid() {
-        let a = capability_sid(Path::new(r"C:\Users\ana\one"));
-        assert!(a.starts_with("S-1-5-21-"));
-        assert_eq!(a.split('-').count(), 8);
-        assert_eq!(a, capability_sid(Path::new(r"C:\USERS\ana\ONE")));
-        assert_ne!(a, capability_sid(Path::new(r"C:\Users\ana\two")));
-    }
-
-    #[test]
-    fn the_plan_opens_what_exists_and_denies_hidden_paths_inside_it() {
+    fn the_plan_opens_what_exists_and_denies_hidden_paths() {
         let dir = tempfile::tempdir().expect("temp dir");
         let root = dir.path();
         let (project, temp, system_temp, home) = (

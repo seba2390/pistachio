@@ -1,5 +1,8 @@
-//! The Windows sandbox for real: commands in a restricted token may change the project and read
-//! the system, but not read or change the rest of the home folder, nor what is hidden.
+//! The Windows sandbox for real: commands at low integrity may change the project and read the
+//! system and the user's files, but not change anything else, nor read what is hidden.
+//!
+//! The command lines have no quotes: `cmd` reads its own (not as other programs do), and the
+//! test folders have no spaces.
 #![cfg(windows)]
 
 use std::path::{Path, PathBuf};
@@ -70,7 +73,9 @@ fn system32(program: &str) -> PathBuf {
 }
 
 fn show(path: &Path) -> String {
-    path.display().to_string()
+    let text = path.display().to_string();
+    assert!(!text.contains(' '), "a test folder with a space: {text}");
+    text
 }
 
 #[test]
@@ -90,7 +95,7 @@ fn commands_change_the_project_and_nothing_else() {
         "made"
     );
     let outside = show(&world.outside.join("new.txt"));
-    assert_ne!(world.cmd(&policy, &format!("echo no> \"{outside}\"")), 0);
+    assert_ne!(world.cmd(&policy, &format!("echo no> {outside}")), 0);
     assert!(
         !world.outside.join("new.txt").exists(),
         "wrote outside the project"
@@ -98,26 +103,24 @@ fn commands_change_the_project_and_nothing_else() {
 }
 
 #[test]
-fn the_home_folder_stays_private_except_what_is_open() {
+fn keys_stay_hidden_and_the_rest_can_be_read() {
     let world = World::new();
     let policy = world.policy();
+    // Low integrity reads what the user may: only hidden paths are kept from it.
     let secret = show(&world.outside.join("secret.txt"));
-    assert_ne!(
-        world.cmd(&policy, &format!("type \"{secret}\"")),
-        0,
-        "read a private file"
-    );
+    assert_eq!(world.cmd(&policy, &format!("type {secret}")), 0);
     let notes = show(&world.open.join("notes.txt"));
-    assert_eq!(
-        world.cmd(&policy, &format!("type \"{notes}\"")),
-        0,
-        "could not read an open file"
-    );
+    assert_eq!(world.cmd(&policy, &format!("type {notes}")), 0);
     let key = show(&world.open.join(".ssh").join("id_ed25519"));
     assert_ne!(
-        world.cmd(&policy, &format!("type \"{key}\"")),
+        world.cmd(&policy, &format!("type {key}")),
         0,
         "read a hidden file"
+    );
+    assert_ne!(
+        world.cmd(&policy, &format!("echo x> {key}")),
+        0,
+        "changed a hidden file"
     );
     // Still readable by the user, outside the sandbox.
     assert_eq!(
@@ -135,7 +138,7 @@ fn the_system_can_be_read() {
             .join("win.ini"),
     );
     assert_eq!(
-        world.cmd(&world.policy(), &format!("type \"{win_ini}\" > nul")),
+        world.cmd(&world.policy(), &format!("type {win_ini} > nul")),
         0
     );
 }
@@ -144,13 +147,20 @@ fn the_system_can_be_read() {
 fn a_folder_no_longer_open_is_closed_again() {
     let world = World::new();
     let mut policy = world.policy();
-    let notes = show(&world.open.join("notes.txt"));
-    assert_eq!(world.cmd(&policy, &format!("type \"{notes}\"")), 0);
-    policy.readable.clear();
+    policy.writable.push(world.open.clone());
+    let made = show(&world.open.join("made.txt"));
+    assert_eq!(world.cmd(&policy, &format!("echo 1> {made}")), 0);
+    policy.writable.pop();
     assert_ne!(
-        world.cmd(&policy, &format!("type \"{notes}\"")),
+        world.cmd(&policy, &format!("echo 2> {made}")),
         0,
         "still open"
+    );
+    assert_eq!(
+        std::fs::read_to_string(world.open.join("made.txt"))
+            .expect("made")
+            .trim(),
+        "1"
     );
 }
 
@@ -159,10 +169,7 @@ fn commands_get_a_temporary_folder_of_their_own() {
     let world = World::new();
     let policy = world.policy();
     assert_eq!(
-        world.cmd(
-            &policy,
-            "echo t> \"%TEMP%\\t.txt\" && type \"%TEMP%\\t.txt\""
-        ),
+        world.cmd(&policy, "echo t> %TEMP%\\t.txt && type %TEMP%\\t.txt"),
         0
     );
     assert!(
@@ -181,9 +188,10 @@ fn git_bash_runs_in_the_sandbox() {
     }
     let world = World::new();
     let policy = world.policy();
-    let secret = world
-        .outside
-        .join("secret.txt")
+    let key = world
+        .open
+        .join(".ssh")
+        .join("id_ed25519")
         .display()
         .to_string()
         .replace('\\', "/");
@@ -191,7 +199,7 @@ fn git_bash_runs_in_the_sandbox() {
     command
         .args([
             "-c",
-            &format!("echo hi > bash.txt && git --version && ! cat '{secret}' 2>/dev/null"),
+            &format!("echo hi > bash.txt && git --version && ! cat '{key}' 2>/dev/null"),
         ])
         .current_dir(&world.project);
     assert_eq!(windows::run(&command, &policy, &world.sandbox_dir), 0);
