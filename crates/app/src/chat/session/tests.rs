@@ -1141,7 +1141,7 @@ async fn pi_starts_once_the_environment_is_known(cx: &mut TestAppContext) {
     std::fs::set_permissions(&script, std::fs::Permissions::from_mode(0o755)).unwrap();
     let (release, held) = std::sync::mpsc::channel::<()>();
     let mut config = AppConfig::for_tests(script);
-    config.child_env = crate::config::ChildEnv::resolve(move || {
+    config.child_env = shell_env::ChildEnv::resolve(move || {
         let _ = held.recv();
         vec![("FAKE_API_KEY".into(), "from the shell".into())]
     });
@@ -1180,7 +1180,7 @@ async fn prompts_come_back_when_a_delayed_pi_cannot_start(cx: &mut TestAppContex
     cx.executor().allow_parking();
     let (release, held) = std::sync::mpsc::channel::<()>();
     let mut config = AppConfig::for_tests("/nonexistent/pi".into());
-    config.child_env = crate::config::ChildEnv::resolve(move || {
+    config.child_env = shell_env::ChildEnv::resolve(move || {
         let _ = held.recv();
         Vec::new()
     });

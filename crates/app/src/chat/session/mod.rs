@@ -25,7 +25,8 @@ use transcript::{BashStatus, InFlight, NoticeKind, RunStatus, Transcript};
 
 use super::queued::QueuedPrompts;
 use super::recall::{Recall, Snapshot};
-use crate::config::{AppConfig, ChildEnv};
+use crate::config::AppConfig;
+use shell_env::ChildEnv;
 
 mod branches;
 mod commands;

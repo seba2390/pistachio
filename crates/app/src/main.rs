@@ -41,7 +41,6 @@ mod search_server;
 mod security;
 mod settings;
 mod shared_projects;
-mod shell_env;
 mod sidebar;
 mod single_instance;
 mod skills;
@@ -101,7 +100,7 @@ fn main() {
     // Probing the login shell takes ~50–500 ms depending on the user's shell setup. Nothing
     // needs it until the first pi or terminal starts, so it runs in the background and
     // startup never waits for it.
-    let child_env = config::ChildEnv::probe();
+    let child_env = shell_env::ChildEnv::probe();
 
     let app = application().with_assets(assets::AppAssets);
     app.on_reopen(window::reopen);

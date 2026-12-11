@@ -10,6 +10,10 @@
 
 use std::ffi::OsString;
 
+mod child_env;
+
+pub use child_env::ChildEnv;
+
 pub type Vars = Vec<(OsString, OsString)>;
 
 /// `(key, value)` pairs from the login shell that differ from ours. Blocks until the shell

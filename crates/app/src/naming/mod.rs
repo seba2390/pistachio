@@ -26,9 +26,10 @@ use serde::{Deserialize, Serialize};
 use titles::local::Arch;
 use titles::print::Invocation;
 
-use crate::config::{AppConfig, ChildEnv};
+use crate::config::AppConfig;
 use crate::model_store::{ModelStore, StoreEvent};
 use crate::settings::AppSettings;
+use shell_env::ChildEnv;
 
 /// What makes the names.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]

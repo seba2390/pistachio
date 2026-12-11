@@ -32,6 +32,7 @@ python-tool = { path = "crates/python-tool" }
 remote = { path = "crates/remote" }
 sandbox = { path = "crates/sandbox" }
 searxng = { path = "crates/searxng" }
+shell-env = { path = "crates/shell-env" }
 transcript = { path = "crates/transcript" }
 titles = { path = "crates/titles" }
 updates = { path = "crates/updates" }

@@ -31,6 +31,7 @@ google.workspace = true
 python-env.workspace = true
 remote.workspace = true
 searxng.workspace = true
+shell-env.workspace = true
 transcript.workspace = true
 titles.workspace = true
 updates.workspace = true

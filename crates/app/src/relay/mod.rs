@@ -72,7 +72,7 @@ const MODEL_FIELDS: &[&str] = &[
 #[derive(Clone)]
 pub struct Launch {
     pub program: PathBuf,
-    pub env: crate::config::ChildEnv,
+    pub env: shell_env::ChildEnv,
     /// Where `relay.ts` and its log are written.
     pub dir: PathBuf,
     /// Listen on a loopback port instead of a Unix socket.
