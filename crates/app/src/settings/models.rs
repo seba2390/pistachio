@@ -12,7 +12,7 @@ use pi_config::{ModelsFile, ProviderInfo};
 
 use super::view::{SettingsEvent, SettingsView};
 use crate::chat::models_dialog::{self, Open};
-use crate::local_models::RunState;
+use crate::models::local::RunState;
 use crate::pi_place::PiPlace;
 use gpui_kit::prelude::FluentBuilder as _;
 
@@ -435,7 +435,7 @@ fn row(
                 .accessibility_label(name)
                 .disabled(state == RunState::Starting || connected.busy)
                 .on_click(move |_, _, cx| {
-                    if let Some(models) = crate::local_models::local_models(cx) {
+                    if let Some(models) = crate::models::local::local_models(cx) {
                         models.update(cx, |models, cx| match state {
                             RunState::Running => models.stop_at(&url, cx),
                             RunState::Stopped => models.start_at(&url, cx),
@@ -560,7 +560,7 @@ fn confirm(
 /// Whether the engine runs, of a model Pistachio set up on this device for `provider`, and its
 /// address.
 fn run_state(provider: &ProviderInfo, cx: &App) -> Option<(String, RunState)> {
-    let models = crate::local_models::local_models(cx)?;
+    let models = crate::models::local::local_models(cx)?;
     let models = models.read(cx);
     addresses(provider)
         .into_iter()
@@ -568,8 +568,8 @@ fn run_state(provider: &ProviderInfo, cx: &App) -> Option<(String, RunState)> {
 }
 
 /// What this app set up on this device for `provider`, which removing it deletes.
-fn installed(provider: &ProviderInfo, cx: &App) -> Option<crate::local_models::Installed> {
-    let models = crate::local_models::local_models(cx)?;
+fn installed(provider: &ProviderInfo, cx: &App) -> Option<crate::models::local::Installed> {
+    let models = crate::models::local::local_models(cx)?;
     let models = models.read(cx);
     addresses(provider)
         .iter()
@@ -611,7 +611,7 @@ fn remove(view: &mut SettingsView, id: &str, cx: &mut Context<SettingsView>) {
             Ok(()) => {
                 let deleting = this
                     .update(cx, |_, cx| {
-                        let models = crate::local_models::local_models(cx)?;
+                        let models = crate::models::local::local_models(cx)?;
                         addresses(&provider)
                             .iter()
                             .find_map(|url| models.update(cx, |models, cx| models.remove(url, cx)))

@@ -240,7 +240,7 @@ pub struct PiSession {
     /// second message never arrives while pi still thinks it is idle (it would start a second
     /// run or be refused as busy).
     outbox: VecDeque<PendingPrompt>,
-    /// A suggested local model is starting, so prompts wait for it (see [`crate::local_models`]).
+    /// A suggested local model is starting, so prompts wait for it (see [`crate::models::local`]).
     /// `Some(false)` once it could not start: then they go to pi, which says what is wrong.
     local_model: Option<bool>,
     /// The prompt that was sent and that pi has not answered yet.

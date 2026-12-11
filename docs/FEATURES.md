@@ -327,7 +327,7 @@ Everything Pistachio does, in detail. For installation see the [README](../READM
   name: yellow while its server is asked (`GET <base>/models`, as the Models dialog does), green
   when it answers, red when it doesn't. Opening the menu checks again unless the last check is
   under 15 seconds old; on an SSH host, the host's `models.json` and network are used
-  (`model_lights.rs`).
+  (`models/lights.rs`).
 - **Adding models**: "Add or change models…" in the model menu (or Settings → pi & models) starts
   with two choices. **Locally hosted model** asks whether it runs on this device or another one;
   nothing is assumed to run anywhere. On the chosen device Ollama, LM Studio, llama.cpp, MLX, vLLM,

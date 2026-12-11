@@ -19,8 +19,8 @@ use pi_config::{ModelSpec, ModelsFile, ProviderInfo, ProviderSpec, SavedModel};
 
 use super::probe::{self, Connection};
 use super::{ModelsDialog, ModelsDialogEvent, Screen, bottom, count, field, grouped, label};
-use crate::device_models::{self, DeviceModels};
 use crate::devices::{self, Device};
+use crate::models::device::{self as device_models, DeviceModels};
 use crate::ui::{AppIcon, FadingText, QuietButton as _, described_item, light};
 
 /// The most rows drawn at once; searching finds the others.
@@ -263,7 +263,7 @@ fn chosen_at(
     &'static local_models::catalog::Engine,
     u64,
 )> {
-    crate::local_models::local_models(cx)
+    crate::models::local::local_models(cx)
         .and_then(|models| models.read(cx).chosen_at(base_url))
         .or_else(|| device_models::chosen_at(base_url, cx))
 }

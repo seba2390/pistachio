@@ -197,7 +197,7 @@ impl SettingsView {
         subscriptions.push(cx.observe(&security, |_, _, cx| cx.notify()));
         subscriptions.push(cx.observe(&tools, |_, _, cx| cx.notify()));
         // Local models start and stop from the list of connected models.
-        if let Some(models) = crate::local_models::local_models(cx) {
+        if let Some(models) = crate::models::local::local_models(cx) {
             subscriptions.push(cx.observe(&models, |_, _, cx| cx.notify()));
         }
         // The site field is checked as it is typed; Enter adds it.
@@ -868,7 +868,7 @@ impl SettingsView {
                     .item(SettingItem::render(move |_, _, cx| {
                         // Whether file sharing runs on the connected hosts, for their cards.
                         cx.defer(|cx| {
-                            crate::projects::file_servers::FileServers::ask_all(cx, false)
+                            crate::projects::file_servers::FileServers::ask_all(cx, false);
                         });
                         let weak = weak.clone();
                         crate::remote_ui::saved_hosts(

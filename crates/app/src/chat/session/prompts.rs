@@ -141,7 +141,7 @@ impl PiSession {
         let Some(provider) = self.model().map(|model| model.provider.clone()) else {
             return false;
         };
-        let Some(started) = crate::local_models::ensure_running(&provider, cx) else {
+        let Some(started) = crate::models::local::ensure_running(&provider, cx) else {
             return false;
         };
         self.local_model = Some(true);

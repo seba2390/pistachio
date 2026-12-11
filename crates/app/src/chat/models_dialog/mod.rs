@@ -227,14 +227,14 @@ impl ModelsDialog {
             },
         );
         let mut subscriptions = vec![enter, enter_port];
-        if let Some(models) = crate::local_models::local_models(cx) {
+        if let Some(models) = crate::models::local::local_models(cx) {
             subscriptions.push(cx.observe(&models, |_, _, cx| cx.notify()));
             // A suggested model that started is connected like any server.
             subscriptions.push(cx.subscribe_in(
                 &models,
                 window,
-                |this, _, event: &crate::local_models::LocalModelsEvent, window, cx| {
-                    if let crate::local_models::LocalModelsEvent::Ready { url } = event
+                |this, _, event: &crate::models::local::LocalModelsEvent, window, cx| {
+                    if let crate::models::local::LocalModelsEvent::Ready { url } = event
                         && matches!(this.screen, Screen::Hosted)
                     {
                         this.back_to = Back::Hosted;

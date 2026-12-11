@@ -489,7 +489,7 @@ impl Composer {
         if due {
             let host = session.host().cloned();
             self.light_checked = Some((current, Instant::now()));
-            crate::model_lights::check(host, cx);
+            crate::models::lights::check(host, cx);
         }
     }
 
@@ -522,7 +522,7 @@ impl Composer {
             .dropdown_caret(true)
             .dropdown_menu_with_anchor(Anchor::BottomRight, move |mut menu, _, cx| {
                 // Opening it checks the self-hosted models' servers again.
-                crate::model_lights::check(host.clone(), cx);
+                crate::models::lights::check(host.clone(), cx);
                 let composer = composer.clone();
                 let change = PopupMenuItem::new("Add or change models…")
                     .icon(IconName::Plus)
@@ -551,7 +551,7 @@ impl Composer {
                             model.provider.clone(),
                             move |cx| {
                                 let light =
-                                    crate::model_lights::light(host.as_ref(), &qualified, cx)?;
+                                    crate::models::lights::light(host.as_ref(), &qualified, cx)?;
                                 Some((light.color(cx), light.describe()))
                             },
                         )
@@ -569,7 +569,7 @@ impl Composer {
         // The picked model's connection light, when it runs on a server of one's own.
         let light = picked
             .as_deref()
-            .and_then(|model| crate::model_lights::light(session_host.as_ref(), model, cx))
+            .and_then(|model| crate::models::lights::light(session_host.as_ref(), model, cx))
             .map(|light| {
                 let (color, text) = (light.color(cx), light.describe());
                 div()

@@ -15,9 +15,9 @@ use pi_config::server::{self, KNOWN_SERVERS, Kind, KnownServer, Lookup, THIS_DEV
 
 use super::start_screen::{Back, available, grid};
 use super::{ModelsDialog, card, label, probe};
-use crate::device_models::{DeviceModels, DeviceModelsEvent};
 use crate::devices;
-use crate::local_models::{LocalModels, Scan as Machine, Status};
+use crate::models::device::{DeviceModels, DeviceModelsEvent};
+use crate::models::local::{LocalModels, Scan as Machine, Status};
 use crate::pi_place::PiPlace;
 use crate::remote_ui::{AddHost, AddHostEvent};
 use crate::ui::download::download_and_run_button;
@@ -228,7 +228,7 @@ impl ModelsDialog {
             super::Screen::Hosted
                 if self.device == Some(Device::This) && self.this_way == Some(Way::Deploy) =>
             {
-                crate::local_models::local_models(cx).map(Models::Here)
+                crate::models::local::local_models(cx).map(Models::Here)
             }
             super::Screen::Device(screen) if screen.deploying => {
                 Some(Models::There(screen.models.clone()))
@@ -324,7 +324,7 @@ impl ModelsDialog {
             self.open_provider(provider, window, cx);
             return;
         }
-        let models = crate::device_models::for_host(&host, &device.label, &device.address, cx);
+        let models = crate::models::device::for_host(&host, &device.label, &device.address, cx);
         let subscriptions = vec![
             cx.observe(&models, |_, _, cx| cx.notify()),
             cx.subscribe_in(
@@ -633,7 +633,7 @@ impl ModelsDialog {
             }
             (Some(Device::This), Some(Way::Deploy)) => (
                 "Deploy new model",
-                match crate::local_models::local_models(cx) {
+                match crate::models::local::local_models(cx) {
                     Some(models) => self.render_deploy(&Models::Here(models), cx),
                     None => div().into_any_element(),
                 },
