@@ -18,8 +18,6 @@ use crate::security::{Security, TrustDefault, security, tilde};
 use crate::theme::palette;
 use crate::ui::AppIcon;
 
-/// The issue about a sandbox on Windows.
-const WINDOWS_ISSUE: &str = "https://github.com/seba2390/pistachio/issues/47";
 /// Rows a list shows; below them half of the next one fades out, and the list scrolls.
 const LIST_ROWS_SHOWN: usize = 3;
 /// The height of a row in a list.
@@ -676,12 +674,11 @@ fn network_choice(cx: &mut App) -> AnyElement {
                 .child(description),
         )
         .when(network != Network::On && !blockable, |this| {
-            this.child(
-                div()
-                    .text_xs()
-                    .text_color(warning)
-                    .child("This system can't limit the network (Landlock needs Linux 6.7)."),
-            )
+            this.child(div().text_xs().text_color(warning).child(if cfg!(windows) {
+                "Windows can't limit the network for the sandbox: commands can reach any site."
+            } else {
+                "This system can't limit the network (Landlock needs Linux 6.7)."
+            }))
         })
         .into_any_element()
 }
@@ -1032,8 +1029,11 @@ fn status(cx: &mut App) -> AnyElement {
                 format!("Commands run in a sandbox ({}).", backend.label()),
                 success,
                 match backend {
-                    // Why not bubblewrap.
-                    Backend::Landlock => status.problem.clone(),
+                    // Why not bubblewrap; on Windows, what it leaves (reading files, the network).
+                    Backend::Landlock | Backend::LowIntegrity => status
+                        .problem
+                        .clone()
+                        .map(|problem| capitalize(&problem) + "."),
                     _ => None,
                 },
                 status.fix.clone(),
@@ -1055,7 +1055,6 @@ fn status(cx: &mut App) -> AnyElement {
             ),
         },
     };
-    let windows = !sandbox::SUPPORTED;
     v_flex()
         .w_full()
         .gap_1()
@@ -1073,16 +1072,14 @@ fn status(cx: &mut App) -> AnyElement {
                         .debug_selector(|| "sandbox-status".into())
                         .child(line),
                 )
-                .when(!windows, |this| {
-                    this.child(
-                        Button::new("sandbox-check-again")
-                            .label("Check again")
-                            .xsmall()
-                            .ghost()
-                            .disabled(state.status.is_none())
-                            .on_click(|_, _, cx| security(cx).update(cx, Security::check)),
-                    )
-                }),
+                .child(
+                    Button::new("sandbox-check-again")
+                        .label("Check again")
+                        .xsmall()
+                        .ghost()
+                        .disabled(state.status.is_none())
+                        .on_click(|_, _, cx| security(cx).update(cx, Security::check)),
+                ),
         )
         .when_some(problem, |this, problem| {
             this.child(
@@ -1113,22 +1110,6 @@ fn status(cx: &mut App) -> AnyElement {
                             .on_click(move |_, _, cx| {
                                 cx.write_to_clipboard(ClipboardItem::new_string(fix.clone()));
                             }),
-                    ),
-            )
-        })
-        .when(windows, |this| {
-            this.child(
-                h_flex()
-                    .gap_2()
-                    .text_xs()
-                    .text_color(theme.muted_foreground)
-                    .child("Commands run as you. A sandbox for Windows is planned.")
-                    .child(
-                        Button::new("sandbox-windows-issue")
-                            .label("Follow it on GitHub")
-                            .xsmall()
-                            .ghost()
-                            .on_click(|_, _, cx| cx.open_url(WINDOWS_ISSUE)),
                     ),
             )
         })

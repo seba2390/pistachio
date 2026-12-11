@@ -16,11 +16,11 @@ Pistachio runs [pi](https://pi.dev). You don't need to install it first: if Pist
 
 Already using Pistachio? Use **Update** in the update prompt (or **Check for Updates…**).
 
-- **macOS (Apple Silicon)** with [Homebrew](https://brew.sh):
+- **macOS (Apple silicon and Intel)** with [Homebrew](https://brew.sh):
   \`\`\`bash
   brew install --cask seba2390/tap/pistachio
   \`\`\`
-  Or download \`Pistachio-v$version-macos-arm64.zip\`, unzip it and move \`Pistachio.app\` to Applications. It isn't notarized yet, so allow the first launch once with:
+  Or download \`Pistachio-v$version-macos-arm64.zip\` (Apple silicon) or \`Pistachio-v$version-macos-x86_64.zip\` (Intel), unzip it and move \`Pistachio.app\` to Applications. It isn't notarized yet, so allow the first launch once with:
   \`\`\`bash
   xattr -dr com.apple.quarantine /Applications/Pistachio.app
   \`\`\`

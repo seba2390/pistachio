@@ -255,11 +255,20 @@ mod tests {
     use super::*;
     use crate::settings::Allowed;
 
+    /// A temporary folder of the system's, outside the test's home folder.
+    fn system_temp() -> PathBuf {
+        PathBuf::from(if cfg!(windows) {
+            r"C:\system-temp"
+        } else {
+            "/system-temp"
+        })
+    }
+
     fn context(home: &Path) -> Context {
         Context {
             home: Some(home.to_path_buf()),
             // Not `/tmp`: on Linux the test's home folder is in it.
-            temp: vec![PathBuf::from("/system-temp")],
+            temp: vec![system_temp()],
             agent_dir: Some(home.join(".pi/agent")),
             path: vec![
                 home.join(".nvm/versions/node/v24/bin"),
@@ -296,7 +305,7 @@ mod tests {
     fn projects_stay_hidden_from_commands() {
         // Pistachio keeps a project's files; commands neither read nor change them.
         let dir = tempfile::tempdir().expect("temp dir");
-        let home = dir.path().canonicalize().expect("canonical");
+        let home = resolve(dir.path());
         let projects = home.join(".pi/agent/pistachio/projects");
         let cx = context(&home);
         let policy =
@@ -309,7 +318,7 @@ mod tests {
     #[test]
     fn the_home_folder_is_hidden_except_the_project_tools_and_what_is_allowed() {
         let dir = tempfile::tempdir().expect("temp dir");
-        let home = dir.path().canonicalize().expect("canonical");
+        let home = resolve(dir.path());
         let project = home.join("code/app");
         std::fs::create_dir_all(project.join("src")).expect("mkdir");
         let settings = Settings {
@@ -326,7 +335,7 @@ mod tests {
         };
         let policy = Policy::for_project(&settings, &project, &context(&home)).expect("policy");
         assert!(policy.may_write(&project.join("src/main.rs")));
-        assert!(policy.may_write(&resolve(Path::new("/system-temp")).join("x")));
+        assert!(policy.may_write(&resolve(&system_temp()).join("x")));
         assert!(policy.may_read(Path::new("/usr/bin/git")));
         assert!(!policy.may_write(Path::new("/usr/bin/git")));
         // Other projects, documents and dotfiles are hidden.
@@ -378,7 +387,7 @@ mod tests {
     #[test]
     fn keys_stay_hidden_inside_an_allowed_folder() {
         let dir = tempfile::tempdir().expect("temp dir");
-        let home = dir.path().canonicalize().expect("canonical");
+        let home = resolve(dir.path());
         let settings = Settings {
             allowed: vec![Allowed::new("~", false)],
             ..Settings::default()
@@ -393,7 +402,7 @@ mod tests {
     #[test]
     fn the_way_to_what_is_open_passes_through_the_home_folder() {
         let dir = tempfile::tempdir().expect("temp dir");
-        let home = dir.path().canonicalize().expect("canonical");
+        let home = resolve(dir.path());
         let cx = Context {
             path: Vec::new(),
             ..context(&home)
@@ -413,7 +422,7 @@ mod tests {
     #[test]
     fn commits_from_a_subfolder_or_worktree_can_write_the_git_folder() {
         let dir = tempfile::tempdir().expect("temp dir");
-        let home = dir.path().canonicalize().expect("canonical");
+        let home = resolve(dir.path());
         let repo = home.join("repo");
         std::fs::create_dir_all(repo.join(".git/worktrees/feature")).expect("mkdir");
         std::fs::create_dir_all(repo.join("web")).expect("mkdir");

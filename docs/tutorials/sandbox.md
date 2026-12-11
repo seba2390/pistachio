@@ -2,12 +2,15 @@
 
 Let the agent work on its own without handing it your computer. In Code sessions on this
 computer, every command the agent runs goes through a sandbox: **Seatbelt** on macOS,
-**bubblewrap** or **Landlock** on Linux. It is on by default. This page shows what it does, by
+**bubblewrap** or **Landlock** on Linux, **low integrity** on Windows. It is on by default. This page shows what it does, by
 trying it.
 
 :::{note}
-Windows has no sandbox yet ([#47](https://github.com/seba2390/pistachio/issues/47)), and sessions
-on an [SSH host](ssh.md) run there, outside it. Chats need none: they can't touch your files at
+The steps here are for macOS and Linux. On Windows the sandbox keeps commands from changing
+anything but the project and from reading hidden paths, but they can read your other files and
+reach any site, and git doesn't ask you before pushing
+([#47](https://github.com/seba2390/pistachio/issues/47)). Sessions on an [SSH host](ssh.md) run
+there, outside it. Chats need none: they can't touch your files at
 all.
 :::
 

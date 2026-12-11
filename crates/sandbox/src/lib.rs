@@ -5,7 +5,9 @@
 //! [`cli`]), which starts it in the sandbox this computer has ([`backend`]):
 //!
 //! - macOS: Seatbelt ([`seatbelt`]);
-//! - Linux: bubblewrap ([`bwrap`]), or Landlock ([`landlock`]) where bubblewrap can't run.
+//! - Linux: bubblewrap ([`bwrap`]), or Landlock ([`landlock`]) where bubblewrap can't run;
+//! - Windows: low integrity ([`windows`]), which keeps commands to changing what is open and
+//!   from reading hidden paths, but can't keep them from reading other files or the network.
 //!
 //! Commands may write only to the project, temporary folders, tool caches and folders the user
 //! adds; they can't read hidden paths (keys, logins), don't get secret environment variables
@@ -29,6 +31,7 @@ pub mod seatbelt;
 pub mod secrets;
 pub mod settings;
 pub mod sites;
+pub mod windows;
 
 use std::io;
 use std::path::{Path, PathBuf};
@@ -45,8 +48,8 @@ pub const BIN_ENV: &str = "PISTACHIO_SANDBOX_BIN";
 /// The sandbox's folder: its settings and what it found out about this computer.
 pub const DIR_ENV: &str = "PISTACHIO_SANDBOX_DIR";
 
-/// Whether this system has a sandbox the app can use (macOS and Linux).
-pub const SUPPORTED: bool = cfg!(any(target_os = "macos", target_os = "linux"));
+/// Whether this system has a sandbox the app can use (macOS, Linux and Windows).
+pub const SUPPORTED: bool = cfg!(any(target_os = "macos", target_os = "linux", windows));
 
 /// `$PISTACHIO_SANDBOX_DIR`, else `<pi's agent folder>/pistachio/sandbox`.
 pub fn default_dir() -> PathBuf {

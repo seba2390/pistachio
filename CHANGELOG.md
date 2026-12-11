@@ -6,6 +6,38 @@ All notable changes to PI-gui are listed here. The format follows
 
 ## [Unreleased]
 
+## [0.7.8] - 2026-12-11
+
+### Added
+
+- **Intel Macs again.** Each release has a build for Macs with an Intel processor
+  (`Pistachio-…-macos-x86_64.zip`, macOS 11 or newer) next to the Apple silicon one, and
+  `brew install --cask seba2390/tap/pistachio` picks the right one. Releases are checked on an
+  Intel Mac before they're published, and Update installs this Mac's own build. Local models
+  run there on the processor with llama.cpp's Intel build, so Suggest models offers small ones,
+  and image generation works there too, on the processor (slowly), with Pistachio's own build
+  of stable-diffusion.cpp, since upstream publishes none for Intel Macs.
+  Docling and MinerU have no Intel Mac build, so Settings → Document parsing grays them out and
+  says so.
+- **A sandbox on Windows.** Code sessions on Windows run the agent's commands at low
+  integrity: they can change only the session's folder, the folders that may be changed in
+  Settings → Sandboxing & Security and a temporary folder of their own, and can't read hidden
+  paths (keys and logins). pi's file tools keep to the same rules. It is weaker than on macOS
+  and Linux, and the page says so: commands can read your other files, and reach any site
+  (Windows can't take the network from one program without administrator rights). Asking
+  before `git push` and watching commands in the background aren't on Windows yet.
+  ([#47](https://github.com/seba2390/pistachio/issues/47))
+
+### Changed
+
+- **The Google account shows on the Projects tab only.** In Chat and Code, the bottom of the
+  sidebar has just Settings.
+- **SSH from Windows is tested.** Every change runs the SSH tunnel to pi through Windows' own
+  OpenSSH client against a Windows host. ([#31](https://github.com/seba2390/pistachio/issues/31))
+- Inside: the largest source files (the session, the message box and the main window) are split
+  into smaller ones, and new tests check that every switch in Settings → Tools reaches the chats
+  and Code sessions it is for.
+
 ## [0.7.7] - 2026-12-11
 
 ### Added
@@ -1368,7 +1400,8 @@ chats, skills and model management. Changes since the last private build:
 - A corrupt `hosts.json` is kept as a backup.
 - A remembered terminal height can no longer squeeze out the chat.
 
-[Unreleased]: https://github.com/seba2390/pistachio/compare/v0.7.7...HEAD
+[Unreleased]: https://github.com/seba2390/pistachio/compare/v0.7.8...HEAD
+[0.7.8]: https://github.com/seba2390/pistachio/compare/v0.7.7...v0.7.8
 [0.7.7]: https://github.com/seba2390/pistachio/compare/v0.7.6...v0.7.7
 [0.7.6]: https://github.com/seba2390/pistachio/compare/v0.7.5...v0.7.6
 [0.7.5]: https://github.com/seba2390/pistachio/compare/v0.7.4...v0.7.5

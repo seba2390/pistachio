@@ -141,8 +141,9 @@ impl Hardware {
         let arch = if self.arm64 { "arm64" } else { "x64" };
         let accels: &[Accel] = match (self.os, &self.gpu) {
             (Os::Macos, _) if self.arm64 => &[Accel::Metal],
-            // Intel Macs are not supported.
-            (Os::Macos, _) => &[],
+            // Intel Macs: llama.cpp's build for them runs on the processor (their graphics are
+            // too small or too old to help).
+            (Os::Macos, _) => &[Accel::Cpu],
             (_, Some(gpu)) if gpu.vendor == Vendor::Nvidia && self.cuda_runs(gpu) => {
                 &[Accel::Cuda, Accel::Vulkan, Accel::Cpu]
             }
@@ -369,6 +370,9 @@ pub fn cpu_bandwidth(cpu: &str, os: Os, arm64: bool) -> f64 {
     {
         // Strix Point and Lunar Lake: LPDDR5X on a 128-bit bus.
         120.
+    } else if !arm64 && os == Os::Macos {
+        // Intel Macs: two channels of DDR4 (LPDDR3 in the older laptops).
+        40.
     } else if arm64 && os == Os::Linux {
         // Single-board computers (a Raspberry Pi 5 has about 17 GB/s); servers are faster but
         // rarely run this.
@@ -1000,13 +1004,15 @@ mod tests {
         );
         assert_eq!(spark.budget(Accel::Cuda), (128u64 << 30) * 3 / 4);
         assert_eq!(spark.beside_card(), 0);
-        // Intel Macs run nothing; Windows on ARM runs on the processor.
+        // Intel Macs and Windows on ARM run on the processor.
         let intel_mac = Hardware {
             arm64: false,
+            cpu: "Intel(R) Core(TM) i7-9750H CPU @ 2.60GHz".into(),
             apple: None,
             ..mac.clone()
         };
-        assert_eq!(intel_mac.platforms(), vec![]);
+        assert_eq!(keys(&intel_mac), ["macos-x64-cpu"]);
+        assert!((intel_mac.bandwidth(Accel::Cpu) - 40.).abs() < 1e-9);
         let snapdragon = Hardware {
             os: Os::Windows,
             cpu: "Snapdragon(R) X Elite - X1E78100 - Qualcomm(R) Oryon(TM) CPU".into(),

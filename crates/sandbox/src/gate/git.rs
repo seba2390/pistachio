@@ -1679,6 +1679,7 @@ fn push_from_mirror(
 }
 
 #[cfg(test)]
+#[cfg(unix)] // The gate is not used on Windows (no wrappers there yet).
 mod tests {
     use std::process::Command;
 

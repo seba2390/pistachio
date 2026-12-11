@@ -62,6 +62,7 @@
     "linux-x64-cuda",
     "linux-x64-vulkan",
     "macos-arm64-metal",
+    "macos-x64-cpu",
     "windows-arm64-cpu",
     "windows-x64-cpu",
     "windows-x64-cuda",
@@ -77,6 +78,12 @@
       "name": "llama-b13146-bin-macos-arm64.tar.gz",
       "size": 17276688,
       "sha256": "e00958feecabd205a904fe6a3bab7083ec39bd47ee2915cb926d810cda1f8c32"
+     },
+     "macos-x64-cpu": {
+      "url": "https://github.com/ggml-org/llama.cpp/releases/download/b13146/llama-b13146-bin-macos-x64.tar.gz",
+      "name": "llama-b13146-bin-macos-x64.tar.gz",
+      "size": 12859943,
+      "sha256": "d55d0dcdec3bc1ae737c3f37cfd5c715173a4d2b69cc09ae111c39359f376fe1"
      },
      "linux-x64-vulkan": {
       "url": "https://github.com/ggml-org/llama.cpp/releases/download/b13146/llama-b13146-bin-ubuntu-vulkan-x64.tar.gz",

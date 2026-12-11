@@ -28,7 +28,8 @@ and can be removed again (macOS and Linux):
 
 Sizes are for a Mac. On Linux, Docling includes NVIDIA's libraries. Macs with an Intel processor
 only have PyMuPDF4LLM; parsers need macOS 14 or newer, and Windows has only the built-in reader.
-The page says what isn't available.
+The page grays out what this computer can't run (Docling and MinerU on an Intel Mac) and
+says why.
 
 Downloading asks first and shows the parts, their sizes and the license. While it runs, the
 parser's row shows the progress, the speed and the time left; the × beside the bar cancels it.

@@ -76,7 +76,7 @@ Pistachio doesn't find pi when it opens, it offers **Install pi** and does it fo
 own Node.js if needed) into `~/.pistachio/server`, without administrator rights. If you already
 use pi, Pistachio finds it and uses your setup.
 
-- **macOS (Apple Silicon)** with [Homebrew](https://brew.sh):
+- **macOS (Apple silicon and Intel)** with [Homebrew](https://brew.sh):
 
   ```bash
   brew install --cask seba2390/tap/pistachio
@@ -87,9 +87,9 @@ use pi, Pistachio finds it and uses your setup.
   <details>
   <summary>macOS without Homebrew</summary>
 
-  Download `Pistachio-…-macos-arm64.zip` from
-  [Releases](https://github.com/seba2390/pistachio/releases), unzip it and move `Pistachio.app` to
-  Applications. The app isn't notarized yet, so macOS will block the first launch. Allow it once
+  Download `Pistachio-…-macos-arm64.zip` (Apple silicon) or `Pistachio-…-macos-x86_64.zip`
+  (Intel) from [Releases](https://github.com/seba2390/pistachio/releases), unzip it and move
+  `Pistachio.app` to Applications. The app isn't notarized yet, so macOS will block the first launch. Allow it once
   with:
 
   ```bash
@@ -103,20 +103,20 @@ use pi, Pistachio finds it and uses your setup.
   - Debian, Ubuntu:
 
     ```bash
-    curl -fLO https://github.com/seba2390/pistachio/releases/download/v0.7.7/pistachio_0.7.7-1_$(dpkg --print-architecture).deb && sudo apt install ./pistachio_0.7.7-1_$(dpkg --print-architecture).deb
+    curl -fLO https://github.com/seba2390/pistachio/releases/download/v0.7.8/pistachio_0.7.8-1_$(dpkg --print-architecture).deb && sudo apt install ./pistachio_0.7.8-1_$(dpkg --print-architecture).deb
     ```
 
   - Fedora and other RPM-based systems:
 
     ```bash
-    sudo dnf install https://github.com/seba2390/pistachio/releases/download/v0.7.7/pistachio-0.7.7-1.$(uname -m).rpm
+    sudo dnf install https://github.com/seba2390/pistachio/releases/download/v0.7.8/pistachio-0.7.8-1.$(uname -m).rpm
     ```
 
   - Any other distribution (installs for your user only, no root, and adds "Pistachio" to your
     app launcher):
 
     ```bash
-    curl -fL https://github.com/seba2390/pistachio/releases/download/v0.7.7/pistachio-v0.7.7-linux-$(uname -m).tar.gz | tar xz && pistachio-v0.7.7-linux-$(uname -m)/install.sh
+    curl -fL https://github.com/seba2390/pistachio/releases/download/v0.7.8/pistachio-v0.7.8-linux-$(uname -m).tar.gz | tar xz && pistachio-v0.7.8-linux-$(uname -m)/install.sh
     ```
 
   Or download the files yourself from [Releases](https://github.com/seba2390/pistachio/releases).
@@ -126,7 +126,8 @@ use pi, Pistachio finds it and uses your setup.
   Apps. The `pistachio-…-windows-x86_64.zip` holds the same `pistachio.exe` to run without
   installing.
   - Windows may warn about an unknown publisher the first time (More info → Run anyway).
-  - SSH remotes are untested on Windows.
+  - Code sessions run their commands in a sandbox: changes stay in the project and keys stay
+    hidden, but commands can read your other files and reach any site.
 - **From source** (any platform, needs [Rust](https://rustup.rs)):
 
   ```bash

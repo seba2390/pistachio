@@ -23,7 +23,17 @@ command, so changes apply from the next command, also in running sessions.
 The top of the page says which sandbox this computer has: **Seatbelt** on macOS, **bubblewrap**
 on Linux, or **Landlock** where bubblewrap is missing or not allowed to run (for example
 Ubuntu's AppArmor, or containers). Where bubblewrap is missing, it shows the command that
-installs it. Windows has no sandbox yet ([#47](https://github.com/seba2390/pistachio/issues/47)).
+installs it.
+
+On Windows it is **low integrity**: commands run with your rights lowered, so Windows lets them
+change only what Pistachio labels for them (the session's folder, the folders that may be
+changed in **Files** below, and a temporary folder of their own), and never read the hidden
+paths (keys and logins). Pistachio sets those labels on the folders, and takes them away when a
+folder is no longer open, so the first command in a large folder can take a moment. Unlike on
+macOS and Linux, commands can still read your other files, and they can reach any site: Windows
+can't take the network from one program without administrator rights, so
+[Internet](#internet) below has no effect there. The page says so. Asking you before
+`git push` and watching commands in the background aren't on Windows yet.
 
 Sandbox Code sessions
 : On by default. Every `bash` command the agent runs, and every command it

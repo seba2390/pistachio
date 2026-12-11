@@ -2,10 +2,17 @@
 
 use std::path::{Component, Path, PathBuf};
 
-/// The home folder (`$HOME`).
+/// The home folder (`$HOME`; on Windows `%USERPROFILE%` where `HOME` isn't set).
 pub fn home() -> Option<PathBuf> {
-    std::env::var_os("HOME")
-        .filter(|home| !home.is_empty())
+    let var = |name: &str| std::env::var_os(name).filter(|value| !value.is_empty());
+    var("HOME")
+        .or_else(|| {
+            if cfg!(windows) {
+                var("USERPROFILE")
+            } else {
+                None
+            }
+        })
         .map(PathBuf::from)
 }
 
@@ -35,7 +42,7 @@ pub fn resolve(path: &Path) -> PathBuf {
     let mut rest = Vec::new();
     loop {
         if let Ok(real) = existing.canonicalize() {
-            let mut resolved = real;
+            let mut resolved = plain(real);
             for part in rest.iter().rev() {
                 resolved.push(part);
             }
@@ -48,6 +55,19 @@ pub fn resolve(path: &Path) -> PathBuf {
             }
             _ => return path,
         }
+    }
+}
+
+/// A canonical path on Windows without its `\\?\` prefix (`\\?\C:\x` is `C:\x`, `\\?\UNC\s\x`
+/// is `\\s\x`), as other programs and the user write it.
+fn plain(path: PathBuf) -> PathBuf {
+    let text = path.to_string_lossy().into_owned();
+    if let Some(rest) = text.strip_prefix(r"\\?\UNC\") {
+        return PathBuf::from(format!(r"\\{rest}"));
+    }
+    match text.strip_prefix(r"\\?\") {
+        Some(rest) if rest.as_bytes().get(1) == Some(&b':') => PathBuf::from(rest),
+        _ => path,
     }
 }
 
@@ -84,9 +104,29 @@ mod tests {
     }
 
     #[test]
+    fn windows_paths_lose_their_verbatim_prefix() {
+        assert_eq!(
+            plain(PathBuf::from(r"\\?\C:\Users\ana")),
+            PathBuf::from(r"C:\Users\ana")
+        );
+        assert_eq!(
+            plain(PathBuf::from(r"\\?\UNC\nas\share")),
+            PathBuf::from(r"\\nas\share")
+        );
+        assert_eq!(
+            plain(PathBuf::from(r"\\?\Volume{x}\a")),
+            PathBuf::from(r"\\?\Volume{x}\a")
+        );
+        assert_eq!(
+            plain(PathBuf::from("/home/ana")),
+            PathBuf::from("/home/ana")
+        );
+    }
+
+    #[test]
     fn resolves_links_also_below_missing_folders() {
         let dir = tempfile::tempdir().expect("temp dir");
-        let real = dir.path().canonicalize().expect("canonical");
+        let real = plain(dir.path().canonicalize().expect("canonical"));
         std::fs::create_dir(real.join("target")).expect("mkdir");
         #[cfg(unix)]
         {
