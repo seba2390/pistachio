@@ -25,7 +25,8 @@ permissions:
 env:
   RELEASE: master-1154-3d0df00
   COMMIT: 3d0df004429e5fe2f3bd0005873721ece7c0a3ea
-  ZIP: sd-master-3d0df00-bin-Darwin-macOS-11.0-x86_64.zip
+  # Not ZIP: Info-ZIP reads that variable as its own arguments.
+  ARCHIVE: sd-master-3d0df00-bin-Darwin-macOS-11.0-x86_64.zip
 
 jobs:
   build:
@@ -42,8 +43,11 @@ jobs:
           git submodule update -q --init --recursive --depth 1
       - name: Build
         working-directory: sd
+        # Fails instead of using up the job's hour when something hangs.
+        timeout-minutes: 45
         run: |
-          cmake -B build -DCMAKE_BUILD_TYPE=Release \
+          # The server's web page (built with pnpm when the runner has it) is not used.
+          cmake -B build -DCMAKE_BUILD_TYPE=Release -DSD_SERVER_BUILD_FRONTEND=OFF \
             -DCMAKE_OSX_ARCHITECTURES=x86_64 -DCMAKE_OSX_DEPLOYMENT_TARGET=11.0 \
             -DSD_METAL=OFF -DGGML_METAL=OFF -DGGML_NATIVE=OFF \
             -DSD_BUILD_SHARED_LIBS=ON -DSD_BUILD_SHARED_GGML_LIB=ON \
@@ -64,13 +68,13 @@ jobs:
         run: |
           cp sd/ggml/LICENSE sd/build/bin/ggml.txt
           cp sd/LICENSE sd/build/bin/stable-diffusion.cpp.txt
-          (cd sd/build/bin && zip -q -y "$GITHUB_WORKSPACE/$ZIP" ./*)
-          shasum -a 256 "$ZIP"
-          stat -f %z "$ZIP"
+          (cd sd/build/bin && zip -q -y "$GITHUB_WORKSPACE/$ARCHIVE" ./*)
+          shasum -a 256 "$ARCHIVE"
+          stat -f %z "$ARCHIVE"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: image-engine-intel-mac
-          path: ${{ env.ZIP }}
+          path: ${{ env.ARCHIVE }}
           retention-days: 7
 
   publish:
@@ -92,4 +96,4 @@ jobs:
           gh release view "$tag" >/dev/null 2>&1 || gh release create "$tag" --prerelease \
             --title "Image engine for Intel Macs ($RELEASE)" \
             --notes "stable-diffusion.cpp $COMMIT built for Intel Macs (macOS 11 and newer, on the processor) by .github/workflows/image-engine.yml. Pistachio downloads it; it is not a Pistachio release."
-          gh release upload "$tag" "$ZIP" --clobber
+          gh release upload "$tag" "$ARCHIVE" --clobber
