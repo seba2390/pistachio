@@ -359,18 +359,19 @@ mod sys {
     use std::ptr::{null, null_mut};
 
     use windows_sys::Win32::Foundation::{
-        CloseHandle, ERROR_SUCCESS, HANDLE, HANDLE_FLAG_INHERIT, INVALID_HANDLE_VALUE, LocalFree,
-        SetHandleInformation, WAIT_OBJECT_0,
+        CloseHandle, ERROR_SUCCESS, GENERIC_ALL, HANDLE, HANDLE_FLAG_INHERIT, INVALID_HANDLE_VALUE,
+        LocalFree, SetHandleInformation, WAIT_OBJECT_0,
     };
     use windows_sys::Win32::Security::Authorization::{
-        ConvertStringSidToSidW, SE_FILE_OBJECT, SetNamedSecurityInfoW,
+        ConvertStringSidToSidW, SE_FILE_OBJECT, SE_WINDOW_OBJECT, SetNamedSecurityInfoW,
+        SetSecurityInfo,
     };
     use windows_sys::Win32::Security::{
         ACL, ACL_REVISION, AddMandatoryAce, CONTAINER_INHERIT_ACE, CreateRestrictedToken,
-        DISABLE_MAX_PRIVILEGE, GetLengthSid, InitializeAcl, LABEL_SECURITY_INFORMATION,
-        OBJECT_INHERIT_ACE, PSID, SID_AND_ATTRIBUTES, SetTokenInformation, TOKEN_ADJUST_DEFAULT,
-        TOKEN_ASSIGN_PRIMARY, TOKEN_DUPLICATE, TOKEN_MANDATORY_LABEL, TOKEN_QUERY,
-        TokenIntegrityLevel,
+        DACL_SECURITY_INFORMATION, DISABLE_MAX_PRIVILEGE, GetLengthSid, InitializeAcl,
+        LABEL_SECURITY_INFORMATION, OBJECT_INHERIT_ACE, PSID, SID_AND_ATTRIBUTES,
+        SetTokenInformation, TOKEN_ADJUST_DEFAULT, TOKEN_ASSIGN_PRIMARY, TOKEN_DUPLICATE,
+        TOKEN_MANDATORY_LABEL, TOKEN_QUERY, TokenIntegrityLevel,
     };
     use windows_sys::Win32::System::Console::{
         GetStdHandle, STD_ERROR_HANDLE, STD_INPUT_HANDLE, STD_OUTPUT_HANDLE,
@@ -379,6 +380,10 @@ mod sys {
         AssignProcessToJobObject, CreateJobObjectW, JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE,
         JOBOBJECT_EXTENDED_LIMIT_INFORMATION, JobObjectExtendedLimitInformation,
         SetInformationJobObject,
+    };
+    use windows_sys::Win32::System::StationsAndDesktops::{
+        CloseDesktop, CreateDesktopW, GetProcessWindowStation, GetUserObjectInformationW, HDESK,
+        UOI_NAME,
     };
     use windows_sys::Win32::System::Threading::{
         CREATE_NO_WINDOW, CREATE_SUSPENDED, CREATE_UNICODE_ENVIRONMENT, CreateProcessAsUserW,
@@ -454,6 +459,28 @@ mod sys {
     /// folder's again, or medium). On a folder the label passes on to what is in it, and
     /// Windows passes it on to everything already there.
     fn label(path: &Path, level: Option<(&str, u32)>) -> io::Result<()> {
+        let inherit = if path.is_dir() {
+            OBJECT_INHERIT_ACE | CONTAINER_INHERIT_ACE
+        } else {
+            0
+        };
+        let mut acl = mandatory_acl(level, inherit)?;
+        let name = wide(path.as_os_str());
+        check(unsafe {
+            SetNamedSecurityInfoW(
+                name.as_ptr(),
+                SE_FILE_OBJECT,
+                LABEL_SECURITY_INFORMATION,
+                null_mut(),
+                null_mut(),
+                null(),
+                acl.as_mut_ptr().cast(),
+            )
+        })
+    }
+
+    /// A label list (SACL) with `level`'s label, or none.
+    fn mandatory_acl(level: Option<(&str, u32)>, inherit: u32) -> io::Result<Vec<u64>> {
         let level = level
             .map(|(text, policy)| sid(text).map(|sid| (sid, policy)))
             .transpose()?;
@@ -465,28 +492,68 @@ mod sys {
         if unsafe { InitializeAcl(acl_ptr, size, ACL_REVISION) } == 0 {
             return Err(failed("InitializeAcl"));
         }
-        if let Some((sid, policy)) = &level {
-            let inherit = if path.is_dir() {
-                OBJECT_INHERIT_ACE | CONTAINER_INHERIT_ACE
-            } else {
-                0
-            };
-            if unsafe { AddMandatoryAce(acl_ptr, ACL_REVISION, inherit, *policy, sid.0) } == 0 {
-                return Err(failed("AddMandatoryAce"));
-            }
+        if let Some((sid, policy)) = &level
+            && unsafe { AddMandatoryAce(acl_ptr, ACL_REVISION, inherit, *policy, sid.0) } == 0
+        {
+            return Err(failed("AddMandatoryAce"));
         }
-        let name = wide(path.as_os_str());
+        Ok(acl)
+    }
+
+    /// The sandbox's own desktop, `<window station>\pistachio-sandbox`, labelled low: commands
+    /// at low integrity can't start on a desktop that isn't (a service's, say: user32 fails to
+    /// load, 0xC0000142), and on their own one they don't reach the user's windows.
+    struct Desktop(HDESK);
+
+    impl Drop for Desktop {
+        fn drop(&mut self) {
+            unsafe { CloseDesktop(self.0) };
+        }
+    }
+
+    fn sandbox_desktop() -> io::Result<(Desktop, Vec<u16>)> {
+        let station = unsafe { GetProcessWindowStation() };
+        let mut buffer = vec![0u16; 256];
+        let mut needed = 0u32;
+        if unsafe {
+            GetUserObjectInformationW(
+                station,
+                UOI_NAME,
+                buffer.as_mut_ptr().cast(),
+                (buffer.len() * 2) as u32,
+                &raw mut needed,
+            )
+        } == 0
+        {
+            return Err(failed("GetUserObjectInformationW"));
+        }
+        let end = buffer
+            .iter()
+            .position(|&unit| unit == 0)
+            .unwrap_or(buffer.len());
+        let station_name = String::from_utf16_lossy(&buffer[..end]);
+        let name = wide(OsStr::new("pistachio-sandbox"));
+        let desktop =
+            unsafe { CreateDesktopW(name.as_ptr(), null(), null(), 0, GENERIC_ALL, null()) };
+        if desktop.is_null() {
+            return Err(failed("CreateDesktopW"));
+        }
+        let desktop = Desktop(desktop);
+        let mut acl = mandatory_acl(Some((LOW, NO_WRITE_UP)), 0)?;
         check(unsafe {
-            SetNamedSecurityInfoW(
-                name.as_ptr(),
-                SE_FILE_OBJECT,
-                LABEL_SECURITY_INFORMATION,
+            SetSecurityInfo(
+                desktop.0,
+                SE_WINDOW_OBJECT,
+                LABEL_SECURITY_INFORMATION | DACL_SECURITY_INFORMATION,
                 null_mut(),
                 null_mut(),
                 null(),
-                acl_ptr,
+                acl.as_mut_ptr().cast(),
             )
         })
+        .map_err(|error| io::Error::new(error.kind(), format!("SetSecurityInfo: {error}")))?;
+        let full = wide(OsStr::new(&format!(r"{station_name}\pistachio-sandbox")));
+        Ok((desktop, full))
     }
 
     /// Opens `grant`'s path to commands: a folder they may change gets the low label, one they
@@ -511,7 +578,7 @@ mod sys {
     /// The user's token at low integrity, with privileges and administrator rights dropped.
     /// Not a restricted token (restricting SIDs): programs like Git Bash's (MSYS) then can't
     /// open what they make for themselves.
-    fn low_token(low: bool) -> io::Result<Owned> {
+    fn low_token(how: Start) -> io::Result<Owned> {
         let mut own: HANDLE = null_mut();
         if unsafe {
             OpenProcessToken(
@@ -529,6 +596,7 @@ mod sys {
             Sid: administrators.0,
             Attributes: 0,
         }];
+        let disabled: &[SID_AND_ATTRIBUTES] = if how.keep_admins { &[] } else { &disabled };
         let mut token: HANDLE = null_mut();
         if unsafe {
             CreateRestrictedToken(
@@ -547,7 +615,7 @@ mod sys {
             return Err(failed("CreateRestrictedToken"));
         }
         let token = Owned(token);
-        if !low {
+        if !how.low {
             return Ok(token);
         }
         let low = sid(LOW)?;
@@ -596,19 +664,39 @@ mod sys {
         cwd: &Path,
         env: &[(OsString, OsString)],
     ) -> io::Result<i32> {
-        spawn_with(program, args, cwd, env, true, CREATE_NO_WINDOW)
+        let how = Start {
+            low: true,
+            keep_admins: false,
+            own_desktop: true,
+            console: CREATE_NO_WINDOW,
+        };
+        spawn_with(program, args, cwd, env, how)
     }
 
-    /// [`spawn_and_wait`] at low integrity or not, with `console` among the creation flags.
+    /// How a command starts (all on for the sandbox; the test below tries the others).
+    #[derive(Clone, Copy, Debug)]
+    struct Start {
+        low: bool,
+        keep_admins: bool,
+        own_desktop: bool,
+        console: u32,
+    }
+
+    /// [`spawn_and_wait`], started `how`.
     fn spawn_with(
         program: &Path,
         args: &[OsString],
         cwd: &Path,
         env: &[(OsString, OsString)],
-        low: bool,
-        console: u32,
+        how: Start,
     ) -> io::Result<i32> {
-        let token = low_token(low)?;
+        let (own_desktop, console) = (how.own_desktop, how.console);
+        let token = low_token(how)?;
+        let mut desktop = if own_desktop {
+            Some(sandbox_desktop()?)
+        } else {
+            None
+        };
 
         let job = Owned(unsafe { CreateJobObjectW(null(), null()) });
         if job.0.is_null() {
@@ -682,6 +770,9 @@ mod sys {
         startup.StartupInfo.hStdOutput = std_handles[1];
         startup.StartupInfo.hStdError = std_handles[2];
         startup.lpAttributeList = list;
+        if let Some((_, name)) = desktop.as_mut() {
+            startup.StartupInfo.lpDesktop = name.as_mut_ptr();
+        }
 
         let mut line = wide(OsStr::new(&super::command_line(program.as_os_str(), args)));
         let application = wide(program.as_os_str());
@@ -752,7 +843,7 @@ mod sys {
     #[cfg(test)]
     #[test]
     fn ways_to_start_a_command() {
-        use windows_sys::Win32::System::Threading::{CREATE_NEW_CONSOLE, DETACHED_PROCESS};
+        use windows_sys::Win32::System::Threading::DETACHED_PROCESS;
         let windows = std::env::var_os("SystemRoot").map_or_else(
             || std::path::PathBuf::from(r"C:\Windows"),
             std::path::PathBuf::from,
@@ -767,14 +858,21 @@ mod sys {
         ];
         for (program, args) in &programs {
             let args: Vec<OsString> = args.iter().map(OsString::from).collect();
-            for low in [true, false] {
+            for keep_admins in [false, true] {
                 for (name, console) in [
                     ("CREATE_NO_WINDOW", CREATE_NO_WINDOW),
                     ("DETACHED_PROCESS", DETACHED_PROCESS),
-                    ("CREATE_NEW_CONSOLE", CREATE_NEW_CONSOLE),
                 ] {
-                    let result = spawn_with(program, &args, &windows, &env, low, console);
-                    eprintln!("start {} low={low} {name}: {result:?}", program.display());
+                    for own_desktop in [true, false] {
+                        let how = Start {
+                            low: true,
+                            keep_admins,
+                            own_desktop,
+                            console,
+                        };
+                        let result = spawn_with(program, &args, &windows, &env, how);
+                        eprintln!("start {} {name} {how:?}: {result:?}", program.display());
+                    }
                 }
             }
         }
