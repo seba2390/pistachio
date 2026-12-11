@@ -95,11 +95,14 @@ pub fn plan(policy: &Policy, temp: &Path, system_temp: &[PathBuf]) -> Vec<Grant>
     grants
 }
 
-/// What was granted before and is no longer wanted: to take back.
+/// What was granted before and is no longer wanted, or wanted with other access: to take back.
 pub fn stale(before: &[Grant], now: &[Grant]) -> Vec<PathBuf> {
     before
         .iter()
-        .filter(|old| !now.iter().any(|new| same(&new.path, &old.path)))
+        .filter(|old| {
+            !now.iter()
+                .any(|new| new.access == old.access && same(&new.path, &old.path))
+        })
         .map(|old| old.path.clone())
         .collect()
 }
@@ -829,6 +832,15 @@ mod tests {
                 &[grant(r"c:\A"), grant(r"C:\c")]
             ),
             vec![PathBuf::from(r"C:\b")]
+        );
+        let write = Grant {
+            access: Access::Write,
+            ..grant(r"C:\a")
+        };
+        assert_eq!(
+            stale(&[write], &[grant(r"C:\a")]),
+            vec![PathBuf::from(r"C:\a")],
+            "no longer writable"
         );
     }
 
