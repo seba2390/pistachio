@@ -203,7 +203,7 @@ pub fn open_named_viewer(
     window: &mut Window,
     cx: &mut App,
 ) {
-    super::image_viewer::open(&images, names, start, window, cx);
+    crate::chat::viewers::picture::open(&images, names, start, window, cx);
 }
 
 #[cfg(test)]

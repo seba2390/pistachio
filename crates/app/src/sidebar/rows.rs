@@ -963,7 +963,7 @@ pub fn artifact_row(
         theme.muted_foreground,
         theme.secondary_hover,
     );
-    let icon = if crate::chat::files::picture_mime(&artifact.path).is_some() {
+    let icon = if crate::chat::conversation::files::picture_mime(&artifact.path).is_some() {
         Icon::from(AppIcon::Image)
     } else {
         Icon::new(IconName::FileText)

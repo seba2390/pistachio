@@ -280,7 +280,9 @@ impl MainWindow {
                     RightPanelEvent::InsertPath(path) => {
                         let mention = format!(
                             "{} ",
-                            crate::chat::mention::file_reference(&path.display().to_string())
+                            crate::chat::composer::mention::file_reference(
+                                &path.display().to_string()
+                            )
                         );
                         let chat = this.chat.clone();
                         chat.read(cx).composer().clone().update(cx, |composer, cx| {
@@ -744,7 +746,7 @@ impl MainWindow {
                 // `image:<path>`: the picture viewer on that file.
                 other if other.starts_with("image:") => {
                     let path = PathBuf::from(&other["image:".len()..]);
-                    crate::chat::image_card::open(&path, window, cx);
+                    crate::chat::conversation::image_card::open(&path, window, cx);
                 }
                 "speech-download" => crate::stt::ui::open_download_dialog(window, cx),
                 "dictate" => {
@@ -830,7 +832,7 @@ impl MainWindow {
                 }
                 other if other.starts_with("view-text:") => {
                     let path = other["view-text:".len()..].into();
-                    crate::chat::text_viewer::open(path, window, cx);
+                    crate::chat::viewers::text::open(path, window, cx);
                 }
                 // `open-artifact:<project id>:<path>`: that project file in Pistachio's viewer.
                 other if other.starts_with("open-artifact:") => {
@@ -840,7 +842,7 @@ impl MainWindow {
                 }
                 other if other.starts_with("view-pdf:") => {
                     let path = other["view-pdf:".len()..].into();
-                    crate::chat::pdf_viewer::open(path, window, cx);
+                    crate::chat::viewers::pdf::open(path, window, cx);
                 }
                 other if other.starts_with("find:") => {
                     let chat = self.chat.clone();

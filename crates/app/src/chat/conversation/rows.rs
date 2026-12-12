@@ -20,9 +20,9 @@ use transcript::{
     TranscriptItem, UserItem, WakeItem, format_duration,
 };
 
-use super::{BlockKey, CONTENT_MAX_WIDTH, ChatView, markdown_view};
 use super::{files, images};
 use crate::app::config::AppConfig;
+use crate::chat::{BlockKey, CONTENT_MAX_WIDTH, ChatView, markdown_view};
 use crate::pi::session::{AfterFork, PiSession};
 use crate::ui::code_highlight::{self, LineStyles, Side};
 use widgets::theme::{Palette, palette};
@@ -1182,7 +1182,7 @@ fn render_tool(key: BlockKey, tool: &ToolBlock, cx: &RowContext<'_>) -> AnyEleme
         .then(|| tool::file_target(tool))
         .flatten()
         .filter(|_| tool.status != ToolStatus::Failed)
-        .map(|(path, line)| super::OpenFileLink {
+        .map(|(path, line)| crate::chat::OpenFileLink {
             path: path.to_owned(),
             line,
         });

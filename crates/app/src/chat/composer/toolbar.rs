@@ -688,7 +688,7 @@ impl Composer {
                     .tooltip_show_delay(Duration::ZERO),
             )
             .content(move |_, _, cx| match session.upgrade() {
-                Some(session) => crate::chat::context_panel::render(session.read(cx), cx),
+                Some(session) => context_panel::render(session.read(cx), cx),
                 None => div().into_any_element(),
             });
         widgets::marks::mark("context-ring", popover)

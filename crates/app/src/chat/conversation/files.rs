@@ -8,8 +8,8 @@ use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
 use pi_sessions::prompt::AttachedFile;
 
-use super::{pdf_viewer, text_viewer};
 use crate::app::config::AppConfig;
+use crate::chat::viewers;
 use widgets::theme::palette;
 
 const WIDTH: f32 = 60.;
@@ -59,10 +59,10 @@ fn page(id: SharedString, file: &AttachedFile, dir: &std::path::Path, cx: &App) 
                 .and_then(|id| attached::original(&dir, id));
             match path {
                 Some(path) if Kind::of(&path) == Some(Kind::Pdf) => {
-                    pdf_viewer::open(path, window, cx);
+                    viewers::pdf::open(path, window, cx);
                 }
                 Some(path) if Kind::of(&path).is_some() => cx.open_with_system(&path),
-                Some(path) => text_viewer::open(path, window, cx),
+                Some(path) => viewers::text::open(path, window, cx),
                 None => {
                     window.push_notification(
                         format!("{name} is not where it was attached from."),
@@ -146,9 +146,9 @@ pub fn open_pictures(
 /// in the text viewer. Office documents and other files that are not text open in their app.
 pub fn view_document(path: std::path::PathBuf, window: &mut Window, cx: &mut App) {
     match Kind::of(&path) {
-        Some(Kind::Pdf) => pdf_viewer::open(path, window, cx),
+        Some(Kind::Pdf) => viewers::pdf::open(path, window, cx),
         Some(_) => cx.open_with_system(&path),
-        None if is_text(&path) => text_viewer::open(path, window, cx),
+        None if is_text(&path) => viewers::text::open(path, window, cx),
         None => cx.open_with_system(&path),
     }
 }

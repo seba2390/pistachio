@@ -345,7 +345,7 @@ impl MarkdownPlugin for FileLinkPlugin {
             theme.muted_foreground.opacity(0.5),
         );
         let mono = theme.mono_font_family.clone();
-        let action = super::OpenFileLink {
+        let action = crate::chat::OpenFileLink {
             path: link.path.clone(),
             line: link.line,
         };
@@ -365,7 +365,7 @@ impl MarkdownPlugin for FileLinkPlugin {
         let share = crate::projects::files::share_target(window.window_handle().window_id(), cx)
             .and_then(|project| crate::projects::files::add_label(project, cx))
             .map(|label| {
-                let action = super::ShareFile {
+                let action = crate::chat::ShareFile {
                     path: link.path.clone(),
                 };
                 let group = SharedString::from(format!(

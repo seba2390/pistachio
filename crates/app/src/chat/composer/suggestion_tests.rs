@@ -116,7 +116,7 @@ fn the_whole_list_is_reachable_and_stays_in_view(cx: &mut TestAppContext) {
     let (composer, cx) = composer(cx);
     cx.simulate_input("/");
     let all = rows(&composer, cx);
-    assert_eq!(all.len(), crate::chat::commands::SUPPORTED.len());
+    assert_eq!(all.len(), crate::chat::composer::commands::SUPPORTED.len());
     for _ in 0..all.len() + 3 {
         cx.simulate_keystrokes("down");
     }

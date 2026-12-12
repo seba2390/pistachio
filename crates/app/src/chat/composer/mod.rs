@@ -34,16 +34,15 @@ use gpui_kit::*;
 use pi_rpc::protocol::ImageContent;
 use pi_sessions::prompt;
 
-use super::attachment_card::{self, Card, Preview};
-use super::commands::{self, CommandOutcome, Suggestion, SuggestionList};
-use super::convert;
-use super::document::{AttachedDocument, Reading, Room};
-use super::file_picker::{self, FilePicker, Pick};
-use super::images;
-use super::mention::{self, History};
-use super::pdf_viewer;
-use super::text_viewer;
+use self::attachment_card::{Card, Preview};
+use self::commands::{CommandOutcome, Suggestion, SuggestionList};
+use self::file_picker::{FilePicker, Pick};
+use self::mention::History;
 use crate::app::config::{AppConfig, RecentFolders};
+use crate::chat::composer::document::{AttachedDocument, Reading, Room};
+use crate::chat::conversation::images;
+use crate::chat::viewers::pdf as pdf_viewer;
+use crate::chat::viewers::text as text_viewer;
 use crate::pi::session::{Lifecycle, PiSession, WebMode};
 use gpui_kit::component::WindowExt as _;
 use widgets::theme::palette;
@@ -1407,5 +1406,12 @@ mod suggestion_tests;
 #[cfg(test)]
 mod toolbar_tests;
 
+pub mod attachment_card;
+pub mod commands;
+pub mod context_panel;
+pub mod convert;
+pub mod document;
 #[cfg(test)]
 mod draft_tests;
+pub mod file_picker;
+pub mod mention;

@@ -1,6 +1,6 @@
 //! What the app has learned about each model's reply speed (see [`transcript::rate`]), kept in
 //! `<agent dir>/pistachio/token-rates.json`: a session adds each finished reply, and the chat's
-//! tokens-per-second pill ([`crate::chat::token_rate`]) reads it.
+//! tokens-per-second pill ([`crate::chat::conversation::token_rate`]) reads it.
 
 use std::path::{Path, PathBuf};
 

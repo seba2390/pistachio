@@ -1,30 +1,11 @@
-//! The chat column: transcript above, composer below.
+//! The chat column: the conversation above ([`conversation`]), the composer below
+//! ([`composer`]), what extensions ask ([`extension_ui`]) and the file viewers ([`viewers`]).
+//! The pi process behind it is a [`crate::pi::session::PiSession`].
 
-mod attachment_card;
-mod commands;
 pub mod composer;
-mod context_panel;
-mod convert;
-pub mod dialogs;
-mod document;
-mod file_links;
-mod file_picker;
-pub mod files;
-mod find;
-mod help;
-pub(crate) mod image_card;
-mod image_viewer;
-mod images;
-mod math;
-pub(crate) mod mention;
-pub mod pdf_viewer;
-mod question;
-mod report;
-mod rows;
-pub mod text_viewer;
-pub(crate) mod token_rate;
-mod turn_rail;
-mod viewer_dialog;
+pub mod conversation;
+pub mod extension_ui;
+pub mod viewers;
 
 use std::collections::{HashMap, HashSet};
 use std::path::PathBuf;
@@ -58,7 +39,7 @@ pub fn init(cx: &mut App) {
         KeyBinding::new("ctrl-o", ToggleToolOutput, Some(CHAT_CONTEXT)),
     ]);
     composer::init(cx);
-    find::init(cx);
+    conversation::find::init(cx);
 }
 
 /// Identifies one block of one transcript item, for expansion and markdown state.
@@ -73,7 +54,7 @@ struct Markdown {
     state: Entity<TextViewState>,
     source_len: usize,
     /// What may name a file in this text (parsed once it is finished).
-    file_candidates: Option<Vec<file_links::Candidate>>,
+    file_candidates: Option<Vec<conversation::file_links::Candidate>>,
     /// The file links drawn now (their URLs), so a block is only re-parsed for display when
     /// they change.
     file_links: Vec<String>,
@@ -107,7 +88,7 @@ pub struct ChatView {
     composer: Entity<Composer>,
     scroller: Entity<MessageScrollerState>,
     /// The dots at the left edge, one per prompt.
-    turn_rail: Entity<turn_rail::TurnRail>,
+    turn_rail: Entity<conversation::turn_rail::TurnRail>,
     /// Item version last synced into the scroller, per row.
     row_versions: Vec<u64>,
     /// Whether the trailing "Working…" row is present.
@@ -120,7 +101,7 @@ pub struct ChatView {
     focus_handle: FocusHandle,
     ticker: Option<Task<()>>,
     /// The tokens-per-second pill at the top.
-    rate_pill: token_rate::Pill,
+    rate_pill: conversation::token_rate::Pill,
     /// The host was re-checked after this remote session ended.
     checked_host: bool,
     /// Shown in the window (false while it works in the background).
@@ -137,7 +118,7 @@ pub struct ChatView {
     held_dialogs: Vec<(pi_rpc::protocol::ExtensionUiRequest, std::time::Instant)>,
     /// Questions with a few answers (the sandbox gate's "Allow / Don't allow"), docked above the
     /// composer in the order they came; the first is shown.
-    questions: Vec<question::Docked>,
+    questions: Vec<extension_ui::question::Docked>,
     /// pi stopped while the chat was hidden; shown so the user sees why (and any prompts
     /// returned to the composer) before the chat is let go.
     stopped_unseen: bool,
@@ -148,14 +129,14 @@ pub struct ChatView {
     /// streaming) never parses the same code twice. Filled while rendering, hence the cell.
     highlights: std::cell::RefCell<crate::ui::code_highlight::HighlightCache>,
     /// The find bar (⌘F), while open.
-    find: Option<find::Find>,
+    find: Option<conversation::find::Find>,
     /// The transcript row under the pointer.
     hovered_row: Option<usize>,
     /// The "Worked for" item of the turn the pointer is in: its hover actions show while the
     /// pointer is anywhere in that turn's answer, not only over the "Worked for" row.
     hovered_turn: Option<ItemId>,
     /// The session folder's files, to link the files answers mention (see [`file_links`]).
-    files: file_links::FileIndex,
+    files: conversation::file_links::FileIndex,
     /// Answer blocks whose file links are not drawn yet (they still stream, or changed).
     unlinked: HashSet<BlockKey>,
     /// A side chat's history taken over from its conversation: how many prompts, and whether
@@ -296,7 +277,7 @@ impl ChatView {
         let scroller = cx.new(|cx| MessageScrollerState::new(0, cx));
         let turn_rail = {
             let (chat, session, scroller) = (cx.weak_entity(), session.clone(), scroller.clone());
-            cx.new(|cx| turn_rail::TurnRail::new(chat, session, scroller, cx))
+            cx.new(|cx| conversation::turn_rail::TurnRail::new(chat, session, scroller, cx))
         };
 
         let subscriptions = vec![
@@ -320,7 +301,7 @@ impl ChatView {
             cx.observe(&composer.read(cx).file_picker(), |this, picker, cx| {
                 let files = picker.read(cx).delegate().files();
                 if !this.files.is_for(&files) {
-                    this.files = file_links::FileIndex::new(files);
+                    this.files = conversation::file_links::FileIndex::new(files);
                     this.link_files(true, cx);
                 }
             }),
@@ -339,7 +320,7 @@ impl ChatView {
             expand_tools: false,
             focus_handle: cx.focus_handle(),
             ticker: None,
-            rate_pill: token_rate::Pill::default(),
+            rate_pill: conversation::token_rate::Pill::default(),
             checked_host: false,
             visible: true,
             roles: Vec::new(),
@@ -352,7 +333,7 @@ impl ChatView {
             find: None,
             hovered_row: None,
             hovered_turn: None,
-            files: file_links::FileIndex::default(),
+            files: conversation::file_links::FileIndex::default(),
             unlinked: HashSet::new(),
             inherited: None,
             inherited_rows: 0,
@@ -430,10 +411,10 @@ impl ChatView {
         cx: &mut Context<Self>,
     ) {
         let weak = cx.weak_entity();
-        let on_answer: question::OnAnswer = Rc::new(move |id, answer, window, cx| {
+        let on_answer: extension_ui::question::OnAnswer = Rc::new(move |id, answer, window, cx| {
             let _ = weak.update(cx, |this, cx| this.answer(id, answer, window, cx));
         });
-        let question = question::Docked::new(request, on_answer, cx);
+        let question = extension_ui::question::Docked::new(request, on_answer, cx);
         // pi stops waiting after its timeout: the question goes then too.
         if let Some(at) = question.expires {
             let id = request.id.clone();
@@ -461,7 +442,7 @@ impl ChatView {
 
     /// Opens the details of the request for help shown (`PISTACHIO_OPEN=help-request-open`).
     pub(crate) fn expand_help(&mut self, cx: &mut Context<Self>) {
-        if let Some(question::Card::Help(card)) =
+        if let Some(extension_ui::question::Card::Help(card)) =
             self.questions.first().map(|question| &question.card)
         {
             card.update(cx, |card, cx| card.set_expanded(true, cx));
@@ -520,7 +501,7 @@ impl ChatView {
                     .timeout_ms()
                     .is_some_and(|ms| asked.elapsed().as_millis() >= u128::from(ms));
                 if !stopped && !expired {
-                    dialogs::open(request, self.session.clone(), window, cx);
+                    extension_ui::dialogs::open(request, self.session.clone(), window, cx);
                 }
             }
             self.questions
@@ -555,12 +536,12 @@ impl ChatView {
         cx: &mut App,
     ) -> bool {
         let session = chat.read(cx).session.clone();
-        let all = images::all_images(session.read(cx).transcript().items());
+        let all = conversation::images::all_images(session.read(cx).transcript().items());
         if all.is_empty() {
             return false;
         }
         let start = start.min(all.len() - 1);
-        images::open_viewer(all.into(), start, window, cx);
+        conversation::images::open_viewer(all.into(), start, window, cx);
         true
     }
 
@@ -575,7 +556,7 @@ impl ChatView {
         });
         match check {
             Some(check) => {
-                report::open(check, window, cx);
+                conversation::report::open(check, window, cx);
                 true
             }
             None => false,
@@ -629,12 +610,12 @@ impl ChatView {
                 self.sync(cx);
                 cx.emit(ChatEvent::SessionChanged);
             }
-            SessionEvent::Dialog(request) if question::Question::fits(request) => {
+            SessionEvent::Dialog(request) if extension_ui::question::Question::fits(request) => {
                 self.ask(request, window, cx);
             }
             SessionEvent::Dialog(request) => {
                 if self.visible {
-                    dialogs::open(request.clone(), self.session.clone(), window, cx);
+                    extension_ui::dialogs::open(request.clone(), self.session.clone(), window, cx);
                 } else {
                     self.held_dialogs
                         .push((request.clone(), std::time::Instant::now()));
@@ -645,7 +626,10 @@ impl ChatView {
                 // A request for help waits on a tool call: once the agent stopped (Esc), no one
                 // takes its answer.
                 if !self.session.read(cx).is_busy()
-                    && self.questions.iter().any(question::Docked::is_help)
+                    && self
+                        .questions
+                        .iter()
+                        .any(extension_ui::question::Docked::is_help)
                 {
                     let had_focus = self
                         .questions
@@ -998,7 +982,9 @@ impl ChatView {
                     .spawn(async move {
                         unparsed
                             .into_iter()
-                            .map(|(key, text)| (key, text.len(), file_links::candidates(&text)))
+                            .map(|(key, text)| {
+                                (key, text.len(), conversation::file_links::candidates(&text))
+                            })
                             .collect::<Vec<_>>()
                     })
                     .await;
@@ -1045,8 +1031,8 @@ impl ChatView {
                 self.unlinked.remove(&key);
                 let candidates = markdown
                     .file_candidates
-                    .get_or_insert_with(|| file_links::candidates(&text.text));
-                let links: Vec<(&file_links::Candidate, &str)> = candidates
+                    .get_or_insert_with(|| conversation::file_links::candidates(&text.text));
+                let links: Vec<(&conversation::file_links::Candidate, &str)> = candidates
                     .iter()
                     .filter_map(|candidate| {
                         Some((candidate, self.files.resolve(&candidate.path, &root)?))
@@ -1054,10 +1040,13 @@ impl ChatView {
                     .collect();
                 let urls: Vec<String> = links
                     .iter()
-                    .map(|(candidate, file)| file_links::url(file, candidate.line))
+                    .map(|(candidate, file)| conversation::file_links::url(file, candidate.line))
                     .collect();
                 if urls != markdown.file_links {
-                    redraw.push((markdown.state.clone(), file_links::link(&text.text, &links)));
+                    redraw.push((
+                        markdown.state.clone(),
+                        conversation::file_links::link(&text.text, &links),
+                    ));
                     markdown.file_links = urls;
                 }
             }
@@ -1108,7 +1097,7 @@ impl ChatView {
         let items = self.session.read(cx).transcript().items();
         let turn = self
             .hovered_row
-            .and_then(|row| rows::turn_end(items, row))
+            .and_then(|row| conversation::rows::turn_end(items, row))
             .map(|end| items[end].id);
         if turn != self.hovered_turn {
             self.hovered_turn = turn;
@@ -1398,7 +1387,7 @@ impl Render for ChatView {
                             self.scroller.clone(),
                             move |index, window, cx| {
                                 let _timer = crate::app::perf::render("chat_row");
-                                rows::render_row(&weak, index, window, cx)
+                                conversation::rows::render_row(&weak, index, window, cx)
                             },
                         )
                         // Rows own their spacing (see rows.rs); drop the default 32px gap.
@@ -1472,11 +1461,15 @@ fn literal_markdown(text: &str) -> String {
 pub(crate) fn markdown_view(state: &Entity<TextViewState>) -> TextView {
     TextView::new(state)
         .selectable(true)
-        .markdown_extensions(file_links::markdown_extensions())
-        .on_link_click(|url, _, window, cx| match file_links::parse_url(url) {
-            Some((path, line)) => window.dispatch_action(Box::new(OpenFileLink { path, line }), cx),
-            None => cx.open_url(url),
-        })
+        .markdown_extensions(conversation::file_links::markdown_extensions())
+        .on_link_click(
+            |url, _, window, cx| match conversation::file_links::parse_url(url) {
+                Some((path, line)) => {
+                    window.dispatch_action(Box::new(OpenFileLink { path, line }), cx);
+                }
+                None => cx.open_url(url),
+            },
+        )
         .code_block_actions(|block, _, cx| {
             let muted = cx.theme().muted_foreground;
             h_flex()

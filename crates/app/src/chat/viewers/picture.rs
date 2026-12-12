@@ -19,7 +19,7 @@ use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
 use transcript::Image;
 
-use super::viewer_dialog::{self, button};
+use super::dialog::{self, button};
 use widgets::theme::palette;
 use widgets::{AppIcon, QuietButton as _};
 
@@ -42,13 +42,13 @@ pub fn open(
         .iter()
         .enumerate()
         .map(|(index, image)| Picture {
-            original: super::images::decoded(image),
+            original: crate::chat::conversation::images::decoded(image),
             name: names.get(index).cloned().flatten(),
         })
         .collect();
     let viewer = cx.new(|cx| ImageViewer::new(pictures, start, cx));
     let focus = viewer.read(cx).focus.clone();
-    viewer_dialog::open(viewer, focus, window, cx);
+    dialog::open(viewer, focus, window, cx);
 }
 
 struct Picture {
@@ -465,7 +465,7 @@ impl ImageViewer {
             .as_ref()
             .map(|shown| format!("{} × {}", shown.size.0 as u32, shown.size.1 as u32));
         let separator = || div().flex_none().mx_1().w(px(1.)).h(px(18.)).bg(border);
-        viewer_dialog::toolbar(cx)
+        dialog::toolbar(cx)
             .when(count > 1, |this| {
                 this.child(
                     button(
@@ -594,7 +594,7 @@ impl ImageViewer {
                     .on_click(cx.listener(|this, _, _, cx| this.save(cx))),
             )
             .child(div().w(px(4.)))
-            .child(viewer_dialog::close(cx))
+            .child(dialog::close(cx))
     }
 
     fn render_canvas(&self, cx: &mut Context<Self>) -> impl IntoElement + use<> {
@@ -712,12 +712,12 @@ fn hint(text: &str, cx: &App) -> Div {
 
 impl Render for ImageViewer {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let area = viewer_dialog::area(window, cx);
+        let area = dialog::area(window, cx);
         // Before the canvas has been drawn once, fit to what it will be.
         if self.canvas.get().size.width <= px(1.) {
             self.canvas.set(Bounds::new(
                 Point::default(),
-                size(area.width, area.height - px(viewer_dialog::TOOLBAR)),
+                size(area.width, area.height - px(dialog::TOOLBAR)),
             ));
         }
         v_flex_full(area)

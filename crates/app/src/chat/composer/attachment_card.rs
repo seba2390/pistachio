@@ -10,7 +10,7 @@ use gpui_kit::component::{ActiveTheme as _, Icon, IconName, Sizable as _, h_flex
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
 
-use super::files;
+use crate::chat::conversation::files;
 use widgets::theme::palette;
 use widgets::{QuietButton as _, spinner};
 

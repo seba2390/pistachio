@@ -21,7 +21,7 @@ use transcript::explore::RowRole;
 use transcript::search::{self, Field};
 use transcript::{BlockKind, ItemKind, Standing};
 
-use super::{BlockKey, ChatView};
+use crate::chat::{BlockKey, ChatView};
 use widgets::list::ListOffset;
 use widgets::theme::palette;
 
@@ -43,8 +43,8 @@ pub fn init(cx: &mut App) {
         ("ctrl-g", "ctrl-shift-g")
     };
     cx.bind_keys([
-        KeyBinding::new(next, FindNext, Some(super::CHAT_CONTEXT)),
-        KeyBinding::new(previous, FindPrevious, Some(super::CHAT_CONTEXT)),
+        KeyBinding::new(next, FindNext, Some(crate::chat::CHAT_CONTEXT)),
+        KeyBinding::new(previous, FindPrevious, Some(crate::chat::CHAT_CONTEXT)),
     ]);
 }
 
@@ -53,7 +53,7 @@ type PlainMatches = HashMap<(BlockKey, Field), Vec<(Range<usize>, bool)>>;
 
 /// Where in the transcript a match is.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub(super) struct FindMatch {
+pub(crate) struct FindMatch {
     /// The transcript item (row index).
     row: usize,
     key: BlockKey,
@@ -63,7 +63,7 @@ pub(super) struct FindMatch {
 }
 
 /// The open find bar.
-pub(super) struct Find {
+pub(crate) struct Find {
     input: Entity<InputState>,
     query: String,
     matches: Vec<FindMatch>,
@@ -162,7 +162,7 @@ impl ChatView {
 
     /// Searches again after the transcript changed, keeping the current match if it is
     /// still there (without scrolling: the user may be reading).
-    pub(super) fn refresh_find(&mut self, cx: &mut Context<Self>) {
+    pub(crate) fn refresh_find(&mut self, cx: &mut Context<Self>) {
         let Some(find) = self.find.as_ref() else {
             return;
         };
@@ -517,7 +517,7 @@ impl ChatView {
     }
 
     /// The find bar, floating over the top right of the transcript.
-    pub(super) fn render_find(&self, cx: &mut Context<Self>) -> Option<AnyElement> {
+    pub(crate) fn render_find(&self, cx: &mut Context<Self>) -> Option<AnyElement> {
         let find = self.find.as_ref()?;
         let theme = cx.theme();
         let label = match (find.current, find.matches.len()) {
@@ -605,7 +605,7 @@ impl ChatView {
     }
 
     /// Registers the find actions on the chat's root element.
-    pub(super) fn find_actions(&self, element: Div, cx: &mut Context<Self>) -> Div {
+    pub(crate) fn find_actions(&self, element: Div, cx: &mut Context<Self>) -> Div {
         element
             .on_action(cx.listener(Self::find_next))
             .on_action(cx.listener(Self::find_previous))

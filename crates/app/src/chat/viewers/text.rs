@@ -9,8 +9,8 @@ use gpui_kit::component::{ActiveTheme as _, IconName, Selectable as _, WindowExt
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
 
-use super::document::AttachedDocument;
-use super::viewer_dialog;
+use super::dialog;
+use crate::chat::composer::document::AttachedDocument;
 use crate::ui::code_highlight::language_for_path;
 use widgets::{AppIcon, QuietButton as _};
 
@@ -23,7 +23,7 @@ const MAX_COLORED: u64 = 512 * 1024;
 pub fn open(path: PathBuf, window: &mut Window, cx: &mut App) {
     let viewer = cx.new(|cx| TextViewer::new(path, window, cx));
     let focus = viewer.read(cx).editor.focus_handle(cx);
-    viewer_dialog::open(viewer, focus, window, cx);
+    dialog::open(viewer, focus, window, cx);
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -93,23 +93,23 @@ impl TextViewer {
     fn render_toolbar(&self, cx: &mut Context<Self>) -> impl IntoElement + use<> {
         let muted = cx.theme().muted_foreground;
         let open = matches!(self.state, State::Open { .. });
-        viewer_dialog::toolbar(cx)
-            .child(viewer_dialog::name(&self.path))
+        dialog::toolbar(cx)
+            .child(dialog::name(&self.path))
             .when_some(self.lines(), |this, lines| {
                 this.child(div().px_2().text_xs().text_color(muted).child(lines))
             })
             .when(open, |this| {
                 this.child(
-                    viewer_dialog::button("text-wrap", AppIcon::TextWrap, "Wrap lines", cx)
+                    dialog::button("text-wrap", AppIcon::TextWrap, "Wrap lines", cx)
                         .selected(self.wrap)
                         .on_click(cx.listener(|this, _, window, cx| this.toggle_wrap(window, cx))),
                 )
             })
             .child(
-                viewer_dialog::button("text-elsewhere", IconName::FolderOpen, "Show in folder", cx)
+                dialog::button("text-elsewhere", IconName::FolderOpen, "Show in folder", cx)
                     .on_click(cx.listener(|this, _, _, cx| cx.reveal_path(&this.path))),
             )
-            .child(viewer_dialog::close(cx))
+            .child(dialog::close(cx))
     }
 
     fn lines(&self) -> Option<SharedString> {
@@ -124,11 +124,11 @@ impl TextViewer {
 
 impl Render for TextViewer {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let area = viewer_dialog::area(window, cx);
+        let area = dialog::area(window, cx);
         let body = match &self.state {
             // Hardly seen.
             State::Opening => div().flex_1().into_any_element(),
-            State::Failed(error) => viewer_dialog::message(
+            State::Failed(error) => dialog::message(
                 error.clone(),
                 Button::new("text-folder")
                     .form_other(cx)

@@ -331,7 +331,7 @@ impl MainWindow {
 
     /// Shows `path`, a file of project `id`'s, in Pistachio's viewer. A picture opens in the
     /// picture viewer beside the project's other pictures (newest first), read in the
-    /// background; other files go to [`crate::chat::files::view_document`].
+    /// background; other files go to [`crate::chat::conversation::files::view_document`].
     pub(super) fn open_artifact(
         &mut self,
         id: &str,
@@ -339,8 +339,8 @@ impl MainWindow {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        if crate::chat::files::picture_mime(&path).is_none() {
-            crate::chat::files::view_document(path, window, cx);
+        if crate::chat::conversation::files::picture_mime(&path).is_none() {
+            crate::chat::conversation::files::view_document(path, window, cx);
             return;
         }
         let Some(dir) = cx.global::<Projects>().artifacts(id) else {
@@ -352,7 +352,7 @@ impl MainWindow {
                 .spawn(async move { read_pictures(&dir, &path) })
                 .await;
             let _ = this.update_in(cx, |_, window, cx| {
-                crate::chat::files::open_pictures(pictures, start, window, cx);
+                crate::chat::conversation::files::open_pictures(pictures, start, window, cx);
             });
         })
         .detach();
@@ -365,8 +365,8 @@ impl MainWindow {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        if crate::chat::files::picture_mime(&path).is_none() {
-            crate::chat::files::view_document(path, window, cx);
+        if crate::chat::conversation::files::picture_mime(&path).is_none() {
+            crate::chat::conversation::files::view_document(path, window, cx);
             return;
         }
         cx.spawn_in(window, async move |_, cx| {
@@ -375,7 +375,7 @@ impl MainWindow {
                 .spawn(async move { read_picture_files(std::slice::from_ref(&path), &path) })
                 .await;
             let _ = cx.update(|window, cx| {
-                crate::chat::files::open_pictures(pictures, start, window, cx);
+                crate::chat::conversation::files::open_pictures(pictures, start, window, cx);
             });
         })
         .detach();
@@ -480,7 +480,7 @@ const MAX_PICTURE_BYTES: u64 = 40 * 1024 * 1024;
 /// The pictures in `dir` (newest first, `clicked` always among them) with their names, and
 /// where `clicked` is among them.
 fn read_pictures(dir: &Path, clicked: &Path) -> (Vec<(transcript::Image, String)>, usize) {
-    use crate::chat::files::picture_mime;
+    use crate::chat::conversation::files::picture_mime;
     let mut paths: Vec<PathBuf> = projects::recent_artifacts(dir, usize::MAX)
         .recent
         .into_iter()
@@ -499,7 +499,7 @@ fn read_picture_files(
     paths: &[PathBuf],
     clicked: &Path,
 ) -> (Vec<(transcript::Image, String)>, usize) {
-    use crate::chat::files::picture_mime;
+    use crate::chat::conversation::files::picture_mime;
     use base64::Engine as _;
     let mut pictures = Vec::new();
     let mut start = 0;

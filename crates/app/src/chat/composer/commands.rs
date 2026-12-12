@@ -12,10 +12,10 @@ use gpui_kit::{App, ClipboardItem, Entity, Window};
 use pi_rpc::protocol::{Model, ThinkingLevel};
 use transcript::{ItemKind, NoticeKind};
 
-use super::dialogs::{PickerItem, open_picker};
 use crate::app::actions::{
     NewChat, OpenLogin, OpenSettings, OpenSideChat, ReloadSession, ResumeSession,
 };
+use crate::chat::extension_ui::dialogs::{PickerItem, open_picker};
 use crate::pi::session::{AfterFork, Lifecycle, PiSession};
 
 pub enum CommandOutcome {

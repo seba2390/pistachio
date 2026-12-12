@@ -9,7 +9,7 @@ use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
 use transcript::{ItemKind, TranscriptItem};
 
-use super::ChatView;
+use crate::chat::ChatView;
 use crate::pi::session::PiSession;
 use widgets::MessageScrollerState;
 use widgets::theme::palette;

@@ -19,7 +19,7 @@ impl MainWindow {
         let session = self.chat.read(cx).session().read(cx);
         if session.host().is_none() {
             let path = session.cwd().join(&link.path);
-            let viewable = crate::chat::files::picture_mime(&path).is_some()
+            let viewable = crate::chat::conversation::files::picture_mime(&path).is_some()
                 || path
                     .extension()
                     .is_some_and(|ext| ext.eq_ignore_ascii_case("pdf"));

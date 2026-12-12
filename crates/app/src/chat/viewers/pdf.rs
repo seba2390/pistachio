@@ -15,7 +15,7 @@ use gpui_kit::component::{ActiveTheme as _, Disableable as _, IconName, Sizable 
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
 
-use super::viewer_dialog;
+use super::dialog;
 use crate::app::config::AppConfig;
 use crate::app::ui_state::UiState;
 use widgets::theme::palette;
@@ -32,7 +32,7 @@ const LINE: f32 = 60.;
 pub fn open(path: PathBuf, window: &mut Window, cx: &mut App) {
     let viewer = cx.new(|cx| PdfViewer::new(path, cx));
     let focus = viewer.read(cx).focus.clone();
-    viewer_dialog::open(viewer, focus, window, cx);
+    dialog::open(viewer, focus, window, cx);
 }
 
 enum State {
@@ -448,7 +448,7 @@ impl PdfViewer {
     /// Instead of pages.
     fn render_message(&self, cx: &mut Context<Self>) -> AnyElement {
         match &self.state {
-            State::Failed(error) => viewer_dialog::message(
+            State::Failed(error) => dialog::message(
                 error.clone(),
                 Button::new("open-elsewhere")
                     .form_other(cx)
@@ -461,13 +461,13 @@ impl PdfViewer {
                 // Until the helper answers, which is hardly seen.
                 let (ring, track) = (palette(cx).accent_icon, cx.theme().muted_foreground);
                 let ring = spinner::ring(px(22.), ring, track.opacity(0.2), cx);
-                viewer_dialog::message(SharedString::default(), ring, cx).into_any_element()
+                dialog::message(SharedString::default(), ring, cx).into_any_element()
             }
         }
     }
 
     fn render_toolbar(&self, cx: &mut Context<Self>) -> impl IntoElement + use<> {
-        use viewer_dialog::button;
+        use dialog::button;
 
         let muted = cx.theme().muted_foreground;
         let dark = Self::is_dark(cx);
@@ -475,14 +475,14 @@ impl PdfViewer {
             let page = layout.page_at(self.top() + self.scroll.bounds().size.height.as_f32() / 3.);
             (page + 1, layout.count(), layout.scale())
         });
-        viewer_dialog::toolbar(cx)
+        dialog::toolbar(cx)
             .when(!self.back.is_empty(), |this| {
                 this.child(
                     button("pdf-back", IconName::ArrowLeft, "Back to the link", cx)
                         .on_click(cx.listener(|this, _, _, cx| this.go_back(cx))),
                 )
             })
-            .child(viewer_dialog::name(&self.path))
+            .child(dialog::name(&self.path))
             .when_some(open, |this, (page, count, scale)| {
                 this.child(
                     div()
@@ -531,17 +531,14 @@ impl PdfViewer {
                 )
                 .on_click(cx.listener(|this, _, _, cx| cx.open_with_system(&this.path))),
             )
-            .child(viewer_dialog::close(cx))
+            .child(dialog::close(cx))
     }
 }
 
 impl Render for PdfViewer {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let area = viewer_dialog::area(window, cx);
-        let view = size(
-            area.width,
-            (area.height - px(viewer_dialog::TOOLBAR)).max(px(1.)),
-        );
+        let area = dialog::area(window, cx);
+        let view = size(area.width, (area.height - px(dialog::TOOLBAR)).max(px(1.)));
         let pages = self.render_pages(view, window, cx);
         v_flex()
             .track_focus(&self.focus)
@@ -566,7 +563,7 @@ mod tests {
         VisualTestContext, Window, div,
     };
 
-    use super::{PdfViewer, State, viewer_dialog};
+    use super::{PdfViewer, State, dialog};
     use crate::app::config::AppConfig;
     use crate::app::ui_state::UiState;
 
@@ -616,7 +613,7 @@ mod tests {
         let viewer = cx.update(|window, cx| {
             let viewer = cx.new(|cx| PdfViewer::new(dir.join("paper.pdf"), cx));
             let focus = viewer.read(cx).focus.clone();
-            viewer_dialog::open(viewer.clone(), focus, window, cx);
+            dialog::open(viewer.clone(), focus, window, cx);
             viewer
         });
         settle(&viewer, cx);

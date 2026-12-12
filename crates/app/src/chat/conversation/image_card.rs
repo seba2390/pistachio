@@ -415,7 +415,7 @@ fn finished(
                 .on_click(move |_, window, cx| {
                     cx.stop_propagation();
                     window.dispatch_action(
-                        Box::new(super::ShareFile {
+                        Box::new(crate::chat::ShareFile {
                             path: shared.clone(),
                         }),
                         cx,
