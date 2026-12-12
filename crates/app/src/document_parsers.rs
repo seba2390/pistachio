@@ -14,7 +14,7 @@ use gpui_kit::{
     App, AppContext as _, AsyncApp, Context, Entity, EventEmitter, Global, Task, WeakEntity, Window,
 };
 
-use crate::config::AppConfig;
+use crate::app::config::AppConfig;
 
 pub struct DocumentParsers {
     dir: PathBuf,
@@ -147,7 +147,7 @@ impl DocumentParsers {
     fn save(&self, cx: &mut Context<Self>) {
         let (dir, config) = (self.dir.clone(), self.config.clone());
         let path = dir.join(config::CONFIG_FILE);
-        crate::persist::save_in_background(cx, path, move |_| config::save(&dir, &config));
+        crate::app::persist::save_in_background(cx, path, move |_| config::save(&dir, &config));
         cx.notify();
     }
 

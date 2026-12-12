@@ -9,7 +9,7 @@ use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
 use remote::{ConfigValues, Target};
 
-use crate::config::AppConfig;
+use crate::app::config::AppConfig;
 
 /// What the fields say.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]

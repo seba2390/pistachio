@@ -23,8 +23,8 @@ use transcript::{
 use super::session::{AfterFork, PiSession};
 use super::{BlockKey, CONTENT_MAX_WIDTH, ChatView, markdown_view};
 use super::{files, images};
+use crate::app::config::AppConfig;
 use crate::code_highlight::{self, LineStyles, Side};
-use crate::config::AppConfig;
 use widgets::theme::{Palette, palette};
 use widgets::{AppIcon, CopyButton, QuietButton as _};
 
@@ -1465,7 +1465,7 @@ fn output_limit_note(model_id: &str, cx: &RowContext<'_>) -> AnyElement {
             .outline()
             .on_click(move |_, window, cx| {
                 window.dispatch_action(
-                    Box::new(crate::actions::OpenModelLimits {
+                    Box::new(crate::app::actions::OpenModelLimits {
                         provider: model.provider.clone(),
                         model: model.id.clone(),
                     }),
@@ -1555,7 +1555,7 @@ fn sandbox_footer(tool: &ToolBlock, cx: &RowContext<'_>) -> Option<AnyElement> {
                 .xsmall()
                 .ghost()
                 .on_click(|_, window, cx| {
-                    window.dispatch_action(Box::new(crate::actions::OpenSecuritySettings), cx);
+                    window.dispatch_action(Box::new(crate::app::actions::OpenSecuritySettings), cx);
                 }),
             )
             .into_any_element(),
@@ -1830,7 +1830,7 @@ fn diff_box(
 
 fn working_style(cx: &RowContext<'_>) -> widgets::spinner::IndicatorStyle {
     cx.app
-        .global::<crate::app_settings::AppSettings>()
+        .global::<crate::app::settings::AppSettings>()
         .working_indicator
 }
 

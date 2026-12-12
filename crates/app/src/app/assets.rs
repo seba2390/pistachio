@@ -6,7 +6,7 @@ use gpui_kit::{AssetSource, Result, SharedString};
 
 macro_rules! embedded {
     ($($path:literal),* $(,)?) => {
-        &[$(($path, include_bytes!(concat!("../assets/", $path)) as &[u8])),*]
+        &[$(($path, include_bytes!(concat!("../../assets/", $path)) as &[u8])),*]
     };
 }
 

@@ -10,7 +10,7 @@ use gpui_kit::*;
 use remote::{HostId, SavedHost, Target};
 
 use super::host_form::{ConfigEntry, HostFields, HostForm, field};
-use crate::config::AppConfig;
+use crate::app::config::AppConfig;
 use crate::hosts::hosts;
 
 #[derive(Debug, Clone)]
@@ -229,7 +229,7 @@ mod tests {
     use remote::{HostStore, Target};
 
     use super::{EditHost, EditHostEvent};
-    use crate::config::AppConfig;
+    use crate::app::config::AppConfig;
     use crate::hosts::{Hosts, HostsHandle};
     use widgets::dialog::open_form_dialog;
     use widgets::dialog::testing::{draw, is_open, press, window};

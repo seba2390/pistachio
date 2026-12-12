@@ -277,7 +277,7 @@ impl Hosts {
         // the background so their dots and sessions are there when needed. Quiet: no prompts
         // and no installs; failures only colour the dot.
         let at_start = cx
-            .try_global::<crate::app_settings::AppSettings>()
+            .try_global::<crate::app::settings::AppSettings>()
             .is_some_and(|settings| settings.connect_hosts_at_start);
         if at_start {
             let ids: Vec<HostId> = this
@@ -503,7 +503,7 @@ impl Hosts {
         let (Some(path), store) = (self.path.clone(), self.store.clone()) else {
             return;
         };
-        crate::persist::save_in_background(cx, path, move |path| store.save(path));
+        crate::app::persist::save_in_background(cx, path, move |path| store.save(path));
     }
 
     fn set_status(&mut self, id: &HostId, status: HostStatus, cx: &mut Context<Self>) {
@@ -863,7 +863,7 @@ impl Hosts {
         let (Some(ssh), Some(probe)) = (self.ssh_mut(id), self.probe(id).cloned()) else {
             return Task::ready(Vec::new());
         };
-        let Some(config) = cx.try_global::<crate::config::AppConfig>() else {
+        let Some(config) = cx.try_global::<crate::app::config::AppConfig>() else {
             return Task::ready(Vec::new());
         };
         let launch = relay::Launch {

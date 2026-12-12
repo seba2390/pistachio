@@ -9,7 +9,7 @@ use gpui_kit::*;
 use pi_sessions::prompt::AttachedFile;
 
 use super::{pdf_viewer, text_viewer};
-use crate::config::AppConfig;
+use crate::app::config::AppConfig;
 use widgets::theme::palette;
 
 const WIDTH: f32 = 60.;
@@ -172,7 +172,7 @@ mod tests {
     };
     use pi_sessions::prompt::AttachedFile;
 
-    use crate::config::AppConfig;
+    use crate::app::config::AppConfig;
 
     struct Message(Vec<AttachedFile>);
 

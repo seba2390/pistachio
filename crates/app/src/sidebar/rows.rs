@@ -14,7 +14,7 @@ use pi_sessions::side_chat::Nested;
 use remote::HostId;
 
 use super::{Activity, RowTitle, Sidebar, SidebarEvent};
-use crate::config::AppConfig;
+use crate::app::config::AppConfig;
 use widgets::QuietButton as _;
 use widgets::{AppIcon, relative_time};
 
@@ -128,7 +128,7 @@ pub fn session_row(
         // A working agent: its indicator, before the name.
         .when(activity == Some(Activity::Working), |this| {
             this.child(widgets::spinner::working_indicator(
-                cx.global::<crate::app_settings::AppSettings>()
+                cx.global::<crate::app::settings::AppSettings>()
                     .working_indicator,
                 px(9.),
                 colors.accent,
@@ -1350,7 +1350,7 @@ pub fn folder_row(
         None => widgets::short_path(folder, home.as_deref()).into(),
     };
     let toggle = match host {
-        Some(host) => crate::ui_state::remote_key(&host.0, Some(folder)),
+        Some(host) => crate::app::ui_state::remote_key(&host.0, Some(folder)),
         None => folder.to_path_buf(),
     };
     let new_in = SidebarEvent::NewInFolder(host.cloned(), folder.to_path_buf());

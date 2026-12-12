@@ -14,7 +14,7 @@ use gpui_kit::{
 };
 use searxng::{InstallError, Installed, Probe, Progress, Server};
 
-use crate::config::AppConfig;
+use crate::app::config::AppConfig;
 
 /// The running SearXNG, if any.
 #[derive(Debug)]

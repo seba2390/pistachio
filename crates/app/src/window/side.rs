@@ -13,7 +13,7 @@ use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
 
 use super::{MainWindow, focus_chat, full, keeps_working, session_key, set_draft, take_draft};
-use crate::actions::OpenSideChat;
+use crate::app::actions::OpenSideChat;
 use crate::chat::session::SideChatStart;
 use crate::chat::{ChatEvent, ChatView, ComposerEvent};
 use widgets::{AppIcon, QuietButton as _, TOP_BAR_HEIGHT};

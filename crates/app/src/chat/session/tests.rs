@@ -700,7 +700,7 @@ fn models_relay(tunnel: bool) {
     )
     .unwrap();
     let launch = relay::Launch {
-        program: crate::config::default_pi_program(),
+        program: crate::app::config::default_pi_program(),
         env: vec![(
             std::ffi::OsString::from("PI_CODING_AGENT_DIR"),
             local.path().as_os_str().to_owned(),
@@ -974,7 +974,7 @@ use gpui_kit::{AppContext as _, TestAppContext};
 use transcript::{BlockKind, ItemKind};
 
 use super::{Lifecycle, PiSession, SessionEvent};
-use crate::config::AppConfig;
+use crate::app::config::AppConfig;
 
 #[test]
 fn a_conversation_is_named_after_its_message_and_files() {
@@ -1238,9 +1238,9 @@ async fn first_prompt_is_named_by_a_separate_pi(cx: &mut TestAppContext) {
     std::fs::set_permissions(&script, std::fs::Permissions::from_mode(0o755)).unwrap();
     cx.update(|cx| {
         cx.set_global(AppConfig::for_tests(script.clone()));
-        cx.set_global(crate::app_settings::AppSettings {
+        cx.set_global(crate::app::settings::AppSettings {
             auto_names: true,
-            ..crate::app_settings::AppSettings::default()
+            ..crate::app::settings::AppSettings::default()
         });
     });
     let session = cx.new(|cx| PiSession::new(std::env::temp_dir(), None, None, cx));

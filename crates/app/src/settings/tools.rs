@@ -23,8 +23,8 @@ use pi_rpc::ClientEvent;
 use pi_rpc::protocol::ExtensionUiMethod;
 use pi_sessions::Mode;
 
-use crate::app_settings::AppSettings;
-use crate::config::AppConfig;
+use crate::app::config::AppConfig;
+use crate::app::settings::AppSettings;
 use widgets::AppIcon;
 use widgets::theme::palette;
 
@@ -247,7 +247,7 @@ impl ToolCatalog {
 
     fn save_texts(&self, cx: &App) {
         let texts = self.texts.clone();
-        crate::persist::save_in_background(cx, self.texts_path.clone(), move |path| {
+        crate::app::persist::save_in_background(cx, self.texts_path.clone(), move |path| {
             pi_config::tools::save_texts(path, &texts)
         });
     }

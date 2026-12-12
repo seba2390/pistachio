@@ -81,7 +81,7 @@ impl Recall {
     }
 
     pub fn load(path: Option<&Path>) -> Self {
-        path.map_or_default(crate::persist::load)
+        path.map_or_default(crate::app::persist::load)
     }
 
     /// What to show for the conversation in `file` (`None`: a new one) in `folder`, if pi
@@ -182,7 +182,7 @@ impl Recall {
         }
         let after = cx.global::<Self>().clone();
         let Some(path) = Self::path() else { return };
-        crate::persist::save_in_background(cx, path, move |path| after.write(path));
+        crate::app::persist::save_in_background(cx, path, move |path| after.write(path));
     }
 
     /// Writes atomically (temp file + rename), compactly: it is only read by the app.

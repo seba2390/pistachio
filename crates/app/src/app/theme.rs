@@ -4,8 +4,8 @@
 use gpui_kit::component::{ActiveTheme as _, Theme, ThemeMode};
 use gpui_kit::{App, Window};
 
-use crate::app_settings::AppSettings;
-use crate::assets::AppAssets;
+use crate::app::assets::AppAssets;
+use crate::app::settings::AppSettings;
 
 /// Loads the themes with the Code colors from Settings.
 pub fn init(cx: &mut App) {
@@ -22,12 +22,12 @@ pub fn apply_code_colors(cx: &mut App) {
     // the new colors; that resets the text size, so restore it.
     let mode = cx.theme().mode;
     Theme::change(mode, None, cx);
-    crate::app_settings::apply_text_size(cx);
+    crate::app::settings::apply_text_size(cx);
 }
 
 /// Light or dark as chosen in Settings, following the OS for `window` by default.
 pub fn sync_with_window(window: &mut Window, cx: &mut App) {
-    use crate::app_settings::ThemeChoice;
+    use crate::app::settings::ThemeChoice;
     let mode = match cx.default_global::<AppSettings>().theme {
         ThemeChoice::Light => ThemeMode::Light,
         ThemeChoice::Dark => ThemeMode::Dark,
@@ -42,7 +42,7 @@ pub fn sync_with_window(window: &mut Window, cx: &mut App) {
     };
     if cx.theme().mode != mode {
         Theme::change(mode, Some(window), cx);
-        crate::app_settings::apply_text_size(cx);
+        crate::app::settings::apply_text_size(cx);
     }
 }
 

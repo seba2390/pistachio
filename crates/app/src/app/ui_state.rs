@@ -69,9 +69,9 @@ impl UiState {
     }
 
     /// Reads the saved state, with defaults for what is missing or unreadable (see
-    /// [`crate::persist::load`]).
+    /// [`crate::app::persist::load`]).
     pub fn load(path: Option<&Path>) -> Self {
-        path.map_or_default(crate::persist::load)
+        path.map_or_default(crate::app::persist::load)
     }
 
     /// Changes the global state with `f` and saves it in the background if it changed.
@@ -83,7 +83,7 @@ impl UiState {
             return;
         }
         let Some(path) = Self::path() else { return };
-        crate::persist::save_in_background(cx, path, move |path| after.write(path));
+        crate::app::persist::save_in_background(cx, path, move |path| after.write(path));
     }
 
     /// Writes atomically (temp file + rename) so a crash never leaves half a file.

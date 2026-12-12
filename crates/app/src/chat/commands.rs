@@ -14,7 +14,7 @@ use transcript::{ItemKind, NoticeKind};
 
 use super::dialogs::{PickerItem, open_picker};
 use super::session::{AfterFork, Lifecycle, PiSession};
-use crate::actions::{
+use crate::app::actions::{
     NewChat, OpenLogin, OpenSettings, OpenSideChat, ReloadSession, ResumeSession,
 };
 

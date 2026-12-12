@@ -277,7 +277,7 @@ impl MainWindow {
                 .child(message.clone())
                 .into_any_element(),
         };
-        crate::online::refresh(cx);
+        crate::app::online::refresh(cx);
         let install = crate::ui::download::offline_aware(
             Button::new("pi-install").label(if failed { "Try again" } else { "Install pi" }),
             cx,
@@ -287,7 +287,7 @@ impl MainWindow {
         .disabled(working)
         .on_click(cx.listener(|_, _, window, cx| {
             let this = cx.weak_entity();
-            crate::online::when_online(window, cx, move |window, cx| {
+            crate::app::online::when_online(window, cx, move |window, cx| {
                 let _ = this.update(cx, |this, cx| this.install_pi(window, cx));
             });
         }));

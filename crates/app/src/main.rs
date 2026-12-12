@@ -6,26 +6,18 @@
 // A GUI app: no console window on Windows. (Pipes still work, e.g. for ssh's askpass.)
 #![cfg_attr(windows, windows_subsystem = "windows")]
 
-mod actions;
-mod app_settings;
-mod assets;
+mod app;
 mod chat;
 mod code_highlight;
-mod config;
-mod crash;
 mod demo;
 mod devices;
 mod document_parsers;
 mod hosts;
 mod imaging;
-mod logfile;
 mod model_store;
 mod models;
 mod naming;
-mod online;
 mod panels;
-mod perf;
-mod persist;
 mod pi_place;
 mod projects;
 mod remote_ui;
@@ -33,13 +25,10 @@ mod search_server;
 mod security;
 mod settings;
 mod sidebar;
-mod single_instance;
 mod skills;
 mod stt;
 mod syntax;
-mod theme;
 mod ui;
-mod ui_state;
 mod window;
 
 use gpui_kit::*;
@@ -73,27 +62,27 @@ fn main() {
     }
     // A panic in the app leaves a report that the next start offers to send (helper modes
     // above have hooks of their own).
-    crash::install_hook();
+    app::crash::install_hook();
     // After the helper modes above: those runs are child processes of the app and must not
     // touch its PISTACHIO_PERF file.
-    perf::init();
+    app::perf::init();
     // stderr as before, and the log file (held back until the setting below is read).
-    logfile::init();
+    app::logfile::init();
     // Settings saved before the rename from PI-gui move to the new folder, once.
     if let Some(agent) = pi_sessions::agent_dir()
         && let Err(error) = pi_sessions::migrate_legacy_app_dir(&agent)
     {
         log::warn!("could not move settings from the PI-gui folder: {error}");
     }
-    let settings = app_settings::AppSettings::load(app_settings::AppSettings::path().as_deref());
-    logfile::set_enabled(settings.keep_log);
+    let settings = app::settings::AppSettings::load(app::settings::AppSettings::path().as_deref());
+    app::logfile::set_enabled(settings.keep_log);
 
     // Probing the login shell takes ~50–500 ms depending on the user's shell setup. Nothing
     // needs it until the first pi or terminal starts, so it runs in the background and
     // startup never waits for it.
     let child_env = shell_env::ChildEnv::probe();
 
-    let app = application().with_assets(assets::AppAssets);
+    let app = application().with_assets(app::assets::AppAssets);
     app.on_reopen(window::reopen);
     // Addresses Pistachio is asked to open (an invitation's `pistachio://join?...`): on macOS
     // from the system, elsewhere from the command line.
@@ -114,7 +103,7 @@ fn main() {
         && !links.is_empty()
         && app_dir
             .as_deref()
-            .is_some_and(|dir| single_instance::hand_over(dir, &links))
+            .is_some_and(|dir| app::single_instance::hand_over(dir, &links))
     {
         std::process::exit(0);
     }
@@ -122,7 +111,7 @@ fn main() {
         && let Some(dir) = &app_dir
     {
         let tx = args_tx.clone();
-        if let Err(error) = single_instance::listen(dir, move |link| {
+        if let Err(error) = app::single_instance::listen(dir, move |link| {
             let _ = tx.try_send(link);
         }) {
             log::warn!("links opened later will start another Pistachio: {error}");
@@ -132,8 +121,8 @@ fn main() {
         let _ = args_tx.try_send(link);
     }
     app.run(move |cx| {
-        perf::phase("app_run");
-        let config = config::AppConfig::detect(child_env);
+        app::perf::phase("app_run");
+        let config = app::config::AppConfig::detect(child_env);
         // The proxy that lets sandboxed commands reach the sites the user allowed. It waits
         // on its sockets and costs nothing until a command connects.
         if sandbox::SUPPORTED
@@ -142,30 +131,30 @@ fn main() {
             log::warn!("a limited network for sandboxed commands is unavailable: {error}");
         }
         init(cx);
-        perf::phase("gpui_kit_init");
+        app::perf::phase("gpui_kit_init");
         cx.set_global(settings);
         // A clean quit says so: a log that ends without it ended in a crash or a kill.
         cx.on_app_quit(|_| async {
             log::info!("Pistachio quit");
-            logfile::flush(std::time::Duration::from_millis(300));
+            app::logfile::flush(std::time::Duration::from_millis(300));
         })
         .detach();
-        theme::init(cx);
+        app::theme::init(cx);
         syntax::init();
         stt::init(cx);
         naming::init(cx);
-        app_settings::init_text_size(cx);
-        actions::init(cx);
+        app::settings::init_text_size(cx);
+        app::actions::init(cx);
         cx.set_global(config);
         search_server::init(cx);
         models::local::init(cx);
         imaging::init(cx);
-        app_settings::apply_pi_program(cx);
+        app::settings::apply_pi_program(cx);
         cx.set_global(projects::Projects::load());
         projects::shared::init(cx);
         projects::files::init(cx);
-        cx.set_global(ui_state::UiState::load(
-            ui_state::UiState::path().as_deref(),
+        cx.set_global(app::ui_state::UiState::load(
+            app::ui_state::UiState::path().as_deref(),
         ));
         cx.set_global(chat::recall::Recall::load(
             chat::recall::Recall::path().as_deref(),
@@ -177,9 +166,9 @@ fn main() {
             chat::token_rate::TokenRates::path().as_deref(),
         ));
         window::init(cx);
-        perf::phase("app_init");
+        app::perf::phase("app_init");
         window::open_main_window(cx);
-        perf::phase("window_opened");
+        app::perf::phase("window_opened");
         cx.spawn(async move |cx| {
             while let Ok(url) = urls_rx.recv().await {
                 cx.update(|cx| {

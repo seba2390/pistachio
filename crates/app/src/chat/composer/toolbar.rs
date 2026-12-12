@@ -390,7 +390,7 @@ impl Composer {
                     PopupMenuItem::new("Sandboxing & Security settings…").on_click(
                         |_, window, cx| {
                             window.dispatch_action(
-                                Box::new(crate::actions::OpenSecuritySettings),
+                                Box::new(crate::app::actions::OpenSecuritySettings),
                                 cx,
                             );
                         },

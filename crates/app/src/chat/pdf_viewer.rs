@@ -16,8 +16,8 @@ use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
 
 use super::viewer_dialog;
-use crate::config::AppConfig;
-use crate::ui_state::UiState;
+use crate::app::config::AppConfig;
+use crate::app::ui_state::UiState;
 use widgets::theme::palette;
 use widgets::{QuietButton as _, spinner};
 
@@ -567,8 +567,8 @@ mod tests {
     };
 
     use super::{PdfViewer, State, viewer_dialog};
-    use crate::config::AppConfig;
-    use crate::ui_state::UiState;
+    use crate::app::config::AppConfig;
+    use crate::app::ui_state::UiState;
 
     struct Empty;
 

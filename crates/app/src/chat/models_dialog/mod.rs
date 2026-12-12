@@ -506,7 +506,7 @@ impl ModelsDialog {
         let theme = cx.theme();
         let (muted, border) = (theme.muted_foreground, theme.border);
         let error_color = widgets::theme::palette(cx).error;
-        let home = cx.global::<crate::config::AppConfig>().home.clone();
+        let home = cx.global::<crate::app::config::AppConfig>().home.clone();
         let place = self
             .place
             .as_ref()

@@ -9,7 +9,7 @@ use super::{
     AttachedDocument, Attachment, Composer, Dictation, Draft, InlineText, PiSession, Preview,
     prompt, waiting_line,
 };
-use crate::config::AppConfig;
+use crate::app::config::AppConfig;
 use crate::hosts::{Hosts, HostsHandle};
 
 /// `N` composers (of sessions without a pi) in one window.
@@ -21,7 +21,7 @@ fn composers<const N: usize>(
     cx.update(|cx| {
         gpui_kit::component::init(cx);
         cx.set_global(AppConfig::for_tests("pi".into()));
-        cx.set_global(crate::app_settings::AppSettings::default());
+        cx.set_global(crate::app::settings::AppSettings::default());
         crate::stt::init(cx);
         let hosts = cx.new(|_| Hosts::for_tests(Vec::new()));
         cx.set_global(HostsHandle(hosts));

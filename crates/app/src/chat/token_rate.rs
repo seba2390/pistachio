@@ -40,14 +40,14 @@ impl TokenRates {
     }
 
     pub fn load(path: Option<&Path>) -> Self {
-        Self(path.map_or_default(crate::persist::load))
+        Self(path.map_or_default(crate::app::persist::load))
     }
 
     /// Saves it in the background.
     pub fn save(cx: &App) {
         let Some(path) = Self::path() else { return };
         let after = cx.global::<Self>().0.clone();
-        crate::persist::save_in_background(cx, path, move |path| {
+        crate::app::persist::save_in_background(cx, path, move |path| {
             if let Some(dir) = path.parent() {
                 std::fs::create_dir_all(dir)?;
             }

@@ -1122,7 +1122,7 @@ fn show_projects(cx: &mut App) {
         // After the next frame: a link that started Pistachio comes before its window is drawn.
         let _ = handle.update(cx, |_, window, _| {
             window.on_next_frame(|window, cx| {
-                window.dispatch_action(Box::new(crate::actions::ShowProjects), cx);
+                window.dispatch_action(Box::new(crate::app::actions::ShowProjects), cx);
             });
             window.refresh();
         });

@@ -8,7 +8,7 @@ use remote::HostId;
 
 use super::probe::tests::{ollama, serve};
 use super::{ModelsDialog, Open, Place, Screen, count, grouped};
-use crate::config::AppConfig;
+use crate::app::config::AppConfig;
 use crate::hosts::{Hosts, HostsHandle};
 use crate::pi_place::PiPlace;
 use widgets::dialog::open_form_dialog;

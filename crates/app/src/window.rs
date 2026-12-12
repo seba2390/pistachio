@@ -18,16 +18,17 @@ use pi_sessions::SessionSummary;
 
 use pi_sessions::Mode;
 
-use crate::actions::{
+use crate::app::actions::{
     CheckForUpdates, FindInChat, FocusComposer, NewChat, OpenLogin, OpenSettings, ReloadSession,
     ResumeSession, ShowChatMode, ShowCodeMode, ShowDiff, ShowFiles, ShowProjects, ToggleRightPanel,
     ToggleSidebar, ToggleTerminal, WINDOW_CONTEXT,
 };
-use crate::app_settings::AppSettings;
+use crate::app::config::AppConfig;
+use crate::app::settings::AppSettings;
+use crate::app::ui_state::{LastSession, UiState};
 use crate::chat::models_dialog::Open as ModelsOpen;
 use crate::chat::session::PiSession;
 use crate::chat::{ChatEvent, ChatView, ComposerEvent, Draft};
-use crate::config::AppConfig;
 use crate::hosts::HostsEvent;
 use crate::panels::{RightPanel, RightPanelEvent, RightTab, TerminalPanel, TerminalPanelEvent};
 use crate::remote_ui::{
@@ -36,7 +37,6 @@ use crate::remote_ui::{
 };
 use crate::settings::view::{SettingsEvent, SettingsView};
 use crate::sidebar::{Activity, Sidebar, SidebarEvent};
-use crate::ui_state::{LastSession, UiState};
 use remote::HostId;
 use widgets::QuietButton as _;
 use widgets::dialog::{on_submit, open_form_dialog};
@@ -113,20 +113,20 @@ pub fn open_main_window(cx: &mut App) {
     // when something changes; 60 fps keeps hover snappy. A benchmark run, which macOS may
     // keep in the background, measures what an active window does.
     let options = WindowOptions {
-        inactive_frame_interval: (!crate::perf::bench::requested())
+        inactive_frame_interval: (!crate::app::perf::bench::requested())
             .then_some(std::time::Duration::from_micros(16_667)),
         ..options
     };
     let opened = open_window(options, cx, |window, cx| {
-        crate::theme::sync_with_window(window, cx);
+        crate::app::theme::sync_with_window(window, cx);
         // Shown by X11 window managers and in task lists; macOS shows the app's name itself.
         if cfg!(target_os = "linux") {
             window.set_window_title("Pistachio");
         }
         keep_alive_on_close(window, cx);
-        crate::perf::frame("startup: first frame", window);
+        crate::app::perf::frame("startup: first frame", window);
         window.on_next_frame(|_, cx| {
-            cx.spawn(async |cx| cx.update(crate::actions::install_menus))
+            cx.spawn(async |cx| cx.update(crate::app::actions::install_menus))
                 .detach();
         });
         cx.new(|cx| MainWindow::new(window, cx))
@@ -295,7 +295,7 @@ impl MainWindow {
                 },
             ),
             cx.observe_window_appearance(window, |_, window, cx| {
-                crate::theme::sync_with_window(window, cx);
+                crate::app::theme::sync_with_window(window, cx);
             }),
             cx.subscribe_in(
                 &crate::stt::models::models(cx),
@@ -535,13 +535,13 @@ impl MainWindow {
                             .timer(std::time::Duration::from_secs(2))
                             .await;
                         let _ = this.update_in(cx, |this, window, cx| {
-                            this.open_side_chat(&crate::actions::OpenSideChat, window, cx);
+                            this.open_side_chat(&crate::app::actions::OpenSideChat, window, cx);
                         });
                     })
                     .detach(),
                 "add-host" => self.open_add_host(window, cx),
                 "pi-missing" => self.show_pi_missing(window, cx),
-                "crash" => crate::crash::crash_on_purpose(),
+                "crash" => crate::app::crash::crash_on_purpose(),
                 "crash-report" => self.show_crash_report_if_any(window, cx),
                 "manage-hosts" => self.open_manage_hosts(window, cx),
                 "skills" => self.toggle_skills(window, cx),
@@ -930,7 +930,7 @@ impl MainWindow {
                     let composer = self.chat.read(cx).composer().clone();
                     composer.update(cx, |composer, cx| composer.open_attach_picker(window, cx));
                 }
-                "bench" => self.bench = Some(crate::perf::bench::start(window, cx)),
+                "bench" => self.bench = Some(crate::app::perf::bench::start(window, cx)),
                 other => log::warn!("PISTACHIO_OPEN: unknown panel {other:?}"),
             }
         }
@@ -1403,7 +1403,7 @@ const SHARE_ALL_LIMIT: usize = 2_000;
 
 impl Render for MainWindow {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let _timer = crate::perf::render("window");
+        let _timer = crate::app::perf::render("window");
         // The window's own buttons (Windows, Linux without server decorations) sit over the
         // right end of the rightmost column's top bar, which keeps room for them.
         let controls = widgets::window_controls::inset(window);
@@ -1558,15 +1558,15 @@ impl Render for MainWindow {
             .on_action(cx.listener(|this, _: &CheckForUpdates, window, cx| {
                 this.check_for_updates(true, window, cx);
             }))
-            .on_action(|_: &crate::actions::CloseWindow, window, cx| {
+            .on_action(|_: &crate::app::actions::CloseWindow, window, cx| {
                 if cfg!(target_os = "macos") {
                     cx.hide();
                 } else {
                     window.remove_window();
                 }
             })
-            .on_action(|_: &crate::actions::Minimize, window, _| window.minimize_window())
-            .on_action(|_: &crate::actions::Zoom, window, _| window.zoom_window())
+            .on_action(|_: &crate::app::actions::Minimize, window, _| window.minimize_window())
+            .on_action(|_: &crate::app::actions::Zoom, window, _| window.zoom_window())
             .size_full()
             .bg(background)
             .text_color(foreground)

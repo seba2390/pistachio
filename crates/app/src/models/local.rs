@@ -18,7 +18,7 @@ use gpui_kit::{
 use local_models::install::{self, InstallError, Part};
 use local_models::{Choice, Hardware, Progress, Server, Setup, Suggestion, catalog, setups};
 
-use crate::config::AppConfig;
+use crate::app::config::AppConfig;
 use crate::ui::download::{Details, Part as DownloadPart, ask_to_download_and_run};
 use widgets::AppIcon;
 

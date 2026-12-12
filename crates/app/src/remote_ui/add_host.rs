@@ -9,7 +9,7 @@ use gpui_kit::*;
 use remote::{HostId, Target};
 
 use super::host_form::{HostFields, HostForm};
-use crate::config::AppConfig;
+use crate::app::config::AppConfig;
 use crate::hosts::{self, Hosts};
 use widgets::{QuietButton as _, buttons};
 
@@ -284,7 +284,7 @@ mod tests {
     use gpui_kit::{AppContext as _, ParentElement as _, TestAppContext};
 
     use super::{AddHost, AddHostEvent};
-    use crate::config::AppConfig;
+    use crate::app::config::AppConfig;
     use crate::hosts::{Hosts, HostsHandle};
     use widgets::dialog::open_form_dialog;
     use widgets::dialog::testing::{click, draw, is_open, press, window};

@@ -33,7 +33,7 @@ impl MainWindow {
                     div()
                         .text_sm()
                         .text_color(muted)
-                        .child(crate::actions::NEW_CHAT_KEYS),
+                        .child(crate::app::actions::NEW_CHAT_KEYS),
                 )
                 .on_click(cx.listener(|this, _, window, cx| {
                     this.new_in_default_folder(Mode::Chat, window, cx);
@@ -152,7 +152,7 @@ impl MainWindow {
                 div()
                     .text_sm()
                     .text_color(muted)
-                    .child(crate::actions::NEW_CHAT_KEYS),
+                    .child(crate::app::actions::NEW_CHAT_KEYS),
             )
             .on_click(cx.listener(move |this, _, window, cx| {
                 this.new_in_project(project.clone(), Mode::Chat, window, cx);
@@ -202,11 +202,11 @@ fn welcome_menu(
 ) -> component::menu::PopupMenu {
     let home = cx.global::<AppConfig>().home.clone();
     let recent: Vec<PathBuf> = cx
-        .try_global::<crate::config::RecentFolders>()
+        .try_global::<crate::app::config::RecentFolders>()
         .map_or_default(|recent| recent.0.clone())
         .into_iter()
         .filter(|folder| folder.is_dir())
-        .take(crate::config::RECENT_FOLDERS)
+        .take(crate::app::config::RECENT_FOLDERS)
         .collect();
     menu = menu.min_w(px(300.)).max_w(px(460.));
     if !recent.is_empty() {

@@ -77,7 +77,7 @@ pub fn install_hook() {
                     .map(|name| name.to_string_lossy().into_owned()))
                 .map_or_else(String::new, |name| format!(" (report: crashes/{name})")),
         );
-        crate::logfile::flush(std::time::Duration::from_millis(500));
+        crate::app::logfile::flush(std::time::Duration::from_millis(500));
         previous(info);
     }));
 }
@@ -376,7 +376,7 @@ fn is_noise(symbol: &str) -> bool {
         "backtrace::",
         "rust_begin_unwind",
         "__rust",
-        "pistachio::crash::",
+        "pistachio::app::crash::",
         "<unknown>",
         "__pthread",
     ];
@@ -492,7 +492,7 @@ mod tests {
     const BACKTRACE: &str = "   0: std::backtrace_rs::backtrace::libunwind::trace
              at /rustc/abc/library/std/src/../../backtrace/src/backtrace/libunwind.rs:117:9
    1: std::backtrace::Backtrace::force_capture
-   2: pistachio::crash::install_hook::{{closure}}
+   2: pistachio::app::crash::install_hook::{{closure}}
              at /Users/me/pistachio/crates/app/src/crash.rs:50:25
    3: std::panicking::rust_panic_with_hook
    4: core::panicking::panic_fmt

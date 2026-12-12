@@ -44,7 +44,7 @@ use super::mention::{self, History};
 use super::pdf_viewer;
 use super::session::{Lifecycle, PiSession, WebMode};
 use super::text_viewer;
-use crate::config::{AppConfig, RecentFolders};
+use crate::app::config::{AppConfig, RecentFolders};
 use gpui_kit::component::WindowExt as _;
 use widgets::theme::palette;
 use widgets::{AppIcon, FadingText, QuietButton as _, lit_item, spinner};
@@ -796,7 +796,7 @@ impl Composer {
 
 impl Render for Composer {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let _timer = crate::perf::render("composer");
+        let _timer = crate::app::perf::render("composer");
         self.check_model_light(cx);
         let colors = palette(cx);
         let queue = self.render_queue(cx);
@@ -1345,7 +1345,7 @@ fn folder_menu(
             recent
                 .into_iter()
                 .filter(|folder| *folder != cwd && folder.is_dir())
-                .take(crate::config::RECENT_FOLDERS),
+                .take(crate::app::config::RECENT_FOLDERS),
         );
         menu = menu
             .min_w(px(260.))

@@ -841,7 +841,7 @@ impl SkillsView {
 
 impl Render for SkillsView {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let _timer = crate::perf::render("skills");
+        let _timer = crate::app::perf::render("skills");
         let detail = match self.selection.clone() {
             Selection::None => None,
             Selection::New => Some(self.render_new(cx)),

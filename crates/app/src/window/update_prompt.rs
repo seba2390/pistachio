@@ -34,9 +34,9 @@ pub(super) enum Prompt {
         name: String,
         choice: ::projects::Sharing,
     },
-    /// The last run ended in a panic: offer to report it (see [`crate::crash`]).
+    /// The last run ended in a panic: offer to report it (see [`crate::app::crash`]).
     Crash {
-        report: crate::crash::Report,
+        report: crate::app::crash::Report,
         /// The whole report is shown.
         details: bool,
     },
@@ -130,7 +130,8 @@ impl MainWindow {
         if self.update_prompt.is_some() {
             return;
         }
-        let Some(report) = crate::crash::dir().and_then(|dir| crate::crash::unreported(&dir))
+        let Some(report) =
+            crate::app::crash::dir().and_then(|dir| crate::app::crash::unreported(&dir))
         else {
             return;
         };
@@ -149,8 +150,8 @@ impl MainWindow {
         let Some(Prompt::Crash { report, .. }) = &self.update_prompt else {
             return;
         };
-        let os = crate::crash::os_version();
-        let url = report.issue_url(os.as_deref(), &crate::crash::installed());
+        let os = crate::app::crash::os_version();
+        let url = report.issue_url(os.as_deref(), &crate::app::crash::installed());
         cx.open_url(&url);
         self.dismiss_update_prompt(cx);
     }
@@ -234,7 +235,7 @@ impl MainWindow {
             return;
         }
         if let Some(Prompt::Crash { report, .. }) = &self.update_prompt {
-            crate::crash::mark_handled(report);
+            crate::app::crash::mark_handled(report);
         }
         if self.update_prompt.take().is_some() {
             if let Backdrop::Blurred(image) =
@@ -300,7 +301,7 @@ impl MainWindow {
             let _ = this.update(cx, |this, cx| match result {
                 Ok(()) => {
                     log::info!("updated; restarting");
-                    crate::perf::phase("quit");
+                    crate::app::perf::phase("quit");
                     cx.quit();
                 }
                 Err(error) => {
@@ -442,7 +443,7 @@ impl MainWindow {
             .unwrap_or_else(|| release.page_url.clone());
         let version = release.version.clone();
         let failed = matches!(state, UpdateState::Failed(_));
-        crate::online::refresh(cx);
+        crate::app::online::refresh(cx);
         let primary = match install {
             Ok(_) => crate::ui::download::offline_aware(
                 Button::new("update-now").label(if failed { "Try again" } else { "Update" }),
@@ -453,7 +454,7 @@ impl MainWindow {
             .disabled(working)
             .on_click(cx.listener(|_, _, window, cx| {
                 let this = cx.weak_entity();
-                crate::online::when_online(window, cx, move |_, cx| {
+                crate::app::online::when_online(window, cx, move |_, cx| {
                     let _ = this.update(cx, |this, cx| this.start_update(cx));
                 });
             })),
@@ -729,7 +730,7 @@ fn render_whats_new(
 /// The last run ended in a panic: what happened, the report on request, and Report, which
 /// opens a GitHub issue with it filled in for the user to post.
 fn render_crash(
-    report: &crate::crash::Report,
+    report: &crate::app::crash::Report,
     details: bool,
     cx: &mut Context<MainWindow>,
 ) -> AnyElement {

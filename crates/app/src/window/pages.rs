@@ -141,7 +141,7 @@ impl MainWindow {
     /// stops the visible chat's agent while it works, in Chat and Code alike.
     pub(super) fn interrupt_agent(
         &mut self,
-        _: &crate::actions::InterruptAgent,
+        _: &crate::app::actions::InterruptAgent,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
@@ -173,7 +173,7 @@ impl MainWindow {
     /// session reads models.json.
     pub(super) fn open_model_limits(
         &mut self,
-        open: &crate::actions::OpenModelLimits,
+        open: &crate::app::actions::OpenModelLimits,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
@@ -188,7 +188,7 @@ impl MainWindow {
     /// Settings → Sandboxing & Security (from a session's sandbox badge).
     pub(super) fn open_security_settings(
         &mut self,
-        _: &crate::actions::OpenSecuritySettings,
+        _: &crate::app::actions::OpenSecuritySettings,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {

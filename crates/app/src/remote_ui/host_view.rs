@@ -13,7 +13,7 @@ use remote::{HostId, Target};
 
 use super::edit_host::{HostEdit, config_entry};
 use super::host_form::{ConfigEntry, HostFields};
-use crate::config::AppConfig;
+use crate::app::config::AppConfig;
 use crate::hosts::{HostStatus, hosts};
 use widgets::{AppIcon, QuietButton as _};
 

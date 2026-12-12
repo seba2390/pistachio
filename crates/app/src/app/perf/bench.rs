@@ -15,11 +15,11 @@ use gpui_kit::component::WindowExt as _;
 use gpui_kit::*;
 use pi_sessions::{Mode, SessionSummary};
 
-use crate::actions::{
+use crate::app::actions::{
     CheckForUpdates, NewChat, OpenSettings, ShowChatMode, ShowCodeMode, ShowDiff, ShowFiles,
     ToggleRightPanel, ToggleSidebar, ToggleTerminal,
 };
-use crate::config::AppConfig;
+use crate::app::config::AppConfig;
 use crate::window::MainWindow;
 
 /// Pause between steps, so background work of one step (pi starting, a folder scan) does not

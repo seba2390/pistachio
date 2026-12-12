@@ -104,7 +104,7 @@ pub struct AppSettings {
     pub request_attention: bool,
     /// Look for a newer release when the app opens.
     pub check_for_updates: bool,
-    /// Keep a log file of events and errors on this computer (see [`crate::logfile`]).
+    /// Keep a log file of events and errors on this computer (see [`crate::app::logfile`]).
     pub keep_log: bool,
     /// A release the user chose to skip; not offered again.
     pub skipped_version: Option<String>,
@@ -186,9 +186,9 @@ impl AppSettings {
     }
 
     /// Reads the settings, with defaults for what is missing or unreadable (see
-    /// [`crate::persist::load`]).
+    /// [`crate::app::persist::load`]).
     pub fn load(path: Option<&Path>) -> Self {
-        path.map_or_default(crate::persist::load)
+        path.map_or_default(crate::app::persist::load)
     }
 
     fn write(&self, path: &Path) -> std::io::Result<()> {
@@ -211,20 +211,20 @@ impl AppSettings {
         }
         if let Some(path) = Self::path() {
             let settings = after.clone();
-            crate::persist::save_in_background(cx, path, move |path| settings.write(path));
+            crate::app::persist::save_in_background(cx, path, move |path| settings.write(path));
         }
         if before.theme != after.theme {
             // Windows may be mid-update (the change came from a click); restyle afterwards.
             cx.defer(|cx| {
                 for handle in cx.windows() {
                     let _ = handle.update(cx, |_, window, cx| {
-                        crate::theme::sync_with_window(window, cx);
+                        crate::app::theme::sync_with_window(window, cx);
                     });
                 }
             });
         }
         if before.code_colors != after.code_colors {
-            crate::theme::apply_code_colors(cx);
+            crate::app::theme::apply_code_colors(cx);
         }
         if before.text_size != after.text_size {
             apply_text_size(cx);
@@ -273,8 +273,8 @@ pub fn apply_pi_program(cx: &mut App) {
         .pi_program
         .clone()
         .filter(|path| !path.trim().is_empty());
-    let program = configured.map_or_else(crate::config::default_pi_program, PathBuf::from);
-    cx.global_mut::<crate::config::AppConfig>().pi_program = program;
+    let program = configured.map_or_else(crate::app::config::default_pi_program, PathBuf::from);
+    cx.global_mut::<crate::app::config::AppConfig>().pi_program = program;
 }
 
 #[cfg(test)]

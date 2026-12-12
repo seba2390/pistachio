@@ -27,7 +27,7 @@ impl ThinkingNotes {
     }
 
     pub fn load(path: Option<&Path>) -> Self {
-        path.map_or_default(crate::persist::load)
+        path.map_or_default(crate::app::persist::load)
     }
 
     /// Whether `model` of `provider` still thinks with thinking off.
@@ -53,7 +53,7 @@ impl ThinkingNotes {
             return;
         };
         let after = notes.clone();
-        crate::persist::save_in_background(cx, path, move |path| {
+        crate::app::persist::save_in_background(cx, path, move |path| {
             if let Some(dir) = path.parent() {
                 std::fs::create_dir_all(dir)?;
             }

@@ -9,7 +9,7 @@ use pi_rpc::protocol::{ImageContent, ThinkingLevel};
 use transcript::{BashItem, BashStatus, ItemKind, NoticeKind, RunStatus};
 
 use super::{Lifecycle, PiSession, SessionEvent};
-use crate::config::AppConfig;
+use crate::app::config::AppConfig;
 
 /// A session on the fake pi, and what it emitted so far.
 struct Fake {
@@ -228,9 +228,9 @@ async fn a_started_prompt_is_not_given_back(cx: &mut TestAppContext) {
 #[gpui_kit::test]
 async fn a_refused_first_prompt_does_not_name_the_conversation(cx: &mut TestAppContext) {
     cx.update(|cx| {
-        cx.set_global(crate::app_settings::AppSettings {
+        cx.set_global(crate::app::settings::AppSettings {
             auto_names: true,
-            ..crate::app_settings::AppSettings::default()
+            ..crate::app::settings::AppSettings::default()
         });
     });
     let fake = Fake::ready(cx).await;

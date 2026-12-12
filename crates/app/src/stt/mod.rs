@@ -17,7 +17,7 @@ use std::time::Duration;
 use gpui_kit::App;
 use serde::{Deserialize, Serialize};
 
-use crate::app_settings::AppSettings;
+use crate::app::settings::AppSettings;
 
 pub fn init(cx: &mut App) {
     models::init(cx);

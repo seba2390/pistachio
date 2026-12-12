@@ -123,7 +123,7 @@ pub(super) fn session_options(
 /// The optional Code tools turned on in Settings → Tools (see
 /// [`pi_config::tools::OPTIONAL_CODE_TOOLS`]).
 pub(crate) fn code_tools(cx: &gpui_kit::App) -> Vec<String> {
-    cx.try_global::<crate::app_settings::AppSettings>()
+    cx.try_global::<crate::app::settings::AppSettings>()
         .map_or_else(Vec::new, |settings| settings.code_tools.clone())
 }
 
@@ -153,7 +153,7 @@ pub(crate) fn optional_tool_args(tools: &[String], options: &mut SpawnOptions) {
 
 /// Whether `request_user_help` is switched on in Settings → Tools (see [`sandbox::help`]).
 pub(crate) fn help_tool(cx: &gpui_kit::App) -> bool {
-    cx.try_global::<crate::app_settings::AppSettings>()
+    cx.try_global::<crate::app::settings::AppSettings>()
         .is_none_or(|settings| settings.help_tool)
 }
 

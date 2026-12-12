@@ -221,7 +221,7 @@ impl Projects {
             return;
         };
         let path = store.folder(&project.id).join(projects::FILE);
-        crate::persist::save_in_background(cx, path, move |_| store.save(&project));
+        crate::app::persist::save_in_background(cx, path, move |_| store.save(&project));
     }
 }
 

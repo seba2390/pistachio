@@ -27,7 +27,7 @@ pub(super) fn page() -> SettingPage {
         )
         .group(SettingGroup::new().title("Parser").item(
             SettingItem::render(|_, _, cx| {
-                crate::online::refresh(cx);
+                crate::app::online::refresh(cx);
                 rows(cx)
             })
             .keywords([
@@ -124,7 +124,7 @@ impl Action {
             Self::Use => {
                 document_parsers(cx).update(cx, |parsers, cx| parsers.choose(parser, cx));
             }
-            Self::Update => crate::online::when_online(window, cx, move |_, cx| {
+            Self::Update => crate::app::online::when_online(window, cx, move |_, cx| {
                 document_parsers(cx).update(cx, |parsers, cx| parsers.install(parser, cx));
             }),
             Self::Cancel => {
@@ -462,8 +462,8 @@ mod tests {
     use pretty_assertions::assert_eq;
 
     use super::{Action, Parser, details, existing, size_label, state};
-    use crate::app_settings::AppSettings;
-    use crate::config::AppConfig;
+    use crate::app::config::AppConfig;
+    use crate::app::settings::AppSettings;
     use crate::settings::view::SettingsView;
     use widgets::dialog::testing as dialog;
 

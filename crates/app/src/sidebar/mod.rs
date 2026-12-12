@@ -26,8 +26,8 @@ use gpui_kit::*;
 use pi_sessions::{Mode, SessionSummary};
 use remote::HostId;
 
-use crate::config::{AppConfig, RECENT_FOLDERS, RecentFolders};
-use crate::ui_state::UiState;
+use crate::app::config::{AppConfig, RECENT_FOLDERS, RecentFolders};
+use crate::app::ui_state::UiState;
 use widgets::QuietButton as _;
 use widgets::theme::palette;
 use widgets::{AppIcon, TOP_BAR_HEIGHT, TRAFFIC_LIGHT_INSET, WindowDrag};
@@ -780,7 +780,7 @@ impl Sidebar {
                 sessions.retain(|session| !this.trashing.contains(&session.path));
                 this.sessions = sessions;
                 if !this.loaded {
-                    crate::perf::phase("sessions_listed");
+                    crate::app::perf::phase("sessions_listed");
                 }
                 this.loaded = true;
                 this.start_typing(cx);
@@ -871,7 +871,7 @@ impl Sidebar {
     }
 
     fn toggle_host(&mut self, host: &HostId, cx: &mut Context<Self>) {
-        let key = crate::ui_state::remote_key(&host.0, None);
+        let key = crate::app::ui_state::remote_key(&host.0, None);
         self.toggle_folder(&key, cx);
     }
 
@@ -1003,21 +1003,21 @@ impl Sidebar {
                 Some(Mode::Chat),
                 "Chat",
                 AppIcon::MessageSquare,
-                crate::actions::CHAT_MODE_KEYS,
+                crate::app::actions::CHAT_MODE_KEYS,
                 cx,
             ))
             .child(tab(
                 Some(Mode::Code),
                 "Code",
                 AppIcon::CodeXml,
-                crate::actions::CODE_MODE_KEYS,
+                crate::app::actions::CODE_MODE_KEYS,
                 cx,
             ))
             .child(tab(
                 None,
                 "Projects",
                 AppIcon::Package,
-                crate::actions::PROJECTS_KEYS,
+                crate::app::actions::PROJECTS_KEYS,
                 cx,
             ))
     }
@@ -1299,7 +1299,7 @@ impl Sidebar {
         let collapsed = cx.default_global::<UiState>().collapsed.clone();
         for (host, label, status, sessions) in remote {
             let host_open =
-                searching || !collapsed.contains(&crate::ui_state::remote_key(&host.0, None));
+                searching || !collapsed.contains(&crate::app::ui_state::remote_key(&host.0, None));
             list = list.child(rows::host_row(
                 &host,
                 label,
@@ -1334,7 +1334,7 @@ impl Sidebar {
             // Remote paths are never shortened with this computer's home folder.
             let labels = folder_labels(groups.iter().map(|group| group.cwd), None);
             for (group, folder_label) in groups.into_iter().zip(labels) {
-                let key = crate::ui_state::remote_key(&host.0, Some(group.cwd));
+                let key = crate::app::ui_state::remote_key(&host.0, Some(group.cwd));
                 let open = searching || !collapsed.contains(&key);
                 list = list.child(rows::folder_row(
                     group.cwd,
@@ -1431,7 +1431,7 @@ fn bucket(modified: SystemTime, now: SystemTime) -> &'static str {
 
 impl Render for Sidebar {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let _timer = crate::perf::render("sidebar");
+        let _timer = crate::app::perf::render("sidebar");
         let colors = palette(cx);
         let new_label = match self.mode {
             Mode::Chat => "New chat",

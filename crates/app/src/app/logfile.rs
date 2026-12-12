@@ -252,7 +252,7 @@ fn other_homes(text: &str) -> String {
 fn timestamp(time: SystemTime) -> String {
     let since = time.duration_since(UNIX_EPOCH).unwrap_or_default();
     let seconds = since.as_secs();
-    let (year, month, day) = crate::crash::civil_from_days(seconds / 86_400);
+    let (year, month, day) = crate::app::crash::civil_from_days(seconds / 86_400);
     let rest = seconds % 86_400;
     format!(
         "{year:04}-{month:02}-{day:02} {:02}:{:02}:{:02}.{:03}Z",
@@ -450,7 +450,7 @@ impl Writer {
             timestamp(SystemTime::now()),
             updates::CURRENT_VERSION,
             system(),
-            crate::crash::installed(),
+            crate::app::crash::installed(),
             std::process::id(),
         );
         self.write(&header);
@@ -533,7 +533,7 @@ fn system() -> String {
         "windows" => "Windows",
         other => other,
     };
-    match crate::crash::os_version() {
+    match crate::app::crash::os_version() {
         Some(version) => format!("{os} {version} ({})", std::env::consts::ARCH),
         None => format!("{os} ({})", std::env::consts::ARCH),
     }

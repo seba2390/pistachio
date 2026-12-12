@@ -23,7 +23,7 @@ use term::{
 
 use self::grid::{CellMetrics, GridGeometry, PaintStyle};
 use self::input::{KeyAction, ReportButton, ReportKind, TERMINAL_CONTEXT};
-use crate::config::AppConfig;
+use crate::app::config::AppConfig;
 use widgets::QuietButton as _;
 
 /// Height of the panel's header strip.
@@ -623,7 +623,7 @@ impl Focusable for TerminalPanel {
 
 impl Render for TerminalPanel {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let _timer = crate::perf::render("terminal");
+        let _timer = crate::app::perf::render("terminal");
         let header = self.render_header(cx);
         let grid = self.render_grid(window, cx);
         let theme = cx.theme();
@@ -788,7 +788,7 @@ mod tests {
         cx.update(|cx| {
             gpui_kit::component::init(cx);
             super::init(cx);
-            cx.set_global(crate::config::AppConfig::for_tests("pi".into()));
+            cx.set_global(crate::app::config::AppConfig::for_tests("pi".into()));
         });
         let dir = std::env::temp_dir();
         let (panel, cx) = cx.add_window_view(|window, cx| {

@@ -61,7 +61,9 @@ pub(super) fn update_pi_startup(cx: &mut App, f: impl FnOnce(&mut StartupDefault
         return;
     };
     let defaults = state.defaults.clone();
-    crate::persist::save_in_background(cx, path, move |path| write_pi_settings(path, &defaults));
+    crate::app::persist::save_in_background(cx, path, move |path| {
+        write_pi_settings(path, &defaults)
+    });
 }
 
 fn write_pi_settings(path: &Path, defaults: &StartupDefaults) -> std::io::Result<()> {

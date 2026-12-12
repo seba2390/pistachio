@@ -134,7 +134,7 @@ impl AppConfig {
 
     /// The navigation benchmark needs marked controls and no reopened session.
     fn with_bench(mut self) -> Self {
-        if crate::perf::bench::requested() {
+        if crate::app::perf::bench::requested() {
             widgets::marks::enable();
             self.open_at_startup.push("bench".to_owned());
         }

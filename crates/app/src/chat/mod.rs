@@ -1169,7 +1169,7 @@ impl ChatView {
 
     fn render_empty(&self, cx: &mut Context<Self>) -> impl IntoElement + use<> {
         let session = self.session.read(cx);
-        let home = cx.global::<crate::config::AppConfig>().home.clone();
+        let home = cx.global::<crate::app::config::AppConfig>().home.clone();
         let chat = session.mode() == pi_sessions::Mode::Chat;
         let (headline, subtitle) = if chat {
             (
@@ -1347,7 +1347,7 @@ impl ChatView {
 
 impl Render for ChatView {
     fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let _timer = crate::perf::render("chat");
+        let _timer = crate::app::perf::render("chat");
         let is_empty = self.session.read(cx).is_empty() && !self.session.read(cx).shows_working();
         let weak = cx.weak_entity();
         let background = cx.theme().background;
@@ -1399,7 +1399,7 @@ impl Render for ChatView {
                             "transcript",
                             self.scroller.clone(),
                             move |index, window, cx| {
-                                let _timer = crate::perf::render("chat_row");
+                                let _timer = crate::app::perf::render("chat_row");
                                 rows::render_row(&weak, index, window, cx)
                             },
                         )

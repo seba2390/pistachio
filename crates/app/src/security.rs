@@ -11,7 +11,7 @@ use std::path::{Path, PathBuf};
 use gpui_kit::*;
 use sandbox::{Settings, Status};
 
-use crate::config::AppConfig;
+use crate::app::config::AppConfig;
 
 /// pi's `defaultProjectTrust`: what it does with a project's `.pi` files without a saved decision.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
@@ -203,7 +203,9 @@ impl Security {
         }
         let (settings, dir) = (self.settings.clone(), self.dir.clone());
         self.error = None;
-        crate::persist::save_in_background(cx, Settings::path(&dir), move |_| settings.save(&dir));
+        crate::app::persist::save_in_background(cx, Settings::path(&dir), move |_| {
+            settings.save(&dir)
+        });
         cx.notify();
     }
 

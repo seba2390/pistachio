@@ -26,8 +26,8 @@ use serde::{Deserialize, Serialize};
 use titles::local::Arch;
 use titles::print::Invocation;
 
-use crate::app_settings::AppSettings;
-use crate::config::AppConfig;
+use crate::app::config::AppConfig;
+use crate::app::settings::AppSettings;
 use crate::model_store::{ModelStore, StoreEvent};
 use shell_env::ChildEnv;
 
@@ -257,7 +257,7 @@ pub async fn run(job: Job) -> Option<String> {
 #[cfg(test)]
 mod tests {
     use super::{Namer, PiLaunch};
-    use crate::config::AppConfig;
+    use crate::app::config::AppConfig;
     use std::path::PathBuf;
 
     #[test]

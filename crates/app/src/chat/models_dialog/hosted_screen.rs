@@ -875,7 +875,7 @@ impl ModelsDialog {
             };
             (picks, models.is_busy(cx), models.error(cx))
         };
-        crate::online::refresh(cx);
+        crate::app::online::refresh(cx);
         let body = if picks.is_empty() {
             label(
                 format!("No model Pistachio knows runs well enough on {place}."),

@@ -25,9 +25,9 @@ use super::web_search::{
     load_web_search, offer_searxng, update_web, web_config,
 };
 use super::{local_search, web_advanced};
-use crate::app_settings::{AppSettings, TextSize, ThemeChoice};
+use crate::app::config::AppConfig;
+use crate::app::settings::{AppSettings, TextSize, ThemeChoice};
 use crate::chat::models_dialog::Open as ModelsOpen;
-use crate::config::AppConfig;
 use crate::document_parsers::{DocumentParsers, document_parsers};
 use crate::remote_ui::SavedHostAction;
 use crate::search_server::{SearchServerEvent, search_server};
@@ -536,7 +536,7 @@ impl SettingsView {
                                 |cx| cx.global::<AppSettings>().keep_log,
                                 |on, cx| {
                                     AppSettings::update(cx, |s| s.keep_log = on);
-                                    crate::logfile::set_enabled(on);
+                                    crate::app::logfile::set_enabled(on);
                                 },
                             ),
                         )
@@ -548,8 +548,9 @@ impl SettingsView {
                         ),
                     )
                     .item(SettingItem::render(|_, _, cx| {
-                        let shown = crate::logfile::path()
-                            .map_or_else(String::new, |path| crate::logfile::shown_path(&path));
+                        let shown = crate::app::logfile::path().map_or_else(String::new, |path| {
+                            crate::app::logfile::shown_path(&path)
+                        });
                         h_flex()
                             .w_full()
                             .gap_2()
@@ -564,9 +565,9 @@ impl SettingsView {
                             .child(
                                 Button::new("show-log-file")
                                     .small()
-                                    .label(crate::logfile::SHOW_LABEL)
+                                    .label(crate::app::logfile::SHOW_LABEL)
                                     .disabled(!cx.global::<AppSettings>().keep_log)
-                                    .on_click(|_, _, cx| crate::logfile::reveal(cx)),
+                                    .on_click(|_, _, cx| crate::app::logfile::reveal(cx)),
                             )
                     })),
             )
@@ -952,7 +953,7 @@ impl SettingsView {
                 SettingGroup::new()
                     .title("Models")
                     .item(SettingItem::render(|_, _, cx| {
-                        crate::online::refresh(cx);
+                        crate::app::online::refresh(cx);
                         crate::stt::ui::settings_model_rows(cx)
                     })),
             )
@@ -1005,7 +1006,7 @@ impl SettingsView {
 
 impl Render for SettingsView {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let _timer = crate::perf::render("settings");
+        let _timer = crate::app::perf::render("settings");
         let weak = cx.weak_entity();
         // No background: the π signs are behind it.
         div().size_full().child(
@@ -1108,7 +1109,7 @@ fn naming_page(cx: &App) -> SettingPage {
                      once from Hugging Face; nothing ships with the app.",
                 )
                 .item(SettingItem::render(|_, _, cx| {
-                    crate::online::refresh(cx);
+                    crate::app::online::refresh(cx);
                     crate::naming::ui::settings_model_rows(cx)
                 })),
         )
