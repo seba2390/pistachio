@@ -15,11 +15,11 @@ use pi_config::server::{self, KNOWN_SERVERS, Kind, KnownServer, Lookup, THIS_DEV
 
 use super::start_screen::{Back, available, grid};
 use super::{ModelsDialog, card, label, probe};
-use crate::devices;
+use crate::hosts::devices;
+use crate::hosts::ui::{AddHost, AddHostEvent};
 use crate::models::device::{DeviceModels, DeviceModelsEvent};
 use crate::models::local::{LocalModels, Scan as Machine, Status};
 use crate::pi::place::PiPlace;
-use crate::remote_ui::{AddHost, AddHostEvent};
 use crate::ui::download::download_and_run_button;
 use local_models::hardware::Accel;
 use local_models::{Choice, Suggestion};

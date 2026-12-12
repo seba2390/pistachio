@@ -11,9 +11,9 @@ use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
 use remote::fileshare::{FileshareSettings, FileshareStatus};
 
-use crate::devices::{self, Device};
+use crate::hosts::devices::{self, Device};
+use crate::hosts::ui::{AddHost, AddHostEvent};
 use crate::projects::hosted::{self, Server};
-use crate::remote_ui::{AddHost, AddHostEvent};
 use crate::ui::devices::{choice_card, device_list, host_detail};
 use widgets::{AppIcon, FadingText, QuietButton as _};
 

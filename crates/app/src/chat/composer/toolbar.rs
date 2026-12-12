@@ -268,7 +268,7 @@ impl Composer {
             None => ("This computer".to_owned(), None),
         };
         let tooltip: SharedString = match &status {
-            Some(status) => format!("{label}: {}", crate::remote_ui::status_text(status)).into(),
+            Some(status) => format!("{label}: {}", crate::hosts::ui::status_text(status)).into(),
             None => "Runs on this computer".into(),
         };
         // Key the menu by hosts and statuses so its dots are never stale.
@@ -283,7 +283,7 @@ impl Composer {
             .child(
                 h_flex()
                     .gap_1p5()
-                    .child(crate::remote_ui::status_dot(status.as_ref(), cx))
+                    .child(crate::hosts::ui::status_dot(status.as_ref(), cx))
                     .child(FadingText::new(label)),
             )
             .accessibility_label(tooltip.clone())

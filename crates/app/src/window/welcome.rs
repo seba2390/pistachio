@@ -292,7 +292,7 @@ fn welcome_menu(
             component::menu::PopupMenuItem::element(move |_, cx| {
                 h_flex()
                     .gap_2()
-                    .child(crate::remote_ui::status_dot(Some(&status), cx))
+                    .child(crate::hosts::ui::status_dot(Some(&status), cx))
                     .child(label.clone())
             })
             .on_click(move |_, window, cx| {

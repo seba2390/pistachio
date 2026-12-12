@@ -8,8 +8,8 @@ use gpui_kit::component::{ActiveTheme as _, Icon, IconName, Sizable as _, h_flex
 use gpui_kit::*;
 
 use super::view::{SettingsEvent, SettingsView};
+use crate::hosts::ui::SavedHostAction;
 use crate::projects::file_servers::{FileServers, Look, Place, projects_at, summary};
-use crate::remote_ui::SavedHostAction;
 use widgets::{AppIcon, FadingText, QuietButton as _};
 
 pub(super) fn page(weak: &WeakEntity<SettingsView>) -> SettingPage {

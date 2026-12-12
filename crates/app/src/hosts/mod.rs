@@ -5,6 +5,12 @@
 //! `remote` crate), so every later command, including the pi process itself, reuses it. All
 //! ssh calls block, so they run on the background executor; the UI only reads [`HostStatus`]
 //! and the cached session lists.
+//!
+//! The dialogs and Settings cards for SSH connections are in [`ui`]; [`devices`] says which saved
+//! host a model server runs on.
+
+pub mod devices;
+pub mod ui;
 
 use std::collections::{HashMap, HashSet, VecDeque};
 use std::path::PathBuf;
@@ -1231,7 +1237,7 @@ mod tests {
         };
         let ssh = remote::Ssh::new(remote::Target::Alias { alias });
         ssh.connect(false).expect("connect");
-        let script = include_str!("../../pi-rpc/tests/fake_pi.py");
+        let script = include_str!("../../../pi-rpc/tests/fake_pi.py");
         let argv = ["python3", "-u", "-c", script, "--mode", "rpc"].map(str::to_owned);
         let (program, args) = ssh.command(Some("~"), &argv);
         let mut options = pi_rpc::SpawnOptions::new(std::env::temp_dir());

@@ -9,7 +9,7 @@ use gpui_kit::component::{ActiveTheme as _, Icon, IconName, Sizable as _, h_flex
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
 
-use crate::devices::Device;
+use crate::hosts::devices::Device;
 use widgets::{AppIcon, FadingText, QuietButton as _};
 
 /// What a row of the list does when clicked.

@@ -1261,7 +1261,7 @@ impl ChatView {
                 .rounded_lg()
                 .border_1()
                 .border_color(border)
-                .child(crate::remote_ui::status_dot(Some(&status), cx))
+                .child(crate::hosts::ui::status_dot(Some(&status), cx))
                 .child(
                     div()
                         .flex_1()

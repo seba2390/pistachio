@@ -1193,7 +1193,7 @@ fn device_menu(
                         .min_w_0()
                         .max_w(px(FOLDER_MENU_WIDTH - 64.))
                         .gap_2()
-                        .child(crate::remote_ui::status_dot(status.as_ref(), cx))
+                        .child(crate::hosts::ui::status_dot(status.as_ref(), cx))
                         .child(
                             div()
                                 .flex_none()

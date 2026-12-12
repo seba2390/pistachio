@@ -1484,7 +1484,7 @@ pub fn host_row(
     );
     let key = host.0.clone();
     let tooltip: SharedString =
-        format!("{label}: {}", crate::remote_ui::status_text(status)).into();
+        format!("{label}: {}", crate::hosts::ui::status_text(status)).into();
     let (toggle, new_on, refresh) = (host.clone(), host.clone(), host.clone());
     let connected = status.is_connected();
     h_flex()
@@ -1525,7 +1525,7 @@ pub fn host_row(
                 .text_color(foreground)
                 .child(label),
         )
-        .child(crate::remote_ui::status_dot(Some(status), cx))
+        .child(crate::hosts::ui::status_dot(Some(status), cx))
         .child(div().flex_1())
         .child(
             div()

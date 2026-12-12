@@ -29,12 +29,12 @@ use crate::app::ui_state::{LastSession, UiState};
 use crate::chat::models_dialog::Open as ModelsOpen;
 use crate::chat::{ChatEvent, ChatView, ComposerEvent, Draft};
 use crate::hosts::HostsEvent;
-use crate::panels::{RightPanel, RightPanelEvent, RightTab, TerminalPanel, TerminalPanelEvent};
-use crate::pi::session::PiSession;
-use crate::remote_ui::{
+use crate::hosts::ui::{
     AddHost, AddHostEvent, ConnectFlow, ConnectFlowEvent, EditHost, EditHostEvent, ManageHosts,
     ManageHostsEvent, SavedHostAction,
 };
+use crate::panels::{RightPanel, RightPanelEvent, RightTab, TerminalPanel, TerminalPanelEvent};
+use crate::pi::session::PiSession;
 use crate::settings::view::{SettingsEvent, SettingsView};
 use crate::sidebar::{Activity, Sidebar, SidebarEvent};
 use remote::HostId;
@@ -331,7 +331,7 @@ impl MainWindow {
                 |this, hosts, event: &HostsEvent, window, cx| match event {
                     HostsEvent::Prompt => {
                         while let Some(prompt) = hosts.update(cx, |hosts, _| hosts.take_prompt()) {
-                            crate::remote_ui::open_prompt(prompt, window, cx);
+                            crate::hosts::ui::open_prompt(prompt, window, cx);
                         }
                     }
                     HostsEvent::Changed => this.check_pending_remote(window, cx),

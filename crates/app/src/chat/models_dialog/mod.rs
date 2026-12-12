@@ -124,7 +124,7 @@ enum Screen {
     Device(Box<DeviceScreen>),
     /// Saving another device as an SSH host; the subscription opens it once saved.
     AddDevice(
-        Entity<crate::remote_ui::AddHost>,
+        Entity<crate::hosts::ui::AddHost>,
         #[allow(dead_code)] Subscription,
     ),
     Json,
@@ -160,7 +160,7 @@ pub struct ModelsDialog {
     /// The known servers on the other device last asked for.
     other_device: Option<Scan>,
     /// One's other devices (saved SSH hosts, and where servers in the file run), once known.
-    known: Option<Vec<crate::devices::Device>>,
+    known: Option<Vec<crate::hosts::devices::Device>>,
     /// The address of another device or server.
     address: Entity<InputState>,
     /// The port of another server on this device.

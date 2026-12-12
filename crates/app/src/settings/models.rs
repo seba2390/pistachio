@@ -184,10 +184,10 @@ impl Connected {
                                 .is_some_and(|url| answering.contains(url))
                         })
                         .count();
-                    let device = crate::devices::of_provider(&saved, &provider);
+                    let device = crate::hosts::devices::of_provider(&saved, &provider);
                     let online = device
                         .and_then(|device| ssh.get(device.host.as_ref()?).cloned())
-                        .map(|ssh| crate::devices::reach(&ssh).is_ok());
+                        .map(|ssh| crate::hosts::devices::reach(&ssh).is_ok());
                     (up, online)
                 })
                 .await;
@@ -213,7 +213,7 @@ fn read(cx: &App) -> Result<ModelsFile, String> {
 
 /// Where a provider's models are: its address, and those of models that have their own.
 fn addresses(provider: &ProviderInfo) -> Vec<String> {
-    crate::devices::addresses(provider)
+    crate::hosts::devices::addresses(provider)
 }
 
 /// The providers, and the buttons to add and edit.

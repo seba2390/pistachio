@@ -1,6 +1,6 @@
 //! SSH UI: the device status dot, the add-host dialog, the connect / folder-browser dialog,
-//! the host manager, the saved connections in Settings and ssh's password / passphrase prompts. The connection logic itself lives
-//! in [`crate::hosts`] and the `remote` crate.
+//! the host manager, the saved connections in Settings and ssh's password / passphrase prompts.
+//! The connection logic itself lives in [`crate::hosts`] and the `remote` crate.
 
 mod add_host;
 mod connect;
