@@ -1,6 +1,10 @@
 //! Projects in the window: making, renaming and trashing them, starting a conversation in one,
 //! and moving conversations in and out (see [`crate::projects`]).
 
+pub mod link_invite;
+pub mod members;
+pub mod settings;
+
 use std::path::{Path, PathBuf};
 
 use gpui_kit::component::button::{Button, ButtonVariants as _};
@@ -12,11 +16,11 @@ use pi_sessions::Mode;
 
 use super::MainWindow;
 use super::focus_chat;
-use super::new_project::{NewProjectEvent, NewProjectPage};
 use crate::app::config::AppConfig;
 use crate::chat::ChatView;
 use crate::projects::Projects;
 use crate::projects::google::Google;
+use crate::projects::ui::new_project::{NewProjectEvent, NewProjectPage};
 use widgets::dialog::{on_submit, open_form_dialog};
 
 impl MainWindow {
@@ -24,7 +28,7 @@ impl MainWindow {
     /// "Host file sharing locally" on the New project page: the device the project's files are
     /// kept on. Once file sharing runs there, the page makes the project.
     fn open_fileshare_dialog(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        use super::fileshare_dialog::{FileshareDialog, FileshareDialogEvent};
+        use crate::projects::ui::fileshare_dialog::{FileshareDialog, FileshareDialogEvent};
         let dialog = cx.new(FileshareDialog::new);
         self.dialog_subscription = Some(cx.subscribe_in(
             &dialog,

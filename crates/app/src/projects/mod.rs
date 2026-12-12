@@ -12,6 +12,7 @@ pub mod files;
 pub mod google;
 pub mod hosted;
 pub mod shared;
+pub mod ui;
 
 use std::path::{Path, PathBuf};
 

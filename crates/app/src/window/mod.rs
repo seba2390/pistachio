@@ -45,16 +45,11 @@ use widgets::{AppIcon, TOP_BAR_HEIGHT, TRAFFIC_LIGHT_INSET, WindowDrag};
 mod chats;
 mod drafts;
 mod files;
-mod fileshare_dialog;
 mod header;
 mod hosts;
-mod link_invite;
-mod members;
-mod new_project;
 mod pages;
 mod panels;
 mod pi_setup;
-mod project_settings;
 mod projects;
 mod sessions;
 mod side;
@@ -217,7 +212,10 @@ pub struct MainWindow {
     /// The Settings page, shown in the chat column while set.
     settings: Option<(Entity<SettingsView>, Subscription)>,
     /// The New project page, shown in the chat column while set.
-    new_project: Option<(Entity<new_project::NewProjectPage>, Subscription)>,
+    new_project: Option<(
+        Entity<crate::projects::ui::new_project::NewProjectPage>,
+        Subscription,
+    )>,
     /// Set while pi restarts for the Skills page, so showing the new chat keeps the page.
     keep_skills: bool,
     /// The welcome screen is showing (no session open yet; `chat` is an idle placeholder).

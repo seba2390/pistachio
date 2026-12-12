@@ -16,9 +16,9 @@ use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
 use projects::shared::{Access, Member};
 
-use super::MainWindow;
 use crate::projects::Projects;
 use crate::projects::shared;
+use crate::window::MainWindow;
 use widgets::QuietButton as _;
 use widgets::dialog::open_form_dialog;
 
@@ -364,7 +364,7 @@ fn take_addresses(invite: &mut Invite, text: &str, all: bool) -> String {
 impl MainWindow {
     /// The invite dialog of shared project `id`: addresses become chips as they are typed,
     /// the access they get is beside them, and the members are below.
-    pub(super) fn prompt_invite(
+    pub(in crate::window) fn prompt_invite(
         &mut self,
         id: String,
         window: &mut Window,

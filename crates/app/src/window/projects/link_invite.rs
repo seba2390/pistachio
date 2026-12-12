@@ -12,9 +12,9 @@ use gpui_kit::component::{ActiveTheme as _, Disableable as _, Icon, h_flex, v_fl
 use gpui_kit::*;
 use projects::shared::Access;
 
-use super::MainWindow;
 use super::members::{MenuLook, access_menu, member_list};
 use crate::projects::Projects;
+use crate::window::MainWindow;
 use widgets::dialog::open_form_dialog;
 use widgets::{AppIcon, CopyButton, FadingText};
 

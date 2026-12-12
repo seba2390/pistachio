@@ -8,9 +8,9 @@ use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
 use projects::Sharing;
 
-use super::MainWindow;
 use super::members::member_list;
 use crate::projects::Projects;
+use crate::window::MainWindow;
 use widgets::dialog::{on_submit, open_form_dialog};
 
 /// The ways a project can take files and conversations in by itself, as the segments show them:
@@ -27,7 +27,7 @@ fn segment_label(sharing: Sharing, shared: bool) -> &'static str {
 
 impl MainWindow {
     /// The settings dialog of project `id`.
-    pub(super) fn open_project_settings(
+    pub(in crate::window) fn open_project_settings(
         &mut self,
         id: String,
         window: &mut Window,
