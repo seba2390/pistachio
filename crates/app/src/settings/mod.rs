@@ -7,7 +7,6 @@ mod documents;
 mod file_sharing;
 mod local_search;
 mod models;
-mod pi_startup;
 mod security;
 mod tools;
 pub mod view;

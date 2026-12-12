@@ -27,10 +27,10 @@ use crate::app::config::AppConfig;
 use crate::app::settings::AppSettings;
 use crate::app::ui_state::{LastSession, UiState};
 use crate::chat::models_dialog::Open as ModelsOpen;
-use crate::chat::session::PiSession;
 use crate::chat::{ChatEvent, ChatView, ComposerEvent, Draft};
 use crate::hosts::HostsEvent;
 use crate::panels::{RightPanel, RightPanelEvent, RightTab, TerminalPanel, TerminalPanelEvent};
+use crate::pi::session::PiSession;
 use crate::remote_ui::{
     AddHost, AddHostEvent, ConnectFlow, ConnectFlowEvent, EditHost, EditHostEvent, ManageHosts,
     ManageHostsEvent, SavedHostAction,
@@ -265,7 +265,7 @@ impl MainWindow {
         let chat = cx.new(|cx| ChatView::idle(cwd.clone(), mode, window, cx));
         let right_panel = cx.new(|cx| RightPanel::new(cwd, window, cx));
         let chat_subscription = cx.subscribe_in(&chat, window, Self::on_chat_event);
-        let document_parsers = crate::document_parsers::document_parsers(cx);
+        let document_parsers = crate::pi::document_parsers::document_parsers(cx);
         let (image_models, image_engines) =
             crate::imaging::try_imaging(cx).map_or((None, None), |imaging| {
                 let imaging = imaging.read(cx);
@@ -305,17 +305,17 @@ impl MainWindow {
                 },
             ),
             cx.subscribe_in(
-                &crate::search_server::search_server(cx),
+                &crate::pi::search_server::search_server(cx),
                 window,
-                |_, _, event: &crate::search_server::SearchServerEvent, window, cx| {
-                    crate::search_server::notify(event, window, cx);
+                |_, _, event: &crate::pi::search_server::SearchServerEvent, window, cx| {
+                    crate::pi::search_server::notify(event, window, cx);
                 },
             ),
             cx.subscribe_in(
                 &document_parsers,
                 window,
-                |_, _, event: &crate::document_parsers::DocumentParsersEvent, window, cx| {
-                    crate::document_parsers::notify(event, window, cx);
+                |_, _, event: &crate::pi::document_parsers::DocumentParsersEvent, window, cx| {
+                    crate::pi::document_parsers::notify(event, window, cx);
                 },
             ),
             cx.subscribe_in(

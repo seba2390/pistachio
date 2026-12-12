@@ -23,9 +23,9 @@ use pi_sessions::prompt;
 use transcript::rate::{RateMeter, RateView};
 use transcript::{BashStatus, InFlight, NoticeKind, RunStatus, Transcript};
 
-use super::queued::QueuedPrompts;
-use super::recall::{Recall, Snapshot};
 use crate::app::config::AppConfig;
+use crate::pi::queued::QueuedPrompts;
+use crate::pi::recall::{Recall, Snapshot};
 use shell_env::ChildEnv;
 
 mod branches;
@@ -268,7 +268,7 @@ pub struct PiSession {
     _event_pump: Task<()>,
     /// The resumed session's history as read from its file, shown until pi answers.
     preview: Preview,
-    /// What the composer shows before pi answers (see [`crate::chat::recall`]).
+    /// What the composer shows before pi answers (see [`crate::pi::recall`]).
     early: Early,
     _preview_task: Task<()>,
     /// Where automatic naming is (see [`crate::naming`]).
@@ -280,7 +280,7 @@ pub struct PiSession {
 }
 
 /// Extension statuses the composer shows, remembered with the conversation (see
-/// [`crate::chat::recall`]).
+/// [`crate::pi::recall`]).
 const RECALLED_STATUS: [&str; 2] = [deepsearch::STATUS_KEY, deepsearch::EFFORT_KEY];
 
 /// Session files up to this size are read as the conversation opens (a few milliseconds),
@@ -627,7 +627,7 @@ impl PiSession {
 
     /// The tokens-per-second pill's content at `now`.
     pub fn token_rate(&self, now: Instant, cx: &gpui_kit::App) -> Option<RateView> {
-        let rates = cx.try_global::<super::token_rate::TokenRates>()?;
+        let rates = cx.try_global::<crate::pi::token_rates::TokenRates>()?;
         self.rate.view(now, &rates.0)
     }
 
@@ -821,7 +821,7 @@ impl PiSession {
         let previous = self.web_mode();
         self.show_web_mode(mode, cx);
         if mode != WebMode::Off {
-            crate::search_server::start_if_used(cx);
+            crate::pi::search_server::start_if_used(cx);
         }
         let command = format!("/{} {}", deepsearch::COMMAND, mode.as_str());
         cx.spawn(async move |this, cx| {

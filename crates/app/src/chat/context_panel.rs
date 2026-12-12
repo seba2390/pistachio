@@ -11,7 +11,7 @@ use gpui_kit::*;
 use pi_rpc::protocol::SessionStats;
 use transcript::{ContextEstimate, format_tokens};
 
-use super::session::PiSession;
+use crate::pi::session::PiSession;
 
 /// One row of the breakdown.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

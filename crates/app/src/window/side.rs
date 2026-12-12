@@ -1,7 +1,7 @@
 //! The side chat: a second conversation in its own column, to the right of the visible one,
 //! that starts with everything that one holds at that moment, also while it works (the tab on
 //! the chat's right edge, `/side`, ⌘⇧N). Its session is written by
-//! [`PiSession::side_chat`](crate::chat::session::PiSession::side_chat); after that it is an
+//! [`PiSession::side_chat`](crate::pi::session::PiSession::side_chat); after that it is an
 //! ordinary session of its own, listed under the original in the sidebar.
 
 use gpui_kit::component::button::Button;
@@ -14,8 +14,8 @@ use gpui_kit::*;
 
 use super::{MainWindow, focus_chat, full, keeps_working, session_key, set_draft, take_draft};
 use crate::app::actions::OpenSideChat;
-use crate::chat::session::SideChatStart;
 use crate::chat::{ChatEvent, ChatView, ComposerEvent};
+use crate::pi::session::SideChatStart;
 use widgets::{AppIcon, QuietButton as _, TOP_BAR_HEIGHT};
 
 /// The chat in the side column.

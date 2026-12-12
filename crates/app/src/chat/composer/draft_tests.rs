@@ -444,7 +444,7 @@ fn long_text_is_shortened(cx: &mut TestAppContext) {
         act(&composer, cx, |composer, window, cx| {
             composer.set_text("What about 12345?", window, cx);
             composer.attach_paths(vec![path.clone()], cx);
-            let parsers = crate::document_parsers::document_parsers(cx);
+            let parsers = crate::pi::document_parsers::document_parsers(cx);
             parsers.update(cx, |parsers, cx| parsers.set_whole_text(limit, cx));
         });
         settle(&composer, cx);

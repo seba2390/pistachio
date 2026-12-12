@@ -10,7 +10,7 @@ use gpui_kit::*;
 use transcript::{ItemKind, TranscriptItem};
 
 use super::ChatView;
-use super::session::PiSession;
+use crate::pi::session::PiSession;
 use widgets::MessageScrollerState;
 use widgets::theme::palette;
 

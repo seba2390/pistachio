@@ -1,16 +1,15 @@
 //! The tokens-per-second pill at the top of the chat: while a reply streams, a line of its rate
 //! over the last seconds and the rate now; when it ends, the exact figure, in gray, for a few
 //! seconds. It slides down from under the top bar and back up. The measuring is in
-//! [`transcript::rate`]; what it learns about each model is kept in
-//! `<agent dir>/pistachio/token-rates.json`.
+//! [`transcript::rate`]; what it learns about each model is kept by
+//! [`crate::pi::token_rates`].
 
-use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
 
 use gpui_kit::component::tooltip::Tooltip;
 use gpui_kit::component::{ActiveTheme as _, h_flex};
 use gpui_kit::*;
-use transcript::rate::{Accuracy, HISTORY_LEN, History, RateCalibration, RateView};
+use transcript::rate::{Accuracy, HISTORY_LEN, History, RateView};
 
 use widgets::theme::palette;
 
@@ -24,42 +23,6 @@ const TRAVEL: f32 = 38.;
 const LINE: Size<Pixels> = size(px(60.), px(14.));
 /// How quickly the line's vertical range follows the rate (the time to get most of the way).
 const RANGE_EASE: Duration = Duration::from_millis(350);
-
-/// What the app has learned about each model's replies.
-#[derive(Default)]
-pub struct TokenRates(pub RateCalibration);
-
-impl Global for TokenRates {}
-
-impl TokenRates {
-    pub fn path() -> Option<PathBuf> {
-        if cfg!(test) {
-            return None;
-        }
-        pi_sessions::app_dir().map(|dir| dir.join("token-rates.json"))
-    }
-
-    pub fn load(path: Option<&Path>) -> Self {
-        Self(path.map_or_default(crate::app::persist::load))
-    }
-
-    /// Saves it in the background.
-    pub fn save(cx: &App) {
-        let Some(path) = Self::path() else { return };
-        let after = cx.global::<Self>().0.clone();
-        crate::app::persist::save_in_background(cx, path, move |path| {
-            if let Some(dir) = path.parent() {
-                std::fs::create_dir_all(dir)?;
-            }
-            let tmp = path.with_extension(format!("json.{}.tmp", std::process::id()));
-            std::fs::write(
-                &tmp,
-                serde_json::to_vec(&after).map_err(std::io::Error::other)?,
-            )?;
-            std::fs::rename(tmp, path)
-        });
-    }
-}
 
 /// The pill's state in a chat view.
 #[derive(Default)]

@@ -20,11 +20,11 @@ use transcript::{
     TranscriptItem, UserItem, WakeItem, format_duration,
 };
 
-use super::session::{AfterFork, PiSession};
 use super::{BlockKey, CONTENT_MAX_WIDTH, ChatView, markdown_view};
 use super::{files, images};
 use crate::app::config::AppConfig;
 use crate::code_highlight::{self, LineStyles, Side};
+use crate::pi::session::{AfterFork, PiSession};
 use widgets::theme::{Palette, palette};
 use widgets::{AppIcon, CopyButton, QuietButton as _};
 
@@ -1508,9 +1508,9 @@ fn sandbox_footer(tool: &ToolBlock, cx: &RowContext<'_>) -> Option<AnyElement> {
         ));
     }
     let project = cx.session.read(cx.app).cwd().to_path_buf();
-    let folders = crate::security::existing(cx.app).map_or_default(|security| {
+    let folders = crate::pi::security::existing(cx.app).map_or_default(|security| {
         let settings = &security.read(cx.app).settings;
-        crate::security::folders_to_allow(settings, &project, &paths)
+        crate::pi::security::folders_to_allow(settings, &project, &paths)
     });
     let allow = folders.into_iter().enumerate().map(|(index, offer)| {
         let label = if offer.write {
@@ -1527,8 +1527,8 @@ fn sandbox_footer(tool: &ToolBlock, cx: &RowContext<'_>) -> Option<AnyElement> {
         .outline()
         .on_click(move |_, _, cx| {
             let offer = offer.clone();
-            crate::security::security(cx).update(cx, |security, cx| {
-                security.update(cx, |settings| crate::security::allow(settings, offer));
+            crate::pi::security::security(cx).update(cx, |security, cx| {
+                security.update(cx, |settings| crate::pi::security::allow(settings, offer));
             });
         })
     });

@@ -1,6 +1,6 @@
 //! Settings → Sandboxing & Security: the sandbox the agent's tools run in (local Code sessions),
 //! what it may use (folders, the network) and which project files pi loads (its project trust).
-//! The state is [`crate::security::Security`].
+//! The state is [`crate::pi::security::Security`].
 
 use std::path::Path;
 
@@ -14,7 +14,7 @@ use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
 use sandbox::{Backend, Network};
 
-use crate::security::{Security, TrustDefault, security, tilde};
+use crate::pi::security::{Security, TrustDefault, security, tilde};
 use widgets::AppIcon;
 use widgets::theme::palette;
 
@@ -149,7 +149,7 @@ pub(super) fn page(site_input: Entity<InputState>) -> SettingPage {
 
 /// Reads the state (made when the Settings page opened).
 fn read<T: Default>(cx: &App, f: impl FnOnce(&Security) -> T) -> T {
-    crate::security::existing(cx).map_or_else(T::default, |state| f(state.read(cx)))
+    crate::pi::security::existing(cx).map_or_else(T::default, |state| f(state.read(cx)))
 }
 
 fn change(cx: &mut App, f: impl FnOnce(&mut sandbox::Settings)) {
@@ -557,7 +557,7 @@ fn add_folders(list: Folders, id: &'static str) -> AnyElement {
         pick(false, "Add", cx, move |paths, cx| {
             list.change(cx, |entries| {
                 for path in paths {
-                    crate::security::add_to(entries, sandbox::Allowed::new(path, false));
+                    crate::pi::security::add_to(entries, sandbox::Allowed::new(path, false));
                 }
             });
         });

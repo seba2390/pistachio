@@ -134,7 +134,7 @@ mod tests {
 
     use gpui_kit::TestAppContext;
 
-    use crate::app::online::{REACHABLE, is_offline, when_online};
+    use super::{REACHABLE, is_offline, when_online};
     use widgets::dialog::testing::window;
 
     /// A download asked for while the internet cannot be reached does not start, and starts

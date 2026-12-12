@@ -237,7 +237,7 @@ impl MainWindow {
             ChatEvent::BusyChanged | ChatEvent::SessionChanged => {
                 let stopped = matches!(
                     chat.read(cx).session().read(cx).lifecycle(),
-                    crate::chat::session::Lifecycle::Exited { .. }
+                    crate::pi::session::Lifecycle::Exited { .. }
                 );
                 // A pi that stopped is reported by `Stopped`, not as finished work. A turn that
                 // ended is finished work also while the chat's watchers keep it alive.
@@ -356,7 +356,7 @@ impl MainWindow {
             let ended = session.host().is_some()
                 && matches!(
                     session.lifecycle(),
-                    crate::chat::session::Lifecycle::Exited { .. }
+                    crate::pi::session::Lifecycle::Exited { .. }
                 );
             session.session_file() == target && session.host() == host.as_ref() && !ended
         };

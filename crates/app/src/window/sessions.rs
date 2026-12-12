@@ -211,7 +211,7 @@ impl MainWindow {
             .detach();
             return;
         }
-        crate::chat::recall::Recall::update(cx, |recall| recall.forget(&summary.path));
+        crate::pi::recall::Recall::update(cx, |recall| recall.forget(&summary.path));
         let path = summary.path.clone();
         let task = self.sidebar.update(cx, |sidebar, cx| {
             sidebar.trash_sessions(vec![path.clone()], cx)
@@ -286,7 +286,7 @@ impl MainWindow {
         key: &(Option<HostId>, PathBuf),
         cx: &App,
     ) -> Option<Entity<PiSession>> {
-        use crate::chat::session::Lifecycle;
+        use crate::pi::session::Lifecycle;
         std::iter::once(&self.chat)
             .chain(self.side_chat())
             .chain(self.background.iter().map(|(chat, _)| chat))

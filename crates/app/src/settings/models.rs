@@ -13,7 +13,7 @@ use pi_config::{ModelsFile, ProviderInfo};
 use super::view::{SettingsEvent, SettingsView};
 use crate::chat::models_dialog::{self, Open};
 use crate::models::local::RunState;
-use crate::pi_place::PiPlace;
+use crate::pi::place::PiPlace;
 use gpui_kit::prelude::FluentBuilder as _;
 
 use widgets::{AppIcon, FadingText, QuietButton as _, buttons, light};

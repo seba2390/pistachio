@@ -10,7 +10,7 @@ use super::probe::tests::{ollama, serve};
 use super::{ModelsDialog, Open, Place, Screen, count, grouped};
 use crate::app::config::AppConfig;
 use crate::hosts::{Hosts, HostsHandle};
-use crate::pi_place::PiPlace;
+use crate::pi::place::PiPlace;
 use widgets::dialog::open_form_dialog;
 use widgets::dialog::testing::{click, draw, is_open, press, window};
 

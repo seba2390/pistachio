@@ -496,7 +496,7 @@ mod tests {
              at /Users/me/pistachio/crates/app/src/crash.rs:50:25
    3: std::panicking::rust_panic_with_hook
    4: core::panicking::panic_fmt
-   5: pistachio::chat::session::PiSession::submit::h0123456789abcdef
+   5: pistachio::pi::session::PiSession::submit::h0123456789abcdef
              at /Users/me/pistachio/crates/app/src/chat/session.rs:812:13
    6: <gpui::app::App as gpui::AppContext>::update
    7: main
@@ -549,7 +549,7 @@ mod tests {
         assert_eq!(
             frames(BACKTRACE),
             [
-                "pistachio::chat::session::PiSession::submit \
+                "pistachio::pi::session::PiSession::submit \
                  (/Users/me/pistachio/crates/app/src/chat/session.rs:812:13)",
                 "<gpui::app::App as gpui::AppContext>::update",
             ]

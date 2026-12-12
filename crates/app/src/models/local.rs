@@ -145,9 +145,9 @@ fn login_path(cx: &App) -> Option<OsString> {
 /// there is nothing to wait for.
 pub fn ensure_running(provider: &str, cx: &mut App) -> Option<Task<bool>> {
     let models = local_models(cx)?;
-    let agent_dir = match crate::pi_place::PiPlace::for_host(None, cx)? {
-        crate::pi_place::PiPlace::Local { agent_dir } => agent_dir,
-        crate::pi_place::PiPlace::Remote { .. } => return None,
+    let agent_dir = match crate::pi::place::PiPlace::for_host(None, cx)? {
+        crate::pi::place::PiPlace::Local { agent_dir } => agent_dir,
+        crate::pi::place::PiPlace::Remote { .. } => return None,
     };
     if models.read(cx).setups.is_empty() {
         return None;
@@ -170,7 +170,7 @@ fn name_saved_models(setups: &[Setup]) {
     let Some(agent_dir) = pi_sessions::agent_dir() else {
         return;
     };
-    let place = crate::pi_place::PiPlace::Local { agent_dir };
+    let place = crate::pi::place::PiPlace::Local { agent_dir };
     let path = place.agent_path("models.json");
     let Ok(Some(text)) = place.read(&path) else {
         return;

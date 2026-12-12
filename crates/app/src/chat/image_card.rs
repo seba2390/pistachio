@@ -15,7 +15,7 @@ use serde_json::Value;
 use transcript::{Image, ToolBlock, ToolStatus, format_duration};
 
 use super::images;
-use super::session::PiSession;
+use crate::pi::session::PiSession;
 use widgets::AppIcon;
 use widgets::theme::Palette;
 

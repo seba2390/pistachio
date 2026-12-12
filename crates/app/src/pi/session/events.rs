@@ -343,10 +343,10 @@ impl PiSession {
                 let now = Instant::now();
                 self.transcript.apply(&event, now);
                 self.in_flight.apply(&event);
-                if cx.has_global::<crate::chat::token_rate::TokenRates>() {
-                    let rates = &mut cx.global_mut::<crate::chat::token_rate::TokenRates>().0;
+                if cx.has_global::<crate::pi::token_rates::TokenRates>() {
+                    let rates = &mut cx.global_mut::<crate::pi::token_rates::TokenRates>().0;
                     if self.rate.apply(&event, now, rates) {
-                        crate::chat::token_rate::TokenRates::save(cx);
+                        crate::pi::token_rates::TokenRates::save(cx);
                     }
                 }
                 self.made.apply(&event, &self.cwd);

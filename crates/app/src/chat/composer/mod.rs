@@ -42,9 +42,9 @@ use super::file_picker::{self, FilePicker, Pick};
 use super::images;
 use super::mention::{self, History};
 use super::pdf_viewer;
-use super::session::{Lifecycle, PiSession, WebMode};
 use super::text_viewer;
 use crate::app::config::{AppConfig, RecentFolders};
+use crate::pi::session::{Lifecycle, PiSession, WebMode};
 use gpui_kit::component::WindowExt as _;
 use widgets::theme::palette;
 use widgets::{AppIcon, FadingText, QuietButton as _, lit_item, spinner};
@@ -270,7 +270,7 @@ impl Composer {
                 cx.observe(&crate::hosts::hosts(cx), |_, _, cx| cx.notify()),
             ];
         // Repaint the sandbox badge.
-        let security = crate::security::security(cx);
+        let security = crate::pi::security::security(cx);
         subscriptions.push(cx.observe(&security, |_, _, cx| cx.notify()));
         subscriptions.push(cx.subscribe_in(
             &speech,

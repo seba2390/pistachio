@@ -7,7 +7,7 @@ use pi_config::providers::BuiltIn;
 use pi_config::server::{self, Kind, KnownServer, Offer};
 use pi_config::thinking;
 
-use crate::pi_place::{NoReply, PiPlace, Reply};
+use crate::pi::place::{NoReply, PiPlace, Reply};
 
 /// How long a server on this device may take to answer.
 const LOCAL: Duration = Duration::from_millis(1500);

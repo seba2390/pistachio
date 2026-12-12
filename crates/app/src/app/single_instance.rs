@@ -171,7 +171,7 @@ mod tests {
     use std::sync::mpsc;
     use std::time::Duration;
 
-    use crate::app::single_instance::{hand_over, listen};
+    use super::{hand_over, listen};
 
     #[test]
     fn a_link_reaches_the_running_app() {

@@ -13,9 +13,9 @@ use crate::app::config::AppConfig;
 use crate::app::settings::AppSettings;
 use crate::app::ui_state::UiState;
 use crate::chat::ComposerEvent;
-use crate::chat::session::Lifecycle;
 use crate::hosts::{HostStatus, Hosts, HostsHandle};
 use crate::panels::RightTab;
+use crate::pi::session::Lifecycle;
 use updates::Release;
 
 fn fake_pi() -> PathBuf {
@@ -59,7 +59,7 @@ fn open(
         });
         cx.set_global(UiState::default());
         assert_eq!(UiState::path(), None);
-        crate::search_server::init(cx);
+        crate::pi::search_server::init(cx);
         crate::stt::init(cx);
         crate::naming::init(cx);
         let hosts = cx.new(|_| Hosts::for_tests(hosts));

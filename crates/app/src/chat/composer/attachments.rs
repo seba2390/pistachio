@@ -128,7 +128,7 @@ impl Composer {
         // Without local file access (chat, or pi on another machine) the text of files goes along.
         let inline = !self.session.read(cx).is_local_code();
         // For how much of a text goes along.
-        crate::document_parsers::document_parsers(cx);
+        crate::pi::document_parsers::document_parsers(cx);
         let dir = cx.global::<AppConfig>().documents_dir.clone();
         let svg = cx.svg_renderer();
         for path in paths {
@@ -379,7 +379,7 @@ impl Composer {
 
     /// How much text may go along with the next message.
     pub(super) fn room(&self, cx: &App) -> Room {
-        let limit = match crate::document_parsers::existing(cx) {
+        let limit = match crate::pi::document_parsers::existing(cx) {
             Some(parsers) => parsers.whole_text(),
             None => usize::try_from(documents::config::WHOLE_TEXT_BYTES).ok(),
         };

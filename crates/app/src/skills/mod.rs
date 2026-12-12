@@ -29,8 +29,8 @@ use pi_config::skills::{self, FrontMatter};
 use pi_config::trust::{self, Trust};
 
 use crate::app::config::{AppConfig, RecentFolders};
-use crate::chat::session::{Lifecycle, PiSession};
-use crate::pi_place::PiPlace;
+use crate::pi::place::PiPlace;
+use crate::pi::session::{Lifecycle, PiSession};
 use scan::{Found, ProjectScan, find_skills, name_of, only_on_request, scan_project, write_trust};
 use widgets::{AppIcon, PiField, QuietButton as _, buttons};
 

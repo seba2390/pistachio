@@ -11,18 +11,15 @@ mod chat;
 mod code_highlight;
 mod demo;
 mod devices;
-mod document_parsers;
 mod hosts;
 mod imaging;
 mod model_store;
 mod models;
 mod naming;
 mod panels;
-mod pi_place;
+mod pi;
 mod projects;
 mod remote_ui;
-mod search_server;
-mod security;
 mod settings;
 mod sidebar;
 mod skills;
@@ -146,7 +143,7 @@ fn main() {
         app::settings::init_text_size(cx);
         app::actions::init(cx);
         cx.set_global(config);
-        search_server::init(cx);
+        pi::search_server::init(cx);
         models::local::init(cx);
         imaging::init(cx);
         app::settings::apply_pi_program(cx);
@@ -156,14 +153,14 @@ fn main() {
         cx.set_global(app::ui_state::UiState::load(
             app::ui_state::UiState::path().as_deref(),
         ));
-        cx.set_global(chat::recall::Recall::load(
-            chat::recall::Recall::path().as_deref(),
+        cx.set_global(pi::recall::Recall::load(
+            pi::recall::Recall::path().as_deref(),
         ));
         cx.set_global(chat::thinking_notes::ThinkingNotes::load(
             chat::thinking_notes::ThinkingNotes::path().as_deref(),
         ));
-        cx.set_global(chat::token_rate::TokenRates::load(
-            chat::token_rate::TokenRates::path().as_deref(),
+        cx.set_global(pi::token_rates::TokenRates::load(
+            pi::token_rates::TokenRates::path().as_deref(),
         ));
         window::init(cx);
         app::perf::phase("app_init");

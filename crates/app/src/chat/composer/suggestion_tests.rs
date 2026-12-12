@@ -7,7 +7,7 @@ use gpui_kit::{AppContext as _, Entity, TestAppContext, VisualTestContext};
 use pi_sessions::Mode;
 
 use super::Composer;
-use crate::chat::session::PiSession;
+use crate::pi::session::PiSession;
 
 /// A composer in a window, over a Code session without a pi.
 fn composer(cx: &mut TestAppContext) -> (Entity<Composer>, &mut VisualTestContext) {

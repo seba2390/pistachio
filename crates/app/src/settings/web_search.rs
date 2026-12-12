@@ -9,7 +9,7 @@ use searxng::{Installed, Probe};
 
 use super::local_search;
 use crate::app::config::AppConfig;
-use crate::search_server::{Running, search_server};
+use crate::pi::search_server::{Running, search_server};
 
 /// Web search's `config.json`, loaded when the page opens.
 pub(super) struct WebSearchState {

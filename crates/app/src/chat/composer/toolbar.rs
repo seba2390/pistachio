@@ -303,8 +303,8 @@ impl Composer {
         cwd: &Path,
         cx: &mut Context<Self>,
     ) -> impl IntoElement + use<> {
-        use crate::security::{Reach, SessionSandbox};
-        let security = crate::security::security(cx);
+        use crate::pi::security::{Reach, SessionSandbox};
+        let security = crate::pi::security::security(cx);
         let state = security.read(cx);
         let session = state.session(cwd);
         let all_off = !state.settings.enabled;
@@ -364,7 +364,7 @@ impl Composer {
             .accessibility_label(tooltip)
             .tooltip(tooltip)
             .dropdown_menu_with_anchor(Anchor::BottomLeft, move |mut menu, _, cx| {
-                let security = crate::security::security(cx);
+                let security = crate::pi::security::security(cx);
                 let toggle = match session {
                     SessionSandbox::Off if all_off => Some(("Turn the sandbox on", None)),
                     SessionSandbox::Off => Some(("Use the sandbox in this folder", Some(false))),

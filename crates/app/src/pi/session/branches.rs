@@ -125,7 +125,7 @@ impl PiSession {
                 "This conversation has no session file to start a side chat from.".to_owned(),
             ));
         };
-        let Some(place) = crate::pi_place::PiPlace::for_host(self.host.as_ref(), cx) else {
+        let Some(place) = crate::pi::place::PiPlace::for_host(self.host.as_ref(), cx) else {
             return Task::ready(Err(
                 "The side chat cannot be written until the connection is ready.".to_owned(),
             ));

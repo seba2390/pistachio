@@ -107,7 +107,7 @@ impl ToolCatalog {
     /// Asks pi about `mode`'s tools; what is shown stays until the answer arrives.
     fn refresh(&mut self, mode: Mode, cx: &mut Context<Self>) {
         let config = cx.global::<AppConfig>().clone();
-        let switches = crate::chat::session::ToolSwitches::current(cx);
+        let switches = crate::pi::session::ToolSwitches::current(cx);
         let task = cx.spawn(async move |this, cx| {
             config.child_env.wait().await;
             let listing = match probe(&config, mode, &switches, cx).await {
@@ -267,13 +267,13 @@ fn guideline_lines(text: &str) -> Vec<String> {
 async fn probe(
     config: &AppConfig,
     mode: Mode,
-    switches: &crate::chat::session::ToolSwitches,
+    switches: &crate::pi::session::ToolSwitches,
     cx: &mut AsyncApp,
 ) -> Result<Vec<Tool>, String> {
     let dir = &config.tools_dir;
     let probe = pi_config::tools::install_probe(dir)
         .map_err(|error| format!("Could not write {}: {error}", dir.display()))?;
-    let mut options = crate::chat::session::probe_options(config, mode);
+    let mut options = crate::pi::session::probe_options(config, mode);
     switches.apply(mode, &mut options);
     options
         .extra_args
@@ -497,7 +497,7 @@ fn order(tool: &Tool, offer: Offer) -> (u8, bool, bool, std::cmp::Reverse<usize>
 
 /// Whether the sandbox is on (Settings → Sandboxing & Security), for tools offered only then.
 fn sandbox_on(cx: &mut App) -> bool {
-    sandbox::SUPPORTED && crate::security::security(cx).read(cx).settings.enabled
+    sandbox::SUPPORTED && crate::pi::security::security(cx).read(cx).settings.enabled
 }
 
 /// Whether the tool comes with Pistachio, so its text can be edited.
@@ -511,11 +511,11 @@ fn ours(tool: &Tool, app_dir: Option<&Path>) -> bool {
 fn section(mode: Mode, window: &mut Window, cx: &mut App) -> AnyElement {
     let catalog = tool_catalog(cx);
     catalog.update(cx, |catalog, cx| catalog.ask(cx));
-    let code_tools = crate::chat::session::code_tools(cx);
+    let code_tools = crate::pi::session::code_tools(cx);
     let switches = Switches {
         python: python_tool::enabled(&cx.global::<AppConfig>().python_dir),
         code_tools: &code_tools,
-        help: crate::chat::session::help_tool(cx),
+        help: crate::pi::session::help_tool(cx),
         sandbox: sandbox_on(cx),
         images: image_gen::chat_enabled(&cx.global::<AppConfig>().images_dir),
     };

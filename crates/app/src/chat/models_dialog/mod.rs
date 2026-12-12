@@ -38,7 +38,7 @@ use self::hosted_screen::{DeployStep, Device, DeviceScreen, Scan, Way};
 use self::key_screen::KeyScreen;
 use self::server_screen::ServerScreen;
 use self::start_screen::Back;
-use crate::pi_place::PiPlace;
+use crate::pi::place::PiPlace;
 use widgets::{FadingText, QuietButton as _};
 
 #[derive(Debug, Clone)]

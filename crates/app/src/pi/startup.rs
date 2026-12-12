@@ -7,15 +7,15 @@ use gpui_kit::*;
 use pi_config::settings::StartupDefaults;
 
 /// The startup model and thinking level in pi's `settings.json` on this computer.
-pub(super) struct PiStartupState {
-    pub(super) path: Option<PathBuf>,
-    pub(super) defaults: StartupDefaults,
-    pub(super) error: Option<String>,
+pub(crate) struct PiStartupState {
+    pub(crate) path: Option<PathBuf>,
+    pub(crate) defaults: StartupDefaults,
+    pub(crate) error: Option<String>,
 }
 
 impl Global for PiStartupState {}
 
-pub(super) fn startup_model(cx: &App) -> String {
+pub(crate) fn startup_model(cx: &App) -> String {
     let defaults = &cx.global::<PiStartupState>().defaults;
     match (&defaults.provider, &defaults.model) {
         (Some(provider), Some(model)) => format!("{provider}/{model}"),
@@ -27,7 +27,7 @@ fn pi_settings_path() -> Option<PathBuf> {
     pi_sessions::agent_dir().map(|agent| agent.join("settings.json"))
 }
 
-pub(super) fn load_pi_startup(cx: &mut App) {
+pub(crate) fn load_pi_startup(cx: &mut App) {
     let path = pi_settings_path();
     let text = path
         .as_deref()
@@ -50,7 +50,7 @@ pub(super) fn load_pi_startup(cx: &mut App) {
 
 /// Changes the startup defaults and writes them into pi's `settings.json`, keeping everything
 /// else in the file (read again right before writing, in case pi changed it meanwhile).
-pub(super) fn update_pi_startup(cx: &mut App, f: impl FnOnce(&mut StartupDefaults)) {
+pub(crate) fn update_pi_startup(cx: &mut App, f: impl FnOnce(&mut StartupDefaults)) {
     let state = cx.global_mut::<PiStartupState>();
     let before = state.defaults.clone();
     f(&mut state.defaults);

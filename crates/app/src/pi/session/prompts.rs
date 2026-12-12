@@ -180,7 +180,7 @@ impl PiSession {
             StreamingBehavior::Steer
         });
         if self.mode == Mode::Chat && self.web_mode() != WebMode::Off {
-            crate::search_server::start_if_used(cx);
+            crate::pi::search_server::start_if_used(cx);
         }
         let (text, images) = (prompt.text.clone(), prompt.images.clone());
         self.queued

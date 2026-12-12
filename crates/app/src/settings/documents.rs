@@ -11,8 +11,8 @@ use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
 
 use super::web_advanced::{Number, number};
-use crate::document_parsers::{DocumentParsers, document_parsers, existing};
 use crate::model_store::size_label;
+use crate::pi::document_parsers::{DocumentParsers, document_parsers, existing};
 use crate::ui::download::{self, Details, Part, download_button};
 use widgets::dialog::open_form_dialog;
 use widgets::theme::palette;
@@ -478,7 +478,7 @@ mod tests {
             config.documents_dir = dir.join("documents");
             cx.set_global(config);
             cx.set_global(AppSettings::default());
-            crate::search_server::init(cx);
+            crate::pi::search_server::init(cx);
             crate::stt::init(cx);
             crate::naming::init(cx);
             let hosts = cx.new(|_| crate::hosts::Hosts::for_tests(Vec::new()));

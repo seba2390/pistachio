@@ -18,7 +18,7 @@ use super::{ModelsDialog, card, label, probe};
 use crate::devices;
 use crate::models::device::{DeviceModels, DeviceModelsEvent};
 use crate::models::local::{LocalModels, Scan as Machine, Status};
-use crate::pi_place::PiPlace;
+use crate::pi::place::PiPlace;
 use crate::remote_ui::{AddHost, AddHostEvent};
 use crate::ui::download::download_and_run_button;
 use local_models::hardware::Accel;

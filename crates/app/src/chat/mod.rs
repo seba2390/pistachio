@@ -20,11 +20,8 @@ pub(crate) mod mention;
 pub mod models_dialog;
 pub mod pdf_viewer;
 mod question;
-mod queued;
-pub mod recall;
 mod report;
 mod rows;
-pub mod session;
 pub mod text_viewer;
 pub(crate) mod thinking_notes;
 pub(crate) mod token_rate;
@@ -41,9 +38,9 @@ use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
 use transcript::{BlockKind, ItemId, ItemKind};
 
+use crate::pi::session::{PiSession, SessionEvent};
 use composer::Composer;
 pub use composer::{ComposerEvent, Draft};
-use session::{PiSession, SessionEvent};
 
 use widgets::theme::palette;
 use widgets::{MessageScroller, MessageScrollerState};
@@ -197,7 +194,7 @@ pub struct ShareFile {
 pub struct CopyToContinue;
 
 /// The bar in place of the composer under a teammate's conversation.
-fn render_theirs(theirs: &session::Theirs, cx: &App) -> impl IntoElement + use<> {
+fn render_theirs(theirs: &crate::pi::session::Theirs, cx: &App) -> impl IntoElement + use<> {
     use component::button::ButtonVariants as _;
     let theme = cx.theme();
     h_flex()
@@ -518,7 +515,7 @@ impl ChatView {
             // pi gives up on a question after its timeout, and a stopped pi takes no answers.
             let stopped = matches!(
                 self.session.read(cx).lifecycle(),
-                session::Lifecycle::Exited { .. }
+                crate::pi::session::Lifecycle::Exited { .. }
             );
             for (request, asked) in std::mem::take(&mut self.held_dialogs) {
                 let expired = request
@@ -609,7 +606,7 @@ impl ChatView {
             SessionEvent::MetaChanged => {
                 let stopped = matches!(
                     self.session.read(cx).lifecycle(),
-                    session::Lifecycle::Exited { .. }
+                    crate::pi::session::Lifecycle::Exited { .. }
                 );
                 // A stopped pi takes no answers.
                 if stopped {
@@ -620,7 +617,7 @@ impl ChatView {
                     cx.emit(ChatEvent::Stopped);
                 }
                 let session = self.session.read(cx);
-                if let (Some(host), session::Lifecycle::Exited { .. }) =
+                if let (Some(host), crate::pi::session::Lifecycle::Exited { .. }) =
                     (session.host().cloned(), session.lifecycle())
                     && !self.checked_host
                 {
@@ -1184,7 +1181,7 @@ impl ChatView {
         };
         let accent = palette(cx).accent;
         let message = match session.lifecycle() {
-            session::Lifecycle::Exited { message } => Some(message.clone()),
+            crate::pi::session::Lifecycle::Exited { message } => Some(message.clone()),
             _ => None,
         };
         v_flex()
@@ -1231,7 +1228,10 @@ impl ChatView {
     /// For a session on an SSH host that ended: what happened and a Reconnect button.
     fn render_reconnect(&self, cx: &mut Context<Self>) -> Option<AnyElement> {
         let session = self.session.read(cx);
-        if !matches!(session.lifecycle(), session::Lifecycle::Exited { .. }) {
+        if !matches!(
+            session.lifecycle(),
+            crate::pi::session::Lifecycle::Exited { .. }
+        ) {
             return None;
         }
         let Some(host) = session.host() else {

@@ -7,7 +7,7 @@ use std::path::{Path, PathBuf};
 use remote::HostId;
 
 use crate::chat::Draft;
-use crate::chat::session::PiSession;
+use crate::pi::session::PiSession;
 
 /// Where a draft belongs.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]

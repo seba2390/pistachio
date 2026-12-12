@@ -602,13 +602,13 @@ mod tests {
     fn body_hides_home_and_indents_lines() {
         let body = format_body(
             Level::Warn,
-            "pistachio::chat::session",
+            "pistachio::pi::session",
             "pi stopped in /Users/ana/code\nError: boom\n",
             Some("/Users/ana"),
         );
         assert_eq!(
             body,
-            "WARN  pistachio::chat::session: pi stopped in ~/code\n    Error: boom"
+            "WARN  pistachio::pi::session: pi stopped in ~/code\n    Error: boom"
         );
     }
 

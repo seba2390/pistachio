@@ -19,7 +19,6 @@ use pi_config::settings::THINKING_LEVELS;
 use super::appearance::{
     code_colors_field, code_colors_preview, demo_theme_field, indicator_field, indicator_preview,
 };
-use super::pi_startup::{PiStartupState, load_pi_startup, startup_model, update_pi_startup};
 use super::web_search::{
     WebSearchState, backend_value, check_searxng, choose_service, download_cancelled, keep_service,
     load_web_search, offer_searxng, update_web, web_config,
@@ -28,9 +27,10 @@ use super::{local_search, web_advanced};
 use crate::app::config::AppConfig;
 use crate::app::settings::{AppSettings, TextSize, ThemeChoice};
 use crate::chat::models_dialog::Open as ModelsOpen;
-use crate::document_parsers::{DocumentParsers, document_parsers};
+use crate::pi::document_parsers::{DocumentParsers, document_parsers};
+use crate::pi::search_server::{SearchServerEvent, search_server};
+use crate::pi::startup::{PiStartupState, load_pi_startup, startup_model, update_pi_startup};
 use crate::remote_ui::SavedHostAction;
-use crate::search_server::{SearchServerEvent, search_server};
 use widgets::code_colors::CodeColors;
 use widgets::spinner::IndicatorStyle;
 use widgets::{AppIcon, PiField};
@@ -166,8 +166,8 @@ impl SettingsView {
         }
         check_searxng(true, cx);
         // Settings → Sandboxing & Security: read again what may have changed elsewhere (/trust, the file).
-        let security = crate::security::security(cx);
-        security.update(cx, crate::security::Security::refresh);
+        let security = crate::pi::security::security(cx);
+        security.update(cx, crate::pi::security::Security::refresh);
         // Settings → Tools asks pi again when it is next shown.
         let tools = super::tools::tool_catalog(cx);
         tools.update(cx, |tools, _| tools.mark_stale());
@@ -185,7 +185,7 @@ impl SettingsView {
             |_, input, event: &InputEvent, window, cx| match event {
                 InputEvent::Change => {
                     let text = input.read(cx).value().to_string();
-                    crate::security::security(cx).update(cx, |s, cx| s.check_site(&text, cx));
+                    crate::pi::security::security(cx).update(cx, |s, cx| s.check_site(&text, cx));
                     cx.notify();
                 }
                 InputEvent::PressEnter { .. } => {
@@ -1258,7 +1258,7 @@ mod tests {
             config.deepsearch_dir = dir.to_path_buf();
             cx.set_global(config);
             cx.set_global(AppSettings::default());
-            crate::search_server::init(cx);
+            crate::pi::search_server::init(cx);
             crate::stt::init(cx);
             crate::naming::init(cx);
             let hosts = cx.new(|_| crate::hosts::Hosts::for_tests(Vec::new()));
@@ -1297,7 +1297,7 @@ mod tests {
             config.sandbox_dir = dir.path().to_path_buf();
             cx.set_global(config);
             cx.set_global(AppSettings::default());
-            crate::search_server::init(cx);
+            crate::pi::search_server::init(cx);
             crate::stt::init(cx);
             crate::naming::init(cx);
             let hosts = cx.new(|_| crate::hosts::Hosts::for_tests(Vec::new()));
@@ -1320,7 +1320,7 @@ mod tests {
         let over = gpui_kit::point(bounds.center().x, bounds.bottom() - gpui_kit::px(80.));
         let offset = |cx: &mut VisualTestContext| {
             cx.update(|_, cx| {
-                crate::security::existing(cx)
+                crate::pi::security::existing(cx)
                     .and_then(|s| s.read(cx).list_offsets.get("sandbox-allowed").copied())
                     .unwrap_or(0.)
             })
@@ -1570,7 +1570,7 @@ mod tests {
         std::fs::write(app.join("python/bin/python3"), "").unwrap();
         std::fs::write(app.join(".installed"), "older").unwrap();
         cx.update(|_, cx| {
-            search_server(cx).update(cx, crate::search_server::SearchServer::refresh);
+            search_server(cx).update(cx, crate::pi::search_server::SearchServer::refresh);
         });
         choose_searxng(&nothing, cx);
         assert!(!dialog::is_open(cx));

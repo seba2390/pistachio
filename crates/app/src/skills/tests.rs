@@ -121,7 +121,7 @@ fn skills_only_loaded_on_request_are_found() {
 #[gpui_kit::test]
 fn built_in_skills_are_listed_before_pi_runs(cx: &mut gpui_kit::TestAppContext) {
     use crate::app::config::AppConfig;
-    use crate::chat::session::PiSession;
+    use crate::pi::session::PiSession;
     use gpui_kit::AppContext as _;
 
     cx.executor().allow_parking();
@@ -204,7 +204,7 @@ fn page<'a>(
     let mut page = None;
     let (_, cx) = cx.add_window_view(|window, cx| {
         let session =
-            cx.new(|_| crate::chat::session::PiSession::idle(project, pi_sessions::Mode::Code));
+            cx.new(|_| crate::pi::session::PiSession::idle(project, pi_sessions::Mode::Code));
         let view = cx.new(|cx| SkillsView::new(session, window, cx));
         page = Some(view.clone());
         gpui_kit::component::Root::new(view, window, cx)
@@ -534,7 +534,7 @@ fn skills_are_found_in_every_library() {
 #[ignore = "needs pi on PATH"]
 async fn skills_load_after_restart(cx: &mut gpui_kit::TestAppContext) {
     use crate::app::config::AppConfig;
-    use crate::chat::session::{Lifecycle, PiSession};
+    use crate::pi::session::{Lifecycle, PiSession};
     use gpui_kit::AppContext as _;
     use std::time::{Duration, Instant};
 
