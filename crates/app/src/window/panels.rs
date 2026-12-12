@@ -1,5 +1,6 @@
 //! The sidebar, the right panel (diff, files, watchers) and the terminal.
 
+use super::render::TerminalEdge;
 use super::*;
 
 impl MainWindow {
