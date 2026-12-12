@@ -11,9 +11,9 @@ use anyhow::{Context as _, Result, bail};
 use gpui_kit::*;
 use serde_json::{Value, json};
 
-use super::DemoCursor;
-use super::script::{ModeName, Step, Storyboard, ThemeName, WebName};
 use crate::app::settings::{AppSettings, ThemeChoice};
+use crate::demo::DemoCursor;
+use crate::demo::script::{ModeName, Step, Storyboard, ThemeName, WebName};
 use crate::pi::session::{Lifecycle, PiSession};
 use crate::window::MainWindow;
 use widgets::marks::lookup;

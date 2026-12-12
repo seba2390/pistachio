@@ -447,7 +447,7 @@ impl MainWindow {
                     let composer = self.chat.read(cx).composer().clone();
                     composer.update(cx, |composer, cx| composer.open_attach_picker(window, cx));
                 }
-                "bench" => self.bench = Some(crate::app::perf::bench::start(window, cx)),
+                "bench" => self.bench = Some(bench::start(window, cx)),
                 other => log::warn!("PISTACHIO_OPEN: unknown panel {other:?}"),
             }
         }

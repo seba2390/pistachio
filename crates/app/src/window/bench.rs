@@ -20,6 +20,7 @@ use crate::app::actions::{
     ToggleRightPanel, ToggleSidebar, ToggleTerminal,
 };
 use crate::app::config::AppConfig;
+use crate::app::perf;
 use crate::window::MainWindow;
 
 /// Pause between steps, so background work of one step (pi starting, a folder scan) does not
@@ -27,20 +28,16 @@ use crate::window::MainWindow;
 const SETTLE: Duration = Duration::from_millis(350);
 const TIMEOUT: Duration = Duration::from_secs(10);
 
-pub fn requested() -> bool {
-    std::env::var_os("PISTACHIO_BENCH").is_some_and(|value| !value.is_empty())
-}
-
 /// Runs the script in the main window, then quits the app.
 pub fn start(window: &mut Window, cx: &mut Context<MainWindow>) -> Task<()> {
     cx.spawn_in(window, async move |this, cx| {
         let mut bench = Bench { this };
         if let Err(error) = bench.run(cx).await {
             log::error!("bench: {error:#}");
-            super::phase(&format!("bench_error: {error:#}"));
+            perf::phase(&format!("bench_error: {error:#}"));
         }
-        super::summary();
-        super::phase("quit");
+        perf::summary();
+        perf::phase("quit");
         let _ = cx.update(|_, cx| cx.quit());
     })
 }
@@ -56,7 +53,7 @@ impl Bench {
         })
         .await?;
         sleep(cx, Duration::from_millis(800)).await;
-        super::summary(); // startup renders, separately from the script's
+        perf::summary(); // startup renders, separately from the script's
         // What the menu bar checks to enable its items, before any input.
         let available = cx.update(|window, cx| {
             [
@@ -69,7 +66,7 @@ impl Bench {
             ]
         })?;
         for (item, enabled) in available {
-            super::phase(&format!("menu at launch: {item} enabled={enabled}"));
+            perf::phase(&format!("menu at launch: {item} enabled={enabled}"));
         }
 
         // Chat mode: hover the list, open a few chats, hover and scroll a long one.
@@ -179,7 +176,7 @@ impl Bench {
         cx: &mut AsyncWindowContext,
     ) -> Result<()> {
         cx.update(|window, cx| {
-            super::frame(name, window);
+            perf::frame(name, window);
             window.dispatch_action(action.boxed_clone(), cx);
         })?;
         sleep(cx, SETTLE).await;
@@ -224,7 +221,7 @@ impl Bench {
                 && !session.transcript().items().is_empty()
         })
         .await?;
-        cx.update(|window, _| super::frame_since("open session: history shown", start, window))?;
+        cx.update(|window, _| perf::frame_since("open session: history shown", start, window))?;
         // The composer's model, and in a chat the web search button.
         self.wait_until("the composer", cx, |this, cx| {
             let session = this.visible_chat().read(cx).session().read(cx);
@@ -233,7 +230,7 @@ impl Bench {
         })
         .await?;
         cx.update(|window, _| {
-            super::frame_since("open session: composer shown", start, window);
+            perf::frame_since("open session: composer shown", start, window);
         })?;
         sleep(cx, SETTLE).await;
         Ok(())
@@ -243,14 +240,14 @@ impl Bench {
     async fn delete(&self, summary: &SessionSummary, cx: &mut AsyncWindowContext) -> Result<()> {
         let doomed = summary.clone();
         self.this.update_in(cx, |this, window, cx| {
-            super::frame("delete: open dialog", window);
+            perf::frame("delete: open dialog", window);
             this.confirm_delete(None, doomed, window, cx);
         })?;
         sleep(cx, SETTLE).await;
         let start = Instant::now();
         let doomed = summary.clone();
         self.this.update_in(cx, |this, window, cx| {
-            super::frame("delete: confirm", window);
+            perf::frame("delete: confirm", window);
             window.close_dialog(cx);
             this.delete_session(None, &doomed, window, cx);
         })?;
@@ -259,7 +256,7 @@ impl Bench {
             this.sidebar_entity().read(cx).summary(&path).is_none()
         })
         .await?;
-        cx.update(|window, _| super::frame_since("delete: row gone", start, window))?;
+        cx.update(|window, _| perf::frame_since("delete: row gone", start, window))?;
         sleep(cx, SETTLE).await;
         Ok(())
     }
@@ -301,7 +298,7 @@ impl Bench {
         for step in 0..40 {
             let delta = if step < 20 { px(80.) } else { px(-80.) };
             cx.update(|window, cx| {
-                super::frame("scroll: conversation", window);
+                perf::frame("scroll: conversation", window);
                 window.dispatch_event(
                     PlatformInput::Scroll(ScrollEvent {
                         position,
@@ -326,7 +323,7 @@ impl Bench {
         cx: &mut AsyncWindowContext,
     ) -> Result<()> {
         cx.update(|window, cx| {
-            super::frame(name, window);
+            perf::frame(name, window);
             window.dispatch_event(
                 PlatformInput::MouseMove(MouseMoveEvent {
                     position,
@@ -384,7 +381,7 @@ impl Bench {
                 }),
                 cx,
             );
-            super::frame(name, window);
+            perf::frame(name, window);
             window.dispatch_event(
                 PlatformInput::MouseUp(MouseUpEvent {
                     button: MouseButton::Left,

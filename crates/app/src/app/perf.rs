@@ -4,12 +4,10 @@
 //! interaction took to reach the screen, and render-time statistics per view. Each line
 //! carries `t_ms` (since the process started) and `epoch_ms` (wall clock, so a driver
 //! script can line it up with when it launched the app and when the process exited).
-//! `PISTACHIO_BENCH=1` also runs a fixed navigation script ([`bench`]) and quits;
+//! `PISTACHIO_BENCH=1` also runs a fixed navigation script (`window/bench.rs`) and quits;
 //! `script/perf.sh` does all of that and prints a table.
 //!
 //! When off, every helper here costs one relaxed atomic load.
-
-pub mod bench;
 
 use std::cell::RefCell;
 use std::collections::BTreeMap;
@@ -29,6 +27,12 @@ static FILE: Mutex<Option<File>> = Mutex::new(None);
 thread_local! {
     /// Render durations (ms) per view, summarised by [`summary`].
     static RENDERS: RefCell<BTreeMap<&'static str, Vec<f64>>> = RefCell::default();
+}
+
+/// Whether this start runs the navigation benchmark (`PISTACHIO_BENCH`, see
+/// `window/bench.rs`).
+pub fn bench_requested() -> bool {
+    std::env::var_os("PISTACHIO_BENCH").is_some_and(|value| !value.is_empty())
 }
 
 /// Starts the clock; opens the `PISTACHIO_PERF` file when set. Call first thing in `main`.

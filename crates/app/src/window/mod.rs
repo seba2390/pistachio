@@ -1,6 +1,8 @@
 //! The main window: sidebar | chat (+ terminal below) | right panel.
 
+mod bench;
 mod chats;
+mod demo_runner;
 mod drafts;
 mod events;
 mod files;
@@ -112,7 +114,7 @@ pub fn open_main_window(cx: &mut App) {
     // when something changes; 60 fps keeps hover snappy. A benchmark run, which macOS may
     // keep in the background, measures what an active window does.
     let options = WindowOptions {
-        inactive_frame_interval: (!crate::app::perf::bench::requested())
+        inactive_frame_interval: (!crate::app::perf::bench_requested())
             .then_some(std::time::Duration::from_micros(16_667)),
         ..options
     };
@@ -435,7 +437,7 @@ impl MainWindow {
         }
         let demo = cx.global::<AppConfig>().demo.clone().map(|storyboard| {
             let cursor = cx.new(|_| crate::demo::DemoCursor::new(point(px(0.), px(0.))));
-            let task = crate::demo::start(storyboard, cursor.clone(), window, cx);
+            let task = demo_runner::start(storyboard, cursor.clone(), window, cx);
             (cursor, task)
         });
         Self {
