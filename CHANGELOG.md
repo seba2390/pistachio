@@ -6,6 +6,11 @@ All notable changes to PI-gui are listed here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- **Install notes.** The Homebrew cask, the Linux installer and the `.deb` description no longer
+  tell you to install pi with npm first: Pistachio offers to install it when it opens.
+
 ## [0.8.2] - 2026-12-12
 
 ### Fixed
