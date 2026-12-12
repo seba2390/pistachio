@@ -5,9 +5,10 @@ use gpui_kit::{AppContext as _, Entity, TestAppContext, VisualTestContext, Windo
 use pi_rpc::protocol::ImageContent;
 use pi_sessions::Mode;
 
+use super::render::waiting_line;
 use super::{
     AttachedDocument, Attachment, Composer, Dictation, Draft, InlineText, PiSession, Preview,
-    prompt, waiting_line,
+    prompt,
 };
 use crate::app::config::AppConfig;
 use crate::hosts::{Hosts, HostsHandle};

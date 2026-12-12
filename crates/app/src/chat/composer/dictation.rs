@@ -225,3 +225,38 @@ impl Composer {
             .into_any_element()
     }
 }
+
+/// The parsed dictation shortcut.
+pub(super) fn dictation_shortcut() -> &'static Keystroke {
+    static SHORTCUT: std::sync::OnceLock<Keystroke> = std::sync::OnceLock::new();
+    SHORTCUT.get_or_init(|| {
+        Keystroke::parse(crate::stt::shortcut::KEYS).expect("the dictation shortcut parses")
+    })
+}
+
+/// `keystroke` is the dictation shortcut (exactly its modifiers, so ⌘⌥⇧Space is not).
+pub(super) fn is_dictation_shortcut(keystroke: &Keystroke) -> bool {
+    let shortcut = dictation_shortcut();
+    keystroke.key == shortcut.key && keystroke.modifiers == shortcut.modifiers
+}
+
+/// All of the shortcut's modifiers are still down.
+pub(super) fn dictation_modifiers_held(modifiers: Modifiers) -> bool {
+    let wanted = dictation_shortcut().modifiers;
+    (!wanted.platform || modifiers.platform)
+        && (!wanted.control || modifiers.control)
+        && (!wanted.shift || modifiers.shift)
+        && (!wanted.alt || modifiers.alt)
+}
+
+/// The composer text after dictating `spoken` into a composer holding `draft`.
+pub(super) fn append_dictation(draft: &str, spoken: &str) -> String {
+    let spoken = spoken.trim();
+    if spoken.is_empty() {
+        draft.to_owned()
+    } else if draft.is_empty() || draft.ends_with(char::is_whitespace) {
+        format!("{draft}{spoken}")
+    } else {
+        format!("{draft} {spoken}")
+    }
+}

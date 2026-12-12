@@ -8,7 +8,7 @@ fn every_effort_has_its_place_on_the_slider() {
 
 #[test]
 fn dictation_shortcut_matches_exactly() {
-    use super::{dictation_modifiers_held, dictation_shortcut, is_dictation_shortcut};
+    use super::dictation::{dictation_modifiers_held, dictation_shortcut, is_dictation_shortcut};
     use gpui_kit::{Keystroke, Modifiers};
     let shortcut = dictation_shortcut().clone();
     assert!(is_dictation_shortcut(&shortcut));

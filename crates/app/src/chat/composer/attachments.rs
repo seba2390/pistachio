@@ -421,3 +421,185 @@ impl Composer {
         !self.loading.is_empty()
     }
 }
+
+impl Loading {
+    pub(super) fn card(&self) -> Card {
+        let name = attachment_name(&self.path);
+        Card {
+            id: ElementId::NamedInteger("attachment".into(), self.order),
+            extension: marker(&name, None),
+            name,
+            preview: self.preview.clone(),
+            status: "Reading…".into(),
+            why: None,
+            left_out: false,
+            reading: true,
+            can_show: is_pdf(&self.path),
+        }
+    }
+}
+
+impl Attachment {
+    /// Its card, after others took their part of `room`.
+    pub(super) fn card(&self, room: &mut Room) -> Card {
+        let (remark, why) = self.remark(room);
+        if let Some(InlineText::Document(document)) = &self.inline {
+            room.take(document.text().len());
+        }
+        Card {
+            id: ElementId::NamedInteger("attachment".into(), self.order),
+            name: self.name.clone(),
+            extension: marker(&self.name, self.image.as_ref()),
+            preview: self.preview.clone(),
+            status: remark.unwrap_or_else(|| self.kind()).into(),
+            why,
+            left_out: matches!(self.inline, Some(InlineText::Skipped(_))),
+            reading: false,
+            can_show: self.image.is_some()
+                || self.is_plain()
+                || is_pdf(Path::new(self.name.as_ref())),
+        }
+    }
+
+    /// Whether it is plain text.
+    fn is_plain(&self) -> bool {
+        let read = matches!(self.inline, Some(InlineText::Document(_)));
+        documents::Kind::of(Path::new(self.name.as_ref())).is_none()
+            && self.image.is_none()
+            && (read || matches!(self.preview, Preview::Text(_)))
+    }
+
+    fn kind(&self) -> &'static str {
+        if self.image.is_some() {
+            "Image"
+        } else if let Some(kind) = documents::Kind::of(Path::new(self.name.as_ref())) {
+            kind.label()
+        } else if self.is_plain() {
+            "Text"
+        } else {
+            "File"
+        }
+    }
+
+    /// What its card says besides the name and the kind of file, and why.
+    pub(super) fn remark(&self, room: &Room) -> (Option<&'static str>, Option<SharedString>) {
+        match &self.inline {
+            Some(InlineText::Skipped(reason)) => (
+                Some("Not included"),
+                Some(format!("It is not included: {reason}.").into()),
+            ),
+            Some(InlineText::Document(document)) if document.is_cut(room) => (
+                Some("Shortened"),
+                Some(shortened(document.text().len()).into()),
+            ),
+            Some(InlineText::Document(document)) => match document.note() {
+                Some(note) => (Some("Built-in reader"), Some(note.to_owned().into())),
+                None => (None, None),
+            },
+            _ => (None, None),
+        }
+    }
+}
+
+/// The extension a card shows: pictures have that of their format, as once they are sent.
+fn marker(name: &str, image: Option<&ImageContent>) -> Option<SharedString> {
+    image
+        .and_then(|image| transcript::image_extension(&image.mime_type))
+        .map(SharedString::from)
+        .or_else(|| prompt::extension(name).map(Into::into))
+}
+
+/// The small picture of the file that is remembered as `id`.
+pub(super) fn remembered_preview(dir: &Path, id: &str) -> Preview {
+    match attached::picture(dir, id) {
+        Some(page) => Preview::Page(page),
+        None => attached::original(dir, id)
+            .as_deref()
+            .map_or(Preview::None, text_preview),
+    }
+}
+
+fn shortened(bytes: usize) -> String {
+    let size = if bytes < 1024 * 1024 {
+        format!("{} KB", bytes / 1024)
+    } else {
+        #[allow(clippy::cast_precision_loss)] // a size to show
+        let mb = bytes as f64 / (1024. * 1024.);
+        format!("{mb:.1} MB")
+    };
+    format!(
+        "It is {size} of text, so the model gets its start and the parts that match your message. \
+         Settings → Document parsing says how much goes whole."
+    )
+}
+
+fn is_pdf(path: &Path) -> bool {
+    documents::Kind::of(path) == Some(documents::Kind::Pdf)
+}
+
+fn text_preview(path: &Path) -> Preview {
+    // Some PDFs start like a text.
+    if documents::Kind::of(path).is_some() {
+        return Preview::None;
+    }
+    attached::first_lines(path).map_or(Preview::None, |lines| Preview::Text(lines.into()))
+}
+
+pub(super) fn attachment_name(path: &Path) -> SharedString {
+    path.file_name()
+        .map_or_else(
+            || path.display().to_string(),
+            |name| name.to_string_lossy().into_owned(),
+        )
+        .into()
+}
+
+fn load_attachment(path: PathBuf, inline: bool, dir: &Path, svg: &SvgRenderer) -> Attachment {
+    let name = attachment_name(&path);
+    let extension = path
+        .extension()
+        .and_then(|ext| ext.to_str())
+        .map_or_default(str::to_ascii_lowercase);
+    let as_it_is = match extension.as_str() {
+        "png" => Some("image/png"),
+        "jpg" | "jpeg" => Some("image/jpeg"),
+        "gif" => Some("image/gif"),
+        "webp" => Some("image/webp"),
+        _ => None,
+    };
+    let image = match as_it_is {
+        Some(mime) => std::fs::read(&path).ok().map(|bytes| (bytes, mime)),
+        // In Code sessions the source of a drawing is what matters.
+        None if extension == "svg" && !inline => None,
+        None => convert::to_png(&path, &extension, svg).map(|png| (png, "image/png")),
+    };
+    let image = image.map(|(bytes, mime)| {
+        ImageContent::new(
+            base64::engine::general_purpose::STANDARD.encode(bytes),
+            mime,
+        )
+    });
+    let preview = match &image {
+        Some(image) => {
+            images::from_base64(&image.data, &image.mime_type).map_or(Preview::None, Preview::Image)
+        }
+        None => text_preview(&path),
+    };
+    let inline = (inline && image.is_none()).then(|| match AttachedDocument::read_plain(&path) {
+        Ok(text) => InlineText::Document(text),
+        Err(reason) => InlineText::skipped(reason),
+    });
+    let id = match &inline {
+        Some(InlineText::Document(_)) => attached::remember(dir, &path),
+        _ => None,
+    };
+    Attachment {
+        order: 0,
+        path,
+        name,
+        preview,
+        image,
+        inline,
+        id,
+    }
+}
