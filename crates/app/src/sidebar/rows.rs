@@ -13,6 +13,7 @@ use pi_sessions::side_chat::Nested;
 
 use remote::HostId;
 
+use super::sessions::FolderLabel;
 use super::{Activity, RowTitle, Sidebar, SidebarEvent};
 use crate::app::config::AppConfig;
 use widgets::QuietButton as _;
@@ -1333,7 +1334,7 @@ pub fn action_row(
 pub fn folder_row(
     folder: &Path,
     host: Option<&HostId>,
-    label: super::FolderLabel,
+    label: FolderLabel,
     count: usize,
     open: bool,
     cx: &mut Context<Sidebar>,
