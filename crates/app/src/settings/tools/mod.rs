@@ -6,6 +6,8 @@
 
 mod catalog;
 mod context_meter;
+#[cfg(test)]
+mod tests;
 mod texts;
 
 use std::collections::{HashMap, HashSet};
@@ -413,6 +415,3 @@ fn switch_tool(mode: Mode, name: &str, on: bool, window: &mut Window, cx: &mut A
         }
     }
 }
-
-#[cfg(test)]
-mod tests;

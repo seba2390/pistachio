@@ -17,6 +17,8 @@ mod key_screen;
 pub(crate) mod probe;
 mod server_screen;
 mod start_screen;
+#[cfg(test)]
+mod tests;
 
 use std::collections::HashMap;
 
@@ -684,6 +686,3 @@ fn count(number: usize, what: &str) -> String {
         if number == 1 { "" } else { "s" }
     )
 }
-
-#[cfg(test)]
-mod tests;

@@ -5,6 +5,27 @@
 //! works), Shift+Enter inserts a newline, Alt+Enter queues a follow-up, Esc
 //! interrupts, Alt+Up restores queued messages, Shift+Tab cycles thinking.
 
+pub mod attachment_card;
+mod attachments;
+pub mod commands;
+pub mod context_panel;
+pub mod convert;
+mod dictation;
+pub mod document;
+#[cfg(test)]
+mod draft_tests;
+pub mod file_picker;
+#[cfg(test)]
+mod inline_tests;
+pub mod mention;
+mod render;
+#[cfg(test)]
+mod suggestion_tests;
+mod suggestions;
+mod toolbar;
+#[cfg(test)]
+mod toolbar_tests;
+
 use pi_sessions::Mode;
 use remote::HostId;
 use std::fmt::Write as _;
@@ -52,12 +73,6 @@ use attachments::{attachment_name, remembered_preview};
 use dictation::append_dictation;
 pub(crate) use toolbar::folder_label;
 use toolbar::{effort_at, effort_value};
-
-mod attachments;
-mod dictation;
-mod render;
-mod suggestions;
-mod toolbar;
 
 actions!(
     composer,
@@ -688,22 +703,3 @@ fn merge_restored(restored: &str, draft: &str, replace: bool) -> String {
         format!("{restored}\n\n{draft}")
     }
 }
-
-#[cfg(test)]
-mod inline_tests;
-
-#[cfg(test)]
-mod suggestion_tests;
-
-#[cfg(test)]
-mod toolbar_tests;
-
-pub mod attachment_card;
-pub mod commands;
-pub mod context_panel;
-pub mod convert;
-pub mod document;
-#[cfg(test)]
-mod draft_tests;
-pub mod file_picker;
-pub mod mention;

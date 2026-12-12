@@ -5,6 +5,8 @@
 mod join;
 mod membership;
 mod sync;
+#[cfg(test)]
+mod tests;
 
 use std::collections::{HashMap, HashSet};
 use std::path::Path;
@@ -300,6 +302,3 @@ pub fn share_session(cx: &mut App, id: &str, session: &Path, shared: bool) {
     sync_all(cx);
     cx.refresh_windows();
 }
-
-#[cfg(test)]
-mod tests;

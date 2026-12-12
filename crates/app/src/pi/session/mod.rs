@@ -4,6 +4,17 @@
 //! pumps its events into the [`Transcript`] reducer, and exposes pi's commands as
 //! methods. Views observe it and render; they never hold protocol state.
 
+mod branches;
+mod commands;
+mod events;
+#[cfg(all(test, unix))]
+mod fake_pi_tests;
+mod prompts;
+mod spawn;
+#[cfg(test)]
+mod tests;
+mod web;
+
 pub use deepsearch::config::Mode as WebMode;
 use deepsearch::effort::Effort;
 use pi_sessions::Mode;
@@ -27,13 +38,6 @@ use crate::app::config::AppConfig;
 use crate::pi::queued::QueuedPrompts;
 use crate::pi::recall::{Recall, Snapshot};
 use shell_env::ChildEnv;
-
-mod branches;
-mod commands;
-mod events;
-mod prompts;
-mod spawn;
-mod web;
 
 #[allow(clippy::wildcard_imports)]
 pub(crate) use spawn::*;
@@ -859,8 +863,3 @@ fn saved_host(host: Option<&HostId>, cx: &gpui_kit::App) -> Option<remote::Saved
     saved.pi_command = hosts.pi_command(id);
     Some(saved)
 }
-
-#[cfg(all(test, unix))]
-mod fake_pi_tests;
-#[cfg(test)]
-mod tests;

@@ -6,6 +6,8 @@ mod general_page;
 mod pi_page;
 mod search_page;
 mod small_pages;
+#[cfg(test)]
+mod tests;
 
 use deepsearch::config::{BackendKind, Mode as WebMode};
 use deepsearch::effort::Effort;
@@ -428,6 +430,3 @@ fn options(pairs: &[(&'static str, &'static str)]) -> Vec<(SharedString, SharedS
         .map(|(value, label)| (SharedString::from(*value), SharedString::from(*label)))
         .collect()
 }
-
-#[cfg(test)]
-mod tests;

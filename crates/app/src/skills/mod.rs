@@ -11,6 +11,8 @@ pub mod builtin;
 mod look;
 mod render;
 mod scan;
+#[cfg(test)]
+mod tests;
 
 use std::collections::HashSet;
 
@@ -862,6 +864,3 @@ impl SkillsView {
         );
     }
 }
-
-#[cfg(test)]
-mod tests;

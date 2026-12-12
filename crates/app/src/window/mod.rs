@@ -1,9 +1,24 @@
 //! The main window: sidebar | chat (+ terminal below) | right panel.
 
+mod chats;
+mod drafts;
 mod events;
+mod files;
+mod header;
+mod hosts;
 mod modes;
+mod pages;
+mod panels;
+mod pi_setup;
+mod projects;
 mod render;
 mod scripted;
+mod sessions;
+mod side;
+#[cfg(test)]
+mod tests;
+mod update_prompt;
+mod welcome;
 
 use std::collections::{HashMap, HashSet};
 use std::path::PathBuf;
@@ -46,22 +61,6 @@ use remote::HostId;
 use widgets::QuietButton as _;
 use widgets::dialog::{on_submit, open_form_dialog};
 use widgets::{AppIcon, TOP_BAR_HEIGHT, TRAFFIC_LIGHT_INSET, WindowDrag};
-
-mod chats;
-mod drafts;
-mod files;
-mod header;
-mod hosts;
-mod pages;
-mod panels;
-mod pi_setup;
-mod projects;
-mod sessions;
-mod side;
-#[cfg(test)]
-mod tests;
-mod update_prompt;
-mod welcome;
 
 use drafts::{DraftKey, Drafts};
 
