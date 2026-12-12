@@ -9,7 +9,8 @@ Thanks for helping! Bug reports, ideas and pull requests are all welcome.
   probably belongs upstream.
 - **Keep the UI crate thin.** Logic goes into the UI-agnostic crates (`transcript`,
   `workspace`, `remote`, …) with unit tests; `crates/app` wires it to GPUI. See
-  [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+  [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), also for where a new file in `crates/app` goes
+  ("App crate layout").
 - **Stay lean.** Memory and idle CPU matter: no polling loops, no work for hidden views.
 - Open an issue first for anything large, so we can agree on the approach.
 
@@ -210,7 +211,7 @@ checks scriptable:
   session once connected. Panels listed after them apply to that session.
 
 **Response times.** `script/perf.sh` builds the app and runs a fixed navigation script
-(`PISTACHIO_BENCH=1`, see `crates/app/src/perf/bench.rs`) against generated sessions in a
+(`PISTACHIO_BENCH=1`, see `crates/app/src/window/bench.rs`) against generated sessions in a
 private pi folder, then prints the median time from each input to the frame that shows its
 response on screen, plus startup phases, the time to quit and render times per view. Pass the
 `summary.json` of an earlier run to compare. The window takes focus for about 20 s per run, and

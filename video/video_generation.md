@@ -104,7 +104,7 @@ Two environment variables, both off unless set:
   Only the displayed text changes; the app still connects to the real host.
 - `PISTACHIO_DEMO_START_DIR=<path on the host>`: the remote "Open a folder" dialog starts here
   when the host has no recent folders, instead of the home folder. For example `~/spark-demo`,
-  so the home folder's listing never appears (`remote_ui/connect.rs`).
+  so the home folder's listing never appears (`hosts/ui/connect.rs`).
 
 The user's real mask is `~/.config/pistachio-video/text-mask.tsv`. It is **outside the repo on
 purpose**: it holds the real host names, users and IPs, and the repository is public. It maps
