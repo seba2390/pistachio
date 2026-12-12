@@ -1,6 +1,6 @@
 [package]
 name = "pi-config"
-description = "UI-agnostic editing of pi's models.json: parse, add providers and models, validate; what model servers say about themselves"
+description = "Reading and editing pi's configuration: models.json, skills' front matter, the trust store"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true

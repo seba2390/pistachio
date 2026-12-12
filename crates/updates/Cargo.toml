@@ -1,6 +1,6 @@
 [package]
 name = "updates"
-description = "Pistachio's updates: the latest release on GitHub, installing it in place, and what changed since a version"
+description = "The app's own updates: the latest release, installing it, and what changed since"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true

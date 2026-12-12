@@ -1,6 +1,8 @@
-//! The chat column: the conversation above ([`conversation`]), the composer below
-//! ([`composer`]), what extensions ask ([`extension_ui`]) and the file viewers ([`viewers`]).
-//! The pi process behind it is a [`crate::pi::session::PiSession`].
+//! The chat column: the conversation, the composer, extensions' questions and file viewers.
+//!
+//! The conversation is above ([`conversation`]), the composer below ([`composer`]); what extensions
+//! ask is in [`extension_ui`] and the file viewers in [`viewers`]. The pi process behind it is a
+//! [`crate::pi::session::PiSession`].
 
 pub mod composer;
 pub mod conversation;

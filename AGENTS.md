@@ -3,6 +3,9 @@
 Read [CONTRIBUTING.md](CONTRIBUTING.md) first: ground rules, setup, and the checks to run before a
 pull request.
 
+To find your way in the code, read [docs/MAP.md](docs/MAP.md): one line per crate and app folder.
+[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) says how they fit together and where a new file goes.
+
 ## Keep `target/` small
 
 Build output piles up (debug, release and test builds, stale incremental caches) and has passed

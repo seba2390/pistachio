@@ -1,6 +1,6 @@
 [package]
 name = "pi-install"
-description = "UI-agnostic finding of pi on this computer (PATH and the places Node.js version managers put it) and installing it without prompts or administrator rights"
+description = "Finding pi on this computer, and installing it without administrator rights"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true

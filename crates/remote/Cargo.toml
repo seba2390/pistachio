@@ -1,6 +1,6 @@
 [package]
 name = "remote"
-description = "UI-agnostic SSH support: discover hosts from ~/.ssh/config, remember saved connections, and run pi on a remote machine through the system ssh binary"
+description = "SSH: hosts from ~/.ssh/config, saved hosts, shared connections, and pi on another machine"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true

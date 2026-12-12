@@ -1,4 +1,6 @@
-//! The main window: sidebar | chat (+ terminal below) | right panel.
+//! The main window, which puts everything together, and what drives it whole (demo, benchmark).
+//!
+//! Its layout: sidebar | chat (+ terminal below) | right panel.
 
 mod bench;
 mod chats;

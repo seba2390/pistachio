@@ -1,6 +1,6 @@
 [package]
 name = "pi-rpc"
-description = "Typed client for the pi coding agent's JSONL RPC mode (`pi --mode rpc`)"
+description = "Typed client for pi's JSONL RPC mode (`pi --mode rpc`)"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true

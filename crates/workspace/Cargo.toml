@@ -1,6 +1,6 @@
 [package]
 name = "workspace"
-description = "UI-agnostic backend for the diff and file-tree panels: git status/diffs, gitignore-aware directory listing, and a debounced filesystem watcher"
+description = "The folder behind the diff and files panels: git status and diffs, file listing, file watching"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true

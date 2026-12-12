@@ -1,6 +1,6 @@
 [package]
 name = "transcript"
-description = "UI-agnostic reducer that turns pi RPC events and messages into a renderable transcript"
+description = "Turns pi's events and stored messages into the transcript the chat shows, without UI"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true

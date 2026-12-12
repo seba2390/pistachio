@@ -1,6 +1,8 @@
-//! The user's projects (see the `projects` crate), kept as a global: the sidebar lists them,
-//! and a session started from a project or listed in one tells its agent the project's name.
-//! Its files are Pistachio's to keep: the agent never hears of them.
+//! The user's projects: their files, sharing them, and their dialogs.
+//!
+//! They are kept as a global (see the `projects` crate): the sidebar lists them, and a session
+//! started from a project or listed in one tells its agent the project's name. Its files are
+//! Pistachio's to keep: the agent never hears of them.
 //!
 //! A new conversation joins its project once pi accepted its first message (then pi has
 //! written its file). Until then the window marks the conversation it is about to start

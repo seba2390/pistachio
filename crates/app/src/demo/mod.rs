@@ -1,5 +1,6 @@
-//! Demo mode (`PISTACHIO_DEMO=<storyboard.toml>`): drives the real UI through a storyboard for
-//! recording showcase videos.
+//! Demo mode's storyboard and cursor, for recording videos of the real UI.
+//!
+//! `PISTACHIO_DEMO=<storyboard.toml>` drives the real UI through the storyboard.
 //!
 //! Controls the storyboard points at are *marked* ([`widgets::marks`]): in demo mode a mark
 //! records the control's on-screen bounds during prepaint, so the runner

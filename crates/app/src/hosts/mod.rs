@@ -1,5 +1,7 @@
-//! Saved SSH hosts: their live connection status (the device button's dot), automatic pi
-//! installs, password / passphrase prompts, and the pi sessions stored on each host.
+//! Saved SSH hosts: their connections, installing pi there, their sessions and dialogs.
+//!
+//! That is their live connection status (the device button's dot), automatic pi installs, password
+//! / passphrase prompts, and the pi sessions stored on each host.
 //!
 //! Connections use the system `ssh` with a shared master connection per host (see the
 //! `remote` crate), so every later command, including the pi process itself, reuses it. All

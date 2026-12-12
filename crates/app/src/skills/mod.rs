@@ -1,6 +1,8 @@
-//! The Skills page (Code mode): the skills pi loaded for the visible session, project skills it
-//! skipped because the folder is not trusted, a form for new skills, and an editor for
-//! `SKILL.md` files.
+//! The Skills page, and the skills that come with the app.
+//!
+//! The page (Code mode) shows the skills pi loaded for the visible session, project skills it
+//! skipped because the folder is not trusted, a form for new skills, and an editor for `SKILL.md`
+//! files.
 //!
 //! The list comes from pi itself (`get_commands` reports each skill's file and scope), so it is
 //! exactly what pi sees, here or on an SSH host. Until pi runs, the skills that come with the app

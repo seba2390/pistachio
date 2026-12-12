@@ -1,6 +1,6 @@
 [package]
 name = "term"
-description = "UI-agnostic integrated terminal backend (PTY + alacritty_terminal emulator state)"
+description = "The terminal's backend: PTY and emulator state, without UI"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true

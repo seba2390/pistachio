@@ -1,6 +1,6 @@
 [package]
 name = "python-env"
-description = "A private Python for the programs pistachio can download: uv, Python and locked packages, all pinned and checked"
+description = "A private Python for what the app can download: uv, Python and locked packages, all pinned"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true

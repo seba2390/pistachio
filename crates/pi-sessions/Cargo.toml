@@ -1,6 +1,6 @@
 [package]
 name = "pi-sessions"
-description = "Index of pi's on-disk session files for the session sidebar, and side chats' copies"
+description = "Index of pi's session files for the sidebar, and the file a side chat starts from"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true

@@ -1,6 +1,6 @@
 [package]
 name = "sandbox"
-description = "The sandbox the agent's commands run in, in pistachio's local Code sessions: its settings, Seatbelt (macOS), bubblewrap and Landlock (Linux), restricted tokens (Windows)"
+description = "The sandbox for the agent's commands in local Code sessions, on macOS, Linux and Windows"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true

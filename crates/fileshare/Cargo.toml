@@ -1,6 +1,6 @@
 [package]
 name = "fileshare"
-description = "Shared projects on your own device: the file server (`pistachio-fileshare`) that keeps a shared project's files and members, reached over iroh, and the client the app talks to it with"
+description = "Shared projects on one's own device: the file server (`pistachio-fileshare`), its protocol and its client"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true

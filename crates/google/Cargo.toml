@@ -1,6 +1,6 @@
 [package]
 name = "google"
-description = "Signing in with Google from the desktop, and the Google Drive calls shared projects make"
+description = "Signing in with Google, and the Drive and Gmail calls that shared projects make"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true

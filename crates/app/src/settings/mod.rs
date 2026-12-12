@@ -1,6 +1,8 @@
-//! The Settings page: General, pi & models, Web search, SSH connections, File sharing, Speech
-//! to text, Conversation names, Document parsing, Sandboxing & Security and Tools. What it
-//! changes of the app's own settings is [`crate::app::settings`].
+//! The Settings page, one file or folder per section.
+//!
+//! Its sections: General, pi & models, Web search, SSH connections, File sharing, Speech to text,
+//! Conversation names, Document parsing, Sandboxing & Security and Tools. What it changes of the
+//! app's own settings is [`crate::app::settings`].
 
 mod appearance;
 mod documents;

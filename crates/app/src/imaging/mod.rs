@@ -1,6 +1,8 @@
-//! Image generation in the app: the downloaded models and engine, which one fits this computer,
-//! and the engine's server, kept running while the `generate_image` tool is on and a model is
-//! there (see [`image_gen`]).
+//! Image generation: its models, its engine's server, and its settings.
+//!
+//! This keeps the downloaded models and engine, which one fits this computer, and the engine's
+//! server, kept running while the `generate_image` tool is on and a model is there (see
+//! [`image_gen`]).
 //!
 //! Downloads go through [`crate::models::store`]: models to `images/models/<id>/`, the engine's
 //! archives to `images/engines/<id>/`, each file pinned and checked. A model's download also
