@@ -32,7 +32,7 @@ cask "pistachio" do
   ]
 
   caveats <<~EOS
-    Pistachio needs pi (https://pi.dev):
-      npm i -g @earendil-works/pi-coding-agent
+    Pistachio runs pi (https://pi.dev). If you don't have it, Pistachio offers to
+    install it when it opens.
   EOS
 end

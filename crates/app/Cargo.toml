@@ -97,7 +97,7 @@ workspace = true
 # `cargo build --release`; it writes target/release/THIRD-PARTY-LICENSES.txt first.
 [package.metadata.deb]
 maintainer = "Sebastian Yde Madsen <75695915+seba2390@users.noreply.github.com>"
-extended-description = "A fast, native desktop app for the pi coding agent (https://pi.dev), written in Rust. Needs pi: npm i -g @earendil-works/pi-coding-agent"
+extended-description = "A fast, native desktop app for the pi coding agent (https://pi.dev), written in Rust. If pi is not installed, Pistachio offers to install it when it opens."
 section = "devel"
 depends = "$auto"
 assets = [

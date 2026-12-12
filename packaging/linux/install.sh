@@ -29,4 +29,4 @@ case ":$PATH:" in
     *":$bin:"*) ;;
     *) echo "Note: $bin is not on your PATH; add it to run pistachio from a terminal." ;;
 esac
-command -v pi >/dev/null 2>&1 || echo "Note: pi was not found; install it with: npm i -g @earendil-works/pi-coding-agent"
+command -v pi >/dev/null 2>&1 || echo "Note: pi was not found; Pistachio offers to install it when it opens."
