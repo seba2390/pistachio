@@ -22,7 +22,7 @@ and can be removed again (macOS and Linux):
 | Parser | Good at | Download (on disk) | License |
 |---|---|---|---|
 | Built-in | Plain text of PDFs, page by page; Word, PowerPoint, Excel, OpenDocument and EPUB files | none | MIT |
-| [PyMuPDF4LLM](https://github.com/pymupdf/pymupdf) | Fast; headings, columns and tables of PDFs made on a computer | 143 MB (320 MB) | AGPL-3.0 |
+| [PyMuPDF4LLM](https://github.com/pymupdf/pymupdf) | Fast; headings, columns and tables of PDFs made on a computer | 144 MB (320 MB) | AGPL-3.0 |
 | [Docling](https://github.com/docling-project/docling) | Complex layouts, tables, scans; also Word, PowerPoint and Excel | 788 MB (1.8 GB); Linux 3.7 GB (8.5 GB) | MIT |
 | [MinerU](https://github.com/opendatalab/MinerU) | Academic papers: formulas, dense columns, long tables, scans | 1.0 GB (1.3 GB) | MinerU Open Source License |
 

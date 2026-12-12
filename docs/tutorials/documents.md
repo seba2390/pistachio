@@ -44,7 +44,7 @@ answers miss things that are in the file:
 
 | If your documents are… | Try |
 |---|---|
-| PDFs made on a computer, with headings, columns and tables | PyMuPDF4LLM (fast, 143 MB) |
+| PDFs made on a computer, with headings, columns and tables | PyMuPDF4LLM (fast, 144 MB) |
 | Complex layouts, scans, Office files with tricky tables | Docling (larger, slower) |
 | Academic papers: formulas, dense columns, long tables | MinerU |
 

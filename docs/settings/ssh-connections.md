@@ -25,8 +25,8 @@ Saved connections
 : Each host as a card with a status light: green (ready), amber (working or needs you), red
   (failed) or grey (not connected), and **File sharing** when it keeps the files of
   [shared projects](../general.md#shared-projects-on-a-device-of-your-own). Its switch connects
-  it or turns it off. Its **⋮** menu changes the host, user, port, key file and jump host (kept
-  in Pistachio; `~/.ssh/config` is not written), or removes it.
+  it or turns it off. Its **⋮** menu renames it, changes the host, user, port, key file and jump
+  host (kept in Pistachio; `~/.ssh/config` is not written), or removes it.
 
   Click a card to open the host's settings. Opening it connects (without prompts), and its
   light shows how that goes. Its name, host, user, port and key are rows: point at one and a

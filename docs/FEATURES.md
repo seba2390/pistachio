@@ -36,8 +36,11 @@ Everything Pistachio does, in detail. For installation see the [README](../READM
   that the shell is only asked for it.
 - **Projects**: conversations about one thing, Chat and Code alike, kept together with a shared
   artifacts folder. The sidebar's Projects tab (⌘3) lists them ("New project" above the search field
-  opens a page in the chat column, like the welcome screen: Local or Shared, a name, Create; then the project's start screen, one π over New session (recent folders or Choose a folder…, no SSH hosts) and New chat, divided by a line, both in the project); each folds open to a Files row (the 3 newest artifacts, shown on click in Pistachio's picture, PDF or text viewer, a
-  picture with the project's others to browse; Office documents open in their app; and
+  opens a page in the chat column, like the welcome screen: Local or Shared, a name, Create; then
+  the project's start screen, one π over New session (recent folders or Choose a folder…, no SSH
+  hosts) and New chat, divided by a line, both in the project); each folds open to a Files row (the
+  3 newest artifacts, shown on click in Pistachio's picture, PDF or text viewer, a picture with the
+  project's others to browse; Office documents open in their app; and
   "Open in Finder" for the folder, refreshed by a file watcher) and its conversations of both
   modes, marked with an icon; those leave the Chat and Code lists. In a shared project that
   doesn't share every conversation, one is shared on its own (`shared_sessions` in
@@ -255,8 +258,8 @@ Everything Pistachio does, in detail. For installation see the [README](../READM
   `~/.ssh/config` (following `Include`), or takes a custom host, user, port, key and jump host;
   connections are saved in `~/.pi/agent/pistachio/hosts.json` and "Manage SSH connections…"
   renames them, changes the command that starts pi and removes them. In Settings → SSH
-  connections a switch connects each one or turns it off, and its "⋮" also changes the host,
-  user, port, key file and jump host (kept in Pistachio; `~/.ssh/config` is not written). pi runs **on the
+  connections a switch connects each one or turns it off, and its "⋮" renames it or changes the
+  host, user, port, key file and jump host (kept in Pistachio; `~/.ssh/config` is not written). pi runs **on the
   remote** (its tools, `AGENTS.md`, skills and sessions all live there)
   through the system `ssh`, so your config, keys, ssh-agent and `known_hosts` apply.
   - One shared connection per host (ControlMaster) makes later commands ~30 ms. With
@@ -303,7 +306,7 @@ Everything Pistachio does, in detail. For installation see the [README](../READM
     connections, so every command opens its own connection there (keys or an agent are needed,
     as a password would be asked for each time), and a tunnel in the background tells whether
     the host is connected and forwards to the hidden pi, which listens on a loopback port.
-- **Skills** (Code mode): a Skills button under the Chat | Code switch shows all skills: the
+- **Skills** (Code mode): a Skills button at the top of the sidebar shows all skills: the
   ones that come with Pistachio, your own library (`~/.pi/agent/skills` and `~/.agents/skills`)
   and those of your folders (`.pi/skills` and `.agents/skills`), here or on the SSH host. With a
   session open, what pi itself reports for it counts.
@@ -453,7 +456,7 @@ Everything Pistachio does, in detail. For installation see the [README](../READM
   the turn made are found) and only in what the chat draws: pi, the session file and
   copying keep the answer as the model wrote it.
 - Syntax colors for code by file extension: chat code blocks, the agent's edits (its diffs
-  in the chat), the files it reads, and the Changes panel's diffs. Diffs keep their red and
+  in the chat), the files it reads, and the Diff panel's diffs. Diffs keep their red and
   green backgrounds with the code colors on top; the old and new text are rebuilt from each
   diff and colored as a whole, so multi-line strings and comments come out right.
 - Bottom panel: an integrated terminal in the working folder; drag its top edge to resize it
@@ -516,7 +519,6 @@ Linux and Windows).
     dialog offers each: the command runs with that account's token only, and your active account
     stays as it is. A repository for an owner (`gh repo create acme/tool`) is offered only as
     accounts that are that owner or members of it, else refused. "Always" remembers the account;
-
   - signing a commit or tag with your GPG or SSH key (git's own signing call, in git's namespace).
 
   The gate reads the request itself: only these commands and a list of their options, only in the
@@ -580,7 +582,7 @@ and can be removed again (macOS and Linux):
 | Parser | Good at | Download (on disk) | License |
 |---|---|---|---|
 | Built-in ([pdf-extract](https://crates.io/crates/pdf-extract), [calamine](https://crates.io/crates/calamine) and our own) | plain text of PDFs, page by page; Word, PowerPoint, Excel, OpenDocument and EPUB files | none | MIT |
-| [PyMuPDF4LLM](https://github.com/pymupdf/pymupdf) | fast; headings, columns and tables of PDFs made on a computer | 143 MB (320 MB) | AGPL-3.0 |
+| [PyMuPDF4LLM](https://github.com/pymupdf/pymupdf) | fast; headings, columns and tables of PDFs made on a computer | 144 MB (320 MB) | AGPL-3.0 |
 | [Docling](https://github.com/docling-project/docling) | complex layouts, tables, scans; also Word, PowerPoint and Excel files | 788 MB (1.8 GB); Linux 3.7 GB (8.5 GB) | MIT |
 | [MinerU](https://github.com/opendatalab/MinerU) | academic papers: formulas, dense columns, long tables, scans | 1.0 GB (1.3 GB) | MinerU Open Source License (Apache-2.0 with added terms) |
 
@@ -848,8 +850,9 @@ Composer behaviour mirrors pi's terminal.
 | ⌘⇧N | Side chat of the conversation you are in |
 | ⌘1 / ⌘2 / ⌘3 | Chat mode / Code mode / Projects |
 | ⌘F | Find in the conversation |
+| ⌘L | Go to the message box |
 | Enter / Shift+Enter, ⌘G / ⌘⇧G | Next / previous match (in the find bar) |
-| ⌘⇧D / ⌘⇧E | Changes / files panel |
+| ⌘⇧D / ⌘⇧E | Diff / Files panel |
 | Ctrl+` | Toggle terminal |
 | ⌘W / ⌘M | Close (the app keeps running) / minimize the window |
 | ⌘, | Settings |

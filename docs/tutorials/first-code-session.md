@@ -81,7 +81,7 @@ message box shows exactly what will be pushed and where, and asks you first. Tha
 ## Your pi setup comes along
 
 Pistachio runs your own pi, so your models, settings, `AGENTS.md`, skills and extensions work as
-they do in the terminal. The **Skills** button under the Chat | Code switch lists every skill
+they do in the terminal. The **Skills** button at the top of the sidebar lists every skill
 and can write new ones. See [Skills](../general.md#skills).
 
 **Next:** [Working safely with the sandbox](sandbox.md) explains what the agent can and can't
