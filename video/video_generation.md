@@ -1,8 +1,7 @@
 # Pistachio product videos: how to make them
 
 The handover for the next agent. It covers how the Pistachio YouTube demo videos are made, what the
-user wants, and the tools in this folder (`video/`). Nothing here is committed. Ask before
-committing it.
+user wants, and the tools in this folder (`video/`).
 
 ## The user's preferences (most important)
 
@@ -47,10 +46,8 @@ committing it.
    download the suggested FLUX.2 [klein] 4B (5.3 GB) → Settings → Tools → turn `generate_image`
    on (the user insisted this step is shown) → new chat → "Make a picture of a cozy wooden cabin
    in a snowy pine forest at dusk, with warm light glowing in the windows" → the preview sharpens
-   over 4 steps → the real PNG grows to fill the frame → end card. **Status at handover:** the
-   recording and edit script are done (`video/video2/build.py`). A render was running; if
-   `final.mp4` is missing, re-render (see "Render" below) and deliver it as
-   `~/Downloads/pistachio-video2-image-generation.mp4`.
+   over 4 steps → the real PNG grows to fill the frame → end card. **Done:**
+   [on YouTube](https://www.youtube.com/watch?v=P95B_Dh5fCk); the edit is `video/video2/build.py`.
 3. Agent builds an app (Code mode).
 4. **Your own AI, on your own server** (video 3 in the file names). Settings → SSH connections →
    add the DGX Spark → pi & models → Add models → Locally hosted → Another device → DGX Spark →
@@ -74,13 +71,14 @@ mkdir -p $D/pistachio
 cat > $D/pistachio/settings.json <<'EOF'
 {"theme":"dark","code_colors":"pistachio","working_indicator":"shimmer-chase","reopen_last_session":false,
  "background_notifications":false,"request_attention":false,"check_for_updates":false,"keep_log":true,
- "last_run_version":"0.7.5","auto_names":false,"start_mode":"chat"}
+ "last_run_version":"<the app's version>","auto_names":false,"start_mode":"chat"}
 EOF
 cd <scratch>/home && PI_CODING_AGENT_DIR=$D nohup /Applications/Pistachio.app/Contents/MacOS/pistachio > app.log 2>&1 &
 ```
 
 - Put the profile under `~/.pi/…`, not under /private/tmp. Download dialogs print the full path,
-  and a scratch path looks ugly; `~/.pi/agent-demo` still shows the username, so blur it.
+  and a scratch path looks ugly; `~/.pi/agent-demo` still shows the username, which the text mask
+  (below) replaces.
 - Restart the app before a take. After a restart only "General" is expanded in Settings, so the
   rows sit where you expect: Tools is visible, and pi & models is collapsed.
 - The text size key in settings.json: `"large"` is the default size.
@@ -114,21 +112,17 @@ which a pair for the full name never matches. Add pairs for the visible prefixes
 lengths, longest first wins). Add a line when a new private string shows up; check lengths with
 `awk -F'\t' 'length($1)!=length($2)' text-mask.tsv` (it prints nothing when all is well).
 
-Run it with a build that has the hook (v0.7.5 has it only on the branch with this switch, until
-that's merged and released):
+Run it with any build from 0.7.6 on:
 
 ```bash
 PI_CODING_AGENT_DIR=$HOME/.pi/agent-demo PISTACHIO_TEXT_MASK=$HOME/.config/pistachio-video/text-mask.tsv \
-  PISTACHIO_DEMO_START_DIR='~/spark-demo' nohup target/release/pistachio > app.log 2>&1 &
+  PISTACHIO_DEMO_START_DIR='~/spark-demo' nohup target/local/pistachio > app.log 2>&1 &
 ```
 
-A quick release build skips LTO: `CARGO_PROFILE_RELEASE_LTO=false
-CARGO_PROFILE_RELEASE_CODEGEN_UNITS=16 cargo build --release -p pistachio`. Build in a
-`git worktree` with its own `target/`, so the user's checkout and its release binary are left
-alone. Before recording, take one screenshot of a dialog that shows a host and check the stand-ins.
+Build it with `cargo build --profile local -p pistachio` (see [AGENTS.md](../AGENTS.md)). Before recording, take one screenshot of a dialog that shows a host and check the stand-ins.
 
 Computer use can't target a bare binary. Copy `/Applications/Pistachio.app` to the scratchpad,
-replace `Contents/MacOS/pistachio` with the patched build, re-sign it with
+replace `Contents/MacOS/pistachio` with that build, re-sign it with
 `codesign --force --deep -s -`, and start that bundle's binary with the variables above.
 
 ### 2. Recording
@@ -312,5 +306,5 @@ Give opening/closing dialogs a large blur, or cut the frame out of the timeline.
 
 ## Uploading
 
-The user uploads to YouTube themselves (unlisted for the Google OAuth demo; the channel is still
-being planned).
+The user uploads to [the channel](https://www.youtube.com/@Pistachio-app) themselves. Then add the
+video's card to `README.md`, `docs/index.md` and the page it belongs to.

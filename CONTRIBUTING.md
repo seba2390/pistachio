@@ -133,8 +133,9 @@ workflow).
   and not for its Intel job.
 - **What runs on a pull request.** fmt, clippy and the tests on Linux and macOS (the required
   checks), and build, clippy and the sandbox's tests on Windows. Only after a merge to `main`:
-  the same on an Intel Mac. Only when `crates/remote` changes: the live SSH test from Windows
-  (`ssh-windows.yml`); the file server's builds when `crates/fileshare` or the sandbox change.
+  the same on an Intel Mac. Only when `crates/remote` or `Cargo.lock` changes: the live SSH
+  test from Windows (`ssh-windows.yml`); the file server's builds (`fileshare.yml`) when
+  `crates/fileshare`, the sandbox or `Cargo.lock` change.
   The repository has 10 GB for caches; caches unused for a week are deleted.
 - **Build logs.** Release builds run through `script/ci-build.sh`: `cargo build --timings` with the
   machine's memory, swap (Windows: commit charge), disk, CPU and largest processes printed every
@@ -188,9 +189,10 @@ script/ci-build.sh --release --locked    # CI: a build with resource samples and
 checks scriptable:
 
 - Mode and panels: `chat`, `code`, `terminal`, `diff`, `files`, `no-sidebar`;
-  `diff-expand-all` opens the Changes tab with every file expanded, and `expand-tools` expands
+  `diff-expand-all` opens the Diff tab with every file expanded, and `expand-tools` expands
   every tool call in the chat (like Ctrl+O); `view-file:<path>` opens a file (relative to the
-  folder) in the Files tab's viewer, and `image:<path>` a picture in the picture viewer.
+  folder) in the Files tab's viewer, `view-text:<path>` and `view-pdf:<path>` one in the text or PDF
+  viewer, and `image:<path>` a picture in the picture viewer.
 - Docked above the composer: `question` and `question-plain` (the sandbox gate's push question,
   with and without a warning), `question-web` (its question about a website), `help-request` and `help-request-open` (a `request_user_help` pill,
   folded and opened).
@@ -198,16 +200,21 @@ checks scriptable:
   searching for `<text>`; `attach:<path>` attaches a file and `send:<text>` sends `<text>` as a
   message, once what is attached is read; `image-viewer:<n>` opens the picture viewer on the session's
   `<n>`th picture; `side-chat` opens a side chat of it 2 s after start; `report-check` opens how the session's last deep search report was checked.
+- Projects: `new-project-shared` (the New project page on Shared), `project-start:<project id>` (its
+  start screen), `invite:<project id>` (its invite dialog), `open-artifact:<project id>:<path>`.
 - Dialogs: `add-host`, `manage-hosts`, `pi-missing` (the card that installs or finds pi), `models`, `models-provider:<id>`, `models-server:<address>`,
-  `edit-models`.
+  `models-model:<provider>/<model>` (that model's fields), `edit-models`, `speech-download`, `download-ask:<id>` (asks
+  whether to download that speech or naming model, or parser).
 - Crash reports: `crash` panics on purpose in debug builds (the next start then offers the
   report); `crash-report` shows the card for the newest unanswered report.
 - Skills page: `skills`, `new-skill`, `open-skill:<path>`; the Settings page: `settings`
-  (`settings-models`, `settings-web`, `settings-ssh`, `settings-speech`, `settings-names`, `settings-documents`, `settings-security` and `settings-tools` open those pages, `settings-git` its Git and GitHub section, `settings-at:<page>:<section>` any page scrolled to a section, 0 being General, as for the documentation's screenshots (`settings-later:<page>:<section>` does the same 8 seconds later, once a page's lists have loaded, for a section further down); after `settings-web`,
+  (`settings-models`, `settings-web`, `settings-ssh`, `settings-file-sharing`, `settings-speech`, `settings-names`, `settings-documents`, `settings-security` and `settings-tools` open those pages, `settings-git` its Git and GitHub section, `settings-at:<page>:<section>` any page scrolled to a section, 0 being General, as for the documentation's screenshots (`settings-later:<page>:<section>` does the same 8 seconds later, once a page's lists have loaded, for a section further down); after `settings-web`,
   `web-advanced` opens its advanced sections,
   `searxng-setup` asks whether to download SearXNG and `searxng-get` downloads and runs it); `type-name:<text>` plays the
   sidebar's typing animation for the open session 2.5 s after start (nothing is saved).
-- SSH: `ssh:<alias>`, `remote:<alias>:<folder>` and `remote-latest:<alias>` open a remote
+- Speech: `dictate` presses the microphone, `speech-get:<id>` downloads that model.
+- SSH: `host-view:<host id>` (a saved connection's settings), `file-server:<host id>` (file sharing
+  there); `ssh:<alias>`, `remote:<alias>:<folder>` and `remote-latest:<alias>` open a remote
   session once connected. Panels listed after them apply to that session.
 
 **Response times.** `script/perf.sh` builds the app and runs a fixed navigation script
@@ -224,16 +231,14 @@ Updates…" treat the latest release as new.
 **Separate state.** Setting `PI_CODING_AGENT_DIR` to a scratch folder runs the app with its
 own state, so it won't touch your normal pi sessions or settings.
 
-**The README demo.** `script/demo/record-demo.sh` re-records `docs/media/demo.mp4` after UI
-changes. It needs [OpenScreen](https://getopenscreen.com) (`brew install --cask openscreen`) and
+**The scripted demo.** `script/demo/record-demo.sh` records `docs/media/demo.mp4`, a short tour of
+the app (the README shows the YouTube videos instead). It needs [OpenScreen](https://getopenscreen.com) (`brew install --cask openscreen`) and
 `ffmpeg` (`gifski` too for `post.sh --gif`, a short looping GIF), plus the model named in
 `script/demo/readme-demo.toml`. It sets up an isolated agent dir and a demo project in `/tmp`,
 plays the storyboard in the app's demo mode (`PISTACHIO_DEMO=<storyboard.toml>`, see
 `crates/app/src/demo`) while OpenScreen records the window, then edits the take
 (`script/demo/post.py`). Leave the mouse and keyboard alone while it records. The steps also run
-on their own: `setup.sh`, `record.sh` and `post.sh` in `script/demo/`. GitHub only plays videos
-uploaded to it, so after re-recording, drag the new `demo.mp4` into a comment box on github.com
-(without posting) and put the link it creates at the top of the README.
+on their own: `setup.sh`, `record.sh` and `post.sh` in `script/demo/`.
 
 **Demo videos.** `video/video_generation.md` says how the longer demo videos are recorded and
 edited, with the recorder, helpers and per-video scripts beside it. Two switches help:

@@ -1,10 +1,11 @@
 # Shared projects
 
-How a project is shared with other people. The requirements were: free, invitations by email
-from inside Pistachio, everyone can read and write, no server or domain of Pistachio's own, no
-extra app to install, and files arrive even when the other members are offline.
+How a project is shared with other people: free, with invitations from inside Pistachio, no server
+or domain of Pistachio's own and no extra app to install. Its files are kept in the owner's Google
+Drive, or on a device of the owner's own. Both use the same sync rounds (`projects::sync` plans,
+`projects::remote` runs them against a stand-in for either place).
 
-## How it works
+## In Google Drive
 
 Each member signs in with their own Google account, and the project lives in its owner's
 Google Drive. Pistachio talks to Drive's API directly, as the "Desktop app" OAuth client of the
@@ -21,18 +22,20 @@ My Drive/Pistachio/<project name>/   shared with the members as writers or reade
 - **Signing in** (`crates/google/src/oauth.rs`): Google's sign-in page opens in the browser, and
   Google sends the browser back to a port Pistachio listens on for the moment, with a code traded
   for tokens. PKCE keeps a stolen code useless. The refresh token is saved in
-  `<app dir>/google/account.json`, readable only by the user. The only scope is
+  `<app dir>/google/account.json`, readable only by the user. Signing in asks only for
   `https://www.googleapis.com/auth/drive` (with more, Google's consent page gives Drive a
-  checkbox that people leave unticked); the name and email come from Drive's `about.user`. A
+  checkbox that people leave unticked); `gmail.send` is asked for at the first invitation; the name and email come from Drive's `about.user`. A
   redirect without the Drive scope gets a page that asks for it again.
 - **Making** a shared project creates the folders above. Its `project.json` keeps their ids and
   the members last seen (`projects::shared::Shared`).
 - **Inviting** shares the project's folder with an address (`permissions.create`, role
-  `writer` for Read and write, `reader` for Read). Google sends the email, and its message carries a link to
+  `writer` for Can edit, `reader` for Can view) and sends Pistachio's own email from the inviter's
+  Gmail (`projects::invitation`). When the inviter didn't allow that, or the address has no Google
+  account, Drive's sharing email carries the link instead. The link goes to
   `https://seba2390.github.io/pistachio/join.html?project=<folder id>`. That page opens
   `pistachio://join?project=<folder id>`. The scheme is registered by the macOS bundle, the
   Windows installer and the Linux desktop file.
-- **Joining** reads the folder (allowed now that it is shared with the account), writes the
+- **Joining** asks first, with the folder's name and owner from Drive, then reads the folder (allowed now that it is shared with the account), writes the
   member's file, and makes a project here with the same folders.
 - **Syncing** (`projects::sync` plans, `projects::remote` runs a round): every 30 seconds, each
   member's `artifacts/` is compared with Drive's and with the state saved after the last round
@@ -57,6 +60,24 @@ My Drive/Pistachio/<project name>/   shared with the members as writers or reade
   the same folder in Drive; the other members' folders only come down. A teammate's
   conversation is shown read only (no pi process); Copy to continue writes a copy with a new id
   and time, in the user's chat folder, and adds it to the project.
+
+## On a device of one's own
+
+The `fileshare` crate's server (`pistachio-fileshare`; on this computer the app itself) keeps the
+projects in one folder on the device and answers over [iroh](https://iroh.computer), end to end
+encrypted, with no open port. Nobody needs an account: each Pistachio has a key of its own, and a
+member is a key.
+
+- **Setting it up** (`crates/app/src/projects/hosted/`, `crates/remote` over SSH) installs the
+  server into `~/.pistachio/fileshare` without root and starts it, also with the device if chosen.
+- **Inviting** makes a link with a one-time secret
+  (`join.html#host=<key>&invite=<secret>`): one use, one device, 7 days. The server keeps only the
+  secret's SHA-256, and the part after `#` never leaves the browser.
+- **Access** is checked by the server on every request, against the caller's key. Files are opened
+  only through a handle to the project's folder, and the server confines itself to its folder with
+  the app's sandbox.
+- **Leaving** takes a member out on the server; the owner's **Stop sharing** deletes the project
+  there, and it stays on their computer as a local project.
 
 ## Why the full Drive scope
 
@@ -83,6 +104,6 @@ confidential: Google expects it to be in the app.
 
 ## Not yet
 
-- Leaving a project is Drive's for now (the folder's sharing settings).
+- Leaving a project in Google Drive is Drive's for now (the folder's sharing settings).
 - A member's sharing mode is their own: Everything shares their conversations, not the
   others'.

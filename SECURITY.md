@@ -23,8 +23,8 @@ Only the latest release receives security fixes.
 ## Scope
 
 In scope: the app and its crates in this repository. That includes how they run pi and ssh,
-handle host keys, passwords and credentials, write `models.json` / `auth.json`, and fetch pages
-for web search.
+handle host keys, passwords and credentials, write `models.json` / `auth.json`, fetch pages for
+web search, sandbox the agent's commands and share projects (the file server and Google sign-in).
 
 Out of scope: vulnerabilities in pi itself (report those to pi), in OpenSSH, or in your own
 pi extensions.

@@ -355,7 +355,7 @@ one (or with one again). Everything is set on
 
 ## Skills
 
-The **Skills** button under the Chat | Code switch lists every skill: the ones that come with
+In Code mode, the **Skills** button at the top of the sidebar lists every skill: the ones that come with
 Pistachio, your own (`~/.pi/agent/skills`, `~/.agents/skills`) and your folders'
 (`.pi/skills`, `.agents/skills`), on this computer or the SSH host.
 
@@ -506,6 +506,7 @@ about 4 MB. Turning **Keep a log file** off stops it and deletes both files.
 | ⌘⇧D / ⌘⇧E | Diff / Files panel |
 | Ctrl+` | Terminal |
 | ⌘F | Find in the conversation |
+| ⌘L | Go to the message box |
 | ⌘W / ⌘M | Close the window (the app keeps running) / minimize |
 | ⌘, | Settings |
 
@@ -518,15 +519,20 @@ Pistachio keeps its own files in `~/.pi/agent/pistachio/`:
 | Path | What |
 |---|---|
 | `settings.json` | The app's settings |
+| `state.json`, `recall.json`, `token-rates.json` | What it remembers between starts: the last conversations and folded folders, each conversation's model and context use, and how fast each model writes |
 | `hosts.json` | Saved SSH connections |
 | `chat/` | The empty folder chats run pi in |
 | `projects/` | [Projects](#projects): each one's `project.json` and `artifacts/` folder |
+| `google/` | The Google sign-in for shared projects in Drive |
+| `fileshare/key` | This computer's key in [shared projects on a device of your own](#shared-projects-on-a-device-of-your-own) |
+| `local-models/` | Models downloaded with **Deploy new model**, and their engines |
 | `deepsearch/` | Web search settings and prompts |
 | `sandbox/settings.json` | Sandbox settings |
 | `documents/` | Downloaded document parsers |
 | `speech/`, `naming/` | Downloaded speech and naming models |
 | `images/` | Downloaded image models and their engine; `output/` holds the pictures of chats |
 | `tools/texts.json` | Your edits to Pistachio's tool texts |
+| `skills/` | The skills that come with Pistachio, written again when a session starts |
 | `crashes/` | [Crash reports](#crash-reports), the last 10 |
 | `logs/` | The [log file](#log-file), and the one before it |
 
