@@ -2,7 +2,7 @@
 //! and the engine's server, kept running while the `generate_image` tool is on and a model is
 //! there (see [`image_gen`]).
 //!
-//! Downloads go through [`crate::model_store`]: models to `images/models/<id>/`, the engine's
+//! Downloads go through [`crate::models::store`]: models to `images/models/<id>/`, the engine's
 //! archives to `images/engines/<id>/`, each file pinned and checked. A model's download also
 //! fetches the engine when it is missing; both run at once.
 
@@ -20,7 +20,7 @@ use local_models::hardware::Hardware;
 
 use crate::app::config::AppConfig;
 use crate::app::settings::AppSettings;
-use crate::model_store::{Downloadable, Fetch, ModelStore, StoreEvent};
+use crate::models::store::{Downloadable, Fetch, ModelStore, StoreEvent};
 
 impl Downloadable for ImageModel {
     fn id(&self) -> &'static str {

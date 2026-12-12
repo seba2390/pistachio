@@ -13,7 +13,7 @@ use gpui_kit::*;
 use super::catalog::{self, DEFAULT_MODEL, MODELS, Model, ModelFile};
 use super::models::models;
 use crate::app::settings::AppSettings;
-use crate::model_store::Downloadable as _;
+use crate::models::store::Downloadable as _;
 use crate::ui::download::{self, Details, Part, download_button, download_label, transfer};
 use widgets::AppIcon;
 use widgets::dialog::open_form_dialog;

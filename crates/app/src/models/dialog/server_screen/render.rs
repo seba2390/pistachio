@@ -3,7 +3,7 @@
 use super::*;
 
 impl ModelsDialog {
-    pub(in crate::chat::models_dialog) fn render_server(
+    pub(in crate::models::dialog) fn render_server(
         &self,
         screen: &ServerScreen,
         cx: &mut Context<Self>,

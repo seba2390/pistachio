@@ -1445,7 +1445,7 @@ fn output_limit_note(model_id: &str, cx: &RowContext<'_>) -> AnyElement {
         .as_ref()
         .map(|model| model.max_tokens)
         .filter(|tokens| *tokens > 0)
-        .map_or_default(|tokens| format!(" ({} tokens)", super::models_dialog::grouped(tokens)));
+        .map_or_default(|tokens| format!(" ({} tokens)", crate::models::dialog::grouped(tokens)));
     let model = model.filter(|model| pi_config::providers::built_in(&model.provider).is_none());
     let text = if model.is_some() {
         format!(

@@ -223,7 +223,7 @@ impl MainWindow {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        use crate::chat::models_dialog::{ModelsDialog, ModelsDialogEvent};
+        use crate::models::dialog::{ModelsDialog, ModelsDialogEvent};
         let title = match &host {
             Some(host) => format!("Models on {}", crate::hosts::hosts(cx).read(cx).label(host)),
             None => "Models".to_owned(),

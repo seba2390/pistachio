@@ -12,7 +12,7 @@ use gpui_kit::{
     App, Div, IntoElement as _, ParentElement as _, SharedString, Styled as _, Window, div, px,
 };
 
-use crate::model_store::size_label;
+use crate::models::store::size_label;
 use widgets::dialog::open_form_dialog;
 use widgets::theme::palette;
 use widgets::{AppIcon, QuietButton as _};

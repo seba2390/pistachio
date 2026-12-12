@@ -17,7 +17,7 @@ use image_gen::fit::Fit;
 
 use super::{Engine, Imaging, Look, imaging};
 use crate::app::settings::AppSettings;
-use crate::model_store::{StoreEvent, size_label};
+use crate::models::store::{StoreEvent, size_label};
 use crate::ui::download::{self, Details, Part, download_button, download_label};
 use widgets::dialog::open_form_dialog;
 use widgets::theme::palette;

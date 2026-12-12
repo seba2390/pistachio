@@ -28,7 +28,7 @@ use titles::print::Invocation;
 
 use crate::app::config::AppConfig;
 use crate::app::settings::AppSettings;
-use crate::model_store::{ModelStore, StoreEvent};
+use crate::models::store::{ModelStore, StoreEvent};
 use shell_env::ChildEnv;
 
 /// What makes the names.

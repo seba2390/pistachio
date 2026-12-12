@@ -13,7 +13,7 @@ use gpui_kit::{App, Global, Hsla};
 use pi_config::server::{self, Location};
 use remote::HostId;
 
-use crate::chat::models_dialog::probe;
+use crate::models::dialog::probe;
 use crate::pi::place::PiPlace;
 
 /// A result this recent stands; an older one is checked again when the picker opens.

@@ -26,8 +26,8 @@ use super::web_search::{
 use super::{local_search, web_advanced};
 use crate::app::config::AppConfig;
 use crate::app::settings::{AppSettings, TextSize, ThemeChoice};
-use crate::chat::models_dialog::Open as ModelsOpen;
 use crate::hosts::ui::SavedHostAction;
+use crate::models::dialog::Open as ModelsOpen;
 use crate::pi::document_parsers::{DocumentParsers, document_parsers};
 use crate::pi::search_server::{SearchServerEvent, search_server};
 use crate::pi::startup::{PiStartupState, load_pi_startup, startup_model, update_pi_startup};

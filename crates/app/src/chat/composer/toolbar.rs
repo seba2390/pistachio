@@ -597,7 +597,7 @@ impl Composer {
         let reasoning = session.model().is_some_and(|model| model.reasoning);
         // A model that thinks anyway: its "off" is its lowest effort, and says so.
         let off_thinks = session.model().is_some_and(|model| {
-            crate::chat::thinking_notes::ThinkingNotes::off_thinks(cx, &model.provider, &model.id)
+            crate::models::thinking_notes::ThinkingNotes::off_thinks(cx, &model.provider, &model.id)
         });
         let name = move |level: Option<pi_rpc::protocol::ThinkingLevel>| match level {
             None | Some(pi_rpc::protocol::ThinkingLevel::Off) if off_thinks => "lowest".to_owned(),

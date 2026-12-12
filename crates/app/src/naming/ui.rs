@@ -13,7 +13,7 @@ use gpui_kit::*;
 use super::catalog::{self, DEFAULT_MODEL, MODELS, Model};
 use super::{Namer, models};
 use crate::app::settings::AppSettings;
-use crate::model_store::Downloadable as _;
+use crate::models::store::Downloadable as _;
 use crate::ui::download::{self, Details, Part, download_button, transfer};
 use widgets::AppIcon;
 use widgets::theme::palette;
@@ -218,7 +218,7 @@ pub fn settings_model_rows(cx: &App) -> AnyElement {
 
 /// A notification when a naming model download ends.
 pub fn notify_download(event: &super::NamingModelsEvent, window: &mut Window, cx: &mut App) {
-    use crate::model_store::StoreEvent;
+    use crate::models::store::StoreEvent;
     use gpui_kit::component::notification::Notification;
     let name = |id: &str| catalog::model(id).map_or("The model", |model| model.name);
     let notification = match event {

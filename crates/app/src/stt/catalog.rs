@@ -5,8 +5,8 @@
 //! Silicon Mac (4 CPU threads): Moonshine ~40×, Parakeet ~11×, Whisper small ~5× and
 //! Whisper turbo ~2× faster than real time.
 
-use crate::model_store::{Downloadable, Fetch};
-pub use crate::model_store::{ModelFile, size_label};
+use crate::models::store::{Downloadable, Fetch};
+pub use crate::models::store::{ModelFile, size_label};
 
 /// How fast a model transcribes, relative to the others.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -259,7 +259,7 @@ mod tests {
     fn catalog_is_consistent() {
         assert!(model(DEFAULT_MODEL).is_some());
         for model in MODELS {
-            crate::model_store::assert_pinned(model);
+            crate::models::store::assert_pinned(model);
             let needed: &[&str] = match model.kind {
                 Kind::Parakeet => &["encoder.int8.onnx", "decoder.int8.onnx", "joiner.int8.onnx"],
                 Kind::Moonshine => &["encoder_model.ort", "decoder_model_merged.ort"],

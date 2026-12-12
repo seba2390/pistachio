@@ -887,13 +887,16 @@ pub(super) fn render_progress(step: &Step, accent: Hsla, track: Hsla, muted: Hsl
     let label = match step {
         Step::Downloading { received, total } if *total > 0 => format!(
             "Downloading… {} of {}{}",
-            crate::model_store::size_label(*received),
-            crate::model_store::size_label(*total),
+            crate::models::store::size_label(*received),
+            crate::models::store::size_label(*total),
             crate::ui::download::rate_text("app-update", *received, *total)
                 .map_or_default(|rate| format!(" · {rate}"))
         ),
         Step::Downloading { received, .. } => {
-            format!("Downloading… {}", crate::model_store::size_label(*received))
+            format!(
+                "Downloading… {}",
+                crate::models::store::size_label(*received)
+            )
         }
         Step::Preparing(text) | Step::Installing(text) => (*text).to_owned(),
     };

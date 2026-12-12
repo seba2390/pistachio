@@ -1125,7 +1125,7 @@ impl ModelsDialog {
 
     fn note_thinking(notes: Vec<(String, String, bool)>, cx: &mut Context<Self>) {
         for (provider, model, off_thinks) in notes {
-            crate::chat::thinking_notes::ThinkingNotes::set(cx, &provider, &model, off_thinks);
+            crate::models::thinking_notes::ThinkingNotes::set(cx, &provider, &model, off_thinks);
         }
     }
 

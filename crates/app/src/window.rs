@@ -26,13 +26,13 @@ use crate::app::actions::{
 use crate::app::config::AppConfig;
 use crate::app::settings::AppSettings;
 use crate::app::ui_state::{LastSession, UiState};
-use crate::chat::models_dialog::Open as ModelsOpen;
 use crate::chat::{ChatEvent, ChatView, ComposerEvent, Draft};
 use crate::hosts::HostsEvent;
 use crate::hosts::ui::{
     AddHost, AddHostEvent, ConnectFlow, ConnectFlowEvent, EditHost, EditHostEvent, ManageHosts,
     ManageHostsEvent, SavedHostAction,
 };
+use crate::models::dialog::Open as ModelsOpen;
 use crate::panels::{RightPanel, RightPanelEvent, RightTab, TerminalPanel, TerminalPanelEvent};
 use crate::pi::session::PiSession;
 use crate::settings::view::{SettingsEvent, SettingsView};
@@ -363,7 +363,7 @@ impl MainWindow {
             subscriptions.push(cx.subscribe_in(
                 &models,
                 window,
-                |_, _, event: &crate::model_store::StoreEvent, window, cx| {
+                |_, _, event: &crate::models::store::StoreEvent, window, cx| {
                     crate::imaging::ui::notify_download(event, window, cx);
                 },
             ));
@@ -372,7 +372,7 @@ impl MainWindow {
             subscriptions.push(cx.subscribe_in(
                 &engines,
                 window,
-                |_, _, event: &crate::model_store::StoreEvent, window, cx| {
+                |_, _, event: &crate::models::store::StoreEvent, window, cx| {
                     crate::imaging::ui::notify_engine(event, window, cx);
                 },
             ));

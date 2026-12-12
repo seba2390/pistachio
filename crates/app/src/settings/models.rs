@@ -11,7 +11,7 @@ use pi_config::server::{self, Location};
 use pi_config::{ModelsFile, ProviderInfo};
 
 use super::view::{SettingsEvent, SettingsView};
-use crate::chat::models_dialog::{self, Open};
+use crate::models::dialog::{self, Open};
 use crate::models::local::RunState;
 use crate::pi::place::PiPlace;
 use gpui_kit::prelude::FluentBuilder as _;
@@ -131,9 +131,7 @@ impl Connected {
             self._tasks.push(cx.spawn(async move |this, cx| {
                 let online = cx
                     .background_executor()
-                    .spawn(
-                        async move { urls.iter().any(|url| models_dialog::answers(&place, url)) },
-                    )
+                    .spawn(async move { urls.iter().any(|url| dialog::answers(&place, url)) })
                     .await;
                 let _ = this.update(cx, |this, cx| {
                     this.connected.online.insert(id, online);
@@ -171,7 +169,7 @@ impl Connected {
                     urls.dedup();
                     let answering: Vec<String> = urls
                         .into_iter()
-                        .filter(|url| models_dialog::answers(&place, url))
+                        .filter(|url| dialog::answers(&place, url))
                         .collect();
                     let up = provider
                         .models
@@ -318,7 +316,7 @@ fn row(
 ) -> AnyElement {
     let muted = cx.theme().muted_foreground;
     let palette = widgets::theme::palette(cx);
-    let (icon, detail) = models_dialog::describe(provider, &connected.available);
+    let (icon, detail) = dialog::describe(provider, &connected.available);
     // A model Pistachio runs here is as its engine is; it is not asked.
     let run = run_state(provider, cx);
     // A saved SSH host is online when it answers over SSH, whatever runs on it.
@@ -489,7 +487,10 @@ fn confirm(
                 format!("Remove {label} from pi? Its files stay: another local model uses them.")
             } else {
                 let size = if installed.size > 0 {
-                    format!(", about {}", crate::model_store::size_label(installed.size))
+                    format!(
+                        ", about {}",
+                        crate::models::store::size_label(installed.size)
+                    )
                 } else {
                     String::new()
                 };

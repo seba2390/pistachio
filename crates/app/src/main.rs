@@ -12,7 +12,6 @@ mod code_highlight;
 mod demo;
 mod hosts;
 mod imaging;
-mod model_store;
 mod models;
 mod naming;
 mod panels;
@@ -154,8 +153,8 @@ fn main() {
         cx.set_global(pi::recall::Recall::load(
             pi::recall::Recall::path().as_deref(),
         ));
-        cx.set_global(chat::thinking_notes::ThinkingNotes::load(
-            chat::thinking_notes::ThinkingNotes::path().as_deref(),
+        cx.set_global(models::thinking_notes::ThinkingNotes::load(
+            models::thinking_notes::ThinkingNotes::path().as_deref(),
         ));
         cx.set_global(pi::token_rates::TokenRates::load(
             pi::token_rates::TokenRates::path().as_deref(),
