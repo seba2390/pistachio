@@ -248,6 +248,4 @@ impl PiSession {
         cx.emit(SessionEvent::TranscriptChanged);
         cx.notify();
     }
-
-    // ---- history ---------------------------------------------------------------
 }

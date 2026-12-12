@@ -363,3 +363,26 @@ impl PiSession {
         })
     }
 }
+
+/// What a namer reads of the prompt `text`: the message, and the names of the files.
+pub(super) fn about(text: &str) -> String {
+    let prompt = prompt::split(text);
+    if prompt.files.is_empty() {
+        return prompt.text.to_owned();
+    }
+    let names: Vec<_> = prompt.files.iter().map(|(f, _)| f.name.as_str()).collect();
+    format!("{}\n\n(Attached: {})", prompt.text, names.join(", "))
+        .trim()
+        .to_owned()
+}
+
+/// Gives messages back to the composer, if there are any.
+fn restore(texts: &[String], images: Vec<ImageContent>, cx: &mut Context<PiSession>) {
+    if !texts.is_empty() || !images.is_empty() {
+        cx.emit(SessionEvent::RestoreToEditor {
+            text: prompt::merge(texts),
+            images,
+            replace: false,
+        });
+    }
+}

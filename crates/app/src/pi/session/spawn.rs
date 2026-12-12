@@ -26,6 +26,15 @@ pub(crate) fn probe_options(config: &AppConfig, mode: Mode) -> SpawnOptions {
     options
 }
 
+/// How to launch pi for a session in `cwd`. Chat sessions get only the web tools
+/// (`--tools web_search,web_fetch`, which the extension keeps off until the chat turns web
+/// search on) and `python` (Monty: no files or network), no MCP, and no built-in tools: a chat
+/// can never read or change files. An explicit `--tools` list wins over the tool set pi recorded
+/// in the session, also for chats started with `--no-tools` before web search existed. If the
+/// extension cannot be written, chats fall back to `--no-tools`.
+///
+/// On a remote `host`, pi runs there through the host's shared ssh connection, in `cwd` on the
+/// remote, via the login shell (see [`remote::Ssh::command`]); remote sessions are always Code.
 pub(super) fn spawn_options(
     config: &AppConfig,
     cwd: &Path,

@@ -26,15 +26,15 @@ fn fork_entries_match_from_the_end() {
         message("e2", "second"),
     ];
     assert_eq!(
-        super::fork_entry(&messages, 0, "second").as_deref(),
+        super::branches::fork_entry(&messages, 0, "second").as_deref(),
         Some("e2")
     );
     assert_eq!(
-        super::fork_entry(&messages, 1, " first\n").as_deref(),
+        super::branches::fork_entry(&messages, 1, " first\n").as_deref(),
         Some("e1")
     );
-    assert_eq!(super::fork_entry(&messages, 1, "other"), None);
-    assert_eq!(super::fork_entry(&messages, 3, "x"), None);
+    assert_eq!(super::branches::fork_entry(&messages, 1, "other"), None);
+    assert_eq!(super::branches::fork_entry(&messages, 3, "x"), None);
 }
 
 /// The optional Code tools turned on reach pi as additions to its defaults; others are not
@@ -170,17 +170,20 @@ fn local_sessions_get_the_tool_texts() {
 #[test]
 fn exports_are_named_after_the_chat() {
     assert_eq!(
-        super::export_name(Some("Oppenheimer facts")),
+        super::branches::export_name(Some("Oppenheimer facts")),
         "Oppenheimer facts"
     );
-    assert_eq!(super::export_name(Some("a/b: c?")), "a-b- c");
-    assert_eq!(super::export_name(Some("..")), "Chat");
-    assert_eq!(super::export_name(None), "Chat");
+    assert_eq!(super::branches::export_name(Some("a/b: c?")), "a-b- c");
+    assert_eq!(super::branches::export_name(Some("..")), "Chat");
+    assert_eq!(super::branches::export_name(None), "Chat");
     let dir = tempfile::tempdir().unwrap();
-    assert_eq!(super::free_name(dir.path(), "x"), dir.path().join("x.html"));
+    assert_eq!(
+        super::branches::free_name(dir.path(), "x"),
+        dir.path().join("x.html")
+    );
     std::fs::write(dir.path().join("x.html"), "").unwrap();
     assert_eq!(
-        super::free_name(dir.path(), "x"),
+        super::branches::free_name(dir.path(), "x"),
         dir.path().join("x 2.html")
     );
 }
@@ -192,16 +195,16 @@ fn web_status_follows_the_extension() {
     let (mode, effort) = (deepsearch::STATUS_KEY, deepsearch::EFFORT_KEY);
     let defaults = BTreeMap::from([(mode.to_owned(), "search".to_owned())]);
     assert_eq!(
-        super::web_status(&[], &defaults),
+        super::web::web_status(&[], &defaults),
         defaults,
         "the default mode"
     );
     assert_eq!(
-        super::web_status(&[json!({"mode": "off", "effort": "max"})], &defaults),
+        super::web::web_status(&[json!({"mode": "off", "effort": "max"})], &defaults),
         BTreeMap::new()
     );
     assert_eq!(
-        super::web_status(
+        super::web::web_status(
             &[
                 json!({"mode": "deep", "effort": "max"}),
                 json!({"effort": "light"})
@@ -215,7 +218,7 @@ fn web_status_follows_the_extension() {
     );
     // Chats from before the modes stored `enabled`.
     assert_eq!(
-        super::web_status(&[json!({"enabled": true})], &BTreeMap::new()),
+        super::web::web_status(&[json!({"enabled": true})], &BTreeMap::new()),
         BTreeMap::from([
             (mode.to_owned(), "deep".to_owned()),
             (effort.to_owned(), "standard".to_owned())
@@ -370,7 +373,7 @@ fn preview_matches_pi() {
         if path.extension().is_none_or(|ext| ext != "jsonl") {
             continue;
         }
-        let (Some(preview), _) = super::read_preview(&path) else {
+        let (Some(preview), _) = super::events::read_preview(&path) else {
             left_to_pi += 1;
             continue;
         };
@@ -979,13 +982,13 @@ use crate::app::config::AppConfig;
 #[test]
 fn a_conversation_is_named_after_its_message_and_files() {
     use pi_sessions::prompt::block;
-    assert_eq!(super::about("Hi there"), "Hi there");
+    assert_eq!(super::prompts::about("Hi there"), "Hi there");
     let file = block("paper.pdf", None, "## Page 1");
     assert_eq!(
-        super::about(&format!("{file}\n\nExplain this")),
+        super::prompts::about(&format!("{file}\n\nExplain this")),
         "Explain this\n\n(Attached: paper.pdf)"
     );
-    assert_eq!(super::about(&file), "(Attached: paper.pdf)");
+    assert_eq!(super::prompts::about(&file), "(Attached: paper.pdf)");
 }
 
 /// Adding a model, against real pi (`pi` on PATH): pi starts without the model, the

@@ -1,6 +1,15 @@
 //! What pi says: the early guesses, the preview, start-up and events.
 
+use super::web::web_status;
 use super::*;
+
+/// Extension statuses the composer shows, remembered with the conversation (see
+/// [`crate::pi::recall`]).
+const RECALLED_STATUS: [&str; 2] = [deepsearch::STATUS_KEY, deepsearch::EFFORT_KEY];
+
+/// Session files up to this size are read as the conversation opens (a few milliseconds),
+/// longer ones in the background.
+const SYNC_PREVIEW_BYTES: u64 = 4 * 1024 * 1024;
 
 impl PiSession {
     /// Shows what pi said about this conversation's composer last time (its model, thinking
@@ -497,4 +506,37 @@ impl PiSession {
         }
         cx.emit(SessionEvent::MetaChanged);
     }
+}
+
+/// The active branch's messages from a session file, or `None` when pi has to rebuild them
+/// (see [`pi_sessions::branch`]), and what the branch selected; both `None` when the file
+/// can't be read.
+pub(super) fn read_preview(
+    file: &Path,
+) -> (
+    Option<Vec<AgentMessage>>,
+    Option<pi_sessions::branch::Selection>,
+) {
+    let Some(branch) = std::fs::read_to_string(file)
+        .ok()
+        .and_then(|text| pi_sessions::branch::Branch::parse(&text))
+    else {
+        return (None, None);
+    };
+    let messages = branch.messages().and_then(|messages| {
+        messages
+            .into_iter()
+            .map(|message| serde_json::from_value(message).ok())
+            .collect()
+    });
+    let mut selection = branch.selection(deepsearch::STATUS_KEY);
+    // Without a level of its own, pi resumes a conversation at its settings' default.
+    if selection.thinking_level.is_none() {
+        let default = pi_sessions::agent_dir()
+            .and_then(|dir| std::fs::read_to_string(dir.join("settings.json")).ok())
+            .and_then(|text| pi_config::settings::startup_defaults(&text).ok())
+            .and_then(|defaults| defaults.thinking_level);
+        selection.thinking_level = Some(default.unwrap_or_else(|| "medium".to_owned()));
+    }
+    (messages, Some(selection))
 }

@@ -373,3 +373,104 @@ impl PiSession {
         .detach();
     }
 }
+
+/// The images of the user message `from_end` messages before the last one (0 is the
+/// newest), if its text is `text`; empty when it cannot be matched.
+fn user_images(messages: &[AgentMessage], from_end: usize, text: &str) -> Vec<ImageContent> {
+    let user = messages
+        .iter()
+        .rev()
+        .filter_map(|message| match message {
+            AgentMessage::User(user) => Some(user),
+            _ => None,
+        })
+        .nth(from_end);
+    match user {
+        Some(user) if user.content.text().trim() == text.trim() => match &user.content {
+            MessageContent::Blocks(blocks) => blocks
+                .iter()
+                .filter_map(|block| match block {
+                    ContentBlock::Image(image) => Some(image.clone()),
+                    _ => None,
+                })
+                .collect(),
+            MessageContent::Text(_) => Vec::new(),
+        },
+        _ => Vec::new(),
+    }
+}
+
+/// pi's fork entry for the user message `from_end` places before the last one, if its text
+/// matches. Counting from the end keeps the match right when pi's list holds more messages
+/// than the transcript (history before a compaction).
+pub(super) fn fork_entry(
+    messages: &[pi_rpc::protocol::ForkMessage],
+    from_end: usize,
+    text: &str,
+) -> Option<String> {
+    let index = messages.len().checked_sub(from_end + 1)?;
+    let message = &messages[index];
+    (message.text.trim() == text.trim()).then(|| message.entry_id.clone())
+}
+
+/// Runs `gh gist create` (secret) for `path`; returns pi's viewer link and the gist URL.
+fn create_gist(path: &str, env: &ChildEnv) -> Result<(String, String), String> {
+    let output = ::platform::command("gh")
+        .args(["gist", "create", "--public=false", path])
+        .envs(env.vars().iter().cloned())
+        .output()
+        .map_err(|_| {
+            "Sharing needs the GitHub CLI (gh): https://cli.github.com, then `gh auth login`."
+                .to_owned()
+        })?;
+    if !output.status.success() {
+        let error = String::from_utf8_lossy(&output.stderr);
+        return Err(format!("gh could not create the gist: {}", error.trim()));
+    }
+    let gist = String::from_utf8_lossy(&output.stdout).trim().to_owned();
+    let id = gist.rsplit('/').next().unwrap_or_default();
+    if id.is_empty() {
+        return Err(format!("Unexpected answer from gh: {gist}"));
+    }
+    let base = env
+        .var("PI_SHARE_VIEWER_URL")
+        .and_then(|url| url.into_string().ok())
+        .unwrap_or_else(|| "https://pi.dev/session/".to_owned());
+    Ok((format!("{base}#{id}"), gist))
+}
+
+/// A file name for a chat's export: its name, with only characters any file system takes.
+pub(super) fn export_name(title: Option<&str>) -> String {
+    let name: String = title
+        .unwrap_or_default()
+        .chars()
+        .map(|c| {
+            if c.is_alphanumeric() || matches!(c, ' ' | '-' | '_' | '.') {
+                c
+            } else {
+                '-'
+            }
+        })
+        .take(80)
+        .collect();
+    let name = name.trim_matches(|c: char| c == '.' || c == '-' || c.is_whitespace());
+    if name.is_empty() {
+        "Chat".to_owned()
+    } else {
+        name.to_owned()
+    }
+}
+
+/// `<dir>/<name>.html`, or `<name> 2.html` and on when that is taken.
+pub(super) fn free_name(dir: &Path, name: &str) -> PathBuf {
+    (1..1000)
+        .map(|n: u32| {
+            dir.join(if n == 1 {
+                format!("{name}.html")
+            } else {
+                format!("{name} {n}.html")
+            })
+        })
+        .find(|path| !path.exists())
+        .unwrap_or_else(|| dir.join(format!("{name}.html")))
+}
