@@ -146,7 +146,7 @@ pub struct ChatView {
     pi_field: Option<Entity<widgets::PiField>>,
     /// Syntax colors of edit diffs and read files in tool rows, so re-rendering (scrolling,
     /// streaming) never parses the same code twice. Filled while rendering, hence the cell.
-    highlights: std::cell::RefCell<crate::code_highlight::HighlightCache>,
+    highlights: std::cell::RefCell<crate::ui::code_highlight::HighlightCache>,
     /// The find bar (⌘F), while open.
     find: Option<find::Find>,
     /// The transcript row under the pointer.

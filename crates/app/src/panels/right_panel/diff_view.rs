@@ -212,7 +212,7 @@ impl DiffView {
         let location = self.location.clone();
         let theme = cx.theme().highlight_theme.clone();
         self.highlight_theme = Some(theme.clone());
-        let language = crate::code_highlight::language_for_path(&path);
+        let language = crate::ui::code_highlight::language_for_path(&path);
         let task = cx.spawn(async move |this, cx| {
             let result = cx
                 .background_executor()

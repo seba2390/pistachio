@@ -408,7 +408,7 @@ mod tests {
 
     #[test]
     fn diff_lines_take_colors_from_their_whole_side() {
-        crate::syntax::init();
+        crate::ui::syntax::init();
         // The string opens on a context line and closes on an added one: highlighted line
         // by line, neither part would be a string.
         let lines = [

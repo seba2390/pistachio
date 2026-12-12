@@ -23,8 +23,8 @@ use transcript::{
 use super::{BlockKey, CONTENT_MAX_WIDTH, ChatView, markdown_view};
 use super::{files, images};
 use crate::app::config::AppConfig;
-use crate::code_highlight::{self, LineStyles, Side};
 use crate::pi::session::{AfterFork, PiSession};
+use crate::ui::code_highlight::{self, LineStyles, Side};
 use widgets::theme::{Palette, palette};
 use widgets::{AppIcon, CopyButton, QuietButton as _};
 

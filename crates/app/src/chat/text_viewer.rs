@@ -11,7 +11,7 @@ use gpui_kit::*;
 
 use super::document::AttachedDocument;
 use super::viewer_dialog;
-use crate::code_highlight::language_for_path;
+use crate::ui::code_highlight::language_for_path;
 use widgets::{AppIcon, QuietButton as _};
 
 /// Of a longer file, only the start is shown.

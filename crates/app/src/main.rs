@@ -8,7 +8,6 @@
 
 mod app;
 mod chat;
-mod code_highlight;
 mod demo;
 mod hosts;
 mod imaging;
@@ -21,7 +20,6 @@ mod settings;
 mod sidebar;
 mod skills;
 mod stt;
-mod syntax;
 mod ui;
 mod window;
 
@@ -134,7 +132,7 @@ fn main() {
         })
         .detach();
         app::theme::init(cx);
-        syntax::init();
+        ui::syntax::init();
         stt::init(cx);
         naming::init(cx);
         app::settings::init_text_size(cx);
