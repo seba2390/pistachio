@@ -11,7 +11,13 @@ All notable changes to PI-gui are listed here. The format follows
 - **No more Homebrew warnings.** Installing, upgrading or removing any cask from
   `seba2390/tap` printed two deprecation warnings about Pistachio's cask (its macOS requirement
   and the step that lets the app open the first time). The cask now uses Homebrew's current
-  forms, so the warnings are gone from the next release on.
+  forms, so the warnings are gone once you have this version.
+
+### Changed
+
+- **Tidier code, same app.** The app's source is reorganised into one folder per feature, with
+  checks that keep it that way and a map of it for new contributors (`docs/MAP.md`). Nothing
+  looks or works differently.
 
 ## [0.8.1] - 2026-12-12
 

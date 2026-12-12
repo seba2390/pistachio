@@ -16,7 +16,7 @@ engine is [stable-diffusion.cpp](https://github.com/leejet/stable-diffusion.cpp)
 own release builds; it is downloaded with the first model.
 
 **Scan local hardware** looks at this computer's processor, memory, graphics and free disk, as in
-Add models → This device → Deploy a new model; the button pulses until you press it once. The page
+Add models → This device → Deploy new model; the button pulses until you press it once. The page
 then lists what it found (**Scan again** looks once more) and marks how each model fits. It
 remembers that you scanned, also after a restart. Nothing leaves this computer.
 
