@@ -257,6 +257,8 @@ pub async fn local_endpoint(key: SecretKey, alpns: Vec<Vec<u8>>) -> anyhow::Resu
         .clear_address_lookup()
         .secret_key(key)
         .alpns(alpns)
+        // Without the default sockets: the IPv6 one listens on every network interface.
+        .clear_ip_transports()
         .bind_addr("127.0.0.1:0")?
         .bind()
         .await?)
@@ -380,6 +382,17 @@ mod tests {
         let mut key = [0u8; 32];
         getrandom::fill(&mut key).unwrap();
         key
+    }
+
+    /// Other devices can't reach an endpoint made for tests, over IPv4 or IPv6 (macOS would
+    /// also ask whether to allow incoming connections at every new build of the tests).
+    #[test]
+    fn a_local_endpoint_is_on_the_loopback_address_only() {
+        let client = Client::start_local(key()).unwrap();
+        let sockets = client.endpoint.bound_sockets();
+        let addresses: Vec<_> = sockets.iter().map(std::net::SocketAddr::ip).collect();
+        assert_eq!(addresses, [std::net::Ipv4Addr::LOCALHOST]);
+        client.close();
     }
 
     /// A server and two clients on the loopback address, as over the Internet.
