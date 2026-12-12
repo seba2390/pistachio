@@ -12,8 +12,8 @@ use gpui_kit::*;
 
 use super::catalog::{self, DEFAULT_MODEL, MODELS, Model, ModelFile};
 use super::models::models;
-use crate::app_settings::AppSettings;
-use crate::model_store::Downloadable as _;
+use crate::app::settings::AppSettings;
+use crate::models::store::Downloadable as _;
 use crate::ui::download::{self, Details, Part, download_button, download_label, transfer};
 use widgets::AppIcon;
 use widgets::dialog::open_form_dialog;
@@ -38,7 +38,7 @@ pub struct DownloadDialog {
 
 impl Render for DownloadDialog {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        crate::online::refresh(cx);
+        crate::app::online::refresh(cx);
         let muted = cx.theme().muted_foreground;
         let rows: Vec<AnyElement> = MODELS
             .iter()
@@ -83,7 +83,7 @@ impl Render for DownloadDialog {
                         )
                         .primary()
                         .on_click(move |_, window, cx| {
-                            crate::online::when_online(window, cx, move |window, cx| {
+                            crate::app::online::when_online(window, cx, move |window, cx| {
                                 start_download(selected, cx);
                                 window.close_dialog(cx);
                             });

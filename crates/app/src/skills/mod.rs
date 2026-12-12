@@ -1,6 +1,8 @@
-//! The Skills page (Code mode): the skills pi loaded for the visible session, project skills it
-//! skipped because the folder is not trusted, a form for new skills, and an editor for
-//! `SKILL.md` files.
+//! The Skills page, and the skills that come with the app.
+//!
+//! The page (Code mode) shows the skills pi loaded for the visible session, project skills it
+//! skipped because the folder is not trusted, a form for new skills, and an editor for `SKILL.md`
+//! files.
 //!
 //! The list comes from pi itself (`get_commands` reports each skill's file and scope), so it is
 //! exactly what pi sees, here or on an SSH host. Until pi runs, the skills that come with the app
@@ -11,6 +13,8 @@ pub mod builtin;
 mod look;
 mod render;
 mod scan;
+#[cfg(test)]
+mod tests;
 
 use std::collections::HashSet;
 
@@ -28,9 +32,9 @@ use gpui_kit::*;
 use pi_config::skills::{self, FrontMatter};
 use pi_config::trust::{self, Trust};
 
-use crate::chat::session::{Lifecycle, PiSession};
-use crate::config::{AppConfig, RecentFolders};
-use crate::pi_place::PiPlace;
+use crate::app::config::{AppConfig, RecentFolders};
+use crate::pi::place::PiPlace;
+use crate::pi::session::{Lifecycle, PiSession};
 use scan::{Found, ProjectScan, find_skills, name_of, only_on_request, scan_project, write_trust};
 use widgets::{AppIcon, PiField, QuietButton as _, buttons};
 
@@ -862,6 +866,3 @@ impl SkillsView {
         );
     }
 }
-
-#[cfg(test)]
-mod tests;

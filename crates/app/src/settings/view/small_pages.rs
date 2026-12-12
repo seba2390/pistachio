@@ -1,0 +1,278 @@
+//! The shorter pages: SSH connections, Speech to text, Conversation names, and the Google
+//! account File sharing syncs as.
+
+use super::*;
+
+impl SettingsView {
+    pub(super) fn ssh_page(&self, weak: &WeakEntity<Self>) -> SettingPage {
+        let weak = weak.clone();
+        SettingPage::new("SSH connections")
+            .icon(IconName::Network)
+            .description("Run pi on other machines.")
+            .group(
+                SettingGroup::new().item(
+                    SettingItem::new(
+                        "Connect saved connections at start",
+                        hover_switch(
+                            "settings-switch-hosts",
+                            "Connect saved connections at start",
+                            |cx| cx.global::<AppSettings>().connect_hosts_at_start,
+                            |on, cx| AppSettings::update(cx, |s| s.connect_hosts_at_start = on),
+                        ),
+                    )
+                    .description(
+                        "Connects quietly in the background (no password prompts), so status and \
+                         sessions are ready. Takes effect the next time Pistachio opens.",
+                    ),
+                ),
+            )
+            .group(
+                SettingGroup::new()
+                    .title("Saved connections")
+                    .item(SettingItem::render(move |_, _, cx| {
+                        // Whether file sharing runs on the connected hosts, for their cards.
+                        cx.defer(|cx| {
+                            crate::projects::file_servers::FileServers::ask_all(cx, false);
+                        });
+                        let weak = weak.clone();
+                        crate::hosts::ui::saved_hosts(
+                            move |action, _, cx| {
+                                let _ = weak.update(cx, |_, cx| {
+                                    cx.emit(SettingsEvent::Host(action));
+                                });
+                            },
+                            cx,
+                        )
+                    })),
+            )
+    }
+
+    pub(super) fn speech_page(&self) -> SettingPage {
+        use crate::stt::{AutoStop, catalog};
+        SettingPage::new("Speech to text")
+            .icon(IconName::Mic)
+            .description(
+                "Dictate messages with the microphone button. Speech is transcribed by a model \
+                 that runs on this computer; nothing is sent anywhere.",
+            )
+            .group(
+                SettingGroup::new()
+                    .title("Models")
+                    .item(SettingItem::render(|_, _, cx| {
+                        crate::app::online::refresh(cx);
+                        crate::stt::ui::settings_model_rows(cx)
+                    })),
+            )
+            .group(
+                SettingGroup::new()
+                    .title("Dictation")
+                    .item(
+                        SettingItem::new(
+                            "Stop listening",
+                            SettingField::dropdown(
+                                AutoStop::ALL
+                                    .into_iter()
+                                    .map(|stop| (stop.id().into(), stop.label().into()))
+                                    .collect(),
+                                |cx| cx.global::<AppSettings>().speech_auto_stop.id().into(),
+                                |value, cx| {
+                                    let stop = AutoStop::from_id(value.as_ref());
+                                    AppSettings::update(cx, |s| s.speech_auto_stop = stop);
+                                },
+                            ),
+                        )
+                        .description(
+                            "Dictation ends by itself after this much silence. Enter or the stop \
+                             button end it at any time; Esc discards it.",
+                        ),
+                    )
+                    .item(
+                        SettingItem::new(
+                            "Language (Whisper)",
+                            SettingField::dropdown(
+                                catalog::LANGUAGES
+                                    .iter()
+                                    .map(|(code, label)| ((*code).into(), (*label).into()))
+                                    .collect(),
+                                |cx| cx.global::<AppSettings>().speech_language.clone().into(),
+                                |value, cx| {
+                                    let language = value.to_string();
+                                    AppSettings::update(cx, |s| s.speech_language = language);
+                                },
+                            ),
+                        )
+                        .description(
+                            "Whisper is more accurate when told the language. Parakeet detects \
+                             it by itself; Moonshine understands English only.",
+                        ),
+                    ),
+            )
+    }
+}
+
+/// Settings → Conversation names: automatic names, what makes them, and the local models.
+pub(super) fn naming_page(cx: &App) -> SettingPage {
+    use crate::naming::Namer;
+    let settings = cx.global::<AppSettings>();
+    let (enabled, namer) = (settings.auto_names, settings.namer);
+    let local_missing = namer == Namer::Local && crate::naming::active_model(cx).is_none();
+    SettingPage::new("Conversation names")
+        .icon(AppIcon::Sparkles)
+        .description(
+            "Give each new conversation a short name made from its first message, instead of \
+             the message's first line. The name is saved in the session, so the terminal pi \
+             shows it too. Names you give a conversation yourself (Rename, or /name) are never \
+             changed.",
+        )
+        .group(
+            SettingGroup::new()
+                .title("Automatic names")
+                .item(
+                    SettingItem::new(
+                        "Name new conversations",
+                        hover_switch(
+                            "auto-names",
+                            "Name new conversations",
+                            |cx| cx.global::<AppSettings>().auto_names,
+                            |on, cx| AppSettings::update(cx, |s| s.auto_names = on),
+                        ),
+                    )
+                    .description(
+                        "The first message is sent right away; its name arrives a moment later \
+                         and is typed out in the sidebar. Very short messages are their own \
+                         name.",
+                    ),
+                )
+                .item(
+                    SettingItem::new(
+                        "Made by",
+                        SettingField::dropdown(
+                            Namer::ALL
+                                .into_iter()
+                                .map(|namer| (namer.id().into(), namer.label().into()))
+                                .collect(),
+                            |cx| cx.global::<AppSettings>().namer.id().into(),
+                            |value, cx| {
+                                let namer = Namer::from_id(value.as_ref());
+                                AppSettings::update(cx, |s| s.namer = namer);
+                            },
+                        ),
+                    )
+                    .disabled(!enabled)
+                    .description(if local_missing {
+                        "Download one of the models below first; until then new conversations \
+                         keep their first line."
+                    } else {
+                        match namer {
+                            Namer::Conversation => {
+                                "One short extra request to the conversation's model, made by a \
+                                 separate pi that keeps no session: the conversation, its \
+                                 history and the model's context stay exactly as in the \
+                                 terminal. On an SSH host it runs on the host."
+                            }
+                            Namer::Local => {
+                                "A small model on this computer names conversations: nothing is \
+                                 sent anywhere, and it is loaded only for the second or so it \
+                                 takes."
+                            }
+                        }
+                    }),
+                ),
+        )
+        .group(
+            SettingGroup::new()
+                .title("Models on this computer")
+                .description(
+                    "Used when names are made by a small model on this computer. Downloaded \
+                     once from Hugging Face; nothing ships with the app.",
+                )
+                .item(SettingItem::render(|_, _, cx| {
+                    crate::app::online::refresh(cx);
+                    crate::naming::ui::settings_model_rows(cx)
+                })),
+        )
+}
+
+/// The Google account shared projects use: who is signed in, with Use another account and
+/// Sign out; Google's button when signed out; Cancel while the browser's sign-in page is open.
+pub(in crate::settings) fn google_account(window: &mut Window, cx: &mut App) -> AnyElement {
+    use crate::projects::google::Google;
+    let theme = cx.theme();
+    let (muted, danger) = (theme.muted_foreground, theme.danger);
+    let Some(google) = cx.try_global::<Google>() else {
+        return div().into_any_element();
+    };
+    if !google.available() {
+        return div()
+            .text_sm()
+            .text_color(muted)
+            .child("This copy of Pistachio was built without Google sign-in.")
+            .into_any_element();
+    }
+    if let Some(account) = google.account() {
+        let has_name = !account.name.trim().is_empty();
+        return v_flex()
+            .items_end()
+            .gap_2()
+            .child(
+                v_flex()
+                    .items_end()
+                    .child(div().text_sm().child(account.label().to_owned()))
+                    .when(has_name, |this| {
+                        this.child(
+                            div()
+                                .text_xs()
+                                .text_color(muted)
+                                .child(account.email.clone()),
+                        )
+                    }),
+            )
+            .child(
+                h_flex()
+                    .gap_2()
+                    .child(
+                        Button::new("google-use-another-account")
+                            .small()
+                            .label("Use another account")
+                            .on_click(|_, _, cx| Google::use_another_account(cx)),
+                    )
+                    .child(
+                        Button::new("google-sign-out")
+                            .small()
+                            .label("Sign out")
+                            .on_click(|_, _, cx| Google::sign_out(cx)),
+                    ),
+            )
+            .into_any_element();
+    }
+    if google.signing_in() {
+        return h_flex()
+            .gap_2()
+            .text_sm()
+            .text_color(muted)
+            .child("Finish signing in in your browser…")
+            .child(
+                Button::new("google-cancel-sign-in")
+                    .small()
+                    .label("Cancel")
+                    .on_click(|_, _, cx| Google::cancel_sign_in(cx)),
+            )
+            .into_any_element();
+    }
+    let error = google.error().map(str::to_owned);
+    v_flex()
+        .items_end()
+        .gap_1()
+        .child(
+            widgets::google_button::sign_in_with_google("settings-google-sign-in", window, cx)
+                .on_click(|_, _, cx| Google::sign_in(cx)),
+        )
+        .children(error.map(|error| {
+            div()
+                .max_w(px(260.))
+                .text_xs()
+                .text_color(danger)
+                .child(error)
+        }))
+        .into_any_element()
+}

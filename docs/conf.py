@@ -17,7 +17,7 @@ extensions = [
 ]
 
 # docs/ also holds pages read on GitHub (linked from the README) and the README's demo video.
-exclude_patterns = ["_build", "ARCHITECTURE.md", "FEATURES.md", "design", "media"]
+exclude_patterns = ["_build", "ARCHITECTURE.md", "FEATURES.md", "MAP.md", "design", "media"]
 nitpicky = True
 
 # Markdown pages

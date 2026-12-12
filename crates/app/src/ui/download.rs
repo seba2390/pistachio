@@ -12,7 +12,7 @@ use gpui_kit::{
     App, Div, IntoElement as _, ParentElement as _, SharedString, Styled as _, Window, div, px,
 };
 
-use crate::model_store::size_label;
+use crate::models::store::size_label;
 use widgets::dialog::open_form_dialog;
 use widgets::theme::palette;
 use widgets::{AppIcon, QuietButton as _};
@@ -171,17 +171,17 @@ fn labeled_button(id: impl Into<SharedString>, name: &str, label: String, cx: &A
 }
 
 /// `button`, which downloads, saying "No internet" while the internet cannot be reached. Its click
-/// still goes through [`crate::online::when_online`], which asks again.
+/// still goes through [`crate::app::online::when_online`], which asks again.
 pub fn offline_aware(button: Button, cx: &App) -> Button {
-    if crate::online::is_offline(cx) {
+    if crate::app::online::is_offline(cx) {
         button
             .icon(AppIcon::WifiOff)
-            .label(crate::online::OFFLINE_LABEL)
+            .label(crate::app::online::OFFLINE_LABEL)
             .accessibility_label(format!(
                 "{}: nothing can be downloaded. Check again",
-                crate::online::OFFLINE_LABEL
+                crate::app::online::OFFLINE_LABEL
             ))
-            .tooltip(crate::online::OFFLINE_NOTE)
+            .tooltip(crate::app::online::OFFLINE_NOTE)
     } else {
         button
     }
@@ -435,7 +435,7 @@ fn ask(
 ) {
     let title: SharedString = title.into();
     // Asked only while the internet can be reached.
-    crate::online::when_online(window, cx, move |window, cx| {
+    crate::app::online::when_online(window, cx, move |window, cx| {
         open(title, label, details, start, window, cx);
     });
 }
@@ -476,7 +476,7 @@ fn open(
                         )
                         .on_click(move |_, window, cx| {
                             let start = start.clone();
-                            crate::online::when_online(window, cx, move |window, cx| {
+                            crate::app::online::when_online(window, cx, move |window, cx| {
                                 window.close_dialog(cx);
                                 start(cx);
                             });

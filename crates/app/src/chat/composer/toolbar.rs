@@ -268,7 +268,7 @@ impl Composer {
             None => ("This computer".to_owned(), None),
         };
         let tooltip: SharedString = match &status {
-            Some(status) => format!("{label}: {}", crate::remote_ui::status_text(status)).into(),
+            Some(status) => format!("{label}: {}", crate::hosts::ui::status_text(status)).into(),
             None => "Runs on this computer".into(),
         };
         // Key the menu by hosts and statuses so its dots are never stale.
@@ -283,7 +283,7 @@ impl Composer {
             .child(
                 h_flex()
                     .gap_1p5()
-                    .child(crate::remote_ui::status_dot(status.as_ref(), cx))
+                    .child(crate::hosts::ui::status_dot(status.as_ref(), cx))
                     .child(FadingText::new(label)),
             )
             .accessibility_label(tooltip.clone())
@@ -303,8 +303,8 @@ impl Composer {
         cwd: &Path,
         cx: &mut Context<Self>,
     ) -> impl IntoElement + use<> {
-        use crate::security::{Reach, SessionSandbox};
-        let security = crate::security::security(cx);
+        use crate::pi::security::{Reach, SessionSandbox};
+        let security = crate::pi::security::security(cx);
         let state = security.read(cx);
         let session = state.session(cwd);
         let all_off = !state.settings.enabled;
@@ -364,7 +364,7 @@ impl Composer {
             .accessibility_label(tooltip)
             .tooltip(tooltip)
             .dropdown_menu_with_anchor(Anchor::BottomLeft, move |mut menu, _, cx| {
-                let security = crate::security::security(cx);
+                let security = crate::pi::security::security(cx);
                 let toggle = match session {
                     SessionSandbox::Off if all_off => Some(("Turn the sandbox on", None)),
                     SessionSandbox::Off => Some(("Use the sandbox in this folder", Some(false))),
@@ -390,7 +390,7 @@ impl Composer {
                     PopupMenuItem::new("Sandboxing & Security settings…").on_click(
                         |_, window, cx| {
                             window.dispatch_action(
-                                Box::new(crate::actions::OpenSecuritySettings),
+                                Box::new(crate::app::actions::OpenSecuritySettings),
                                 cx,
                             );
                         },
@@ -597,7 +597,7 @@ impl Composer {
         let reasoning = session.model().is_some_and(|model| model.reasoning);
         // A model that thinks anyway: its "off" is its lowest effort, and says so.
         let off_thinks = session.model().is_some_and(|model| {
-            crate::chat::thinking_notes::ThinkingNotes::off_thinks(cx, &model.provider, &model.id)
+            crate::models::thinking_notes::ThinkingNotes::off_thinks(cx, &model.provider, &model.id)
         });
         let name = move |level: Option<pi_rpc::protocol::ThinkingLevel>| match level {
             None | Some(pi_rpc::protocol::ThinkingLevel::Off) if off_thinks => "lowest".to_owned(),
@@ -688,9 +688,258 @@ impl Composer {
                     .tooltip_show_delay(Duration::ZERO),
             )
             .content(move |_, _, cx| match session.upgrade() {
-                Some(session) => crate::chat::context_panel::render(session.read(cx), cx),
+                Some(session) => context_panel::render(session.read(cx), cx),
                 None => div().into_any_element(),
             });
         widgets::marks::mark("context-ring", popover)
+    }
+}
+
+/// Builds the folder menu: recent working folders (instant, no disk access) and a fallback to
+/// the system folder dialog, which macOS takes a noticeable moment to open.
+/// The model menu scrolls when it has more models than this.
+const LONG_MODEL_MENU: usize = 15;
+
+const FOLDER_MENU_WIDTH: f32 = 440.;
+
+/// The device menu: this computer, saved SSH hosts (with status dots) and "Add SSH connection…".
+fn device_menu(
+    composer: WeakEntity<Composer>,
+    current: Option<HostId>,
+) -> impl Fn(PopupMenu, &mut Window, &mut Context<PopupMenu>) -> PopupMenu + 'static {
+    move |mut menu, _, cx| {
+        let hosts = crate::hosts::hosts(cx);
+        let entries: Vec<(
+            Option<HostId>,
+            String,
+            Option<crate::hosts::HostStatus>,
+            String,
+        )> = std::iter::once((None, "This computer".to_owned(), None, String::new()))
+            .chain(hosts.read(cx).hosts().iter().map(|host| {
+                let status = hosts.read(cx).status(&host.id);
+                (
+                    Some(host.id.clone()),
+                    host.label.clone(),
+                    Some(status),
+                    host.target.display(),
+                )
+            }))
+            .collect();
+        menu = menu
+            .min_w(px(240.))
+            .max_w(px(FOLDER_MENU_WIDTH))
+            .label("Run on");
+        for (id, label, status, detail) in entries {
+            let checked = id == current;
+            let composer = composer.clone();
+            menu = menu.item(
+                PopupMenuItem::element(move |_, cx| {
+                    let muted = cx.theme().muted_foreground;
+                    h_flex()
+                        .min_w_0()
+                        .max_w(px(FOLDER_MENU_WIDTH - 64.))
+                        .gap_2()
+                        .child(crate::hosts::ui::status_dot(status.as_ref(), cx))
+                        .child(
+                            div()
+                                .flex_none()
+                                .max_w(px(180.))
+                                .truncate()
+                                .child(label.clone()),
+                        )
+                        .child(
+                            div()
+                                .min_w_0()
+                                .truncate()
+                                .text_xs()
+                                .text_color(muted)
+                                .child(detail.clone()),
+                        )
+                })
+                .checked(checked)
+                .on_click(move |_, _, cx| {
+                    let id = id.clone();
+                    let _ = composer.update(cx, |_, cx| cx.emit(ComposerEvent::ChooseHost(id)));
+                }),
+            );
+        }
+        let (add, manage) = (composer.clone(), composer.clone());
+        menu.separator()
+            .item(
+                PopupMenuItem::new("Add SSH connection…")
+                    .icon(IconName::Plus)
+                    .on_click(move |_, _, cx| {
+                        let _ = add.update(cx, |_, cx| cx.emit(ComposerEvent::AddHost));
+                    }),
+            )
+            .item(
+                PopupMenuItem::new("Manage SSH connections…")
+                    .icon(IconName::Settings)
+                    .on_click(move |_, _, cx| {
+                        let _ = manage.update(cx, |_, cx| cx.emit(ComposerEvent::ManageHosts));
+                    }),
+            )
+    }
+}
+
+/// `(folder name, shortened parent)` for a menu row; the home folder is just `~`.
+pub(crate) fn folder_label(folder: &Path, home: Option<&Path>) -> (SharedString, SharedString) {
+    let short = widgets::short_path(folder, home);
+    match (folder.file_name(), folder.parent()) {
+        _ if short == "~" => ("~".into(), SharedString::default()),
+        (Some(name), Some(parent)) => (
+            name.to_string_lossy().into_owned().into(),
+            widgets::short_path(parent, home).into(),
+        ),
+        _ => (short.into(), SharedString::default()),
+    }
+}
+
+/// Element id for a dropdown whose items depend on `key`. gpui-kit keeps a built menu per
+/// trigger id and only rebuilds it after certain dismissals, so a stale menu could be shown
+/// (e.g. the previous model's thinking levels); a content-derived id always gets a fresh one.
+/// The effort slider's track: a line with a dot per level, filled up to `effort`.
+fn effort_stops(effort: Effort, cx: &App) -> Div {
+    const DOT: f32 = 8.;
+    const LINE: f32 = 3.;
+    let colors = palette(cx);
+    let rest = cx.theme().muted_foreground.opacity(0.45);
+    let line =
+        |width: f32, color: Hsla| div().absolute().left_0().w(px(width)).h(px(LINE)).bg(color);
+    let dots = Effort::ALL.map(|level| {
+        div()
+            .absolute()
+            .left(px(EFFORT_STOP * effort_value(level) - DOT / 2.))
+            .size(px(DOT))
+            .rounded_full()
+            .map(|dot| {
+                if level <= effort {
+                    dot.bg(colors.accent)
+                } else {
+                    // Hollow: the line does not show through.
+                    dot.bg(colors.surface).border_1().border_color(rest)
+                }
+            })
+    });
+    h_flex()
+        .absolute()
+        .inset_0()
+        .child(line(EFFORT_STOP * effort_value(Effort::Max), rest))
+        .child(line(EFFORT_STOP * effort_value(effort), colors.accent))
+        .children(dots)
+}
+
+#[allow(clippy::cast_precision_loss)] // One of four.
+pub(super) fn effort_value(effort: Effort) -> f32 {
+    Effort::ALL
+        .iter()
+        .position(|other| *other == effort)
+        .unwrap_or_default() as f32
+}
+
+#[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)] // One of four.
+pub(super) fn effort_at(value: f32) -> Effort {
+    Effort::ALL
+        .get(value.round() as usize)
+        .copied()
+        .unwrap_or_default()
+}
+
+fn web_mode_label(mode: WebMode) -> &'static str {
+    match mode {
+        WebMode::Off => "Off",
+        WebMode::Search => "Search",
+        WebMode::Deep => "Deep search",
+    }
+}
+
+fn menu_id(name: &'static str, key: &impl std::hash::Hash) -> ElementId {
+    use std::hash::BuildHasher as _;
+
+    ElementId::NamedInteger(
+        name.into(),
+        std::hash::BuildHasherDefault::<std::collections::hash_map::DefaultHasher>::default()
+            .hash_one(key),
+    )
+}
+
+/// How much the folder gives way in a narrow toolbar, compared with the device's 1: it shrinks
+/// as far as it can first.
+const FOLDER_SHRINK: f32 = 1000.;
+
+/// A toolbar button that gives way in a narrow column.
+fn shrinking(name: &'static str, shrink: f32, button: impl IntoElement) -> Div {
+    div()
+        .debug_selector(|| name.into())
+        .flex_shrink(shrink)
+        .child(button)
+}
+
+fn folder_menu(
+    composer: WeakEntity<Composer>,
+    cwd: PathBuf,
+) -> impl Fn(PopupMenu, &mut Window, &mut Context<PopupMenu>) -> PopupMenu + 'static {
+    move |mut menu, _, cx| {
+        let home = cx.global::<AppConfig>().home.clone();
+        let recent = cx
+            .try_global::<RecentFolders>()
+            .map_or_default(|recent| recent.0.clone());
+        let mut folders = vec![cwd.clone()];
+        // Folders are checked when the menu opens (not at startup): checking a folder under
+        // Desktop or Documents can make macOS ask for access.
+        folders.extend(
+            recent
+                .into_iter()
+                .filter(|folder| *folder != cwd && folder.is_dir())
+                .take(crate::app::config::RECENT_FOLDERS),
+        );
+        menu = menu
+            .min_w(px(260.))
+            .max_w(px(FOLDER_MENU_WIDTH))
+            .label("Working folder");
+        for folder in folders {
+            let (name, parent) = folder_label(&folder, home.as_deref());
+            let checked = folder == cwd;
+            let composer = composer.clone();
+            menu = menu.item(
+                PopupMenuItem::element(move |_, cx| {
+                    let muted = cx.theme().muted_foreground;
+                    // Long paths are cut with an ellipsis instead of overflowing the menu.
+                    h_flex()
+                        .w_full()
+                        .max_w(px(FOLDER_MENU_WIDTH - 64.))
+                        .min_w_0()
+                        .gap_2()
+                        .child(Icon::new(IconName::Folder).small().text_color(muted))
+                        .child(
+                            div()
+                                .flex_none()
+                                .max_w(px(180.))
+                                .truncate()
+                                .child(name.clone()),
+                        )
+                        .child(
+                            div()
+                                .min_w_0()
+                                .truncate()
+                                .text_xs()
+                                .text_color(muted)
+                                .child(parent.clone()),
+                        )
+                })
+                .checked(checked)
+                .on_click(move |_, _, cx| {
+                    let folder = folder.clone();
+                    let _ = composer.update(cx, |this, cx| this.change_folder(folder, cx));
+                }),
+            );
+        }
+        let composer = composer.clone();
+        menu.separator()
+            .item(
+                PopupMenuItem::new("Choose another folder…").on_click(move |_, _, cx| {
+                    let _ = composer.update(cx, |this, cx| this.pick_folder(cx));
+                }),
+            )
     }
 }

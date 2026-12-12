@@ -1,6 +1,8 @@
-//! The user's projects (see the `projects` crate), kept as a global: the sidebar lists them,
-//! and a session started from a project or listed in one tells its agent the project's name.
-//! Its files are Pistachio's to keep: the agent never hears of them.
+//! The user's projects: their files, sharing them, and their dialogs.
+//!
+//! They are kept as a global (see the `projects` crate): the sidebar lists them, and a session
+//! started from a project or listed in one tells its agent the project's name. Its files are
+//! Pistachio's to keep: the agent never hears of them.
 //!
 //! A new conversation joins its project once pi accepted its first message (then pi has
 //! written its file). Until then the window marks the conversation it is about to start
@@ -12,6 +14,7 @@ pub mod files;
 pub mod google;
 pub mod hosted;
 pub mod shared;
+pub mod ui;
 
 use std::path::{Path, PathBuf};
 
@@ -221,7 +224,7 @@ impl Projects {
             return;
         };
         let path = store.folder(&project.id).join(projects::FILE);
-        crate::persist::save_in_background(cx, path, move |_| store.save(&project));
+        crate::app::persist::save_in_background(cx, path, move |_| store.save(&project));
     }
 }
 

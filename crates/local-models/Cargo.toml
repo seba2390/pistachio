@@ -1,6 +1,6 @@
 [package]
 name = "local-models"
-description = "Suggesting, downloading and running a local model for pistachio: hardware scan, catalog, recommendations, pinned installs, servers"
+description = "Models run on this computer: hardware scan, catalog, suggestions, downloads and servers"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true

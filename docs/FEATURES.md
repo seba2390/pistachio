@@ -673,7 +673,7 @@ live in `~/.pi/agent/pistachio/speech/`.
   chosen in Settings → Image generation: SD-Turbo (Tiny, 512 × 512 in 1 step, runs on the
   processor alone), FLUX.2 [klein] 4B (Fast), Z-Image-Turbo 6B (Balanced) or Qwen-Image-2512 20B
   (Most capable), the last three at 1024 × 1024 in 4, 8 and 20 steps. Under This computer,
-  **Scan local hardware** (pulsing until it is pressed, like in Add models → Deploy a new model)
+  **Scan local hardware** (pulsing until it is pressed, like in Add models → Deploy new model)
   shows what this computer has; from then on (also after a restart) the page suggests the most
   capable model this computer runs well and marks those that would be slow or too large. None ship
   with the app; each file is pinned and checked, and the first download also fetches the engine

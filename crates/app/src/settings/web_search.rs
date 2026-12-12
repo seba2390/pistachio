@@ -8,8 +8,8 @@ use gpui_kit::*;
 use searxng::{Installed, Probe};
 
 use super::local_search;
-use crate::config::AppConfig;
-use crate::search_server::{Running, search_server};
+use crate::app::config::AppConfig;
+use crate::pi::search_server::{Running, search_server};
 
 /// Web search's `config.json`, loaded when the page opens.
 pub(super) struct WebSearchState {
@@ -172,7 +172,7 @@ pub(super) fn update_web(cx: &mut App, f: impl FnOnce(&mut WebConfig)) {
     let Some(dir) = state.dir.clone() else { return };
     let config = state.config.clone();
     let path = dir.join(deepsearch::config::CONFIG_FILE);
-    crate::persist::save_in_background(cx, path, move |_| {
+    crate::app::persist::save_in_background(cx, path, move |_| {
         deepsearch::config::save(&dir, &config).map_err(std::io::Error::other)
     });
 }

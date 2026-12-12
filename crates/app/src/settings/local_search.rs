@@ -13,7 +13,7 @@ use gpui_kit::*;
 use searxng::{Installed, Probe, catalog};
 
 use super::web_search::{go_back_to_previous_service, keep_service, update_web, web_config};
-use crate::search_server::{Running, SearchServer, search_server};
+use crate::pi::search_server::{Running, SearchServer, search_server};
 use crate::ui::download::{Details, Part, download_label, offline_aware};
 use widgets::dialog::{on_submit, open_form_dialog};
 use widgets::theme::palette;
@@ -101,7 +101,7 @@ impl Action {
         match self {
             Self::Start => server.update(cx, SearchServer::start),
             Self::Stop => server.update(cx, SearchServer::stop),
-            Self::Update => crate::online::when_online(window, cx, move |_, cx| {
+            Self::Update => crate::app::online::when_online(window, cx, move |_, cx| {
                 server.update(cx, SearchServer::install);
             }),
             Self::CancelDownload => server.update(cx, |server, _| server.cancel_download()),
@@ -339,7 +339,7 @@ pub fn open_setup(window: &mut Window, cx: &mut App) {
         }
     };
     let details = setup_details(&problem);
-    crate::online::refresh(cx);
+    crate::app::online::refresh(cx);
     open_form_dialog(None, window, cx, move |dialog, _, cx| {
         dialog
             .title("Download SearXNG?")
@@ -376,7 +376,7 @@ pub fn open_setup(window: &mut Window, cx: &mut App) {
                             cx,
                         )
                         .on_click(|_, window, cx| {
-                            crate::online::when_online(window, cx, |window, cx| {
+                            crate::app::online::when_online(window, cx, |window, cx| {
                                 window.close_dialog(cx);
                                 use_local(cx);
                             });

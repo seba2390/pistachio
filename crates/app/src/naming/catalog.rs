@@ -8,7 +8,7 @@
 
 use titles::local::Arch;
 
-use crate::model_store::{Downloadable, Fetch, ModelFile, size_label};
+use crate::models::store::{Downloadable, Fetch, ModelFile, size_label};
 
 /// A file and the pinned repository revision it comes from.
 #[derive(Debug)]
@@ -160,13 +160,13 @@ pub fn model(id: &str) -> Option<&'static Model> {
 #[cfg(test)]
 mod tests {
     use super::{DEFAULT_MODEL, MODELS, model};
-    use crate::model_store::Downloadable as _;
+    use crate::models::store::Downloadable as _;
 
     #[test]
     fn catalog_is_pinned_and_consistent() {
         assert!(model(DEFAULT_MODEL).is_some());
         for model in MODELS {
-            crate::model_store::assert_pinned(model);
+            crate::models::store::assert_pinned(model);
             let names: Vec<&str> = model.fetches().iter().map(|fetch| fetch.name).collect();
             assert_eq!(names.len(), 2);
             let weights = std::path::Path::new(names[0]);

@@ -1,6 +1,6 @@
 [package]
 name = "documents"
-description = "Reading PDF and Office files as Markdown for pistachio: the built-in reader, and parsers it can download"
+description = "PDF and Office files as Markdown: the built-in reader, and the parsers that can be downloaded"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true

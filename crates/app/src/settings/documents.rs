@@ -11,8 +11,8 @@ use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
 
 use super::web_advanced::{Number, number};
-use crate::document_parsers::{DocumentParsers, document_parsers, existing};
-use crate::model_store::size_label;
+use crate::models::store::size_label;
+use crate::pi::document_parsers::{DocumentParsers, document_parsers, existing};
 use crate::ui::download::{self, Details, Part, download_button};
 use widgets::dialog::open_form_dialog;
 use widgets::theme::palette;
@@ -27,7 +27,7 @@ pub(super) fn page() -> SettingPage {
         )
         .group(SettingGroup::new().title("Parser").item(
             SettingItem::render(|_, _, cx| {
-                crate::online::refresh(cx);
+                crate::app::online::refresh(cx);
                 rows(cx)
             })
             .keywords([
@@ -124,7 +124,7 @@ impl Action {
             Self::Use => {
                 document_parsers(cx).update(cx, |parsers, cx| parsers.choose(parser, cx));
             }
-            Self::Update => crate::online::when_online(window, cx, move |_, cx| {
+            Self::Update => crate::app::online::when_online(window, cx, move |_, cx| {
                 document_parsers(cx).update(cx, |parsers, cx| parsers.install(parser, cx));
             }),
             Self::Cancel => {
@@ -462,8 +462,8 @@ mod tests {
     use pretty_assertions::assert_eq;
 
     use super::{Action, Parser, details, existing, size_label, state};
-    use crate::app_settings::AppSettings;
-    use crate::config::AppConfig;
+    use crate::app::config::AppConfig;
+    use crate::app::settings::AppSettings;
     use crate::settings::view::SettingsView;
     use widgets::dialog::testing as dialog;
 
@@ -478,7 +478,7 @@ mod tests {
             config.documents_dir = dir.join("documents");
             cx.set_global(config);
             cx.set_global(AppSettings::default());
-            crate::search_server::init(cx);
+            crate::pi::search_server::init(cx);
             crate::stt::init(cx);
             crate::naming::init(cx);
             let hosts = cx.new(|_| crate::hosts::Hosts::for_tests(Vec::new()));

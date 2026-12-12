@@ -7,7 +7,7 @@ use gpui_kit::{AppContext as _, Entity, TestAppContext, VisualTestContext};
 use pi_sessions::Mode;
 
 use super::Composer;
-use crate::chat::session::PiSession;
+use crate::pi::session::PiSession;
 
 /// A composer in a window, over a Code session without a pi.
 fn composer(cx: &mut TestAppContext) -> (Entity<Composer>, &mut VisualTestContext) {
@@ -18,8 +18,8 @@ fn composer_in(mode: Mode, cx: &mut TestAppContext) -> (Entity<Composer>, &mut V
     cx.update(|cx| {
         gpui_kit::component::init(cx);
         super::init(cx);
-        cx.set_global(crate::config::AppConfig::for_tests("pi".into()));
-        cx.set_global(crate::app_settings::AppSettings::default());
+        cx.set_global(crate::app::config::AppConfig::for_tests("pi".into()));
+        cx.set_global(crate::app::settings::AppSettings::default());
         let hosts = cx.new(|_| crate::hosts::Hosts::for_tests(Vec::new()));
         cx.set_global(crate::hosts::HostsHandle(hosts));
         crate::stt::models::init(cx);
@@ -98,7 +98,7 @@ fn enter_runs_a_named_command_and_one_without_arguments(cx: &mut TestAppContext)
     let opened = Rc::new(Cell::new(0));
     cx.update(|_, cx| {
         let opened = opened.clone();
-        cx.on_action(move |_: &crate::actions::NewChat, _| opened.set(opened.get() + 1));
+        cx.on_action(move |_: &crate::app::actions::NewChat, _| opened.set(opened.get() + 1));
     });
     // Fully typed: no list, Enter runs it.
     cx.simulate_input("/new");
@@ -116,7 +116,7 @@ fn the_whole_list_is_reachable_and_stays_in_view(cx: &mut TestAppContext) {
     let (composer, cx) = composer(cx);
     cx.simulate_input("/");
     let all = rows(&composer, cx);
-    assert_eq!(all.len(), crate::chat::commands::SUPPORTED.len());
+    assert_eq!(all.len(), crate::chat::composer::commands::SUPPORTED.len());
     for _ in 0..all.len() + 3 {
         cx.simulate_keystrokes("down");
     }
@@ -142,7 +142,7 @@ fn the_whole_list_is_reachable_and_stays_in_view(cx: &mut TestAppContext) {
 /// `/login` asks the window for a terminal in a Code session, and says what to do in a chat.
 #[gpui_kit::test]
 fn login_leads_somewhere(cx: &mut TestAppContext) {
-    use crate::actions::OpenLogin;
+    use crate::app::actions::OpenLogin;
 
     let opened = Rc::new(std::cell::RefCell::new(Vec::new()));
     for mode in [Mode::Code, Mode::Chat] {

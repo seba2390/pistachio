@@ -6,7 +6,7 @@ exclude = ["vendor"]
 default-members = ["crates/app"]
 
 [workspace.package]
-version = "0.8.1"
+version = "0.8.2"
 edition = "2024"
 rust-version = "1.98"
 publish = false
@@ -120,6 +120,9 @@ redundant_closure_for_method_calls = "allow"  # `entity.update(cx, |x, cx| x.f(c
 dbg_macro = "warn"
 todo = "warn"
 unwrap_used = "warn"
+# One module layout everywhere: a module with submodules is `name/mod.rs`, never `name.rs`
+# beside a `name/` folder.
+self_named_module_files = "warn"
 
 [profile.dev]
 # Keep debug builds snappy for UI work while compiling dependencies optimised.

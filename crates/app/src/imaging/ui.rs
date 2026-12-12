@@ -16,8 +16,8 @@ use image_gen::engine::EngineBuild;
 use image_gen::fit::Fit;
 
 use super::{Engine, Imaging, Look, imaging};
-use crate::app_settings::AppSettings;
-use crate::model_store::{StoreEvent, size_label};
+use crate::app::settings::AppSettings;
+use crate::models::store::{StoreEvent, size_label};
 use crate::ui::download::{self, Details, Part, download_button, download_label};
 use widgets::dialog::open_form_dialog;
 use widgets::theme::palette;
@@ -40,7 +40,7 @@ pub fn page() -> SettingPage {
         .group(
             SettingGroup::new().title("Models").item(
                 SettingItem::render(|_, _, cx| {
-                    crate::online::refresh(cx);
+                    crate::app::online::refresh(cx);
                     model_rows(cx)
                 })
                 .keywords([
@@ -498,7 +498,7 @@ struct OfferDialog {
 
 impl Render for OfferDialog {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        crate::online::refresh(cx);
+        crate::app::online::refresh(cx);
         let handle = imaging(cx);
         let imaging = handle.read(cx);
         let theme = cx.theme();

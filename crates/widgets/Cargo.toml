@@ -1,6 +1,6 @@
 [package]
 name = "widgets"
-description = "Pistachio's shared UI building blocks on gpui-kit: the theme, buttons, dialogs, lists and other widgets"
+description = "Shared UI that knows nothing of the app's state: theme, buttons, dialogs, lists"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true

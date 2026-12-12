@@ -1,8 +1,10 @@
-//! Image generation in the app: the downloaded models and engine, which one fits this computer,
-//! and the engine's server, kept running while the `generate_image` tool is on and a model is
-//! there (see [`image_gen`]).
+//! Image generation: its models, its engine's server, and its settings.
 //!
-//! Downloads go through [`crate::model_store`]: models to `images/models/<id>/`, the engine's
+//! This keeps the downloaded models and engine, which one fits this computer, and the engine's
+//! server, kept running while the `generate_image` tool is on and a model is there (see
+//! [`image_gen`]).
+//!
+//! Downloads go through [`crate::models::store`]: models to `images/models/<id>/`, the engine's
 //! archives to `images/engines/<id>/`, each file pinned and checked. A model's download also
 //! fetches the engine when it is missing; both run at once.
 
@@ -18,9 +20,9 @@ use image_gen::fit::{Fit, fit, suggested};
 use image_gen::server::Server;
 use local_models::hardware::Hardware;
 
-use crate::app_settings::AppSettings;
-use crate::config::AppConfig;
-use crate::model_store::{Downloadable, Fetch, ModelStore, StoreEvent};
+use crate::app::config::AppConfig;
+use crate::app::settings::AppSettings;
+use crate::models::store::{Downloadable, Fetch, ModelStore, StoreEvent};
 
 impl Downloadable for ImageModel {
     fn id(&self) -> &'static str {
@@ -86,7 +88,7 @@ pub enum Computer {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Look {
     /// Not asked for in this run (it may have been in an earlier one, see
-    /// [`crate::ui_state::UiState::image_scan_shown`]).
+    /// [`crate::app::ui_state::UiState::image_scan_shown`]).
     NotYet,
     /// Since when; `found` once the scan ended, which still shows until
     /// [`crate::models::local::SCAN_TIME`] passed.
@@ -241,7 +243,7 @@ impl Imaging {
             since: Instant::now(),
             found: false,
         };
-        crate::ui_state::UiState::update(cx, |state| state.image_scan_shown = true);
+        crate::app::ui_state::UiState::update(cx, |state| state.image_scan_shown = true);
         let scanned = self.scan(cx);
         // Long enough to see that it looked; a scan is often quicker.
         let shown = cx
@@ -284,7 +286,7 @@ impl Imaging {
             Look::Done => true,
             Look::Scanning { .. } => false,
             Look::NotYet => cx
-                .try_global::<crate::ui_state::UiState>()
+                .try_global::<crate::app::ui_state::UiState>()
                 .is_some_and(|state| state.image_scan_shown),
         }
     }

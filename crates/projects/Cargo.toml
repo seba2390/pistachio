@@ -1,6 +1,6 @@
 [package]
 name = "projects"
-description = "Projects: named groups of conversations that share an artifacts folder"
+description = "Projects: named groups of conversations with shared files, and syncing them"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true

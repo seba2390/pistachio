@@ -1,12 +1,12 @@
 //! Installed speech models and the one download that may be running.
 //!
 //! Models live in `<agent dir>/pistachio/speech/<id>/`; downloading, verifying and removing
-//! them is [`crate::model_store`]'s job.
+//! them is [`crate::models::store`]'s job.
 
 use gpui_kit::{App, AppContext as _, Entity, Global};
 
 use super::catalog::{self, MODELS, Model};
-use crate::model_store::{ModelStore, StoreEvent};
+use crate::models::store::{ModelStore, StoreEvent};
 
 pub type SpeechModels = ModelStore<Model>;
 pub type SpeechModelsEvent = StoreEvent;
@@ -30,7 +30,7 @@ pub fn active_model(cx: &App) -> Option<&'static Model> {
     let models = models(cx);
     let models = models.read(cx);
     let chosen = cx
-        .global::<crate::app_settings::AppSettings>()
+        .global::<crate::app::settings::AppSettings>()
         .speech_model
         .as_str();
     catalog::model(chosen)

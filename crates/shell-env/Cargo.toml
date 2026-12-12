@@ -1,6 +1,6 @@
 [package]
 name = "shell-env"
-description = "The user's login-shell environment, for the processes Pistachio starts"
+description = "The user's login-shell environment, for the processes the app starts"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true

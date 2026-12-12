@@ -225,11 +225,11 @@ mod tests {
     fn every_icon_is_bundled_and_every_word_has_one() {
         let mut words: Vec<&str> = Vec::new();
         for (icon, its_words) in ICONS {
-            assert!(crate::assets::AppAssets::get(icon).is_some(), "{icon}");
+            assert!(crate::app::assets::AppAssets::get(icon).is_some(), "{icon}");
             words.extend(*its_words);
         }
         for icon in [OTHER, BUILT_IN] {
-            assert!(crate::assets::AppAssets::get(icon).is_some(), "{icon}");
+            assert!(crate::app::assets::AppAssets::get(icon).is_some(), "{icon}");
         }
         let count = words.len();
         words.sort_unstable();

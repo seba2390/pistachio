@@ -62,7 +62,7 @@ impl FileViewer {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> Self {
-        let language = crate::code_highlight::language_for_path(&path).unwrap_or("text");
+        let language = crate::ui::code_highlight::language_for_path(&path).unwrap_or("text");
         let editor = cx.new(|cx| {
             EditorState::new(window, cx)
                 .language(language)

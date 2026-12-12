@@ -1,5 +1,6 @@
 //! The sidebar, the right panel (diff, files, watchers) and the terminal.
 
+use super::render::TerminalEdge;
 use super::*;
 
 impl MainWindow {
@@ -295,13 +296,13 @@ impl MainWindow {
         let now = std::time::SystemTime::now();
         let items = sessions
             .iter()
-            .map(|session| crate::chat::dialogs::PickerItem {
+            .map(|session| crate::chat::extension_ui::dialogs::PickerItem {
                 label: session.title().to_owned(),
                 detail: Some(widgets::relative_time(session.modified, now)),
             })
             .collect();
         let view = cx.weak_entity();
-        crate::chat::dialogs::open_picker(
+        crate::chat::extension_ui::dialogs::open_picker(
             "Open an earlier session",
             items,
             move |index, window, cx| {

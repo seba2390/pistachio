@@ -60,7 +60,7 @@ usvg = "0.45.1"
 sha2 = "0.11.1"
 getrandom = "0.4"
 ureq = { version = "=3.5.2", default-features = false, features = ["rustls"] }
-# Complete highlight queries for grammars gpui-kit ships incomplete (see src/syntax.rs).
+# Complete highlight queries for grammars gpui-kit ships incomplete (see src/ui/syntax.rs).
 # Keep these at the versions gpui-kit itself locks, so each grammar is compiled once.
 tree-sitter-c = "0.24.2"
 tree-sitter-cpp = "0.23.4"

@@ -1,6 +1,6 @@
 [package]
 name = "searxng"
-description = "A private SearXNG for pistachio's web search: downloading it on request, running it, checking one at an address"
+description = "A private SearXNG for web search: downloading, running and checking it"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true

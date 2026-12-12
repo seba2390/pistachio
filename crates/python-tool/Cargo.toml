@@ -1,6 +1,6 @@
 [package]
 name = "python-tool"
-description = "The `python` tool of pistachio's chats: Python run in Monty, a sandboxed interpreter with no files, network or environment"
+description = "The `python` tool of chats, run in Monty: no files, network or environment"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true

@@ -57,7 +57,7 @@ pub struct ParsedDiff {
     pub number_digits: u32,
     /// Syntax colors per line (parallel to `lines`), when the file's language is known.
     /// Empty when uncolored; filled by [`Self::highlight`].
-    pub styles: Vec<crate::code_highlight::LineStyles>,
+    pub styles: Vec<crate::ui::code_highlight::LineStyles>,
 }
 
 impl ParsedDiff {
@@ -146,7 +146,7 @@ impl ParsedDiff {
         language: &str,
         resolver: &dyn gpui_kit::base::input::HighlightStyleResolver,
     ) {
-        use crate::code_highlight::{Side, highlight_diff};
+        use crate::ui::code_highlight::{Side, highlight_diff};
         let side = |kind: LineKind| match kind {
             LineKind::Added => Side::New,
             LineKind::Removed => Side::Old,
@@ -294,7 +294,7 @@ index 83db48f..bf269f4 100644
             }
         }
 
-        crate::syntax::init();
+        crate::ui::syntax::init();
         // A block comment opened on a context line and closed on the removed/added lines.
         let patch = "@@ -1,3 +1,3 @@\n /* start\n-old */ fn a() {}\n+new */ fn b() {}\n";
         let mut diff = ParsedDiff::parse(patch, 100);

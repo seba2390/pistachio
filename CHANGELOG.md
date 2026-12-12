@@ -6,6 +6,21 @@ All notable changes to PI-gui are listed here. The format follows
 
 ## [Unreleased]
 
+## [0.8.2] - 2026-12-12
+
+### Fixed
+
+- **No more Homebrew warnings.** Installing, upgrading or removing any cask from
+  `seba2390/tap` printed two deprecation warnings about Pistachio's cask (its macOS requirement
+  and the step that lets the app open the first time). The cask now uses Homebrew's current
+  forms, so the warnings are gone once you have this version.
+
+### Changed
+
+- **Tidier code, same app.** The app's source is reorganised into one folder per feature, with
+  checks that keep it that way and a map of it for new contributors (`docs/MAP.md`). Nothing
+  looks or works differently.
+
 ## [0.8.1] - 2026-12-12
 
 ### Fixed
@@ -1459,7 +1474,8 @@ chats, skills and model management. Changes since the last private build:
 - A corrupt `hosts.json` is kept as a backup.
 - A remembered terminal height can no longer squeeze out the chat.
 
-[Unreleased]: https://github.com/seba2390/pistachio/compare/v0.8.1...HEAD
+[Unreleased]: https://github.com/seba2390/pistachio/compare/v0.8.2...HEAD
+[0.8.2]: https://github.com/seba2390/pistachio/compare/v0.8.1...v0.8.2
 [0.8.1]: https://github.com/seba2390/pistachio/compare/v0.8.0...v0.8.1
 [0.8.0]: https://github.com/seba2390/pistachio/compare/v0.7.9...v0.8.0
 [0.7.9]: https://github.com/seba2390/pistachio/compare/v0.7.8...v0.7.9

@@ -1,6 +1,6 @@
 [package]
 name = "image-gen"
-description = "Local image generation for pistachio: the models, the stable-diffusion.cpp engine builds, its server and the `generate_image` tool"
+description = "Pictures made on this computer: the models, the stable-diffusion.cpp engine, the `generate_image` tool"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true

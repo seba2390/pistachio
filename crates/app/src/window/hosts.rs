@@ -223,7 +223,7 @@ impl MainWindow {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        use crate::chat::models_dialog::{ModelsDialog, ModelsDialogEvent};
+        use crate::models::dialog::{ModelsDialog, ModelsDialogEvent};
         let title = match &host {
             Some(host) => format!("Models on {}", crate::hosts::hosts(cx).read(cx).label(host)),
             None => "Models".to_owned(),
@@ -377,11 +377,11 @@ impl MainWindow {
             }
             SavedHostAction::Disconnect(host) => self.disconnect_host(host, window, cx),
             SavedHostAction::Rename(host) => {
-                crate::remote_ui::open_rename_host(host, window, cx);
+                crate::hosts::ui::open_rename_host(host, window, cx);
             }
             SavedHostAction::Change(host) => self.open_edit_host(host, window, cx),
             SavedHostAction::Remove(host) => {
-                crate::remote_ui::confirm_remove_host(host, window, cx);
+                crate::hosts::ui::confirm_remove_host(host, window, cx);
             }
         }
     }
@@ -445,7 +445,7 @@ impl MainWindow {
             let line = if failed {
                 format!("Can't connect · {address}")
             } else {
-                format!("{} · {address}", crate::remote_ui::status_text(&status))
+                format!("{} · {address}", crate::hosts::ui::status_text(&status))
             };
             let header = h_flex()
                 .pr(px(28.))
@@ -471,7 +471,7 @@ impl MainWindow {
                                 .child(if failed {
                                     dot(palette.error)
                                 } else {
-                                    crate::remote_ui::status_dot(Some(&status), cx)
+                                    crate::hosts::ui::status_dot(Some(&status), cx)
                                 })
                                 .child(div().truncate().child(line)),
                         ),
@@ -769,7 +769,7 @@ impl MainWindow {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        use crate::remote_ui::{HostView, HostViewEvent};
+        use crate::hosts::ui::{HostView, HostViewEvent};
 
         let Some(view) = HostView::new(host, window, cx) else {
             return;

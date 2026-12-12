@@ -5,11 +5,12 @@ use gpui_kit::{AppContext as _, Entity, TestAppContext, VisualTestContext, Windo
 use pi_rpc::protocol::ImageContent;
 use pi_sessions::Mode;
 
+use super::render::waiting_line;
 use super::{
     AttachedDocument, Attachment, Composer, Dictation, Draft, InlineText, PiSession, Preview,
-    prompt, waiting_line,
+    prompt,
 };
-use crate::config::AppConfig;
+use crate::app::config::AppConfig;
 use crate::hosts::{Hosts, HostsHandle};
 
 /// `N` composers (of sessions without a pi) in one window.
@@ -21,7 +22,7 @@ fn composers<const N: usize>(
     cx.update(|cx| {
         gpui_kit::component::init(cx);
         cx.set_global(AppConfig::for_tests("pi".into()));
-        cx.set_global(crate::app_settings::AppSettings::default());
+        cx.set_global(crate::app::settings::AppSettings::default());
         crate::stt::init(cx);
         let hosts = cx.new(|_| Hosts::for_tests(Vec::new()));
         cx.set_global(HostsHandle(hosts));
@@ -444,7 +445,7 @@ fn long_text_is_shortened(cx: &mut TestAppContext) {
         act(&composer, cx, |composer, window, cx| {
             composer.set_text("What about 12345?", window, cx);
             composer.attach_paths(vec![path.clone()], cx);
-            let parsers = crate::document_parsers::document_parsers(cx);
+            let parsers = crate::pi::document_parsers::document_parsers(cx);
             parsers.update(cx, |parsers, cx| parsers.set_whole_text(limit, cx));
         });
         settle(&composer, cx);

@@ -120,8 +120,8 @@ fn skills_only_loaded_on_request_are_found() {
 /// all the same, and can be read. On a host they are not: pi there does not get them.
 #[gpui_kit::test]
 fn built_in_skills_are_listed_before_pi_runs(cx: &mut gpui_kit::TestAppContext) {
-    use crate::chat::session::PiSession;
-    use crate::config::AppConfig;
+    use crate::app::config::AppConfig;
+    use crate::pi::session::PiSession;
     use gpui_kit::AppContext as _;
 
     cx.executor().allow_parking();
@@ -194,7 +194,7 @@ fn page<'a>(
     cx.update(|cx| {
         gpui_kit::component::init(cx);
         cx.set_reduce_motion(true);
-        let mut config = crate::config::AppConfig::for_tests("pi".into());
+        let mut config = crate::app::config::AppConfig::for_tests("pi".into());
         config.builtin_skills_dir = dir.join("built-in");
         cx.set_global(config);
         let hosts = cx.new(|_| crate::hosts::Hosts::for_tests(Vec::new()));
@@ -204,7 +204,7 @@ fn page<'a>(
     let mut page = None;
     let (_, cx) = cx.add_window_view(|window, cx| {
         let session =
-            cx.new(|_| crate::chat::session::PiSession::idle(project, pi_sessions::Mode::Code));
+            cx.new(|_| crate::pi::session::PiSession::idle(project, pi_sessions::Mode::Code));
         let view = cx.new(|cx| SkillsView::new(session, window, cx));
         page = Some(view.clone());
         gpui_kit::component::Root::new(view, window, cx)
@@ -314,7 +314,7 @@ fn a_new_skill_can_be_for_a_chosen_project(cx: &mut gpui_kit::TestAppContext) {
     fs::create_dir(&project).unwrap();
     let (page, cx) = page(&root, cx);
     cx.update(|_, cx| {
-        cx.set_global(crate::config::RecentFolders(vec![project.clone()]));
+        cx.set_global(crate::app::config::RecentFolders(vec![project.clone()]));
     });
     let project = project.to_str().unwrap().to_owned();
     select(&page, Selection::New, cx);
@@ -533,8 +533,8 @@ fn skills_are_found_in_every_library() {
 #[gpui_kit::test]
 #[ignore = "needs pi on PATH"]
 async fn skills_load_after_restart(cx: &mut gpui_kit::TestAppContext) {
-    use crate::chat::session::{Lifecycle, PiSession};
-    use crate::config::AppConfig;
+    use crate::app::config::AppConfig;
+    use crate::pi::session::{Lifecycle, PiSession};
     use gpui_kit::AppContext as _;
     use std::time::{Duration, Instant};
 

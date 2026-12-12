@@ -1,6 +1,6 @@
 [package]
 name = "titles"
-description = "Short names for conversations: prompts, clean-up, pi's print mode and a small local model"
+description = "Short names for conversations: prompts, clean-up, and small local models"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true

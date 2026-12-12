@@ -1,6 +1,6 @@
 [package]
 name = "platform"
-description = "UI-agnostic helpers for the operating system: child processes without console windows on Windows, and what Windows says about the computer's hardware"
+description = "The operating system: child processes without console windows, and Windows' hardware APIs"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
