@@ -55,6 +55,8 @@ enum Topic {
     GitHub,
     /// A website a command wants to reach.
     Web,
+    /// A tool of an MCP server that may change something.
+    Mcp(mcp_servers::Symbol),
     /// Another extension's question.
     Other,
 }
@@ -70,6 +72,9 @@ impl Topic {
         };
         let (class, text) = rest.split_once('\n').unwrap_or((rest, ""));
         let topic = match class.trim() {
+            class if let Some(server) = class.strip_prefix(mcp_servers::QUESTION_KIND) => {
+                Self::Mcp(mcp_servers::catalog::symbol(server, ""))
+            }
             "web" => Self::Web,
             "gh-read" | "gh-write" => Self::GitHub,
             _ => Self::Git,
@@ -427,6 +432,7 @@ impl Render for Question {
                     Icon::from(AppIcon::GitBranch).text_color(palette.git)
                 }
                 Topic::Web => Icon::from(AppIcon::Globe).text_color(palette.info),
+                Topic::Mcp(symbol) => crate::mcp::icon(symbol),
                 Topic::Other if permission => {
                     Icon::from(AppIcon::ShieldCheck).text_color(palette.accent)
                 }
@@ -563,6 +569,8 @@ mod tests {
     use pi_rpc::protocol::{ExtensionUiAnswer, ExtensionUiMethod, ExtensionUiRequest};
     use pretty_assertions::assert_eq;
 
+    use mcp_servers::Symbol;
+
     use super::{Card, Docked, Kind, OnAnswer, Topic, waited};
     use widgets::dialog::testing::{draw, press};
 
@@ -653,6 +661,10 @@ mod tests {
         assert_eq!(
             Topic::of("pistachio-gate:rewrite\nForce push").0,
             Topic::Git
+        );
+        assert_eq!(
+            Topic::of("pistachio-gate:mcp:my-notion\nCreate page?\n· Notes"),
+            (Topic::Mcp(Symbol::Notion), "Create page?\n· Notes")
         );
         // Another extension's question stays as it is.
         assert_eq!(

@@ -5,7 +5,11 @@ use super::*;
 
 /// Extension statuses the composer shows, remembered with the conversation (see
 /// [`crate::pi::recall`]).
-const RECALLED_STATUS: [&str; 2] = [deepsearch::STATUS_KEY, deepsearch::EFFORT_KEY];
+const RECALLED_STATUS: [&str; 3] = [
+    deepsearch::STATUS_KEY,
+    deepsearch::EFFORT_KEY,
+    mcp_servers::STATUS_KEY,
+];
 
 /// Session files up to this size are read as the conversation opens (a few milliseconds),
 /// longer ones in the background.
@@ -459,7 +463,7 @@ impl PiSession {
                     None => drop(self.extension_status.remove(status_key)),
                 }
                 if RECALLED_STATUS.contains(&status_key.as_str()) {
-                    self.early.web_reported = true;
+                    self.early.web_reported |= status_key != mcp_servers::STATUS_KEY;
                     if self.state.is_some() {
                         self.remember(false, cx);
                     }

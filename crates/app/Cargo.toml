@@ -20,6 +20,7 @@ python-tool.workspace = true
 documents.workspace = true
 image-gen.workspace = true
 local-models.workspace = true
+mcp-servers.workspace = true
 sandbox.workspace = true
 pi-config.workspace = true
 pi-install.workspace = true

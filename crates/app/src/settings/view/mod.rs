@@ -1,6 +1,6 @@
 //! The Settings page, shown in the chat column: General, pi & models, Web search, SSH
-//! connections, File sharing, Speech to text, Conversation names, Document parsing, Sandboxing & Security and
-//! Tools. Every change is saved right away.
+//! connections, File sharing, Speech to text, Conversation names, Document parsing, Sandboxing & Security,
+//! Tools and MCP servers. Every change is saved right away.
 
 mod general_page;
 mod pi_page;
@@ -186,6 +186,10 @@ impl SettingsView {
         let mut subscriptions = subscriptions;
         subscriptions.push(cx.observe(&security, |_, _, cx| cx.notify()));
         subscriptions.push(cx.observe(&tools, |_, _, cx| cx.notify()));
+        // Settings → MCP servers too.
+        let mcp = crate::mcp::mcp(cx);
+        mcp.update(cx, |mcp, _| mcp.mark_stale());
+        subscriptions.push(cx.observe(&mcp, |_, _, cx| cx.notify()));
         // Local models start and stop from the list of connected models.
         if let Some(models) = crate::models::local::local_models(cx) {
             subscriptions.push(cx.observe(&models, |_, _, cx| cx.notify()));
@@ -364,6 +368,11 @@ impl SettingsView {
         self.start_page = 10;
     }
 
+    /// Opens on the MCP servers page (before the first render).
+    pub fn start_on_mcp(&mut self) {
+        self.start_page = 11;
+    }
+
     /// Opens on page `page`, scrolled to its section `group` (before the first render; for
     /// scripted screenshots, `PISTACHIO_OPEN=settings-at:<page>:<group>`).
     pub fn start_on(&mut self, page: usize, group: Option<usize>) {
@@ -392,6 +401,7 @@ impl SettingsView {
             crate::imaging::ui::page(),
             super::security::page(self.site_input.clone()),
             super::tools::page(),
+            super::mcp::page(),
         ]
     }
 }

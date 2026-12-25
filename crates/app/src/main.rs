@@ -11,6 +11,7 @@ mod chat;
 mod demo;
 mod hosts;
 mod imaging;
+mod mcp;
 mod models;
 mod naming;
 mod panels;

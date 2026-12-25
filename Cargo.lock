@@ -8504,6 +8504,7 @@ dependencies = [
  "local-models",
  "log",
  "markdown",
+ "mcp-servers",
  "pi-config",
  "pi-install",
  "pi-rpc",

@@ -11,6 +11,7 @@ pub mod explore;
 mod format;
 mod history;
 mod in_flight;
+pub mod mcp;
 mod model;
 pub mod monitor;
 pub mod rate;

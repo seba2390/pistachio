@@ -27,6 +27,7 @@ actions!(
         Zoom,
         OpenSettings,
         OpenSecuritySettings,
+        OpenMcpSettings,
         CheckForUpdates,
         FindInChat,
         OpenSideChat,

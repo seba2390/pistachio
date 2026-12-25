@@ -12,6 +12,8 @@ type Config = Record<string, any>;
 const DIR = process.env.PISTACHIO_MCP_DIR;
 // chat, code, or probe: connects every server that is used somewhere, to tell Settings about it.
 const MODE = process.env.PISTACHIO_MCP_MODE;
+// The only servers to connect for the probe, "a,b"; all that are used somewhere without it.
+const ONLY = process.env.PISTACHIO_MCP_ONLY?.split(",").filter(Boolean);
 // The folder a Code session is for, as Pistachio knows it.
 const FOLDER = process.env.PISTACHIO_MCP_FOLDER ?? "";
 const COMMAND = "pistachio-mcp";
@@ -22,7 +24,7 @@ const ENTRY = "pistachio-mcp";
 // The first line of the question before a tool that may change something, then the server's name.
 const GATE_MARK = "pistachio-gate:mcp:";
 const ALLOW = "Allow";
-const ALWAYS = "Always";
+const ALWAYS = "Always for this tool";
 const DENY = "Don't allow";
 // Above this many tools, a server's tools are searched for instead of going along with every
 // message (Code only: chats have no tool to search with).
@@ -128,7 +130,7 @@ export default function (pi: any) {
       if (MODE === "chat") {
         if (chat && chosen.includes(name)) result.set(name, config);
       } else if (MODE === "probe") {
-        if (chat || config.enabled !== false) result.set(name, config);
+        if (ONLY ? ONLY.includes(name) : chat || config.enabled !== false) result.set(name, config);
       } else {
         const own = isRecord(project[name]) ? project[name] : undefined;
         // A project's entry with an address or command of its own is another server.

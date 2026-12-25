@@ -74,7 +74,7 @@ mod tests {
 
     #[test]
     fn the_extension_uses_the_same_names() {
-        for name in [DIR_ENV, MODE_ENV, FOLDER_ENV] {
+        for name in [DIR_ENV, MODE_ENV, FOLDER_ENV, known::ONLY_ENV] {
             assert!(EXTENSION_SOURCE.contains(&format!("process.env.{name}")));
         }
         assert!(EXTENSION_SOURCE.contains(&format!("COMMAND = \"{COMMAND}\"")));

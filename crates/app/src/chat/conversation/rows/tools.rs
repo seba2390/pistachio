@@ -254,7 +254,7 @@ pub(super) fn render_tool(key: BlockKey, tool: &ToolBlock, cx: &RowContext<'_>) 
                 .gap_2()
                 .cursor_pointer()
                 .on_click(toggle_handler(cx, key))
-                .child(tool_marker(tool::kind(tool), tool.status, px(13.), cx).mt(px(2.)))
+                .child(call_marker(tool, px(13.), cx).mt(px(2.)))
                 .child(
                     h_flex()
                         .flex_1()
@@ -580,6 +580,22 @@ pub(super) fn tool_marker(
         ToolKind::Shell => IconName::SquareTerminal.into(),
         ToolKind::Other => AppIcon::Wrench.into(),
     };
+    marker(icon, status, size, cx)
+}
+
+/// [`tool_marker`] of a call; one of an MCP server's tool has the server's symbol.
+fn call_marker(tool: &ToolBlock, size: Pixels, cx: &RowContext<'_>) -> Div {
+    let Some((name, _)) = transcript::mcp::call(&tool.name) else {
+        return tool_marker(tool::kind(tool), tool.status, size, cx);
+    };
+    let symbol = crate::mcp::try_mcp(cx.app)
+        .and_then(|mcp| Some(mcp.read(cx.app).by_namespace(name)?.symbol))
+        // One of the project's own, or since removed.
+        .unwrap_or_else(|| mcp_servers::catalog::symbol(&name.replace('_', "-"), ""));
+    marker(crate::mcp::icon(symbol), tool.status, size, cx)
+}
+
+fn marker(icon: Icon, status: ToolStatus, size: Pixels, cx: &RowContext<'_>) -> Div {
     let color = match status {
         ToolStatus::Done => cx.muted,
         ToolStatus::Failed => cx.palette.error,
@@ -605,7 +621,7 @@ fn render_nested(nested: &[NestedEntry], cx: &RowContext<'_>) -> AnyElement {
                 .gap_1p5()
                 .items_center()
                 .text_xs()
-                .child(tool_marker(tool::kind(inner), inner.status, px(11.), cx))
+                .child(call_marker(inner, px(11.), cx))
                 .child(
                     div()
                         .flex_none()

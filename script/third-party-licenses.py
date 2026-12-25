@@ -105,6 +105,18 @@ def main() -> None:
     out.write("word vectors built into the app, made smaller (the search in Settings)\n\n")
     out.write(blink.strip() + "\n\n")
 
+    # Icons built into the binary (those of Simple Icons are in the public domain).
+    for name, site, file in (
+        ("Lucide (ISC)", "https://lucide.dev", "LICENSE-LUCIDE"),
+        ("Tabler Icons (MIT)", "https://tabler.io/icons", "LICENSE-TABLER"),
+    ):
+        with open(os.path.join(root_dir, "crates/app/assets/icons", file), encoding="utf-8") as handle:
+            icons = handle.read()
+        out.write("=" * 78 + "\n")
+        out.write(f"{name} {site}\n")
+        out.write("icons built into the app\n\n")
+        out.write(icons.strip() + "\n\n")
+
     # Packages that ship no license file are covered by these standard texts (each of them
     # is MIT, Apache-2.0, or offers one of the two).
     with open(os.path.join(root_dir, "LICENSE-MIT"), encoding="utf-8") as handle:

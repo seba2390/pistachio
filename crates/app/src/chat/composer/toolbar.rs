@@ -31,7 +31,8 @@ impl Composer {
                         .when(mode == WebMode::Deep, |left| {
                             left.child(self.render_effort(cx))
                         })
-                });
+                })
+                .children(self.render_mcp(cx));
             return self.toolbar_layout(left, cx).into_any_element();
         }
 
@@ -91,7 +92,8 @@ impl Composer {
             ))
             .when(sandbox::SUPPORTED, |left| {
                 left.child(self.render_sandbox(&cwd, cx))
-            });
+            })
+            .children(self.render_mcp(cx));
 
         self.toolbar_layout(left, cx).into_any_element()
     }
@@ -399,6 +401,118 @@ impl Composer {
             });
         // Small and always whole: the folder and device give way instead.
         shrinking("composer-sandbox", 0., button)
+    }
+
+    /// The plug: the MCP servers that are on in this chat, or in this folder's Code sessions,
+    /// with a menu to turn them on and off.
+    fn render_mcp(&self, cx: &mut Context<Self>) -> Option<Div> {
+        const LOGOS: usize = 4;
+        let session = self.session.read(cx);
+        if !session.mcp_available() {
+            return None;
+        }
+        let chat = session.mode() == Mode::Chat;
+        let on = session.mcp_servers();
+        let folder = session.cwd().to_path_buf();
+        let mcp = crate::mcp::mcp(cx);
+        // Those this mode may use, and whether they are on here.
+        let servers: Vec<(mcp_servers::Server, bool)> = {
+            let mcp = mcp.read(cx);
+            mcp.servers()
+                .iter()
+                .filter(|server| if chat { server.chat } else { server.code })
+                .map(|server| {
+                    let on = if chat {
+                        on.contains(&server.id)
+                    } else {
+                        mcp.on_in(&folder, server)
+                    };
+                    (server.clone(), on)
+                })
+                .collect()
+        };
+        let used: Vec<&mcp_servers::Server> = servers
+            .iter()
+            .filter(|(_, on)| *on)
+            .map(|(server, _)| server)
+            .collect();
+        let tooltip: SharedString = if used.is_empty() {
+            "MCP servers: none on".into()
+        } else {
+            let names: Vec<&str> = used.iter().map(|server| server.name.as_str()).collect();
+            format!("MCP servers: {}", names.join(", ")).into()
+        };
+        let key: Vec<(&str, bool)> = servers
+            .iter()
+            .map(|(server, on)| (server.id.as_str(), *on))
+            .collect();
+        let button = Button::new(menu_id("mcp-servers", &key))
+            .small()
+            .accessibility_label(tooltip.clone())
+            .tooltip(tooltip);
+        let button = if used.is_empty() {
+            button.quiet(cx).icon(Icon::from(AppIcon::Plug))
+        } else {
+            button.toggled(true).child(
+                h_flex()
+                    .gap_1()
+                    .child(Icon::from(AppIcon::Plug).small())
+                    .children(
+                        used.iter()
+                            .take(LOGOS)
+                            .map(|server| crate::mcp::icon(server.symbol).small()),
+                    )
+                    .when(used.len() > LOGOS, |row| {
+                        row.child(format!("+{}", used.len() - LOGOS))
+                    }),
+            )
+        };
+        let session = self.session.clone();
+        let button = button.dropdown_menu_with_anchor(Anchor::BottomLeft, move |mut menu, _, _| {
+            // A symbol and what it is, like every row here.
+            let row = |icon: Icon, label: SharedString| {
+                PopupMenuItem::element(move |_, cx| {
+                    h_flex()
+                        .gap_2()
+                        .min_w(px(130.))
+                        .child(icon.clone().small().text_color(cx.theme().muted_foreground))
+                        .child(label.clone())
+                })
+            };
+            for (server, on) in servers.clone() {
+                let (session, mcp, folder) = (session.clone(), mcp.clone(), folder.clone());
+                menu = menu.item(
+                    row(crate::mcp::icon(server.symbol), server.name.clone().into())
+                        .checked(on)
+                        .on_click(move |_, window, cx| {
+                            if chat {
+                                session.update(cx, |session, cx| {
+                                    session.set_mcp_server(&server.id, !on, cx);
+                                });
+                                return;
+                            }
+                            let set = mcp.update(cx, |mcp, cx| {
+                                mcp.set_in_folder(&folder, &server.id, !on, cx)
+                            });
+                            if let Err(error) = set {
+                                window.push_notification(error, cx);
+                            }
+                        }),
+                );
+            }
+            if !servers.is_empty() {
+                menu = menu.separator();
+            }
+            menu.item(
+                row(IconName::Settings.into(), "MCP settings…".into())
+                    // Its symbol is level with the servers'.
+                    .checked(false)
+                    .on_click(|_, window, cx| {
+                        window.dispatch_action(Box::new(crate::app::actions::OpenMcpSettings), cx);
+                    }),
+            )
+        });
+        Some(shrinking("composer-mcp", 0., button))
     }
 
     /// The composer's bottom bar: `left` controls, then model, thinking, context and send.

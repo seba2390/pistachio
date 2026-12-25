@@ -13,7 +13,7 @@ use pi_rpc::protocol::{Model, ThinkingLevel};
 use transcript::{ItemKind, NoticeKind};
 
 use crate::app::actions::{
-    NewChat, OpenLogin, OpenSettings, OpenSideChat, ReloadSession, ResumeSession,
+    NewChat, OpenLogin, OpenMcpSettings, OpenSettings, OpenSideChat, ReloadSession, ResumeSession,
 };
 use crate::chat::extension_ui::dialogs::{PickerItem, open_picker};
 use crate::pi::session::{AfterFork, Lifecycle, PiSession};
@@ -55,6 +55,7 @@ pub const SUPPORTED: &[(&str, &str)] = &[
         "Share the conversation as a secret GitHub gist (gh)",
     ),
     ("settings", "Open Settings"),
+    ("mcp", "Open the MCP servers in Settings"),
     (
         "login",
         "Sign in to a provider in pi's terminal (optional provider)",
@@ -73,7 +74,7 @@ pub const SUPPORTED: &[(&str, &str)] = &[
 /// Built-ins without arguments: Enter on their row runs them right away, as in pi's terminal.
 /// `/share` (it uploads) and `/quit` are left out, so a half-typed name never runs them.
 const RUN_AT_ONCE: &[&str] = &[
-    "new", "session", "copy", "fork", "clone", "side", "resume", "settings", "reload",
+    "new", "session", "copy", "fork", "clone", "side", "resume", "settings", "mcp", "reload",
 ];
 
 /// One completion candidate for `/` input.
@@ -114,13 +115,17 @@ pub fn suggestions(text: &str, pi_commands: &[pi_rpc::protocol::SlashCommand]) -
         name: (*name).to_owned(),
         description: (*description).to_owned(),
     });
-    let from_pi = pi_commands.iter().map(|command| Suggestion {
-        name: command.name.clone(),
-        description: command
-            .description
-            .clone()
-            .unwrap_or_else(|| command.source.clone()),
-    });
+    // What the app itself runs stays out of the list.
+    let from_pi = pi_commands
+        .iter()
+        .filter(|command| command.name != mcp_servers::COMMAND)
+        .map(|command| Suggestion {
+            name: command.name.clone(),
+            description: command
+                .description
+                .clone()
+                .unwrap_or_else(|| command.source.clone()),
+        });
     let mut seen = HashSet::new();
     let (mut exact, mut starting, mut containing) = (Vec::new(), Vec::new(), Vec::new());
     for suggestion in builtins.chain(from_pi) {
@@ -441,6 +446,16 @@ fn builtin(
         "side" => window.dispatch_action(Box::new(OpenSideChat), cx),
         "resume" => window.dispatch_action(Box::new(ResumeSession), cx),
         "settings" => window.dispatch_action(Box::new(OpenSettings), cx),
+        "mcp" if session.read(cx).host().is_some() => {
+            notice(
+                session,
+                NoticeKind::Info,
+                "pi on this host has MCP servers of its own: `pi mcp add` there adds one."
+                    .to_owned(),
+                cx,
+            );
+        }
+        "mcp" => window.dispatch_action(Box::new(OpenMcpSettings), cx),
         "reload" => window.dispatch_action(Box::new(ReloadSession), cx),
         "login" | "logout" => return login(name == "logout", args, session, window, cx),
         "export" => {

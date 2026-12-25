@@ -157,6 +157,13 @@ impl MainWindow {
                         settings.update(cx, |settings, _| settings.start_on_tools());
                     }
                 }
+                "settings-mcp" => {
+                    self.open_settings(&OpenSettings, window, cx);
+                    if let Some(settings) = self.settings.as_ref().map(|s| s.0.clone()) {
+                        settings.update(cx, |settings, _| settings.start_on_mcp());
+                    }
+                }
+                "mcp-add" => crate::mcp::dialogs::open_add(window, cx),
                 // The sandbox gate's question, docked above the composer: with a warning (open
                 // at first) or without (one line).
                 "question" | "question-plain" | "question-web" => {

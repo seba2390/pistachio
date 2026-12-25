@@ -292,6 +292,13 @@ impl Composer {
         // Repaint the sandbox badge.
         let security = crate::pi::security::security(cx);
         subscriptions.push(cx.observe(&security, |_, _, cx| cx.notify()));
+        // The plug button; pi connects what changed.
+        let mcp = crate::mcp::mcp(cx);
+        subscriptions.push(cx.observe(&mcp, |_, _, cx| cx.notify()));
+        subscriptions.push(cx.subscribe(&mcp, |this, _, _: &crate::mcp::Changed, cx| {
+            this.session
+                .update(cx, |session, cx| session.refresh_mcp(cx));
+        }));
         subscriptions.push(cx.subscribe_in(
             &speech,
             window,

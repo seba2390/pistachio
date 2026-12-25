@@ -180,7 +180,8 @@ It is built on:
 - [GPUI](https://gpui.rs) by Zed Industries (Apache-2.0) and
   [gpui-kit](https://github.com/longbridge/gpui-kit) by Longbridge (Apache-2.0).
 - [alacritty_terminal](https://github.com/alacritty/alacritty) (Apache-2.0) for the
-  integrated terminal, and [Lucide](https://lucide.dev) icons (ISC).
+  integrated terminal, and icons of [Lucide](https://lucide.dev) (ISC),
+  [Tabler](https://tabler.io/icons) (MIT) and [Simple Icons](https://simpleicons.org) (CC0).
 
 Release downloads include the full notices of every bundled dependency in
 `THIRD-PARTY-LICENSES.txt`. You can generate the same file with

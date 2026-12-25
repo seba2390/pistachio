@@ -41,7 +41,8 @@ pub struct BuiltIn {
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Kind {
-    Online(&'static str),
+    /// It works without an account, at the first address; the second one asks to sign in.
+    Online(&'static str, &'static str),
     Sculta,
     SolidCraft,
 }
@@ -53,14 +54,20 @@ pub const BUILT_IN: [BuiltIn; 4] = [
         name: "Hugging Face",
         site: "https://huggingface.co/mcp",
         detail: "huggingface.co",
-        kind: Kind::Online("https://huggingface.co/mcp"),
+        kind: Kind::Online(
+            "https://huggingface.co/mcp",
+            "https://huggingface.co/mcp?login",
+        ),
     },
     BuiltIn {
         id: "context7",
         name: "Context7",
         site: "https://context7.com",
         detail: "mcp.context7.com",
-        kind: Kind::Online("https://mcp.context7.com/mcp"),
+        kind: Kind::Online(
+            "https://mcp.context7.com/mcp",
+            "https://mcp.context7.com/mcp/oauth",
+        ),
     },
     BuiltIn {
         id: "sculta",
@@ -86,13 +93,29 @@ pub fn built_in(id: &str) -> Option<&'static BuiltIn> {
 impl BuiltIn {
     /// It is a service on the internet, not a program here.
     pub fn is_online(&self) -> bool {
-        matches!(self.kind, Kind::Online(_))
+        matches!(self.kind, Kind::Online(..))
+    }
+
+    /// Its address with an account, for one that works without.
+    pub fn with_account(&self) -> Option<&'static str> {
+        match self.kind {
+            Kind::Online(_, url) => Some(url),
+            _ => None,
+        }
+    }
+
+    /// Its address without an account.
+    pub fn without_account(&self) -> Option<&'static str> {
+        match self.kind {
+            Kind::Online(url, _) => Some(url),
+            _ => None,
+        }
     }
 
     /// Its entry for `mcp.json`; `None` while its program isn't on this computer.
     pub fn config(&self, computer: &Computer) -> Option<Value> {
         match self.kind {
-            Kind::Online(url) => Some(json!({ "url": url })),
+            Kind::Online(url, _) => Some(json!({ "url": url })),
             // It writes files: only in the session's folder.
             Kind::Sculta => match computer.find("sculta-mcp") {
                 Some(program) => Some(json!({ "command": program, "args": ["--root", "."] })),

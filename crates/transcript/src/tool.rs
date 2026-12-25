@@ -140,9 +140,15 @@ pub fn header(tool: &ToolBlock, paths: PathContext<'_>) -> ToolHeader {
             _ => ("Listed watchers", String::new()),
         },
         other => {
-            return ToolHeader {
-                title: other.to_owned(),
-                detail: compact_args(args),
+            return match crate::mcp::call(other) {
+                Some((server, name)) => ToolHeader {
+                    title: crate::mcp::title(server, name),
+                    detail: crate::mcp::detail(args).unwrap_or_default(),
+                },
+                None => ToolHeader {
+                    title: other.to_owned(),
+                    detail: compact_args(args),
+                },
             };
         }
     };
@@ -379,6 +385,9 @@ pub fn result_summary(tool: &ToolBlock) -> Option<String> {
                 }
                 _ => title.to_owned(),
             })
+        }
+        name if tool.status != crate::ToolStatus::Failed && crate::mcp::call(name).is_some() => {
+            crate::mcp::found(&tool.output)
         }
         _ => None,
     }
@@ -693,6 +702,11 @@ mod tests {
                 "CI",
             ),
             (tool("mcp__x", json!({"q":"hi"})), "mcp__x", "q: hi"),
+            (
+                tool("mcp__notion__search_pages", json!({"query":"pricing"})),
+                "Searched pages",
+                "pricing",
+            ),
         ];
         for (tool, title, detail) in cases {
             assert_eq!(

@@ -1,13 +1,14 @@
 //! The Settings page, one file or folder per section.
 //!
 //! Its sections: General, pi & models, Web search, SSH connections, File sharing, Speech to text,
-//! Conversation names, Document parsing, Sandboxing & Security and Tools. What it changes of the
+//! Conversation names, Document parsing, Sandboxing & Security, Tools and MCP servers. What it changes of the
 //! app's own settings is [`crate::app::settings`].
 
 mod appearance;
 mod documents;
 mod file_sharing;
 mod local_search;
+mod mcp;
 mod models;
 mod search;
 mod security;

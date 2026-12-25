@@ -55,6 +55,16 @@ impl Server {
         }
     }
 
+    /// It works without an account and has none yet, but takes one (at another address).
+    pub fn takes_account(&self) -> bool {
+        let (Some(built_in), Some(config)) = (self.built_in, &self.config) else {
+            return false;
+        };
+        config["headers"].is_null()
+            && config["url"].as_str() == built_in.without_account()
+            && self.place == Place::Online
+    }
+
     /// The page to get its program from, while it isn't on this computer.
     pub fn get(&self) -> Option<&'static str> {
         self.built_in
@@ -74,8 +84,10 @@ pub fn servers(file: &McpFile, settings: &Settings, computer: &Computer) -> Vec<
             Server {
                 id: id.to_owned(),
                 name: known.map_or(id, |known| known.name).to_owned(),
-                detail: match host(&address) {
-                    Some(host) if place == Place::Online => host.to_owned(),
+                detail: match (host(&address), known) {
+                    (Some(host), _) if place == Place::Online => host.to_owned(),
+                    // However it is started here.
+                    (_, Some(known)) if !known.is_online() => known.detail.to_owned(),
                     _ => short_command(config),
                 },
                 place,
@@ -128,7 +140,7 @@ fn place(config: &Value) -> Place {
     }
 }
 
-/// `sculta-mcp --root .` for `/Users/me/.local/bin/sculta-mcp --root .`.
+/// `uvx blender-mcp` for `/opt/homebrew/bin/uvx blender-mcp`.
 fn short_command(config: &Value) -> String {
     let command = config["command"].as_str().unwrap_or_default();
     let program = command.rsplit(['/', '\\']).next().unwrap_or(command);
@@ -170,6 +182,7 @@ mod tests {
         assert_eq!(names, ["Hugging Face", "Context7", "Sculta", "SolidCraft"]);
         assert!(servers.iter().all(|server| server.off() && !server.saved));
         assert!(servers.iter().all(|server| server.ask));
+        assert!(servers[0].takes_account() && !servers[2].takes_account());
         assert_eq!(servers[0].get(), None);
         assert_eq!(
             servers[2].get(),

@@ -9,6 +9,7 @@ mod commands;
 mod events;
 #[cfg(all(test, unix))]
 mod fake_pi_tests;
+mod mcp;
 mod outgoing;
 mod preview;
 mod prompts;

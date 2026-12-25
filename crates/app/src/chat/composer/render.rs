@@ -6,7 +6,8 @@ use super::*;
 
 impl Composer {
     fn render_status(&self, cx: &mut Context<Self>) -> Option<impl IntoElement + use<>> {
-        // Deep search's status drives its toolbar button and the "Working…" line instead.
+        // Deep search's status drives its toolbar button and the "Working…" line instead, and
+        // that of MCP servers theirs.
         let statuses = self
             .session
             .read(cx)
@@ -17,6 +18,7 @@ impl Composer {
                     deepsearch::STATUS_KEY,
                     deepsearch::EFFORT_KEY,
                     deepsearch::PROGRESS_KEY,
+                    mcp_servers::STATUS_KEY,
                 ]
                 .contains(&key.as_str())
             })

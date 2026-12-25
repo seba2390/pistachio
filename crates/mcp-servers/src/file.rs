@@ -171,6 +171,29 @@ impl Edited {
     }
 }
 
+/// The file pi keeps sign-ins in, beside `mcp.json`.
+pub const SIGN_INS: &str = "mcp-auth.json";
+
+/// Whether [`SIGN_INS`] (its `text`) has a sign-in for the online server `name`: pi keeps them
+/// by name and address, older ones by address alone.
+pub fn signed_in(text: &str, name: &str, config: &Value) -> bool {
+    let Some(url) = config["url"].as_str() else {
+        return false;
+    };
+    let same = |other: &str| other.trim_end_matches('/') == url.trim_end_matches('/');
+    let ours = format!("mcp__{}", name.replace('-', "_"));
+    let Ok(Value::Object(states)) = serde_json::from_str(text) else {
+        return false;
+    };
+    states.iter().any(|(key, state)| {
+        state["tokens"].is_object()
+            && match key.split_once('|') {
+                Some((name, url)) => name == ours && same(url),
+                None => same(key),
+            }
+    })
+}
+
 pub(crate) fn is_enabled(config: &Value) -> bool {
     config["enabled"].as_bool().unwrap_or(true)
 }
@@ -360,6 +383,23 @@ mod tests {
         let config = file.get("context7").unwrap();
         assert_eq!(config["headers"], json!({"CONTEXT7_API_KEY": "ctx7"}));
         assert_eq!(Edited::of("context7", config).key, "ctx7");
+    }
+
+    #[test]
+    fn sign_ins() {
+        let text = r#"{
+            "mcp__my_notion|https://mcp.notion.com/mcp": {"tokens": {"access_token": "x"}},
+            "mcp__other|https://mcp.notion.com/mcp": {"client": {}},
+            "https://old.example/": {"tokens": {"access_token": "y"}}
+        }"#;
+        let at = |url: &str| json!({ "url": url });
+        let notion = at("https://mcp.notion.com/mcp");
+        assert!(signed_in(text, "my-notion", &notion));
+        assert!(!signed_in(text, "other", &notion));
+        assert!(!signed_in(text, "my-notion", &at("https://else.example")));
+        assert!(signed_in(text, "old", &at("https://old.example")));
+        assert!(!signed_in(text, "x", &json!({"command": "x"})));
+        assert!(!signed_in("", "my-notion", &notion));
     }
 
     #[test]

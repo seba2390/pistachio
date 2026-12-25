@@ -200,6 +200,21 @@ impl MainWindow {
         }
     }
 
+    /// Settings → MCP servers (from the message box's plug button).
+    pub(super) fn open_mcp_settings(
+        &mut self,
+        _: &crate::app::actions::OpenMcpSettings,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        if self.settings.is_none() {
+            self.toggle_settings(window, cx);
+            if let Some(settings) = self.settings.as_ref().map(|s| s.0.clone()) {
+                settings.update(cx, |settings, _| settings.start_on_mcp());
+            }
+        }
+    }
+
     pub(super) fn on_settings_event(
         &mut self,
         _: &Entity<SettingsView>,

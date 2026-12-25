@@ -12,6 +12,8 @@ use serde_json::{Map, Value, json};
 
 /// The extension's mode ([`crate::MODE_ENV`]) for this.
 pub const MODE: &str = "probe";
+/// The servers to ask, `a,b`; without it all that are used somewhere.
+pub const ONLY_ENV: &str = "PISTACHIO_MCP_ONLY";
 /// The status with the report.
 pub const STATUS_KEY: &str = "pistachio-mcp-probe";
 /// The last report, in the folder of the settings.
@@ -30,6 +32,40 @@ pub struct Tool {
     pub name: String,
     /// The server says it changes nothing.
     pub reads: bool,
+}
+
+impl Tool {
+    /// Its name in words: `Search pages` for `search_pages`, `search-pages` or `searchPages`.
+    pub fn title(&self) -> String {
+        title(&self.name)
+    }
+}
+
+/// A tool's name in words (the extension's questions say it the same way).
+pub fn title(name: &str) -> String {
+    let mut words = String::new();
+    let mut before = ' ';
+    for c in name.chars() {
+        if matches!(c, '_' | '-' | '.' | ' ') {
+            if !words.is_empty() && !words.ends_with(' ') {
+                words.push(' ');
+            }
+        } else {
+            let starts_word =
+                c.is_ascii_uppercase() && (before.is_ascii_lowercase() || before.is_ascii_digit());
+            if starts_word {
+                words.push(' ');
+            }
+            if words.is_empty() {
+                words.extend(c.to_uppercase());
+            } else {
+                words.extend(c.to_lowercase());
+            }
+        }
+        before = c;
+    }
+    words.truncate(words.trim_end().len());
+    words
 }
 
 /// What is known of one server.
@@ -136,6 +172,19 @@ mod tests {
     use pretty_assertions::assert_eq;
 
     use super::*;
+
+    #[test]
+    fn tools_in_words() {
+        for (name, words) in [
+            ("search_pages", "Search pages"),
+            ("resolve-library-id", "Resolve library id"),
+            ("deleteNote", "Delete note"),
+            ("notion-create.page_", "Notion create page"),
+            ("hub", "Hub"),
+        ] {
+            assert_eq!(title(name), words);
+        }
+    }
 
     #[test]
     fn a_report_is_read_and_kept() {
