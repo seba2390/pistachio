@@ -1886,7 +1886,7 @@
   "Yes": "हाँ",
   "Yes · on or off": "हाँ · चालू या बंद",
   "Yes · {}": "हाँ · {}",
-  "Yesterday": "कल (बीता)",
+  "Yesterday": "बीता कल",
   "You are already in “{name}”.": "आप पहले से “{name}” में हैं।",
   "You are no longer in this project, or it was deleted.": "आप अब इस प्रोजेक्ट में नहीं हैं, या इसे मिटा दिया गया।",
   "You can change this later in the project's settings.": "इसे बाद में प्रोजेक्ट की सेटिंग्स में बदल सकते हैं।",
