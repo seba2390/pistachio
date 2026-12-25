@@ -22,7 +22,7 @@
 "general.html#skills" = ["SKILL.md", "instructions", "create skill", "prompts"]
 "general.html#models" = ["LLM", "AI model", "switch model", "thinking level", "reasoning", "add model", "deploy"]
 "general.html#searching-settings" = ["find a setting", "search settings"]
-"general.html#settings-general" = ["preferences", "options", "language", "translation", "Spanish", "Portuguese", "French", "German", "Japanese", "Chinese", "Hindi", "Indonesian", "Bengali", "Arabic", "right to left", "dark mode", "light mode", "theme", "colors", "font size", "zoom", "bigger text", "appearance", "startup"]
+"general.html#settings-general" = ["preferences", "options", "language", "translation", "Spanish", "Portuguese", "French", "German", "Japanese", "Chinese", "Hindi", "Indonesian", "Bengali", "Danish", "dark mode", "light mode", "theme", "colors", "font size", "zoom", "bigger text", "appearance", "startup"]
 "general.html#finding-pi" = ["pi not found", "missing pi", "install pi", "pi path", "Node.js", "npm"]
 "general.html#updates" = ["upgrade", "new version", "latest release", "changelog", "what's new", "replace model", "better model"]
 "general.html#crash-reports" = ["crashed", "bug", "report a problem", "GitHub issue", "quit unexpectedly", "froze", "not responding", "force quit", "segfault"]

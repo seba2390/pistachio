@@ -3,12 +3,11 @@
 
 use gpui_kit::component::button::Button;
 use gpui_kit::component::input::InputEvent;
-use gpui_kit::component::{ActiveTheme as _, Icon, IconName, Sizable as _, v_flex};
+use gpui_kit::component::{ActiveTheme as _, Icon, IconName, Sizable as _, h_flex, v_flex};
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
 use i18n::tr;
 use remote::{HostId, Target};
-use widgets::h_flex;
 
 use super::host_form::{HostFields, HostForm};
 use crate::app::config::AppConfig;

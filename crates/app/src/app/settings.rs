@@ -248,14 +248,12 @@ impl AppSettings {
     }
 }
 
-/// Applies [`AppSettings::language`]: to the app's texts, the component library's, and the side
-/// of the window that lines start on.
+/// Applies [`AppSettings::language`]: to the app's texts and the component library's.
 pub fn apply_language(cx: &mut App) {
     let chosen = cx.default_global::<AppSettings>().language();
     let language = chosen.unwrap_or_else(i18n::Language::system);
     i18n::set(language);
     gpui_kit::component::set_locale(language.id());
-    gpui_kit::base::LayoutDirection::from_locale(language.id()).set_global(cx);
     cx.refresh_windows();
 }
 

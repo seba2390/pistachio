@@ -32,7 +32,7 @@ fn quote(cx: &App) -> Div {
         .px_3()
         .py_2p5()
         .rounded_md()
-        .border_s(px(2.))
+        .border_l_2()
         .border_color(palette(cx).accent.opacity(0.7))
         .bg(theme.muted)
 }
@@ -53,7 +53,6 @@ fn quoted(content: String, cx: &App) -> Div {
     div()
         .w_full()
         .font_family(theme.mono_font_family.clone())
-        .text_left()
         .text_xs()
         .line_height(relative(1.55))
         .text_color(theme.foreground.opacity(0.88))
@@ -156,7 +155,6 @@ pub(super) fn editable_text(
         div()
             .w_full()
             .font_family(theme.mono_font_family.clone())
-            .text_left()
             .text_xs()
             .child(Textarea::new(state).small().text_xs())
     };

@@ -3,7 +3,6 @@
 //! usual ports there, and any server can also be connected by its address or port.
 
 use i18n::tr;
-use widgets::h_flex;
 
 mod deploy;
 mod other_device;
@@ -13,7 +12,7 @@ use std::rc::Rc;
 use gpui_kit::component::button::Button;
 use gpui_kit::component::input::Input;
 use gpui_kit::component::{
-    ActiveTheme as _, Disableable as _, Icon, IconName, Sizable as _, v_flex,
+    ActiveTheme as _, Disableable as _, Icon, IconName, Sizable as _, h_flex, v_flex,
 };
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;

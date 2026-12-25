@@ -2,9 +2,8 @@
 //! Errors are red, things to fix amber, explanations neutral. It can show a path through
 //! settings as chips (`System Settings › Privacy & Security › Local Network`) and buttons.
 
-use crate::h_flex;
 use gpui_kit::component::button::Button;
-use gpui_kit::component::{ActiveTheme as _, Icon, IconName, Sizable as _, v_flex};
+use gpui_kit::component::{ActiveTheme as _, Icon, IconName, Sizable as _, h_flex, v_flex};
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
 use i18n::tr;
@@ -194,7 +193,6 @@ impl RenderOnce for Notice {
                                 // A step below the body: a monospaced font looks larger.
                                 .text_size(rems(0.6875))
                                 .font_family(mono)
-                                .text_left()
                                 .text_color(muted)
                                 .child(details),
                         )
@@ -212,7 +210,7 @@ impl RenderOnce for Notice {
                                     .child(step)
                                     .into_any_element();
                                 let arrow = (i + 1 < steps).then(|| {
-                                    Icon::new(crate::chevron_on())
+                                    Icon::new(IconName::ChevronRight)
                                         .size_3()
                                         .text_color(muted)
                                         .into_any_element()

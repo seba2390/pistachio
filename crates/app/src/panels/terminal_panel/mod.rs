@@ -5,7 +5,6 @@
 //! the terminal's coalesced `Wakeup` events, so an idle or hidden terminal costs nothing.
 
 use i18n::tr;
-use widgets::{Sided as _, h_flex};
 
 mod colors;
 mod grid;
@@ -17,7 +16,7 @@ use std::path::{Path, PathBuf};
 use std::rc::Rc;
 
 use gpui_kit::component::button::Button;
-use gpui_kit::component::{ActiveTheme as _, Icon, IconName, Sizable as _, v_flex};
+use gpui_kit::component::{ActiveTheme as _, Icon, IconName, Sizable as _, h_flex, v_flex};
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
 use term::{
@@ -463,8 +462,8 @@ impl TerminalPanel {
         h_flex()
             .h(HEADER_HEIGHT)
             .flex_none()
-            .ps_3()
-            .pe_1()
+            .pl_3()
+            .pr_1()
             .gap_2()
             .text_xs()
             .text_color(theme.muted_foreground)
@@ -643,8 +642,8 @@ impl Render for TerminalPanel {
                     .track_focus(&self.focus_handle)
                     .flex_1()
                     .min_h_0()
-                    .ps_3()
-                    .pe_1()
+                    .pl_3()
+                    .pr_1()
                     .pb_1()
                     .cursor(CursorStyle::IBeam)
                     .on_key_down(cx.listener(Self::on_key_down))

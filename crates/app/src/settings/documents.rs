@@ -5,12 +5,11 @@ use documents::{Installed, Parser};
 use gpui_kit::component::button::{Button, ButtonVariants as _};
 use gpui_kit::component::setting::{SettingGroup, SettingItem, SettingPage};
 use gpui_kit::component::{
-    ActiveTheme as _, Disableable as _, IconName, Sizable as _, WindowExt as _, v_flex,
+    ActiveTheme as _, Disableable as _, IconName, Sizable as _, WindowExt as _, h_flex, v_flex,
 };
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
 use i18n::tr;
-use widgets::{Sided as _, h_flex};
 
 use super::web_advanced::{Number, number};
 use crate::pi::document_parsers::{DocumentParsers, document_parsers, existing};
@@ -435,7 +434,7 @@ fn ask_to_remove(parser: Parser, window: &mut Window, cx: &mut App) {
             .footer(
                 h_flex()
                     .w_full()
-                    .justify_to_end()
+                    .justify_end()
                     .gap_2()
                     .child(cancel_button("parser-remove-cancel", cx))
                     .child(

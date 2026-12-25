@@ -3,12 +3,12 @@
 
 use i18n::tr;
 use std::rc::Rc;
-use widgets::{Sided as _, h_flex};
 
 use gpui_kit::component::button::{Button, ButtonVariants as _};
 use gpui_kit::component::setting::{SettingGroup, SettingItem, SettingPage};
 use gpui_kit::component::{
-    ActiveTheme as _, Disableable as _, Icon, IconName, Sizable as _, WindowExt as _, v_flex,
+    ActiveTheme as _, Disableable as _, Icon, IconName, Sizable as _, WindowExt as _, h_flex,
+    v_flex,
 };
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
@@ -628,7 +628,7 @@ impl Render for OfferDialog {
             .child(v_flex().gap_2().children(cards))
             .child(
                 h_flex()
-                    .justify_to_end()
+                    .justify_end()
                     .gap_2()
                     .pt_1()
                     .child(

@@ -52,9 +52,9 @@ pub(super) fn render_thinking(
         .when(expanded && !thinking.text.trim().is_empty(), |this| {
             this.child(
                 div()
-                    .ms(px(7.))
-                    .ps_3()
-                    .border_s(px(1.))
+                    .ml(px(7.))
+                    .pl_3()
+                    .border_l_1()
                     .border_color(cx.border)
                     .text_sm()
                     .text_color(cx.muted)
@@ -112,7 +112,7 @@ pub(super) fn render_working_text(
         .when(expanded, |this| {
             this.child(
                 div()
-                    .ms(px(15.))
+                    .ml(px(15.))
                     .p_3()
                     .rounded_md()
                     .border_1()
@@ -138,7 +138,7 @@ pub(super) fn render_step(id: ItemId, step: &StepItem, cx: &RowContext<'_>) -> A
     .when(expanded, |this| {
         this.child(
             v_flex()
-                .ms(px(15.))
+                .ml(px(15.))
                 .gap_1()
                 .text_size(ACTIVITY_TEXT)
                 .text_color(cx.muted)

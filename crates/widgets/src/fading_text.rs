@@ -1,6 +1,5 @@
 //! A line of text that fades out at the end where it does not fit.
 
-use std::collections::HashMap;
 use std::sync::Arc;
 
 use gpui_kit::*;
@@ -92,30 +91,11 @@ impl Element for FadingText {
     ) {
         let (line, line_height) = self.layout(window);
         let color = window.text_style().color;
-        let from_the_right = runs_from_the_right(&self.0);
-        let ends: Vec<_> = if from_the_right {
-            // Its glyphs are in the order they are drawn, from the end of the text to its start.
-            let glyphs: HashMap<_, _> = line
-                .runs
-                .iter()
-                .flat_map(|run| &run.glyphs)
-                .map(|glyph| (glyph.index, line.width - glyph.position.x))
-                .collect();
-            let mut end = Pixels::ZERO;
-            self.0
-                .char_indices()
-                .map(|(start, c)| {
-                    end = glyphs.get(&start).copied().unwrap_or(end);
-                    (c.len_utf8(), end)
-                })
-                .collect()
-        } else {
-            self.0
-                .char_indices()
-                .map(|(start, c)| (c.len_utf8(), line.x_for_index(start + c.len_utf8())))
-                .collect()
-        };
-        let runs: Vec<DecorationRun> = opacities(ends.into_iter(), line.width, bounds.size.width)
+        let ends = self
+            .0
+            .char_indices()
+            .map(|(start, c)| (c.len_utf8(), line.x_for_index(start + c.len_utf8())));
+        let runs: Vec<DecorationRun> = opacities(ends, line.width, bounds.size.width)
             .into_iter()
             .map(|(len, opacity)| DecorationRun {
                 #[allow(clippy::cast_possible_truncation)]
@@ -126,14 +106,8 @@ impl Element for FadingText {
                 strikethrough: None,
             })
             .collect();
-        let fits = line.width <= bounds.size.width + px(1.);
-        let on_the_right = if fits { crate::rtl() } else { from_the_right };
-        let mut origin = bounds.origin;
-        if on_the_right {
-            origin.x = bounds.right() - line.width;
-        }
         let _ = line.paint(
-            origin,
+            bounds.origin,
             line_height,
             TextAlign::Left,
             None,

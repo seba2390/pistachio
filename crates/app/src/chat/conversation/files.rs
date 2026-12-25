@@ -8,7 +8,6 @@ use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
 use i18n::tr;
 use pi_sessions::prompt::AttachedFile;
-use widgets::Sided as _;
 
 use crate::app::config::AppConfig;
 use crate::chat::viewers;
@@ -94,7 +93,7 @@ pub fn marker(extension: impl Into<SharedString>, cx: &App) -> Div {
     div()
         .debug_selector(|| "file-marker".into())
         .absolute()
-        .inset_start(px(3.))
+        .left(px(3.))
         .bottom(px(3.))
         .px_1()
         .rounded_sm()

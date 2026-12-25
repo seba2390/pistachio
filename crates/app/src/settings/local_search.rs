@@ -5,12 +5,13 @@ use gpui_kit::component::button::Button;
 use gpui_kit::component::input::{Input, InputState};
 use gpui_kit::component::menu::{DropdownMenu as _, PopupMenu, PopupMenuItem};
 use gpui_kit::component::setting::SettingItem;
-use gpui_kit::component::{ActiveTheme as _, Icon, IconName, Sizable as _, WindowExt as _, v_flex};
+use gpui_kit::component::{
+    ActiveTheme as _, Icon, IconName, Sizable as _, WindowExt as _, h_flex, v_flex,
+};
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
 use i18n::tr;
 use searxng::{Installed, Probe, catalog};
-use widgets::{Sided as _, h_flex};
 
 use super::web_search::{go_back_to_previous_service, keep_service, update_web, web_config};
 use crate::pi::search_server::{Running, SearchServer, search_server};
@@ -479,7 +480,7 @@ pub(super) fn open_address_dialog(window: &mut Window, cx: &mut App) {
             .footer(
                 h_flex()
                     .w_full()
-                    .justify_to_end()
+                    .justify_end()
                     .gap_2()
                     .child(cancel_button("searxng-address-cancel", cx))
                     .child(
@@ -533,7 +534,7 @@ fn confirm_remove(window: &mut Window, cx: &mut App) {
             .footer(
                 h_flex()
                     .w_full()
-                    .justify_to_end()
+                    .justify_end()
                     .gap_2()
                     .child(cancel_button("searxng-remove-cancel", cx))
                     .child(

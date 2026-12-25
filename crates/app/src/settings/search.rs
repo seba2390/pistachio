@@ -4,13 +4,12 @@
 use i18n::tr;
 use std::cell::RefCell;
 use std::rc::Rc;
-use widgets::h_flex;
 
 use gpui_kit::component::scroll::ScrollableElement as _;
 use gpui_kit::component::setting::{
     OpenResult, SettingPage, SettingText, SettingsSearch, result_count,
 };
-use gpui_kit::component::{ActiveTheme as _, Icon, Sizable as _, v_flex};
+use gpui_kit::component::{ActiveTheme as _, Icon, Sizable as _, h_flex, v_flex};
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
 use settings_search::{Entry, Found, Hit, Index, excerpt, matched};

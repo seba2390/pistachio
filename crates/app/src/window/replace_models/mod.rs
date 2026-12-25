@@ -2,7 +2,6 @@
 //! [`replacements`]), after the "What's new" card.
 
 use i18n::tr;
-use widgets::Sided as _;
 
 mod replacements;
 
@@ -65,7 +64,7 @@ pub(super) fn render(models: &[&'static Replacement], cx: &mut Context<MainWindo
         ))
         .child(v_flex().px_5().py(px(6.)).text_size(px(13.)).children(rows))
         .child(
-            release_sheet::footer(cx).justify_to_end().child(
+            release_sheet::footer(cx).justify_end().child(
                 Button::new("replace-models-close")
                     .quiet(cx)
                     .label(if downloading {

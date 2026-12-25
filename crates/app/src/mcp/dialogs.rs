@@ -4,7 +4,7 @@ use gpui_kit::component::button::Button;
 use gpui_kit::component::input::{
     Editor, EditorState, Input, InputEvent, InputState, Textarea, TextareaState,
 };
-use gpui_kit::component::{ActiveTheme as _, Icon, IconName, WindowExt as _, v_flex};
+use gpui_kit::component::{ActiveTheme as _, Icon, IconName, WindowExt as _, h_flex, v_flex};
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
 use i18n::tr;
@@ -12,7 +12,6 @@ use mcp_servers::Server;
 use mcp_servers::file::Edited;
 use widgets::dialog::open_form_dialog;
 use widgets::{AppIcon, FadingText, QuietButton as _, buttons, hover_switch, light};
-use widgets::{Sided as _, h_flex};
 
 use super::{Mcp, Status, icon, mcp};
 use crate::ui::download::{download_label, offline_aware};
@@ -181,7 +180,7 @@ impl ServerWindow {
             .gap_3()
             .text_color(cx.theme().foreground)
             // Beside the button that closes the window.
-            .pe_6()
+            .pr_6()
             .child(icon(server.symbol).size(px(26.)).flex_none())
             .child(
                 v_flex()
@@ -281,7 +280,7 @@ impl ServerWindow {
                 Icon::new(if open {
                     IconName::ChevronDown
                 } else {
-                    widgets::chevron_on()
+                    IconName::ChevronRight
                 })
                 .flex_none()
                 .text_color(muted),

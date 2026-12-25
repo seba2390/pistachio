@@ -6,11 +6,12 @@
 
 use gpui_kit::component::button::Button;
 use gpui_kit::component::notification::Notification;
-use gpui_kit::component::{ActiveTheme as _, IconName, Sizable as _, WindowExt as _, v_flex};
+use gpui_kit::component::{
+    ActiveTheme as _, IconName, Sizable as _, WindowExt as _, h_flex, v_flex,
+};
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
 use i18n::tr;
-use widgets::{Sided as _, h_flex};
 
 use super::{MainWindow, focus_chat, full, keeps_working, session_key, set_draft, take_draft};
 use crate::app::actions::OpenSideChat;
@@ -261,8 +262,8 @@ impl MainWindow {
                 .h(TOP_BAR_HEIGHT)
                 .flex_none()
                 .w_full()
-                .ps_4()
-                .pe(px(8.) + controls)
+                .pl_4()
+                .pr(px(8.) + controls)
                 .gap_2()
                 .border_b_1()
                 .border_color(theme.border)
@@ -291,7 +292,7 @@ impl MainWindow {
                     Button::new("side-promote")
                         .quiet(cx)
                         .compact()
-                        .child(widgets::top_bar_icon(widgets::arrow_back()))
+                        .child(widgets::top_bar_icon(IconName::ArrowLeft))
                         .accessibility_label(tr!("Show in the main column"))
                         .tooltip(tr!("Show in the main column"))
                         .on_click(cx.listener(|this, _, window, cx| {
@@ -315,7 +316,7 @@ impl MainWindow {
                 .size_full()
                 .min_w_0()
                 .overflow_hidden()
-                .border_s(px(1.))
+                .border_l_1()
                 .border_color(theme.border)
                 .child(header)
                 .child(div().flex_1().min_h_0().child(chat.cached(full())))
@@ -356,7 +357,7 @@ impl MainWindow {
                 .absolute()
                 .top_0()
                 .bottom_0()
-                .inset_end(px(0.))
+                .right_0()
                 .flex()
                 .items_center()
                 .child(
@@ -365,11 +366,11 @@ impl MainWindow {
                         .role(Role::Button)
                         .aria_label(tip.clone())
                         .h(px(30.))
-                        .ps_2()
-                        .pe_1p5()
-                        .rounded_s(cx.theme().radius_lg)
+                        .pl_2()
+                        .pr_1p5()
+                        .rounded_l_lg()
                         .border_1()
-                        .border_e(px(0.))
+                        .border_r_0()
                         .border_color(border)
                         .bg(bg)
                         .shadow_sm()

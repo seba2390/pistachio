@@ -59,8 +59,8 @@ cargo test --workspace
   translation in each file of `crates/i18n/locales/`, under that English text. A test fails for a
   text without `tr!` and for a missing or leftover translation. What the model reads or writes, the
   log and names stay English ([crates/i18n/src/lib.rs](crates/i18n/src/lib.rs) has the details).
-- **Lay views out by start and end, not left and right**, so they turn around in Arabic:
-  `widgets::h_flex`, and `ps_2`, `pe_2`, `inset_end` of `widgets::Sided`.
+- **More than 10,000 new lines need the owner's yes.** The check "size" (`.github/workflows/size.yml`)
+  fails until they put the label `large change accepted` on the pull request.
 - Keep commits focused, with messages that say *why*.
 - Update [docs/FEATURES.md](docs/FEATURES.md) and [CHANGELOG.md](CHANGELOG.md) for
   user-visible changes, and the documentation site's page for it (`docs/general.md` or

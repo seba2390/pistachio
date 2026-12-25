@@ -64,7 +64,7 @@ pub(super) fn render_error(item: ItemId, text: &str, cx: &RowContext<'_>) -> Any
                         .map(|message| div().text_color(cx.foreground).child(message)),
                 )
                 .child(
-                    h_flex().mt_1().ms(px(-6.)).gap_1().children(details).child(
+                    h_flex().mt_1().ml(px(-6.)).gap_1().children(details).child(
                         CopyButton::new(element_id("error-copy", key), error.raw.clone())
                             .label(tr!("Copy"), cx.muted)
                             .tooltip(tr!("Copy the error")),
@@ -81,7 +81,6 @@ pub(super) fn render_error(item: ItemId, text: &str, cx: &RowContext<'_>) -> Any
                             .border_1()
                             .border_color(cx.border)
                             .font_family(cx.mono.clone())
-                            .text_left()
                             .text_xs()
                             .text_color(cx.muted)
                             .child(raw),

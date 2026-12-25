@@ -3,12 +3,11 @@
 
 use gpui_kit::component::button::{Button, ButtonVariants as _};
 use gpui_kit::component::input::{Input, InputState};
-use gpui_kit::component::{ActiveTheme as _, Sizable as _, WindowExt as _, v_flex};
+use gpui_kit::component::{ActiveTheme as _, Sizable as _, WindowExt as _, h_flex, v_flex};
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
 use i18n::tr;
 use projects::Sharing;
-use widgets::{Sided as _, h_flex};
 
 use super::members::member_list;
 use crate::projects::Projects;
@@ -103,7 +102,7 @@ impl MainWindow {
                         .text_center()
                         .text_sm()
                         .cursor_pointer()
-                        .when(index > 0, |this| this.border_s(px(1.)).border_color(border))
+                        .when(index > 0, |this| this.border_l_1().border_color(border))
                         .map(|this| {
                             if picked {
                                 this.bg(selected)

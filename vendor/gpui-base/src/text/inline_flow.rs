@@ -10,8 +10,8 @@ use gpui::{
     AbsoluteLength, AnyElement, App, AvailableSpace, Bounds, DefiniteLength, Element, ElementId,
     GlobalElementId, Hsla, ImageSource, InspectorElementId, InteractiveElement as _, IntoElement,
     LayoutId, LineFragment as WrapLineFragment, ObjectFit, Pixels, Refineable as _, ShapedLine,
-    SharedString, Size, StyleRefinement, Styled, StyledImage as _, TextAlign, TextRun, TextStyle,
-    WhiteSpace, Window, img, point, prelude::FluentBuilder as _, px, relative, size,
+    SharedString, Size, StyleRefinement, Styled, StyledImage as _, TextRun, TextStyle, WhiteSpace,
+    Window, img, point, prelude::FluentBuilder as _, px, relative, size,
 };
 
 use super::state::ParagraphRows;
@@ -486,13 +486,6 @@ impl Element for InlineFlow {
         };
         let typography = request_layout.typography.clone();
         let text_style = &typography.text_style;
-        // Pistachio: the rows are laid out in the width they need, which stands at the right of
-        // the element's in a view that starts there.
-        let outer = bounds;
-        let mut bounds = bounds;
-        if text_style.text_align == TextAlign::Right {
-            bounds.origin.x += (bounds.size.width - layout.size.width).max(Pixels::ZERO);
-        }
         let mut elements = Vec::with_capacity(layout.fragments.len());
 
         // A reveal goes to the fragment it starts in. A line break lays out
@@ -589,7 +582,7 @@ impl Element for InlineFlow {
 
         // A triple click anywhere in the flow selects the whole paragraph,
         // every row of it, as it does in a paragraph of plain text.
-        let paragraph_rows = paragraph_rows(&layout.fragments, outer);
+        let paragraph_rows = paragraph_rows(&layout.fragments, bounds);
         let mut text_fragment_count = 0;
         for (fragment_ix, fragment) in layout.fragments.iter().enumerate() {
             match fragment {
@@ -709,8 +702,8 @@ impl Element for InlineFlow {
                     );
                     let mut element = element
                         .selection_bounds(Bounds::new(
-                            point(outer.left(), outer.top() + selection_bounds.top()),
-                            size(outer.size.width, selection_bounds.size.height),
+                            point(bounds.left(), bounds.top() + selection_bounds.top()),
+                            size(bounds.size.width, selection_bounds.size.height),
                         ))
                         .paragraph_rows(paragraph_rows)
                         .paint_origin(bounds.origin + origin + point(insets.left, insets.top))
@@ -1082,7 +1075,6 @@ fn layout_measured_flow(
     );
     let mut fragments = Vec::new();
     let mut empty_lines = Vec::new();
-    let mut rows = Vec::new();
     let mut max_width = Pixels::ZERO;
     let mut y = Pixels::ZERO;
 
@@ -1169,7 +1161,7 @@ fn layout_measured_flow(
                             line_descent.max(glyph_size.height - baseline - body_overflow_below);
                         let trailing = subtext.len() - subtext.trim_end_matches(' ').len();
                         line_width += if trailing > 0 && item_start + end == line_range.end {
-                            width_without_spaces(&shaped_line, &subtext, trailing)
+                            shaped_line.x_for_index(subtext.len() - trailing)
                                 + insets.left
                                 + insets.right
                         } else {
@@ -1235,7 +1227,6 @@ fn layout_measured_flow(
                 ),
             ));
         }
-        rows.push((fragments.len()..fragments.len() + line_fragments.len(), line_width));
         let mut x = Pixels::ZERO;
         for mut fragment in line_fragments {
             // Give a text run's glyph box equal leading on both sides, as
@@ -1295,116 +1286,12 @@ fn layout_measured_flow(
         max_width = max_width.max(line_width);
         y += line_ascent + line_descent;
     }
-    place_rows(
-        &mut fragments,
-        rows,
-        max_width,
-        runs_from_the_right(items),
-        text_style.text_align == TextAlign::Right,
-    );
 
     InlineFlowLayout {
         fragments,
         empty_lines,
         size: size(max_width, y),
         wrap_width,
-    }
-}
-
-/// Pistachio: how wide `text` is up to the `trailing` spaces it ends with, which are on its left
-/// if it runs from the right.
-fn width_without_spaces(line: &ShapedLine, text: &str, trailing: usize) -> Pixels {
-    let end = text.len() - trailing;
-    if !gpui::runs_from_the_right(text) {
-        return line.x_for_index(end);
-    }
-    line.runs
-        .iter()
-        .flat_map(|run| &run.glyphs)
-        .find(|glyph| glyph.index < end)
-        .map_or(Pixels::ZERO, |glyph| line.width() - glyph.position.x)
-}
-
-/// Pistachio: whether a paragraph runs from right to left, which its first letter decides, as it
-/// does where a paragraph is a single text.
-fn runs_from_the_right(items: &[MeasureItem]) -> bool {
-    items
-        .iter()
-        .find_map(|item| match item {
-            MeasureItem::Text { text, .. } if text.contains(char::is_alphabetic) => Some(text),
-            _ => None,
-        })
-        .is_some_and(|text| gpui::runs_from_the_right(text))
-}
-
-/// Pistachio: turns the order of each row's fragments around in a paragraph that runs from the
-/// right, and moves the rows to the right edge of the widest one if they are aligned there.
-fn place_rows(
-    fragments: &mut [PositionedFragment],
-    rows: Vec<(Range<usize>, Pixels)>,
-    max_width: Pixels,
-    from_the_right: bool,
-    align_right: bool,
-) {
-    if !from_the_right && !align_right {
-        return;
-    }
-    for (row, row_width) in rows {
-        let start = if align_right {
-            max_width - row_width
-        } else {
-            Pixels::ZERO
-        };
-        for fragment in &mut fragments[row] {
-            let (x, width) = fragment.span();
-            let to = if from_the_right {
-                row_width - x - width
-            } else {
-                x
-            };
-            fragment.move_by(start + to - x);
-        }
-    }
-}
-
-impl PositionedFragment {
-    /// Its left edge and its width.
-    fn span(&self) -> (Pixels, Pixels) {
-        match self {
-            Self::Object {
-                selection_bounds, ..
-            }
-            | Self::Text {
-                selection_bounds, ..
-            } => (selection_bounds.origin.x, selection_bounds.size.width),
-            Self::Image { origin, size, .. } => (origin.x, size.width),
-        }
-    }
-
-    fn move_by(&mut self, by: Pixels) {
-        match self {
-            Self::Object {
-                origin,
-                selection_bounds,
-                ..
-            } => {
-                origin.x += by;
-                selection_bounds.origin.x += by;
-            }
-            Self::Text {
-                origin,
-                selection_bounds,
-                code_background,
-                ..
-            } => {
-                origin.x += by;
-                selection_bounds.origin.x += by;
-                if let Some(code) = code_background {
-                    code.bounds.origin.x += by;
-                }
-            }
-            Self::Image { origin, .. } => origin.x += by,
-        }
     }
 }
 

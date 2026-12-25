@@ -3,7 +3,6 @@
 use super::*;
 use crate::models::thinking_notes::{ThinkingNotes, level_name};
 use i18n::tr;
-use widgets::Sided as _;
 
 impl Composer {
     pub(super) fn render_toolbar(&self, cx: &mut Context<Self>) -> AnyElement {
@@ -222,7 +221,7 @@ impl Composer {
                     .relative()
                     .top(px(-1.5))
                     .w(rems(4.5))
-                    .ps_2()
+                    .pl_2()
                     .whitespace_nowrap()
                     .text_sm()
                     .text_color(cx.theme().muted_foreground)
@@ -928,18 +927,12 @@ fn effort_stops(effort: Effort, cx: &App) -> Div {
     const LINE: f32 = 3.;
     let colors = palette(cx);
     let rest = cx.theme().muted_foreground.opacity(0.45);
-    let line = |width: f32, color: Hsla| {
-        div()
-            .absolute()
-            .inset_start(px(0.))
-            .w(px(width))
-            .h(px(LINE))
-            .bg(color)
-    };
+    let line =
+        |width: f32, color: Hsla| div().absolute().left_0().w(px(width)).h(px(LINE)).bg(color);
     let dots = Effort::ALL.map(|level| {
         div()
             .absolute()
-            .inset_start(px(EFFORT_STOP * effort_value(level) - DOT / 2.))
+            .left(px(EFFORT_STOP * effort_value(level) - DOT / 2.))
             .size(px(DOT))
             .rounded_full()
             .map(|dot| {

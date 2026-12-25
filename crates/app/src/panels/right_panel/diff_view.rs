@@ -13,12 +13,12 @@ use std::path::{Path, PathBuf};
 use std::rc::Rc;
 use std::sync::Arc;
 use std::time::Duration;
-use widgets::{Sided as _, h_flex};
 
 use gpui_kit::component::highlighter::HighlightTheme;
 use gpui_kit::component::scroll::Scrollbar;
 use gpui_kit::component::{
-    ActiveTheme as _, Icon, IconName, Sizable as _, VirtualListScrollHandle, v_flex, v_virtual_list,
+    ActiveTheme as _, Icon, IconName, Sizable as _, VirtualListScrollHandle, h_flex, v_flex,
+    v_virtual_list,
 };
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
@@ -321,7 +321,7 @@ fn render_file(
             Icon::new(if expanded {
                 IconName::ChevronDown
             } else {
-                widgets::chevron_on()
+                IconName::ChevronRight
             })
             .xsmall()
             .text_color(colors.muted),
@@ -402,11 +402,7 @@ fn render_line(diff: &ParsedDiff, ix: usize, colors: &Colors) -> AnyElement {
     } else {
         line.new
     };
-    // Code runs from the left in every language.
-    div()
-        .flex()
-        .items_center()
-        .text_left()
+    h_flex()
         .h(LINE_HEIGHT)
         .w_full()
         .overflow_hidden()
@@ -467,7 +463,7 @@ fn render_note(note: &Note, colors: &Colors) -> AnyElement {
     h_flex()
         .h(LINE_HEIGHT)
         .w_full()
-        .ps(px(30.))
+        .pl(px(30.))
         .overflow_hidden()
         .text_xs()
         .italic()

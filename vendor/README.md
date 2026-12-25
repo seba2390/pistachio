@@ -3,17 +3,6 @@
 Third-party crates Pistachio builds with local changes, wired in through `[patch.crates-io]`
 in the workspace `Cargo.toml`. Each keeps its upstream license file.
 
-## gpui-pre 0.3.14
-
-Zed's `gpui` (Apache-2.0), as published in the `gpui-pre` snapshot that gpui-kit 0.11.0 pins,
-without its examples and tests. Changed in `src/text_system/line_layout.rs` and
-`line.rs` only (search for `Pistachio:`):
-
-- **Arabic wraps in reading order.** Upstream cuts a right-to-left text from the left, which puts
-  its end on the first row. Spaces at the end get their
-  room in the line, and each letter keeps its own color.
-- **A line that fits is never wrapped.** A Hindi vowel sign at the end broke short labels in two.
-
 ## gpui-pre-macos 0.3.14
 
 Zed's `gpui_macos` (Apache-2.0), as published in the `gpui-pre` snapshot that gpui-kit
@@ -51,8 +40,7 @@ ignored. Only the drawn text changes. Unset, nothing changes.
 ## gpui-base 0.11.0
 
 gpui-kit's `gpui-base` (Apache-2.0), which parses and renders the chat's Markdown. Changed in
-`src/text/format/markdown.rs`, `src/text/node.rs` and `src/text/inline_flow.rs` (search for
-`Pistachio:`):
+`src/text/format/markdown.rs` only (search for `Pistachio:`):
 
 - **Formulas by pandoc's rules.** Upstream lets the `markdown` crate pair any two `$` as
   inline math, so in "**$4.0 trillion** — about **$4.02T**" the span between the dollars took
@@ -66,9 +54,6 @@ gpui-kit's `gpui-base` (Apache-2.0), which parses and renders the chat's Markdow
 - **Unclaimed math is prose.** When no plugin claims inline math (a text view without the
   app's math plugin, such as the update prompt), the whole text is parsed without it, since
   re-parsing only the span between the dollars leaves emphasis around it broken.
-- **Answers from the right.** In a right-to-left language, lists, tables and quotes start on the
-  right (`node.rs`). A paragraph with inline code is laid out in pieces: they now run from the
-  right when its first letter does, and follow the right alignment (`place_rows`).
 - One upstream test (`claimed_inline_math_survives_prose_flattening`) expects "$5 and $10"
   to be a formula; it now expects prices.
 
@@ -86,9 +71,8 @@ patch once upstream GPUI paces frames this way.
 
 ## gpui-component 0.11.0
 
-gpui-kit's `gpui-component` (Apache-2.0). Changed in `src/setting/`,
-`src/menu/popup_menu.rs`, `src/styled.rs`, `src/dialog/dialog.rs` and `src/tab/tab_bar.rs` (search for
-`Pistachio:`), and one file added in `locales/`:
+gpui-kit's `gpui-component` (Apache-2.0). Changed in `src/setting/` and
+`src/menu/popup_menu.rs` (search for `Pistachio:`), and one file added in `locales/`:
 
 - **The app's languages** that upstream's `ui.yml` lacks: `locales/pistachio.yml`, for the widgets
   the app uses.
@@ -98,18 +82,13 @@ gpui-kit's `gpui-component` (Apache-2.0). Changed in `src/setting/`,
   follows the clock and asks for frames itself: GPUI's animations jump to their end when the
   system reduces motion, and this one only fades.
 - **A thin line between groups** of a page.
-- **The list of pages is on the right** in a right-to-left language.
-- **Menus, popovers and dialogs start their text on the right** in a right-to-left language
-  (`text_from_start` in `src/styled.rs`).
-- **The selected tab's background is behind its label** in a right-to-left language too.
 - **`PopupMenu::inset_separators`** (`src/menu/`) draws separators that end where the items do.
 - **A description runs up to its field.** Upstream stops a setting's text at three fifths of the
   row (`max_w_3_5`), so next to a switch it wrapped halfway across.
 - **The app can do the search** (`search.rs`, `Settings::search`). It gets the texts of every page,
   group and setting (with `topics`, `about` and `keywords` to add words that aren't shown), draws
   the list of results and opens one; upstream filters the pages down to the settings that match.
-  Without it the search is upstream's. Its way back to the results turns around in a
-  right-to-left interface.
+  Without it the search is upstream's.
 
 To update: copy the release gpui-kit pins from `~/.cargo/registry/src/*/gpui-component-*` over
 `vendor/gpui-component` (without `Cargo.lock`, `Cargo.toml.orig` and `.cargo_vcs_info.json`) and

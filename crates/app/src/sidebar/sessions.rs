@@ -3,7 +3,6 @@
 
 use super::*;
 use i18n::tr;
-use widgets::Sided as _;
 
 impl Sidebar {
     pub(super) fn is_active(&self, host: Option<&HostId>, path: &Path) -> bool {
@@ -350,7 +349,7 @@ impl Sidebar {
                 };
                 list = list.child(
                     div()
-                        .ps(px(30.))
+                        .pl(px(30.))
                         .py_1()
                         .text_xs()
                         .text_color(muted)

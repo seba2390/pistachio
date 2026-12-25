@@ -48,6 +48,13 @@ the same as the mockup they picked. This is not a starting point or an inspirati
 - Before you say it is done, take a screenshot of the built screen and put it beside the mockup.
   Fix every difference you see. A screen that differs from the picked mockup is not done.
 
+## Ask before a pull request gets large
+
+A pull request with more than 10,000 new lines is blocked by the check "size" until the user accepts
+it. Tell them the number and what the lines are, and ask. Put the label `large change accepted` on it
+only after they say yes to that pull request, never on your own. Ask before you copy a library into
+`vendor/`, whatever its size.
+
 ## Releasing
 
 Only when the user asks to release a version. After a documentation review, it is one command:

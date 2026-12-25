@@ -3,7 +3,6 @@
 //! Tools and MCP servers. Every change is saved right away.
 
 use i18n::tr;
-use widgets::h_flex;
 
 mod general_page;
 mod pi_page;
@@ -19,7 +18,9 @@ use gpui_kit::component::input::{Input, InputEvent, InputState};
 use gpui_kit::component::setting::{
     SelectIndex, SettingField, SettingGroup, SettingItem, SettingPage, Settings,
 };
-use gpui_kit::component::{ActiveTheme as _, Disableable as _, IconName, Sizable as _, v_flex};
+use gpui_kit::component::{
+    ActiveTheme as _, Disableable as _, IconName, Sizable as _, h_flex, v_flex,
+};
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
 use pi_config::settings::THINKING_LEVELS;

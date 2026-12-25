@@ -5,10 +5,9 @@
 use i18n::tr;
 use std::fmt::Write as _;
 use std::time::{SystemTime, UNIX_EPOCH};
-use widgets::{Sided as _, h_flex};
 
 use gpui_kit::component::button::Button;
-use gpui_kit::component::{ActiveTheme as _, Icon, IconName, Sizable as _, v_flex};
+use gpui_kit::component::{ActiveTheme as _, Icon, IconName, Sizable as _, h_flex, v_flex};
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
 use sandbox::monitor::{State, Watcher};
@@ -165,7 +164,7 @@ fn running_row(watcher: &Watcher, now: u64, cx: &mut Context<RightPanel>) -> Any
         )
         .child(
             div()
-                .ps(px(15.))
+                .pl(px(15.))
                 .min_w_0()
                 .truncate()
                 .font_family(mono.clone())
@@ -180,11 +179,11 @@ fn running_row(watcher: &Watcher, now: u64, cx: &mut Context<RightPanel>) -> Any
                         .to_owned(),
                 ),
         )
-        .child(div().ps(px(15.)).text_xs().text_color(muted).child(wakes))
+        .child(div().pl(px(15.)).text_xs().text_color(muted).child(wakes))
         .when(!tail.is_empty(), |this| {
             this.child(
                 v_flex()
-                    .ms(px(15.))
+                    .ml(px(15.))
                     .mt_1()
                     .px_2()
                     .py_1p5()

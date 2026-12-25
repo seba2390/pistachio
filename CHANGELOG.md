@@ -12,8 +12,8 @@ All notable changes to Pistachio are listed here. The format follows
 
 - **The interface in eleven languages.** **Settings → General → Language** has English, Spanish,
   Portuguese (Brazil), French, German, Japanese, Simplified Chinese, Hindi, Indonesian, Bengali and
-  Arabic, which also turns the layout around to start on the right. It follows your system until
-  you pick one, and changes at once. What you and the model write stays as it is (#119).
+  Danish. It follows your system until you pick one, and changes at once. What you and the model
+  write stays as it is (#119).
 - **MCP servers.** The model can use services and programs as tools: **Settings → MCP servers**
   has Hugging Face, Context7, Sculta (3D models, a 1 MB download) and SolidCraft (CAD) ready to
   turn on, and takes any other server. Choose where each is used, sign in, and see its tools. The
@@ -22,8 +22,6 @@ All notable changes to Pistachio are listed here. The format follows
 
 ### Fixed
 
-- **Arabic and Hebrew answers read in the right order.** Rows of a longer text came in the wrong
-  order, and lines that mix in code or English were put together from the left.
 - **On Windows, the buttons in the title bar work again.** Windows took a press on them for the
   start of moving the window, so clicks were lost (#119).
 - **On Windows and Linux, tooltips name the keys you have:** `Ctrl+Shift+E` instead of `⌘⇧E`. A

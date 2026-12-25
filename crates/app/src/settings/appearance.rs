@@ -4,10 +4,9 @@
 use gpui_kit::component::button::Button;
 use gpui_kit::component::menu::{DropdownMenu as _, PopupMenuItem};
 use gpui_kit::component::setting::{RenderOptions, SettingField};
-use gpui_kit::component::{ActiveTheme as _, Sizable as _};
+use gpui_kit::component::{ActiveTheme as _, Sizable as _, h_flex};
 use gpui_kit::*;
 use i18n::{mark, tr};
-use widgets::h_flex;
 
 use super::view::SettingsView;
 use crate::app::settings::{AppSettings, ThemeChoice};
@@ -250,7 +249,6 @@ class Model:
         .border_color(theme.border)
         .bg(theme.muted)
         .font_family(theme.mono_font_family.clone())
-        .text_left()
         .text_size(theme.mono_font_size)
         .child(StyledText::new(SNIPPET).with_highlights(highlight_python(SNIPPET, &syntax)))
         .into_any_element()

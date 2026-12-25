@@ -2,7 +2,6 @@
 
 use super::*;
 use i18n::tr;
-use widgets::Sided as _;
 
 impl ModelsDialog {
     pub(in crate::models::dialog) fn render_server(
@@ -146,7 +145,7 @@ impl ModelsDialog {
                                     Icon::new(if screen.options {
                                         IconName::ChevronDown
                                     } else {
-                                        widgets::chevron_on()
+                                        IconName::ChevronRight
                                     })
                                     .text_color(muted),
                                 )
@@ -604,7 +603,7 @@ fn render_row(ix: usize, screen: &ServerScreen, cx: &mut Context<ModelsDialog>) 
                                     Icon::new(if row.open {
                                         IconName::ChevronDown
                                     } else {
-                                        widgets::chevron_on()
+                                        IconName::ChevronRight
                                     })
                                     .text_color(muted),
                                 )
@@ -700,8 +699,8 @@ fn render_fields(
         });
     let context = Input::new(&fields.context_window).aria_label(tr!("Context, in tokens"));
     v_flex()
-        .ps_9()
-        .pe_2p5()
+        .pl_9()
+        .pr_2p5()
         .pb_2p5()
         .gap_2()
         .child(field(tr!("Name in the model menu"), &fields.name, cx))

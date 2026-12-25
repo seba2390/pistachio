@@ -4,12 +4,13 @@
 use gpui_kit::component::button::Button;
 use gpui_kit::component::scroll::ScrollableElement as _;
 use gpui_kit::component::tooltip::Tooltip;
-use gpui_kit::component::{ActiveTheme as _, Icon, IconName, Sizable as _, WindowExt as _, v_flex};
+use gpui_kit::component::{
+    ActiveTheme as _, Icon, IconName, Sizable as _, WindowExt as _, h_flex, v_flex,
+};
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
 use i18n::tr;
 use transcript::{AboutReport, CheckItem, ClaimCounts, Problem, ProblemKind};
-use widgets::{Sided as _, h_flex};
 
 use widgets::QuietButton as _;
 use widgets::theme::palette;
@@ -106,7 +107,7 @@ fn render_about(about: &AboutReport, cx: &App) -> impl IntoElement + use<> {
         .w_full()
         .gap_4()
         .pb_2()
-        .pe_3()
+        .pr_3()
         .child(h_flex().w_full().gap_2().children(tiles))
         .children(about.notes.iter().map(|note| {
             h_flex()

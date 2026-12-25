@@ -2,12 +2,11 @@
 //! release notes, the changes by section, a footer bar, and its tinted green button.
 
 use gpui_kit::component::button::Button;
-use gpui_kit::component::{self, ActiveTheme as _, Icon, IconName, v_flex};
+use gpui_kit::component::{self, ActiveTheme as _, Icon, IconName, h_flex, v_flex};
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
 use i18n::tr;
 use updates::notes::{Kind, Section};
-use widgets::h_flex;
 use widgets::{AppIcon, QuietButton as _};
 
 /// The card's text size.

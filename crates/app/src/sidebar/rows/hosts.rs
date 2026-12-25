@@ -3,7 +3,6 @@
 use super::project::face_hue;
 use super::*;
 use i18n::tr;
-use widgets::Sided as _;
 
 /// A full-width action at the top of the sidebar ("Skills", "New chat"): icon and label
 /// aligned with the session rows below.
@@ -100,7 +99,7 @@ pub(in crate::sidebar) fn account_row(
                 .absolute()
                 .top_0()
                 .bottom_0()
-                .inset_end(rems(0.25))
+                .right_1()
                 .items_center()
                 .opacity(0.)
                 .group_hover("account", |style| style.opacity(1.))
@@ -165,7 +164,7 @@ pub(in crate::sidebar) fn host_row(
             Icon::new(if open {
                 IconName::ChevronDown
             } else {
-                widgets::chevron_on()
+                IconName::ChevronRight
             })
             .xsmall()
             .text_color(muted),
@@ -194,9 +193,9 @@ pub(in crate::sidebar) fn host_row(
                 .absolute()
                 .top_0()
                 .bottom_0()
-                .inset_end(rems(0.25))
+                .right_1()
                 .items_center()
-                .ps_2()
+                .pl_2()
                 .bg(hover_bg)
                 .opacity(0.)
                 .group_hover("host-row", |style| style.opacity(1.))

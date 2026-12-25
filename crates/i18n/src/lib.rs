@@ -44,11 +44,17 @@ fn texts(language: Language) -> &'static Texts {
                         .map(|(key, text)| {
                             // `filled` takes the braces of a text with values for what they are;
                             // one without is shown as it is here.
-                            let text = if values(&key).is_empty() {
+                            let mut text = if values(&key).is_empty() {
                                 filled(&text, &[])
                             } else {
                                 text
                             };
+                            // The dot or crescent a Hindi word may end in is drawn past the
+                            // text's width, and GPUI then breaks a label that fits in two. A
+                            // thin space makes room for it.
+                            if text.ends_with(['\u{901}', '\u{902}']) {
+                                text.push('\u{2009}');
+                            }
                             (keep(key), keep(text))
                         })
                         .collect()

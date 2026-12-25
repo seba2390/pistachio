@@ -2,7 +2,6 @@
 
 use super::*;
 use i18n::tr;
-use widgets::Sided as _;
 
 impl Sidebar {
     /// The row above Settings for the shared project one is in: who one is in it, with a button
@@ -58,7 +57,7 @@ impl Sidebar {
                 None => self.projects_tab,
                 Some(mode) => !self.projects_tab && self.mode == mode,
             };
-            h_flex()
+            div()
                 .id(label)
                 .role(Role::Tab)
                 .aria_label(label)
@@ -66,6 +65,8 @@ impl Sidebar {
                 .aria_keyshortcuts(shortcut)
                 .flex_1()
                 .h(px(28.))
+                .flex()
+                .items_center()
                 .justify_center()
                 .gap_1p5()
                 .rounded_md()
@@ -168,18 +169,15 @@ impl Render for Sidebar {
                         .id("sidebar-top-bar")
                         .h(TOP_BAR_HEIGHT)
                         .flex_none()
-                        .ps(widgets::window_controls::start_inset())
-                        .pe_2()
-                        .justify_to_end()
+                        .pl(TRAFFIC_LIGHT_INSET)
+                        .pr_2()
+                        .justify_end()
                         .gap_1()
                         .child(
                             Button::new("collapse-sidebar")
                                 .quiet(cx)
                                 .compact()
-                                .child(widgets::top_bar_icon(widgets::sided(
-                                    IconName::PanelLeftClose,
-                                    IconName::PanelRightClose,
-                                )))
+                                .child(widgets::top_bar_icon(IconName::PanelLeftClose))
                                 .accessibility_label(widgets::keys(tr!("Hide sidebar (⌘B)")))
                                 .tooltip(widgets::keys(tr!("Hide sidebar (⌘B)")))
                                 .on_click(

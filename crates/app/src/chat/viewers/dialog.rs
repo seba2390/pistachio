@@ -3,10 +3,11 @@
 
 use i18n::tr;
 use std::path::Path;
-use widgets::h_flex;
 
 use gpui_kit::component::button::Button;
-use gpui_kit::component::{ActiveTheme as _, IconName, Sizable as _, WindowExt as _, v_flex};
+use gpui_kit::component::{
+    ActiveTheme as _, IconName, Sizable as _, WindowExt as _, h_flex, v_flex,
+};
 use gpui_kit::*;
 
 use widgets::QuietButton as _;

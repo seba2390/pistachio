@@ -166,31 +166,6 @@ impl Render for MainWindow {
             });
 
         let side_column = self.render_side_column(side_inset, cx);
-        let mut columns = vec![
-            resizable_panel()
-                .visible(self.sidebar_open)
-                .size(px(272.))
-                .size_range(px(200.)..px(440.))
-                .child(self.sidebar.clone().cached(full())),
-            resizable_panel()
-                // Dragging the right panel wide stops here, so the chat keeps room
-                // for its header buttons and the message box's controls.
-                .size_range(MIN_CHAT_WIDTH..Pixels::MAX)
-                .child(chat_column),
-            resizable_panel()
-                .visible(side_column.is_some())
-                .size(px(520.))
-                .size_range(MIN_CHAT_WIDTH..Pixels::MAX)
-                .children(side_column),
-            resizable_panel()
-                .visible(self.right_open)
-                .size(px(460.))
-                .size_range(px(300.)..px(1200.))
-                .child(self.right_panel.clone().cached(full())),
-        ];
-        if widgets::rtl() {
-            columns.reverse();
-        }
         div()
             .key_context(WINDOW_CONTEXT)
             .on_key_down(cx.listener(Self::update_prompt_key))
@@ -236,7 +211,35 @@ impl Render for MainWindow {
             .text_color(foreground)
             .font_family(font_family)
             .child(
-                h_resizable(widgets::sided("main-columns", "main-columns-rtl")).children(columns),
+                h_resizable("main-columns")
+                    .child(
+                        resizable_panel()
+                            .visible(self.sidebar_open)
+                            .size(px(272.))
+                            .size_range(px(200.)..px(440.))
+                            .child(self.sidebar.clone().cached(full())),
+                    )
+                    .child(
+                        resizable_panel()
+                            // Dragging the right panel wide stops here, so the chat keeps room
+                            // for its header buttons and the message box's controls.
+                            .size_range(MIN_CHAT_WIDTH..Pixels::MAX)
+                            .child(chat_column),
+                    )
+                    .child(
+                        resizable_panel()
+                            .visible(side_column.is_some())
+                            .size(px(520.))
+                            .size_range(MIN_CHAT_WIDTH..Pixels::MAX)
+                            .children(side_column),
+                    )
+                    .child(
+                        resizable_panel()
+                            .visible(self.right_open)
+                            .size(px(460.))
+                            .size_range(px(300.)..px(1200.))
+                            .child(self.right_panel.clone().cached(full())),
+                    ),
             )
             .children(widgets::window_controls::render(window, cx))
             .children(self.render_update_scrim(cx))

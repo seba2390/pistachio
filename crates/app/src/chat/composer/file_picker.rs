@@ -9,10 +9,9 @@ use i18n::tr;
 use std::path::PathBuf;
 use std::rc::Rc;
 use std::sync::Arc;
-use widgets::h_flex;
 
 use gpui_kit::component::list::{ListDelegate, ListItem, ListState};
-use gpui_kit::component::{ActiveTheme as _, Icon, IconName, IndexPath, Sizable as _};
+use gpui_kit::component::{ActiveTheme as _, Icon, IconName, IndexPath, Sizable as _, h_flex};
 use gpui_kit::*;
 
 /// Files indexed per folder; enough for big repositories while keeping ranking instant.

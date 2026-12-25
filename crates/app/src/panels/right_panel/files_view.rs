@@ -8,11 +8,10 @@ use i18n::tr;
 use std::collections::HashMap;
 use std::ops::Range;
 use std::path::{Path, PathBuf};
-use widgets::{Sided as _, h_flex};
 
 use gpui_kit::component::button::Button;
 use gpui_kit::component::scroll::Scrollbar;
-use gpui_kit::component::{ActiveTheme as _, Icon, IconName, Sizable as _, v_flex};
+use gpui_kit::component::{ActiveTheme as _, Icon, IconName, Sizable as _, h_flex, v_flex};
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
 
@@ -165,7 +164,7 @@ impl FilesView {
             .filter_map(|ix| {
                 let row = rows.get(ix)?;
                 let indent = px(8. + INDENT * f32::from(row.depth));
-                let base = h_flex().h(ROW_HEIGHT).w_full().ps(indent).pe_1().gap_1p5();
+                let base = h_flex().h(ROW_HEIGHT).w_full().pl(indent).pr_1().gap_1p5();
                 Some(match &row.kind {
                     RowKind::Node { node, expanded, .. } => {
                         let selected = self.selected.as_deref() == Some(node.path.as_path());
@@ -176,7 +175,7 @@ impl FilesView {
                             let chevron = if *expanded {
                                 IconName::ChevronDown
                             } else {
-                                widgets::chevron_on()
+                                IconName::ChevronRight
                             };
                             let folder = if *expanded {
                                 IconName::FolderOpen
@@ -257,14 +256,14 @@ impl FilesView {
                             .into_any_element()
                     }
                     RowKind::Empty => base
-                        .ps(indent + CHEVRON_WIDTH + px(6.))
+                        .pl(indent + CHEVRON_WIDTH + px(6.))
                         .text_xs()
                         .italic()
                         .text_color(muted)
                         .child(tr!("Empty"))
                         .into_any_element(),
                     RowKind::Error(message) => base
-                        .ps(indent + CHEVRON_WIDTH + px(6.))
+                        .pl(indent + CHEVRON_WIDTH + px(6.))
                         .text_xs()
                         .text_color(error)
                         .child(div().truncate().child(message.clone()))

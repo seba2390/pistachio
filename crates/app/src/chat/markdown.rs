@@ -2,9 +2,7 @@
 //! and prices written as the user typed them.
 
 use super::*;
-use gpui_kit::component::text::TextViewStyle;
 use i18n::tr;
-use widgets::Sided as _;
 
 impl ChatView {
     /// A selectable markdown view of `source` for block `key`; `source_len` is the length of
@@ -206,8 +204,6 @@ pub(crate) fn markdown_view(state: &Entity<TextViewState>) -> TextView {
     TextView::new(state)
         .selectable(true)
         .markdown_extensions(conversation::file_links::markdown_extensions())
-        // Code starts on the left in every language.
-        .style(TextViewStyle::default().code_block(StyleRefinement::default().text_left()))
         .on_link_click(
             |url, _, window, cx| match conversation::file_links::parse_url(url) {
                 Some((path, line)) => {
@@ -223,7 +219,7 @@ pub(crate) fn markdown_view(state: &Entity<TextViewState>) -> TextView {
                 .items_center()
                 .when_some(
                     block.lang().filter(|lang| !lang.is_empty()),
-                    |this, lang| this.child(div().ps_1().text_xs().text_color(muted).child(lang)),
+                    |this, lang| this.child(div().pl_1().text_xs().text_color(muted).child(lang)),
                 )
                 .child(widgets::CopyButton::new("copy", block.code()).tooltip(tr!("Copy code")))
         })

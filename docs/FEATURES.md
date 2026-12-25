@@ -761,8 +761,7 @@ the Sandboxing & Security page light up under the pointer and scroll by themselv
   (`crates/settings-search`), so it works offline. The keyword a result was found by is next to its
   title when nothing else on the row shows why. A result opens its page at that place, with the
   way back to the results above it.
-- **General:** the interface's language (follow the system, or one of eleven; Arabic starts on the
-  right; every text is in `crates/i18n`), theme (follow the system, light or dark), code colors (the syntax palette for
+- **General:** the interface's language (follow the system, or one of eleven; every text is in `crates/i18n`), theme (follow the system, light or dark), code colors (the syntax palette for
   code in chat, diffs, skills and `models.json`, with a live preview), the working indicator's
   style (with a live preview), text size (scales the interface),
   reopening the last session at start (otherwise it starts in Chat), whether chats

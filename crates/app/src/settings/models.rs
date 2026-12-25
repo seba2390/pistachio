@@ -2,11 +2,10 @@
 
 use i18n::tr;
 use std::collections::HashMap;
-use widgets::{Sided as _, h_flex};
 
 use gpui_kit::component::button::Button;
 use gpui_kit::component::{
-    ActiveTheme as _, Disableable as _, Icon, IconName, Sizable as _, v_flex,
+    ActiveTheme as _, Disableable as _, Icon, IconName, Sizable as _, h_flex, v_flex,
 };
 use gpui_kit::*;
 use pi_config::server::{self, Location};
@@ -375,7 +374,7 @@ fn row(
                     v_flex()
                         .flex_1()
                         .min_w_0()
-                        .items_at_start()
+                        .items_start()
                         .child(FadingText::new(provider.label().to_owned()))
                         .child(
                             div()
@@ -395,7 +394,7 @@ fn row(
                         .child(light(color))
                         .child(state)
                 }))
-                .child(Icon::new(widgets::chevron_on()).text_color(muted)),
+                .child(Icon::new(IconName::ChevronRight).text_color(muted)),
         )
         .on_click(open);
     let removing = connected.removing.as_deref() == Some(id.as_str());
@@ -535,7 +534,7 @@ fn confirm(
     h_flex()
         .w_full()
         .gap_2()
-        .ps_2()
+        .pl_2()
         .child(div().flex_1().min_w_0().text_xs().child(question))
         .child(
             div()

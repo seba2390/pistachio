@@ -417,7 +417,7 @@ Settings opens with ⌘, or the button at the bottom of the sidebar. Every chang
 once.
 
 Appearance
-: **Language** (follow the system, or one of eleven; Arabic starts on the right), **Theme** (follow
+: **Language** (follow the system, or one of eleven), **Theme** (follow
   the system, light or dark), **Code colors** (the syntax palette, with a preview), **Working
   indicator** (how a working agent is shown) and **Text size** (scales the whole interface).
   Changing the language changes the interface only: you and the model write in any language you

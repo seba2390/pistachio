@@ -8,7 +8,6 @@ mod button;
 pub mod code_colors;
 mod copy_button;
 pub mod dialog;
-mod direction;
 mod drag;
 mod fading_text;
 pub mod google_button;
@@ -28,7 +27,6 @@ pub mod window_controls;
 
 pub use button::{QuietButton, buttons};
 pub use copy_button::CopyButton;
-pub use direction::{Sided, arrow_back, arrow_on, chevron_on, h_flex, rtl, sided};
 pub use drag::WindowDrag;
 pub use fading_text::FadingText;
 pub use hover_switch::hover_switch;
@@ -42,6 +40,13 @@ pub use text::{keys, relative_time, short_path};
 /// Height of the top bar of every column (sidebar, chat, right panel), so their
 /// separators line up like one title bar.
 pub const TOP_BAR_HEIGHT: gpui_kit::Pixels = gpui_kit::px(44.);
+
+/// Horizontal space reserved for macOS traffic lights in the leftmost top bar.
+pub const TRAFFIC_LIGHT_INSET: gpui_kit::Pixels = if cfg!(target_os = "macos") {
+    gpui_kit::px(76.)
+} else {
+    gpui_kit::px(12.)
+};
 
 /// Icon size of the top-bar buttons (sidebar, terminal, diff, files, panel toggles).
 pub fn top_bar_icon(icon: impl Into<gpui_kit::component::Icon>) -> gpui_kit::component::Icon {
@@ -73,9 +78,11 @@ pub fn web_link(
     // Underlined, with the usual arrow out of a box: it opens in the browser.
     let theme = cx.theme();
     let (line, strong) = (theme.muted_foreground, theme.foreground);
-    h_flex()
+    gpui_kit::div()
         .id(id.into())
         .min_w_0()
+        .flex()
+        .items_center()
         .gap_1()
         .cursor_pointer()
         .child(

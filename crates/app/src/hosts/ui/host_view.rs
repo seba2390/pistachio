@@ -5,13 +5,12 @@
 use gpui_kit::component::button::Button;
 use gpui_kit::component::input::{Input, InputEvent, InputState};
 use gpui_kit::component::{
-    ActiveTheme as _, Disableable as _, Icon, IconName, Sizable as _, v_flex,
+    ActiveTheme as _, Disableable as _, Icon, IconName, Sizable as _, h_flex, v_flex,
 };
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
 use i18n::tr;
 use remote::{HostId, Target};
-use widgets::{Sided as _, h_flex};
 
 use super::edit_host::{HostEdit, config_entry};
 use super::host_form::{ConfigEntry, HostFields};
@@ -272,7 +271,7 @@ impl Render for HostView {
         let fields = HostFields::of(&saved.label, &saved.target, self.config.as_ref());
 
         let header = h_flex()
-            .pe(px(28.))
+            .pr(px(28.))
             .gap_2p5()
             .child(Icon::from(AppIcon::Server).size(px(22.)).text_color(muted))
             .child(

@@ -16,7 +16,7 @@ pub enum Language {
     Hindi,
     Indonesian,
     Bengali,
-    Arabic,
+    Danish,
 }
 
 impl Language {
@@ -32,7 +32,7 @@ impl Language {
         Self::Hindi,
         Self::Indonesian,
         Self::Bengali,
-        Self::Arabic,
+        Self::Danish,
     ];
 
     /// Its locale: the name of its file, and what the settings keep.
@@ -49,14 +49,8 @@ impl Language {
             Self::Hindi => "hi",
             Self::Indonesian => "id",
             Self::Bengali => "bn",
-            Self::Arabic => "ar",
+            Self::Danish => "da",
         }
-    }
-
-    /// Whether it is written from right to left.
-    #[must_use]
-    pub const fn is_rtl(self) -> bool {
-        matches!(self, Self::Arabic)
     }
 
     /// What it calls itself.
@@ -73,7 +67,7 @@ impl Language {
             Self::Hindi => "हिन्दी",
             Self::Indonesian => "Bahasa Indonesia",
             Self::Bengali => "বাংলা",
-            Self::Arabic => "العربية",
+            Self::Danish => "Dansk",
         }
     }
 
@@ -91,7 +85,7 @@ impl Language {
             Self::Hindi => "Hindi",
             Self::Indonesian => "Indonesian",
             Self::Bengali => "Bengali",
-            Self::Arabic => "Arabic",
+            Self::Danish => "Danish",
         }
     }
 
@@ -109,7 +103,7 @@ impl Language {
             Self::Hindi => Some(include_str!("../locales/hi.json")),
             Self::Indonesian => Some(include_str!("../locales/id.json")),
             Self::Bengali => Some(include_str!("../locales/bn.json")),
-            Self::Arabic => Some(include_str!("../locales/ar.json")),
+            Self::Danish => Some(include_str!("../locales/da.json")),
         }
     }
 
@@ -181,7 +175,8 @@ mod tests {
             ("pt-PT", Some(Language::Portuguese)),
             ("zh-Hans-CN", Some(Language::Chinese)),
             ("in_ID.UTF-8", Some(Language::Indonesian)),
-            ("da-DK", None),
+            ("da-DK", Some(Language::Danish)),
+            ("sv-SE", None),
             ("", None),
         ] {
             assert_eq!(Language::from_locale(locale), language, "{locale}");

@@ -6,12 +6,11 @@
 use i18n::tr;
 use std::cell::Cell;
 use std::rc::Rc;
-use widgets::{Sided as _, h_flex};
 
 use gpui_kit::component::button::{Button, ButtonVariants as _};
 use gpui_kit::component::dialog::DialogFooter;
 use gpui_kit::component::input::{Input, InputState, Textarea, TextareaState};
-use gpui_kit::component::{ActiveTheme as _, WindowExt as _, v_flex};
+use gpui_kit::component::{ActiveTheme as _, WindowExt as _, h_flex, v_flex};
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
 use pi_rpc::protocol::{ExtensionUiAnswer, ExtensionUiMethod, ExtensionUiRequest};
@@ -216,7 +215,7 @@ fn open_text_dialog(
             .footer(
                 h_flex()
                     .w_full()
-                    .justify_to_end()
+                    .justify_end()
                     .gap_2()
                     .child(Button::new("ext-cancel").label(tr!("Cancel")).on_click(
                         move |_, window, cx| {
