@@ -6,6 +6,16 @@ All notable changes to Pistachio are listed here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- **On Windows, the buttons in the title bar work again.** Windows took a press on them for the
+  start of moving the window, so clicks were lost (#119).
+- **On Windows and Linux, tooltips name the keys you have:** `Ctrl+Shift+E` instead of `⌘⇧E`. A
+  picture's zoom keys (`Ctrl +`, `Ctrl -`, `Ctrl 0`) work there too.
+- **On Windows, stopping a session also stops the programs it started.** Only `pi.cmd` was ended
+  and the Node.js behind it could stay.
+- **On Windows, no console window flashes when file sharing starts or stops.**
+
 ## [0.8.7] - 2026-12-23
 
 ### Added

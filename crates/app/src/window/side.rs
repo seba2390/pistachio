@@ -344,10 +344,12 @@ impl MainWindow {
             theme.foreground,
         );
         let tip = if opening {
-            "Opening the side chat…"
+            "Opening the side chat…".into()
         } else {
-            "Start a new chat from this point in the conversation, with everything so far \
-             (⌘⇧N or /side)"
+            widgets::keys(
+                "Start a new chat from this point in the conversation, with everything so far \
+                 (⌘⇧N or /side)",
+            )
         };
         Some(
             div()
@@ -361,7 +363,7 @@ impl MainWindow {
                     h_flex()
                         .id("side-chat-tab")
                         .role(Role::Button)
-                        .aria_label(tip)
+                        .aria_label(tip.clone())
                         .h(px(30.))
                         .pl_2()
                         .pr_1p5()
@@ -383,7 +385,7 @@ impl MainWindow {
                                 }))
                         })
                         .tooltip(move |window, cx| {
-                            component::tooltip::Tooltip::new(tip).build(window, cx)
+                            component::tooltip::Tooltip::new(tip.clone()).build(window, cx)
                         })
                         // An L-shaped arrow: a new chat branching off from here.
                         .child(

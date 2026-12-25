@@ -242,7 +242,7 @@ impl FilesView {
                                             .xsmall()
                                             .icon(IconName::Plus)
                                             .accessibility_label("Mention in chat")
-                                            .tooltip("Mention in chat (⌥-click)")
+                                            .tooltip(widgets::keys("Mention in chat (⌥-click)"))
                                             .on_click(cx.listener(move |_, _, window, cx| {
                                                 window.prevent_default();
                                                 cx.stop_propagation();

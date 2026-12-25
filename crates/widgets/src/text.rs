@@ -1,13 +1,33 @@
 //! Text formatting helpers for the views.
 
-use std::path::Path;
+use std::path::{MAIN_SEPARATOR, Path};
 use std::time::{Duration, SystemTime};
+
+use gpui_kit::SharedString;
+
+/// `text` with its shortcuts, written as macOS writes them ("Files (⌘⇧E)"), as this system
+/// writes them ("Files (Ctrl+Shift+E)").
+pub fn keys(text: &'static str) -> SharedString {
+    if cfg!(target_os = "macos") {
+        text.into()
+    } else {
+        spelled_keys(text).into()
+    }
+}
+
+fn spelled_keys(text: &str) -> String {
+    text.replace("⌘ ", "⌘")
+        .replace("⌥-", "⌥")
+        .replace('⌘', "Ctrl+")
+        .replace('⌥', "Alt+")
+        .replace('⇧', "Shift+")
+}
 
 /// `~/code/app` style display of a path.
 pub fn short_path(path: &Path, home: Option<&Path>) -> String {
     match home.and_then(|home| path.strip_prefix(home).ok()) {
         Some(rest) if rest.as_os_str().is_empty() => "~".to_owned(),
-        Some(rest) => format!("~/{}", rest.display()),
+        Some(rest) => format!("~{MAIN_SEPARATOR}{}", rest.display()),
         None => path.display().to_string(),
     }
 }
@@ -27,6 +47,22 @@ pub fn relative_time(then: SystemTime, now: SystemTime) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn shortcuts_are_spelled_out_where_there_is_no_command_key() {
+        for (mac, other) in [
+            ("Files (⌘⇧E)", "Files (Ctrl+Shift+E)"),
+            ("Toggle side panel (⌘⌥B)", "Toggle side panel (Ctrl+Alt+B)"),
+            ("Zoom in (⌘ +)", "Zoom in (Ctrl++)"),
+            ("Mention in chat (⌥-click)", "Mention in chat (Alt+click)"),
+            (
+                "Previous match (⇧Enter, ⌘⇧G)",
+                "Previous match (Shift+Enter, Ctrl+Shift+G)",
+            ),
+        ] {
+            assert_eq!(spelled_keys(mac), other);
+        }
+    }
 
     #[test]
     fn short_paths() {

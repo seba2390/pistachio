@@ -33,7 +33,7 @@ impl Program {
     }
 
     fn command(&self, args: &[&std::ffi::OsStr]) -> Command {
-        let mut command = Command::new(&self.exe);
+        let mut command = platform::command(&self.exe);
         command.args(&self.prefix).args(args);
         command
     }
@@ -273,7 +273,7 @@ pub fn stop(folder: &Path) {
     #[cfg(unix)]
     let _ = Command::new("kill").arg(&pid).status();
     #[cfg(windows)]
-    let _ = Command::new("taskkill")
+    let _ = platform::command("taskkill")
         .args(["/f", "/t", "/pid", &pid])
         .stdout(Stdio::null())
         .stderr(Stdio::null())
@@ -419,7 +419,7 @@ mod autostart {
 
     #[cfg(windows)]
     pub fn is_on() -> bool {
-        Command::new("schtasks")
+        platform::command("schtasks")
             .args(["/query", "/tn", TASK])
             .stdout(Stdio::null())
             .stderr(Stdio::null())
@@ -432,7 +432,7 @@ mod autostart {
     pub fn set(on: bool, program: &Program, folder: &Path, _base: &Path) -> anyhow::Result<()> {
         if !on {
             if is_on() {
-                let _ = Command::new("schtasks")
+                let _ = platform::command("schtasks")
                     .args(["/delete", "/f", "/tn", TASK])
                     .stdout(Stdio::null())
                     .status();
@@ -451,7 +451,7 @@ mod autostart {
             "--dir".to_owned(),
             format!("\"{}\"", folder.display()),
         ]);
-        let status = Command::new("schtasks")
+        let status = platform::command("schtasks")
             .args(["/create", "/f", "/tn", TASK, "/sc", "onlogon", "/tr"])
             .arg(words.join(" "))
             .stdout(Stdio::null())

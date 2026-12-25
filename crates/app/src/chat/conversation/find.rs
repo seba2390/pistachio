@@ -566,11 +566,7 @@ impl ChatView {
                         .ghost()
                         .xsmall()
                         .disabled(!has_matches)
-                        .tooltip(if cfg!(target_os = "macos") {
-                            "Previous match (⇧Enter, ⌘⇧G)"
-                        } else {
-                            "Previous match (Shift+Enter, Ctrl+Shift+G)"
-                        })
+                        .tooltip(widgets::keys("Previous match (⇧Enter, ⌘⇧G)"))
                         .on_click(cx.listener(|this, _, window, cx| {
                             this.find_step(false, window, cx);
                         })),
@@ -582,11 +578,7 @@ impl ChatView {
                         .ghost()
                         .xsmall()
                         .disabled(!has_matches)
-                        .tooltip(if cfg!(target_os = "macos") {
-                            "Next match (Enter, ⌘G)"
-                        } else {
-                            "Next match (Enter, Ctrl+G)"
-                        })
+                        .tooltip(widgets::keys("Next match (Enter, ⌘G)"))
                         .on_click(cx.listener(|this, _, window, cx| {
                             this.find_step(true, window, cx);
                         })),

@@ -202,7 +202,9 @@ impl FileViewer {
                     .icon(IconName::Plus)
                     .label("Mention")
                     .accessibility_label("Mention in chat")
-                    .tooltip("Mention this file in the chat (⌥-click in the tree)")
+                    .tooltip(widgets::keys(
+                        "Mention this file in the chat (⌥-click in the tree)",
+                    ))
                     .on_click(cx.listener(|this, _, _, cx| {
                         cx.emit(FileViewerEvent::Insert(this.path.clone()));
                     })),

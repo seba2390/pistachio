@@ -177,8 +177,8 @@ impl Render for Sidebar {
                                 .quiet(cx)
                                 .compact()
                                 .child(widgets::top_bar_icon(IconName::PanelLeftClose))
-                                .accessibility_label("Hide sidebar (⌘B)")
-                                .tooltip("Hide sidebar (⌘B)")
+                                .accessibility_label(widgets::keys("Hide sidebar (⌘B)"))
+                                .tooltip(widgets::keys("Hide sidebar (⌘B)"))
                                 .on_click(
                                     cx.listener(|_, _, _, cx| cx.emit(SidebarEvent::Collapse)),
                                 ),

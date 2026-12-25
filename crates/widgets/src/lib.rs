@@ -35,7 +35,7 @@ pub use menu::{described_item, lit_item};
 pub use message_scroller::{MessageScroller, MessageScrollerState};
 pub use notice::Notice;
 pub use pi_field::PiField;
-pub use text::{relative_time, short_path};
+pub use text::{keys, relative_time, short_path};
 
 /// Height of the top bar of every column (sidebar, chat, right panel), so their
 /// separators line up like one title bar.

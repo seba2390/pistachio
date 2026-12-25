@@ -2976,6 +2976,7 @@ dependencies = [
  "iroh",
  "log",
  "md-5",
+ "platform",
  "pretty_assertions",
  "remote",
  "sandbox",
@@ -6531,6 +6532,15 @@ checksum = "8ea1f30cedd69f0a2954655f7188c6a834246d2bcf1e315e2ac40c4b24dc9519"
 dependencies = [
  "cfg-if",
  "rayon",
+]
+
+[[package]]
+name = "mcp-servers"
+version = "0.8.7"
+dependencies = [
+ "pretty_assertions",
+ "serde_json",
+ "tempfile",
 ]
 
 [[package]]

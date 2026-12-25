@@ -33,9 +33,15 @@ impl WindowDrag {
                     window.zoom_window();
                 }
             })
-            .on_mouse_down(MouseButton::Left, move |_, window, _| {
+            .on_mouse_down(MouseButton::Left, move |_, window, cx| {
                 // A button inside the bar that handled the press prevents default.
-                down.set(!window.default_prevented());
+                let on_button = window.default_prevented();
+                down.set(!on_button);
+                // To Windows the whole bar is the window's caption, buttons too: unless the press
+                // counts as handled, it starts moving the window and the button gets no click.
+                if cfg!(target_os = "windows") && on_button {
+                    cx.stop_propagation();
+                }
             })
             .on_mouse_up(MouseButton::Left, move |_, _, _| up.set(false))
             .on_mouse_move(move |event: &MouseMoveEvent, window, _| {

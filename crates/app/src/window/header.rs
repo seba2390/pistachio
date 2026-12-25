@@ -83,8 +83,8 @@ impl MainWindow {
                             .quiet(cx)
                             .compact()
                             .child(widgets::top_bar_icon(IconName::PanelLeftOpen))
-                            .accessibility_label("Show sidebar (⌘B)")
-                            .tooltip("Show sidebar (⌘B)")
+                            .accessibility_label(widgets::keys("Show sidebar (⌘B)"))
+                            .tooltip(widgets::keys("Show sidebar (⌘B)"))
                             .on_click(cx.listener(|this, _, window, cx| {
                                 this.toggle_sidebar(&ToggleSidebar, window, cx);
                             })),
@@ -96,8 +96,8 @@ impl MainWindow {
                             .child(widgets::top_bar_icon(component::Icon::from(
                                 AppIcon::SquarePen,
                             )))
-                            .accessibility_label("New chat (⌘N)")
-                            .tooltip("New chat (⌘N)")
+                            .accessibility_label(widgets::keys("New chat (⌘N)"))
+                            .tooltip(widgets::keys("New chat (⌘N)"))
                             .on_click(cx.listener(|this, _, window, cx| {
                                 this.new_chat(&NewChat, window, cx);
                             })),
@@ -217,8 +217,8 @@ impl MainWindow {
                                     AppIcon::GitCompare,
                                 )))
                                 .selected(self.right_open && tab == RightTab::Diff)
-                                .accessibility_label("Changes (⌘⇧D)")
-                                .tooltip("Changes (⌘⇧D)")
+                                .accessibility_label(widgets::keys("Changes (⌘⇧D)"))
+                                .tooltip(widgets::keys("Changes (⌘⇧D)"))
                                 .on_click(cx.listener(|this, _, window, cx| {
                                     this.show_diff(&ShowDiff, window, cx);
                                 })),
@@ -229,8 +229,8 @@ impl MainWindow {
                                 .compact()
                                 .child(widgets::top_bar_icon(component::Icon::from(AppIcon::Files)))
                                 .selected(self.right_open && tab == RightTab::Files)
-                                .accessibility_label("Files (⌘⇧E)")
-                                .tooltip("Files (⌘⇧E)")
+                                .accessibility_label(widgets::keys("Files (⌘⇧E)"))
+                                .tooltip(widgets::keys("Files (⌘⇧E)"))
                                 .on_click(cx.listener(|this, _, window, cx| {
                                     this.show_files(&ShowFiles, window, cx);
                                 })),
@@ -244,8 +244,8 @@ impl MainWindow {
                                 } else {
                                     IconName::PanelRightOpen
                                 }))
-                                .accessibility_label("Toggle side panel (⌘⌥B)")
-                                .tooltip("Toggle side panel (⌘⌥B)")
+                                .accessibility_label(widgets::keys("Toggle side panel (⌘⌥B)"))
+                                .tooltip(widgets::keys("Toggle side panel (⌘⌥B)"))
                                 .on_click(cx.listener(|this, _, window, cx| {
                                     this.toggle_right_panel(&ToggleRightPanel, window, cx);
                                 })),

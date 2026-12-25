@@ -370,7 +370,8 @@ impl ImageViewer {
 
     fn on_key_down(&mut self, event: &KeyDownEvent, _: &mut Window, cx: &mut Context<Self>) {
         let key = &event.keystroke;
-        if key.modifiers.alt || key.modifiers.control {
+        // ⌃ is no shortcut of ours on macOS; elsewhere Ctrl is the shortcut key.
+        if key.modifiers.alt || (key.modifiers.control && !key.modifiers.secondary(cx)) {
             return;
         }
         match key.key.as_str() {
@@ -506,9 +507,14 @@ impl ImageViewer {
                     }),
             )
             .child(
-                button("image-zoom-out", IconName::Minus, "Zoom out (⌘ −)", cx)
-                    .disabled(!editable || scale <= STOPS[0])
-                    .on_click(cx.listener(|this, _, _, cx| this.zoom_step(false, cx))),
+                button(
+                    "image-zoom-out",
+                    IconName::Minus,
+                    widgets::keys("Zoom out (⌘ −)"),
+                    cx,
+                )
+                .disabled(!editable || scale <= STOPS[0])
+                .on_click(cx.listener(|this, _, _, cx| this.zoom_step(false, cx))),
             )
             .child(
                 Button::new("image-fit")
@@ -516,7 +522,7 @@ impl ImageViewer {
                     .small()
                     .w(px(56.))
                     .label(format!("{:.0}%", scale * 100.))
-                    .tooltip("Fit in the window (⌘ 0)")
+                    .tooltip(widgets::keys("Fit in the window (⌘ 0)"))
                     .disabled(!editable)
                     .on_click(cx.listener(|this, _, _, cx| {
                         this.fit();
@@ -524,9 +530,14 @@ impl ImageViewer {
                     })),
             )
             .child(
-                button("image-zoom-in", IconName::Plus, "Zoom in (⌘ +)", cx)
-                    .disabled(!editable || scale >= MAX_SCALE)
-                    .on_click(cx.listener(|this, _, _, cx| this.zoom_step(true, cx))),
+                button(
+                    "image-zoom-in",
+                    IconName::Plus,
+                    widgets::keys("Zoom in (⌘ +)"),
+                    cx,
+                )
+                .disabled(!editable || scale >= MAX_SCALE)
+                .on_click(cx.listener(|this, _, _, cx| this.zoom_step(true, cx))),
             )
             .child(
                 Button::new("image-actual")

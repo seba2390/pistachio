@@ -81,14 +81,15 @@ pub fn name(path: &Path) -> Div {
 pub fn button(
     id: &'static str,
     icon: impl Into<component::Icon>,
-    label: &'static str,
+    label: impl Into<SharedString>,
     cx: &App,
 ) -> Button {
+    let label = label.into();
     Button::new(id)
         .quiet(cx)
         .small()
         .icon(icon)
-        .accessibility_label(label)
+        .accessibility_label(label.clone())
         .tooltip(label)
 }
 
