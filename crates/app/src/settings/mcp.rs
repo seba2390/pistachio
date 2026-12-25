@@ -17,47 +17,56 @@ pub(super) fn page() -> SettingPage {
     SettingPage::new("MCP servers")
         .icon(AppIcon::Plug)
         .topics([
-            "MCP",
             "Model Context Protocol",
             "connector",
             "integration",
-            "plugin",
-            "extension",
             "add-on",
-            "tools",
-            "service",
-            "connect",
-            "app",
-            "Hugging Face",
-            "Context7",
-            "Sculta",
-            "SolidCraft",
-            "Notion",
-            "Linear",
-            "Sentry",
-            "GitHub",
-            "Figma",
-            "Slack",
-            "Blender",
-            "3D",
-            "CAD",
-            "mcp.json",
-            "sign in",
-            "permission",
-            "always allow",
         ])
         .group(
-            SettingGroup::new().item(SettingItem::render(|_, window, cx| {
-                let mcp = mcp(cx);
-                // Asked once Settings is open and the page is seen.
-                cx.defer({
-                    let mcp = mcp.clone();
-                    move |cx| mcp.update(cx, Mcp::refresh)
-                });
-                // The server whose trash was pressed: removing it waits for a yes.
-                let removing = window.use_keyed_state("mcp-removing", cx, |_, _| None::<String>);
-                list(&mcp, &removing, cx)
-            })),
+            SettingGroup::new()
+                .title("MCP servers")
+                .topics([
+                    "MCP",
+                    "Model Context Protocol",
+                    "connector",
+                    "integration",
+                    "plugin",
+                    "extension",
+                    "add-on",
+                    "tools",
+                    "service",
+                    "connect",
+                    "app",
+                    "Hugging Face",
+                    "Context7",
+                    "Sculta",
+                    "SolidCraft",
+                    "Notion",
+                    "Linear",
+                    "Sentry",
+                    "GitHub",
+                    "Figma",
+                    "Slack",
+                    "Blender",
+                    "3D",
+                    "CAD",
+                    "mcp.json",
+                    "sign in",
+                    "permission",
+                    "always allow",
+                ])
+                .item(SettingItem::render(|_, window, cx| {
+                    let mcp = mcp(cx);
+                    // Asked once Settings is open and the page is seen.
+                    cx.defer({
+                        let mcp = mcp.clone();
+                        move |cx| mcp.update(cx, Mcp::refresh)
+                    });
+                    // The server whose trash was pressed: removing it waits for a yes.
+                    let removing =
+                        window.use_keyed_state("mcp-removing", cx, |_, _| None::<String>);
+                    list(&mcp, &removing, cx)
+                })),
         )
 }
 

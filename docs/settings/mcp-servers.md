@@ -19,8 +19,7 @@ Four are there from the start, all off. Nothing connects or starts until you tur
 | [Sculta](https://github.com/wrong-nebula/sculta) | Makes 3D models | Sculta, or Node.js to fetch it when it starts |
 | [SolidCraft](https://solidcraft.io/download) | Parametric CAD | The SolidCraft app |
 
-While Sculta or SolidCraft isn't on this computer, its window has a button that opens the page to
-get it.
+While Sculta or SolidCraft isn't installed, its window has a button that opens the page to get it.
 
 ## A server's window
 

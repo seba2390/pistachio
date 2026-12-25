@@ -65,10 +65,20 @@ impl Server {
             && self.place == Place::Online
     }
 
-    /// The page to get its program from, while it isn't on this computer.
+    /// It can be used here: a service online, or a program that is or can be started.
+    pub fn ready(&self) -> bool {
+        self.config.is_some()
+    }
+
+    /// The page to get its program from, while it isn't installed on this computer (also when
+    /// npx can fetch it each time it starts).
     pub fn get(&self) -> Option<&'static str> {
         self.built_in
-            .filter(|_| self.config.is_none())
+            .filter(|_| {
+                self.config
+                    .as_ref()
+                    .is_none_or(|config| config["command"] == "npx")
+            })
             .map(|built_in| built_in.site)
     }
 }
@@ -189,6 +199,22 @@ mod tests {
             Some("https://github.com/wrong-nebula/sculta")
         );
         assert_eq!(servers[3].get(), Some("https://solidcraft.io/download"));
+    }
+
+    #[test]
+    fn a_program_npx_fetches_can_be_installed_too() {
+        let servers = list(
+            r#"{"mcpServers":{"sculta":{"command":"npx","args":["-y"]},
+                "solidcraft":{"command":"/x/solidcraft-cli"},"other":{"command":"npx"}}}"#,
+            &Settings::default(),
+        );
+        let get = |id: &str| servers.iter().find(|server| server.id == id).unwrap().get();
+        assert!(servers.iter().all(Server::ready));
+        assert_eq!(
+            get("sculta"),
+            Some("https://github.com/wrong-nebula/sculta")
+        );
+        assert_eq!((get("solidcraft"), get("other")), (None, None));
     }
 
     #[test]

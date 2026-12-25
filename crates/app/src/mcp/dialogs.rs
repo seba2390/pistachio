@@ -173,6 +173,7 @@ impl ServerWindow {
         h_flex()
             .w_full()
             .gap_3()
+            .text_color(cx.theme().foreground)
             // Beside the button that closes the window.
             .pr_6()
             .child(icon(server.symbol).size(px(26.)).flex_none())
@@ -327,7 +328,7 @@ impl ServerWindow {
     fn actions(server: &Server, status: &Status, signed_in: bool, cx: &Context<Self>) -> Div {
         let mut row = buttons();
         if let Some(site) = server.get() {
-            return row.child(
+            row = row.child(
                 action(
                     "mcp-get",
                     IconName::ExternalLink,
@@ -337,6 +338,9 @@ impl ServerWindow {
                 .tooltip(site)
                 .on_click(move |_, _, cx| cx.open_url(site)),
             );
+            if !server.ready() {
+                return row;
+            }
         }
         if *status == Status::SigningIn {
             return row.child(
@@ -461,7 +465,7 @@ impl Render for ServerWindow {
         if let Some(form) = &self.editing {
             return top.child(Self::form(form, &server, cx));
         }
-        top.when(server.get().is_none(), |this| {
+        top.when(server.ready(), |this| {
             this.child(
                 v_flex()
                     .w_full()
