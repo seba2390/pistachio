@@ -26,6 +26,7 @@ pi-rpc = { path = "crates/pi-rpc" }
 pi-sessions = { path = "crates/pi-sessions" }
 google = { path = "crates/google" }
 projects = { path = "crates/projects" }
+mcp-servers = { path = "crates/mcp-servers" }
 platform = { path = "crates/platform" }
 python-env = { path = "crates/python-env" }
 python-tool = { path = "crates/python-tool" }
