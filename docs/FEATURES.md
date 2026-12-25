@@ -795,10 +795,12 @@ the Sandboxing & Security page light up under the pointer and scroll by themselv
   decisions in its `trust.json`, which can be removed.
 - **MCP servers:** the services online and the programs on this computer the model can use as
   tools, with where each is used and whether it is connected. Hugging Face, Context7, Sculta and
-  SolidCraft are there from the start, off; those two programs have a link to get them while they
-  aren't installed. A server's window has **Use in Chat** (online servers only), **Use in Code**,
-  **Ask me before it changes something**, its tools, **Edit…** and **Sign in** (`pi mcp login`).
-  **Add server…** takes an address, a command or a piece of `mcp.json`. Servers are kept in pi's
+  SolidCraft are there from the start, off, each with an **i** that says what it is and links to
+  its page. While they aren't installed, the last two are greyed out: **Download** gets Sculta (a
+  pinned npm package, checked against its checksum, with a Node.js of its own where there is none)
+  and **Get SolidCraft** opens its page. A server's window has **Use in Chat** (online servers
+  only), **Use in Code**, **Ask me before it changes something**, its tools, **Edit…** and
+  **Sign in** (`pi mcp login`). **Add server…** takes an address, a command or a piece of `mcp.json`. Servers are kept in pi's
   `~/.pi/agent/mcp.json`, the rest in `~/.pi/agent/pistachio/mcp/`. See
   [MCP servers](#mcp-servers).
 - **Tools:** the tools the model gets in chats and in Code sessions on this computer. Each mode

@@ -7,6 +7,8 @@ use std::path::{Path, PathBuf};
 
 use serde_json::{Value, json};
 
+use crate::sculta;
+
 /// The symbol of a server, which the app has an icon for.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Symbol {
@@ -32,8 +34,12 @@ pub struct BuiltIn {
     /// Its name in `mcp.json`.
     pub id: &'static str,
     pub name: &'static str,
-    /// Where it comes from: its page, to get it or read about it.
+    /// What it is, a paragraph each.
+    pub about: &'static [&'static str],
+    /// Its page, to read about it.
     pub site: &'static str,
+    /// The page to get its program from.
+    pub get: Option<&'static str>,
     /// Its address, or what it is called on this computer, as the list shows it.
     pub detail: &'static str,
     kind: Kind,
@@ -52,7 +58,9 @@ pub const BUILT_IN: [BuiltIn; 4] = [
     BuiltIn {
         id: "huggingface",
         name: "Hugging Face",
-        site: "https://huggingface.co/mcp",
+        about: &["Finds AI models, datasets, research papers and apps on Hugging Face."],
+        site: "https://huggingface.co",
+        get: None,
         detail: "huggingface.co",
         kind: Kind::Online(
             "https://huggingface.co/mcp",
@@ -62,7 +70,12 @@ pub const BUILT_IN: [BuiltIn; 4] = [
     BuiltIn {
         id: "context7",
         name: "Context7",
+        about: &[
+            "Looks up the current documentation of programming libraries, so the model doesn't \
+             rely on old knowledge.",
+        ],
         site: "https://context7.com",
+        get: None,
         detail: "mcp.context7.com",
         kind: Kind::Online(
             "https://mcp.context7.com/mcp",
@@ -72,14 +85,30 @@ pub const BUILT_IN: [BuiltIn; 4] = [
     BuiltIn {
         id: "sculta",
         name: "Sculta",
+        about: &[
+            "A compact 3D modeling engine built for AI agents, written in pure Rust.",
+            "It replaces headless Blender for modeling, booleans and studio previews: one small \
+             program instead of a 953 MB install and brittle bpy scripts. The model writes short \
+             Sculta-Pipe scripts, picks edges and faces by name, gets strict watertight booleans \
+             and snapshots to go back to, and sees its work rendered without a GPU.",
+        ],
         site: "https://github.com/wrong-nebula/sculta",
+        // Pistachio downloads it.
+        get: None,
         detail: "sculta-mcp",
         kind: Kind::Sculta,
     },
     BuiltIn {
         id: "solidcraft",
         name: "SolidCraft",
-        site: "https://solidcraft.io/download",
+        about: &[
+            "Free, open-source parametric 3D CAD for Windows, macOS and Linux, written in Rust.",
+            "A free alternative to Fusion 360 with AI agents built in: the model can sketch, \
+             model, measure and check parts and assemblies while you watch, and everything stays \
+             editable on the timeline. Exports STEP, STL and 3MF.",
+        ],
+        site: "https://solidcraft.io",
+        get: Some("https://solidcraft.io/download"),
         detail: "solidcraft-cli mcp",
         kind: Kind::SolidCraft,
     },
@@ -112,20 +141,23 @@ impl BuiltIn {
         }
     }
 
+    /// The address its page is shown as.
+    pub fn site_label(&self) -> &'static str {
+        self.site.trim_start_matches("https://")
+    }
+
     /// Its entry for `mcp.json`; `None` while its program isn't on this computer.
     pub fn config(&self, computer: &Computer) -> Option<Value> {
         match self.kind {
             Kind::Online(url, _) => Some(json!({ "url": url })),
             // It writes files: only in the session's folder.
-            Kind::Sculta => match computer.find("sculta-mcp") {
-                Some(program) => Some(json!({ "command": program, "args": ["--root", "."] })),
-                None => computer.find("npx").map(|_| {
-                    json!({
-                        "command": "npx",
-                        "args": ["-y", "-p", "sculta-3d", "sculta-mcp", "--root", "."],
-                    })
+            Kind::Sculta => computer
+                .downloaded_sculta()
+                .map(|(node, script)| json!({ "command": node, "args": [script, "--root", "."] }))
+                .or_else(|| {
+                    let program = computer.find("sculta-mcp")?;
+                    Some(json!({ "command": program, "args": ["--root", "."] }))
                 }),
-            },
             Kind::SolidCraft => computer
                 .find("solidcraft-cli")
                 .map(|program| json!({ "command": program, "args": ["mcp"] })),
@@ -137,12 +169,16 @@ impl BuiltIn {
 #[derive(Debug, Clone, Default)]
 pub struct Computer {
     folders: Vec<PathBuf>,
+    /// Where Sculta is downloaded to ([`sculta`]).
+    sculta: PathBuf,
+    /// The Node.js Pistachio installs with pi, where there was no recent one.
+    server_node: Option<PathBuf>,
 }
 
 impl Computer {
     /// Looks in `path` (the `PATH` pi gets) and in the folders the installers of the built-in
-    /// servers use, which may not be on it.
-    pub fn new(path: Option<&std::ffi::OsStr>, home: Option<&Path>) -> Self {
+    /// servers use, which may not be on it. Sculta is downloaded to `sculta`.
+    pub fn new(path: Option<&std::ffi::OsStr>, home: Option<&Path>, sculta: PathBuf) -> Self {
         let mut folders: Vec<PathBuf> =
             path.map_or_default(|path| std::env::split_paths(path).collect());
         if let Some(home) = home {
@@ -163,12 +199,56 @@ impl Computer {
         if let Some(programs) = std::env::var_os("ProgramFiles").filter(|_| cfg!(windows)) {
             folders.push(Path::new(&programs).join("SolidCraft"));
         }
-        Self { folders }
+        let server_node = home.map(|home| {
+            let node = home.join(".pistachio").join("server").join("node");
+            if cfg!(windows) {
+                node.join("node.exe")
+            } else {
+                node.join("bin").join("node")
+            }
+        });
+        Self {
+            folders,
+            sculta,
+            server_node,
+        }
     }
 
-    /// Looks only in `folders`.
-    pub fn with_folders(folders: Vec<PathBuf>) -> Self {
-        Self { folders }
+    /// Looks only in `folders`, and for Sculta in `sculta`.
+    pub fn with_folders(folders: Vec<PathBuf>, sculta: PathBuf) -> Self {
+        Self {
+            folders,
+            sculta,
+            server_node: None,
+        }
+    }
+
+    /// The Node.js that can run a server. The one on the `PATH` goes by its name: its folder may
+    /// be called after a version that is replaced.
+    fn node(&self) -> Option<String> {
+        let own = |path: PathBuf| path.to_string_lossy().into_owned();
+        self.server_node
+            .clone()
+            .filter(|path| path.is_file())
+            .map(own)
+            .or_else(|| self.find("node").map(|_| "node".to_owned()))
+            .or_else(|| sculta::own_node(&self.sculta).map(own))
+    }
+
+    /// Node.js and the script of the Sculta that was downloaded.
+    fn downloaded_sculta(&self) -> Option<(String, String)> {
+        let script = sculta::script(&self.sculta)?;
+        Some((self.node()?, script.to_string_lossy().into_owned()))
+    }
+
+    /// Whether Pistachio downloaded Sculta.
+    pub fn has_downloaded_sculta(&self) -> bool {
+        sculta::script(&self.sculta).is_some()
+    }
+
+    /// What there is to download for Sculta; `None` where it can't run.
+    pub fn sculta_download(&self) -> Option<sculta::Download> {
+        sculta::Download::new(self.node().is_some())
     }
 
     /// The path of `program`.
@@ -236,7 +316,8 @@ mod tests {
             }
             std::fs::write(path, "").unwrap();
         }
-        let computer = Computer::with_folders(vec![dir.path().to_owned()]);
+        let computer =
+            Computer::with_folders(vec![dir.path().to_owned()], dir.path().join("sculta"));
         (dir, computer)
     }
 
@@ -253,20 +334,41 @@ mod tests {
         assert_eq!(built_in("sculta").unwrap().config(&none), None);
         assert_eq!(built_in("solidcraft").unwrap().config(&none), None);
 
-        let (_dir, npm) = computer(&["npx"]);
-        let config = built_in("sculta").unwrap().config(&npm).unwrap();
-        assert_eq!(config["command"], "npx");
-        assert_eq!(config["args"][3], "sculta-mcp");
-        assert_eq!(built_in("solidcraft").unwrap().config(&npm), None);
-
-        // Its own program comes before npm's.
-        let (dir, all) = computer(&["npx", "sculta-mcp", "solidcraft-cli"]);
-        let config = built_in("sculta").unwrap().config(&all).unwrap();
+        let (dir, all) = computer(&["node", "sculta-mcp", "solidcraft-cli"]);
+        let sculta = built_in("sculta").unwrap();
+        let config = sculta.config(&all).unwrap();
         let command = config["command"].as_str().unwrap();
         assert!(Path::new(command).starts_with(dir.path()), "{command}");
         assert_eq!(config["args"], json!(["--root", "."]));
+        // The one Pistachio downloaded comes first.
+        let script = dir.path().join("sculta/app/bin/sculta-mcp.mjs");
+        std::fs::create_dir_all(script.parent().unwrap()).unwrap();
+        std::fs::write(&script, "").unwrap();
+        let config = sculta.config(&all).unwrap();
+        assert_eq!(config["command"], "node");
+        assert_eq!(config["args"][0], script.to_string_lossy().as_ref());
+        assert_eq!(config["args"][1], "--root");
         let config = built_in("solidcraft").unwrap().config(&all).unwrap();
         assert_eq!(config["args"], json!(["mcp"]));
+    }
+
+    #[test]
+    fn sculta_needs_a_node() {
+        let (dir, computer) = computer(&[]);
+        let bin = dir.path().join("sculta/app/bin");
+        std::fs::create_dir_all(&bin).unwrap();
+        std::fs::write(bin.join("sculta-mcp.mjs"), "").unwrap();
+        let sculta = built_in("sculta").unwrap();
+        assert_eq!(sculta.config(&computer), None);
+        assert!(computer.sculta_download().unwrap().node.is_some());
+
+        let name = if cfg!(windows) { "node.exe" } else { "node" };
+        let node = dir.path().join("sculta/node/bin").join(name);
+        std::fs::create_dir_all(node.parent().unwrap()).unwrap();
+        std::fs::write(&node, "").unwrap();
+        let config = sculta.config(&computer).unwrap();
+        assert_eq!(config["command"], node.to_string_lossy().as_ref());
+        assert_eq!(computer.sculta_download().unwrap().node, None);
     }
 
     #[test]

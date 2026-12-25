@@ -9,10 +9,10 @@ All notable changes to Pistachio are listed here. The format follows
 ### Added
 
 - **MCP servers.** The model can use services and programs as tools: **Settings → MCP servers**
-  has Hugging Face, Context7, Sculta (3D models) and SolidCraft (CAD) ready to turn on, and
-  takes any other server. Choose where each is used, sign in, and see its tools. The plug in the
-  message box turns them on and off per chat or folder, and a question comes up before a tool
-  changes something.
+  has Hugging Face, Context7, Sculta (3D models, a 1 MB download) and SolidCraft (CAD) ready to
+  turn on, and takes any other server. Choose where each is used, sign in, and see its tools. The
+  plug in the message box turns them on and off per chat or folder, and a question comes up before
+  a tool changes something.
 
 ### Fixed
 

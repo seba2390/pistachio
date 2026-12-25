@@ -16,10 +16,17 @@ Four are there from the start, all off. Nothing connects or starts until you tur
 |---|---|---|
 | [Hugging Face](https://huggingface.co/mcp) | Finds models, datasets, papers and Spaces | Nothing; sign in for your own account's |
 | [Context7](https://context7.com) | Up-to-date documentation of programming libraries | Nothing; sign in for higher limits |
-| [Sculta](https://github.com/wrong-nebula/sculta) | Makes 3D models | Sculta, or Node.js to fetch it when it starts |
-| [SolidCraft](https://solidcraft.io/download) | Parametric CAD | The SolidCraft app |
+| [Sculta](https://github.com/wrong-nebula/sculta) | Makes 3D models | A 1 MB download |
+| [SolidCraft](https://solidcraft.io) | Parametric CAD | The SolidCraft app |
 
-While Sculta or SolidCraft isn't installed, its window has a button that opens the page to get it.
+The **i** on a server's corner says what it is and links to its page.
+
+A program that isn't installed is greyed out, with a button to get it:
+
+- **Download** asks first and shows the size and the license, then puts Sculta into Pistachio's own
+  folder. If the computer has no Node.js, which Sculta runs on, that is downloaded with it
+  (about 50 to 90 MB). The trash button deletes it again.
+- **Get SolidCraft** opens SolidCraft's download page.
 
 ## A server's window
 

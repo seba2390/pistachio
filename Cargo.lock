@@ -6539,6 +6539,7 @@ name = "mcp-servers"
 version = "0.8.7"
 dependencies = [
  "pretty_assertions",
+ "python-env",
  "serde_json",
  "tempfile",
 ]

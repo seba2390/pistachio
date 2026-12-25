@@ -1,12 +1,12 @@
 //! The parts of the update and "What's new" cards: a header with the logo and a link to the
 //! release notes, the changes by section, a footer bar, and its tinted green button.
 
-use gpui_kit::component::button::{Button, ButtonCustomVariant, ButtonVariants as _};
+use gpui_kit::component::button::Button;
 use gpui_kit::component::{self, ActiveTheme as _, Icon, IconName, h_flex, v_flex};
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
 use updates::notes::{Kind, Section};
-use widgets::AppIcon;
+use widgets::{AppIcon, QuietButton as _};
 
 /// The card's text size.
 const TEXT: Pixels = px(13.);
@@ -157,19 +157,7 @@ pub(super) fn footer(cx: &App) -> Div {
         .bg(shade)
 }
 
-/// The card's main button: tinted green, with a green outline and label.
+/// The card's main button.
 pub(super) fn tinted(button: Button, cx: &App) -> Button {
-    let palette = widgets::theme::palette(cx);
-    let (fill, text) = (palette.accent, palette.accent_icon);
-    button
-        .custom(
-            ButtonCustomVariant::new(cx)
-                .color(fill.alpha(0.15))
-                .foreground(text)
-                .hover(fill.alpha(0.22))
-                .active(fill.alpha(0.3)),
-        )
-        .h(px(30.))
-        .border_1()
-        .border_color(text.alpha(0.45))
+    button.green_outline(cx)
 }

@@ -474,7 +474,7 @@ offers to swap them. **Replace** downloads the new model and deletes the old one
 ready. **Not now** keeps the old model, which goes on working.
 
 Every download in Pistachio (updates, local models, document parsers, speech, naming and image
-models, SearXNG) first checks that the internet can be reached. When it can't, its button shows a
+models, SearXNG, Sculta) first checks that the internet can be reached. When it can't, its button shows a
 crossed-out Wi-Fi icon and says **No internet**; clicking it checks again.
 
 While a download runs, it shows what it is doing and the percent, a bar, how much of how much has
@@ -566,6 +566,7 @@ Pistachio keeps its own files in `~/.pi/agent/pistachio/`:
 | `documents/` | Downloaded document parsers |
 | `speech/`, `naming/` | Downloaded speech and naming models |
 | `images/` | Downloaded image models and their engine; `output/` holds the pictures of chats |
+| `mcp/` | Settings of [MCP servers](#mcp-servers), and Sculta when it is downloaded |
 | `tools/texts.json` | Your edits to Pistachio's tool texts |
 | `skills/` | The skills that come with Pistachio, written again when a session starts |
 | `crashes/` | [Crash reports](#crash-reports), the last 10 |

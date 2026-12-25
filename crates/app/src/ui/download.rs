@@ -14,7 +14,7 @@ use gpui_kit::{
 
 use widgets::dialog::open_form_dialog;
 use widgets::theme::palette;
-use widgets::{AppIcon, QuietButton as _};
+use widgets::{AppIcon, QuietButton as _, buttons};
 
 /// `94 KB`, `639 MB`, `1.0 GB`.
 #[allow(clippy::cast_precision_loss)] // display only
@@ -467,10 +467,7 @@ fn open(
             .w(px(540.))
             .child(details.render(cx))
             .footer(
-                h_flex()
-                    .w_full()
-                    .justify_end()
-                    .gap_2()
+                buttons()
                     .child(
                         Button::new("download-cancel")
                             .form_other(cx)
@@ -481,7 +478,8 @@ fn open(
                     .child(
                         offline_aware(
                             Button::new("download-start")
-                                .form_action(cx)
+                                .green_outline(cx)
+                                .px_3()
                                 .icon(AppIcon::Download)
                                 .label(label.clone()),
                             cx,

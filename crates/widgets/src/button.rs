@@ -21,6 +21,11 @@ pub trait QuietButton {
     #[must_use]
     fn form_action(self, cx: &App) -> Self;
 
+    /// What a card or a question before a download is for: tinted green, with a green outline and
+    /// label.
+    #[must_use]
+    fn green_outline(self, cx: &App) -> Self;
+
     /// Another button beside [`Self::form_action`]: an outline.
     #[must_use]
     fn form_other(self, cx: &App) -> Self;
@@ -74,6 +79,21 @@ impl QuietButton for Button {
         .form_size()
         .border_color(fill)
         .bg(fill)
+    }
+
+    fn green_outline(self, cx: &App) -> Self {
+        let palette = crate::theme::palette(cx);
+        let (fill, text) = (palette.accent, palette.accent_icon);
+        self.custom(
+            ButtonCustomVariant::new(cx)
+                .color(fill.alpha(0.15))
+                .foreground(text)
+                .hover(fill.alpha(0.22))
+                .active(fill.alpha(0.3)),
+        )
+        .h(px(30.))
+        .border_1()
+        .border_color(text.alpha(0.45))
     }
 
     fn form_other(self, cx: &App) -> Self {

@@ -2,11 +2,12 @@
 //!
 //! This module keeps the list (see [`mcp_servers`]), changes `mcp.json` and the settings, asks pi
 //! how each server is, and signs in; [`dialogs`] has the windows. Settings → MCP servers and the
-//! message box's plug button show it.
+//! message box's plug button show it. [`sculta`] downloads the built-in server of that name.
 
 pub mod dialogs;
 mod login;
 mod probe;
+pub mod sculta;
 #[cfg(test)]
 mod tests;
 
@@ -113,6 +114,9 @@ pub struct Mcp {
     added: BTreeSet<String>,
     /// Why a sign-in failed, by server.
     login_errors: HashMap<String, SharedString>,
+    /// Sculta being downloaded, and why that failed.
+    sculta: Option<sculta::Running>,
+    sculta_error: Option<SharedString>,
 }
 
 struct Login {
@@ -171,6 +175,8 @@ impl Mcp {
             logins: HashMap::new(),
             added: BTreeSet::new(),
             login_errors: HashMap::new(),
+            sculta: None,
+            sculta_error: None,
         };
         this.read(cx);
         this
@@ -187,7 +193,7 @@ impl Mcp {
             .find(|(name, _)| name == "PATH")
             .map(|(_, path)| path.clone())
             .or_else(|| std::env::var_os("PATH"));
-        self.computer = Computer::new(path.as_deref(), config.home.as_deref());
+        self.computer = sculta::computer(path.as_deref(), config.home.as_deref(), &self.dir);
         match self.read_file() {
             Ok(file) => {
                 self.file = file;
@@ -532,12 +538,16 @@ impl Mcp {
         Ok(())
     }
 
-    /// Takes `id` out of the list and of `mcp.json`, signed out.
+    /// Takes `id` out of the list and of `mcp.json`, signed out. Sculta that was downloaded is
+    /// deleted and stays in the list, to download again.
     pub fn remove(&mut self, id: &str, cx: &mut Context<Self>) -> Result<(), String> {
         let Some(server) = self.server(id).cloned() else {
             return Ok(());
         };
         self.logins.remove(id);
+        if server.is_sculta() {
+            self.cancel_sculta();
+        }
         if self.is_signed_in(id) {
             // pi needs the entry for that, so the rest waits.
             let id = id.to_owned();
@@ -563,13 +573,18 @@ impl Mcp {
                 Ok(())
             })?;
         }
+        let downloaded = server.is_sculta() && self.has_downloaded_sculta();
         self.settings.forget(id);
-        self.settings.set_hidden(id, server.built_in.is_some());
+        self.settings
+            .set_hidden(id, server.built_in.is_some() && !downloaded);
         self.save_settings()?;
         self.forget_always(id);
         self.known.remove(id);
         self.save_known(cx);
         self.changed(cx);
+        if downloaded {
+            return self.delete_sculta(cx);
+        }
         Ok(())
     }
 

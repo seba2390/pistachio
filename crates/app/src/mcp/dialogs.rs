@@ -13,6 +13,7 @@ use widgets::dialog::open_form_dialog;
 use widgets::{AppIcon, FadingText, QuietButton as _, buttons, hover_switch, light};
 
 use super::{Mcp, Status, icon, mcp};
+use crate::ui::download::{download_label, offline_aware};
 
 /// Opens the window of server `id`.
 pub fn open_server(id: &str, window: &mut Window, cx: &mut App) {
@@ -325,22 +326,27 @@ impl ServerWindow {
         )
     }
 
-    fn actions(server: &Server, status: &Status, signed_in: bool, cx: &Context<Self>) -> Div {
+    fn actions(&self, server: &Server, status: &Status, cx: &Context<Self>) -> Div {
         let mut row = buttons();
-        if let Some(site) = server.get() {
-            row = row.child(
-                action(
-                    "mcp-get",
-                    IconName::ExternalLink,
-                    format!("Get {}", server.name),
-                    cx,
-                )
-                .tooltip(site)
-                .on_click(move |_, _, cx| cx.open_url(site)),
-            );
-            if !server.ready() {
-                return row;
+        if !server.ready() {
+            let mcp = self.mcp.read(cx);
+            if server.is_sculta()
+                && mcp.sculta_progress().is_none()
+                && let Some(download) = mcp.sculta_download()
+            {
+                let label = download_label(download.size());
+                row = row.child(
+                    offline_aware(action("mcp-download", AppIcon::Download, label, cx), cx)
+                        .on_click(|_, window, cx| super::sculta::ask_to_download(window, cx)),
+                );
+            } else if let Some(page) = server.get() {
+                let label = format!("Get {}", server.name);
+                row = row.child(
+                    action("mcp-get", IconName::ExternalLink, label, cx)
+                        .on_click(move |_, _, cx| cx.open_url(page)),
+                );
             }
+            return row;
         }
         if *status == Status::SigningIn {
             return row.child(
@@ -371,7 +377,7 @@ impl ServerWindow {
                 )),
             );
         }
-        if signed_in {
+        if self.mcp.read(cx).is_signed_in(&server.id) {
             row = row.child(
                 action("mcp-sign-out", AppIcon::LogOut, "Sign out", cx).on_click(cx.listener(
                     |this, _, _, cx| {
@@ -448,12 +454,12 @@ impl Render for ServerWindow {
             return v_flex().child("This server was removed.");
         };
         let status = mcp.status(&server);
-        let signed_in = mcp.is_signed_in(&self.id);
         let error = self
             .error
             .clone()
             .or_else(|| mcp.login_error(&self.id).cloned())
             .or_else(|| match &status {
+                Status::NotInstalled if server.is_sculta() => mcp.sculta_error().cloned(),
                 Status::Failed(error) => Some(error.clone()),
                 _ => None,
             });
@@ -498,7 +504,10 @@ impl Render for ServerWindow {
                     .children(self.tools(&server, cx)),
             )
         })
-        .child(Self::actions(&server, &status, signed_in, cx))
+        .when(server.is_sculta(), |this| {
+            this.children(super::sculta::progress(&self.mcp, cx))
+        })
+        .child(self.actions(&server, &status, cx))
     }
 }
 

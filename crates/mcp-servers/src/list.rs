@@ -70,16 +70,16 @@ impl Server {
         self.config.is_some()
     }
 
-    /// The page to get its program from, while it isn't installed on this computer (also when
-    /// npx can fetch it each time it starts).
+    /// The page to get its program from, while it isn't on this computer.
     pub fn get(&self) -> Option<&'static str> {
         self.built_in
-            .filter(|_| {
-                self.config
-                    .as_ref()
-                    .is_none_or(|config| config["command"] == "npx")
-            })
-            .map(|built_in| built_in.site)
+            .filter(|_| !self.ready())
+            .and_then(|built_in| built_in.get)
+    }
+
+    /// It is Sculta, which Pistachio downloads.
+    pub fn is_sculta(&self) -> bool {
+        self.built_in.is_some() && self.symbol == Symbol::Sculta
     }
 }
 
@@ -193,28 +193,9 @@ mod tests {
         assert!(servers.iter().all(|server| server.off() && !server.saved));
         assert!(servers.iter().all(|server| server.ask));
         assert!(servers[0].takes_account() && !servers[2].takes_account());
-        assert_eq!(servers[0].get(), None);
-        assert_eq!(
-            servers[2].get(),
-            Some("https://github.com/wrong-nebula/sculta")
-        );
+        assert!(!servers[0].is_sculta() && servers[2].is_sculta());
+        assert_eq!((servers[0].get(), servers[2].get()), (None, None));
         assert_eq!(servers[3].get(), Some("https://solidcraft.io/download"));
-    }
-
-    #[test]
-    fn a_program_npx_fetches_can_be_installed_too() {
-        let servers = list(
-            r#"{"mcpServers":{"sculta":{"command":"npx","args":["-y"]},
-                "solidcraft":{"command":"/x/solidcraft-cli"},"other":{"command":"npx"}}}"#,
-            &Settings::default(),
-        );
-        let get = |id: &str| servers.iter().find(|server| server.id == id).unwrap().get();
-        assert!(servers.iter().all(Server::ready));
-        assert_eq!(
-            get("sculta"),
-            Some("https://github.com/wrong-nebula/sculta")
-        );
-        assert_eq!((get("solidcraft"), get("other")), (None, None));
     }
 
     #[test]

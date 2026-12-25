@@ -30,7 +30,7 @@ const ALLOWED: &[(&str, &[&str])] = &[
     ("demo", &[]),
     ("hosts", &["app", "projects"]),
     ("imaging", &["app", "models", "ui"]),
-    ("mcp", &["app", "pi"]),
+    ("mcp", &["app", "pi", "ui"]),
     ("models", &["app", "hosts", "pi", "ui"]),
     ("naming", &["app", "models", "ui"]),
     ("panels", &["app", "chat", "projects", "ui"]),

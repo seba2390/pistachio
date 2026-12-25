@@ -6,6 +6,7 @@ use gpui_kit::{Entity, TestAppContext, VisualTestContext};
 use mcp_servers::file::Edited;
 use mcp_servers::{Known, State, Tool};
 use pretty_assertions::assert_eq;
+use shell_env::ChildEnv;
 use widgets::dialog::testing::{click, draw, is_open, press, window};
 
 use super::{Mcp, Settings, Status, dialogs, mcp};
@@ -15,6 +16,14 @@ fn start(cx: &mut TestAppContext) -> (tempfile::TempDir, Entity<Mcp>) {
     let dir = tempfile::tempdir().unwrap();
     let mut config = AppConfig::for_tests("/nonexistent/pi".into());
     config.mcp_dir = dir.path().to_owned();
+    // The programs of this computer: only Node.js.
+    let bin = dir.path().join("bin");
+    std::fs::create_dir(&bin).unwrap();
+    let node = if cfg!(windows) { "node.exe" } else { "node" };
+    std::fs::write(bin.join(node), "").unwrap();
+    config.child_env = ChildEnv::resolve(move || vec![("PATH".into(), bin.into())]);
+    // They are there from the start.
+    config.child_env.vars();
     let mcp = cx.update(|cx| {
         cx.set_global(config);
         mcp(cx)
@@ -185,4 +194,23 @@ fn adding_from_the_window(cx: &mut TestAppContext) {
     cx.simulate_input("mcp.linear.app/mcp");
     press("enter", cx);
     mcp.read_with(cx, |mcp, _| assert!(mcp.server("linear").is_some()));
+}
+
+#[gpui_kit::test]
+fn a_removed_sculta_can_be_downloaded_again(cx: &mut TestAppContext) {
+    let (dir, mcp) = start(cx);
+    let script = dir.path().join("sculta/app/bin/sculta-mcp.mjs");
+    std::fs::create_dir_all(script.parent().unwrap()).unwrap();
+    std::fs::write(&script, "").unwrap();
+    mcp.update(cx, |mcp, cx| {
+        mcp.reload(cx);
+        mcp.set_code("sculta", true, cx).unwrap();
+        assert_eq!(file(&dir)["sculta"]["command"], "node");
+
+        mcp.remove("sculta", cx).unwrap();
+        assert!(!dir.path().join("sculta").exists());
+        assert!(file(&dir).get("sculta").is_none());
+        let server = mcp.server("sculta").expect("it stays in the list");
+        assert!(server.off() && !mcp.has_downloaded_sculta());
+    });
 }
