@@ -16,6 +16,7 @@ use std::fmt::Write as _;
 use std::ops::Range;
 use std::path::Path;
 use std::sync::{Arc, LazyLock};
+use widgets::Sided as _;
 
 use ::markdown::mdast::Node as MdNode;
 use gpui_kit::component::ActiveTheme as _;
@@ -405,8 +406,8 @@ impl MarkdownPlugin for FileLinkPlugin {
             .absolute()
             .top_0()
             .bottom_0()
-            .right_full()
-            .mr(px(2.))
+            .inset_end(relative(1.))
+            .me(px(2.))
             .px(px(3.))
             .flex()
             .items_center()

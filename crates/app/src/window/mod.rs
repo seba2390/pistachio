@@ -28,6 +28,7 @@ mod welcome;
 
 use std::collections::{HashMap, HashSet};
 use std::path::PathBuf;
+use widgets::h_flex;
 
 use gpui_kit::component::button::{Button, ButtonVariants as _};
 use gpui_kit::component::input::{Input, InputState};
@@ -35,8 +36,7 @@ use gpui_kit::component::menu::DropdownMenu as _;
 use gpui_kit::component::notification::Notification;
 use gpui_kit::component::resizable::{h_resizable, resizable_panel};
 use gpui_kit::component::{
-    ActiveTheme as _, IconName, Selectable as _, Sizable as _, TitleBar, WindowExt as _, h_flex,
-    v_flex,
+    ActiveTheme as _, IconName, Selectable as _, Sizable as _, TitleBar, WindowExt as _, v_flex,
 };
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
@@ -66,7 +66,7 @@ use crate::sidebar::{Activity, Sidebar, SidebarEvent};
 use remote::HostId;
 use widgets::QuietButton as _;
 use widgets::dialog::{on_submit, open_form_dialog};
-use widgets::{AppIcon, TOP_BAR_HEIGHT, TRAFFIC_LIGHT_INSET, WindowDrag};
+use widgets::{AppIcon, TOP_BAR_HEIGHT, WindowDrag};
 
 use drafts::{DraftKey, Drafts};
 

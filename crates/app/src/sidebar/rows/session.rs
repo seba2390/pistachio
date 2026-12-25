@@ -3,6 +3,7 @@
 
 use super::*;
 use i18n::tr;
+use widgets::Sided as _;
 
 /// A session: title on the left, age on the right; rename / trash replace the age on hover.
 /// `indent` is the nesting level (1 under a Code folder, 2 under a host's folder); `host` is
@@ -71,8 +72,8 @@ pub(in crate::sidebar) fn session_row(
         .w_full()
         .h(px(ROW_HEIGHT))
         .gap_2()
-        .pr_2()
-        .pl(px(if row.depth == 0 { base } else { SIDE_PAD }))
+        .pe_2()
+        .ps(px(if row.depth == 0 { base } else { SIDE_PAD }))
         .rounded_md()
         .cursor_pointer()
         .when(active, |this| this.bg(active_bg))
@@ -193,9 +194,9 @@ pub(in crate::sidebar) fn session_row(
                 .absolute()
                 .top_0()
                 .bottom_0()
-                .right_1()
+                .inset_end(rems(0.25))
                 .items_center()
-                .pl_2()
+                .ps_2()
                 // Only shown while the row is hovered, and a hovered row is `hover_bg` even
                 // when it is the open one. Transparent rather than hidden, so screen readers
                 // and Voice Control can still press its buttons.
@@ -238,7 +239,7 @@ pub(in crate::sidebar) fn session_row(
     div()
         .relative()
         .w_full()
-        .pl(px(row_start(row.depth, base)))
+        .ps(px(row_start(row.depth, base)))
         .children(lines)
         .child(shown)
 }
@@ -352,7 +353,7 @@ fn side_chat_lines(row: &Nested<'_>, base: f32, color: Hsla) -> Vec<Div> {
     let straight = |level: usize| {
         div()
             .absolute()
-            .left(x(level))
+            .inset_start(x(level))
             .top(-gap)
             .bottom(-gap)
             .w(px(1.))
@@ -372,14 +373,14 @@ fn side_chat_lines(row: &Nested<'_>, base: f32, color: Hsla) -> Vec<Div> {
     lines.push(
         div()
             .absolute()
-            .left(x(row.depth))
+            .inset_start(x(row.depth))
             .top(-gap)
             .h(px(ROW_HEIGHT / 2.) + gap)
             .w(corner)
-            .border_l_1()
+            .border_s(px(1.))
             .border_b_1()
             .border_color(color)
-            .rounded_bl(corner),
+            .rounded_bs(corner),
     );
     lines
 }
@@ -430,12 +431,12 @@ pub(in crate::sidebar) fn folder_row(
         .h(px(30.))
         .mt_1()
         .gap_1p5()
-        .pr_2()
+        .pe_2()
         .map(|this| {
             if indented {
-                this.pl(px(22.))
+                this.ps(px(22.))
             } else {
-                this.pl_2()
+                this.ps_2()
             }
         })
         .rounded_md()
@@ -449,7 +450,7 @@ pub(in crate::sidebar) fn folder_row(
             Icon::new(if open {
                 IconName::ChevronDown
             } else {
-                IconName::ChevronRight
+                widgets::chevron_on()
             })
             .xsmall()
             .text_color(muted),
@@ -488,9 +489,9 @@ pub(in crate::sidebar) fn folder_row(
                 .absolute()
                 .top_0()
                 .bottom_0()
-                .right_1()
+                .inset_end(rems(0.25))
                 .items_center()
-                .pl_2()
+                .ps_2()
                 .bg(hover_bg)
                 .opacity(0.)
                 .group_hover("folder-row", |style| style.opacity(1.))

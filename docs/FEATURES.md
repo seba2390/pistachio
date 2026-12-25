@@ -141,7 +141,7 @@ Everything Pistachio does, in detail. For installation see the [README](../READM
   - **Chat**: plain conversation with **no file or shell tools**: the model cannot read, write
     or run anything on your computer. Chats run pi in a dedicated empty folder
     (`~/.pi/agent/pistachio/chat`) with only deep search's two web tools, which stay off until
-    you turn web search on, `python` and `generate_image`, which is off until its switch is on
+    you turn web search on, `python`, `generate_image`, which is off until its switch is on,
     and the tools of the [MCP servers](#mcp-servers) turned on in the chat
     (`--tools web_search,web_fetch,python,generate_image,mcp__* --no-mcp`). The
     text of attached files goes along with the message instead of a path (of PDF files as Markdown,
@@ -761,7 +761,8 @@ the Sandboxing & Security page light up under the pointer and scroll by themselv
   (`crates/settings-search`), so it works offline. The keyword a result was found by is next to its
   title when nothing else on the row shows why. A result opens its page at that place, with the
   way back to the results above it.
-- **General:** theme (follow the system, light or dark), code colors (the syntax palette for
+- **General:** the interface's language (follow the system, or one of eleven; Arabic starts on the
+  right; every text is in `crates/i18n`), theme (follow the system, light or dark), code colors (the syntax palette for
   code in chat, diffs, skills and `models.json`, with a live preview), the working indicator's
   style (with a live preview), text size (scales the interface),
   reopening the last session at start (otherwise it starts in Chat), whether chats

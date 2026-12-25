@@ -16,7 +16,8 @@ Code
 Chat
 : Plain conversation with **no file or shell tools**: the model can't read, write or run
   anything on your computer. Its only tools are [web search](#web-search) (while it is on),
-  [Python](#python-in-chats) and, once you switch it on, [image generation](#image-generation).
+  [Python](#python-in-chats) and, once you switch them on, [image generation](#image-generation)
+  and online [MCP servers](#mcp-servers).
   Attached files go along as text, and `!` commands are off.
 
 Both modes list their conversations in the sidebar, where you can search, rename and move them
@@ -397,7 +398,8 @@ next to a title is the keyword it was found by, when the row doesn't show why ot
 numbers in the list on the left count the results on each page.
 
 Click a result to open its page at that place; **← 10 results** above the page goes back to the
-list. The search works offline and nothing you type leaves your computer.
+list. The search works offline and nothing you type leaves your computer. In another language than
+English, English words find things too.
 
 ## Settings → General
 
@@ -415,9 +417,11 @@ Settings opens with ⌘, or the button at the bottom of the sidebar. Every chang
 once.
 
 Appearance
-: **Theme** (follow the system, light or dark), **Code colors** (the syntax palette, with a
-  preview), **Working indicator** (how a working agent is shown) and **Text size** (scales
-  the whole interface).
+: **Language** (follow the system, or one of eleven; Arabic starts on the right), **Theme** (follow
+  the system, light or dark), **Code colors** (the syntax palette, with a preview), **Working
+  indicator** (how a working agent is shown) and **Text size** (scales the whole interface).
+  Changing the language changes the interface only: you and the model write in any language you
+  like.
 
 Start
 : Pistachio starts in Chat, on its start screen. **Reopen the last session** opens the last

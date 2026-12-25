@@ -6,10 +6,11 @@ use i18n::tr;
 use std::path::PathBuf;
 use std::rc::Rc;
 use std::sync::Arc;
+use widgets::{Sided as _, h_flex};
 
 use base64::Engine as _;
 use gpui_kit::component::button::{Button, ButtonVariants as _};
-use gpui_kit::component::{ActiveTheme as _, Icon, IconName, Sizable as _, h_flex, v_flex};
+use gpui_kit::component::{ActiveTheme as _, Icon, IconName, Sizable as _, v_flex};
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
 use serde_json::Value;
@@ -165,7 +166,7 @@ pub fn render(tool: &ToolBlock, cx: &CardContext<'_>) -> AnyElement {
             Icon::new(if cx.expanded {
                 IconName::ChevronDown
             } else {
-                IconName::ChevronRight
+                widgets::chevron_on()
             })
             .xsmall()
             .mt(px(4.))
@@ -275,12 +276,12 @@ fn request(tool: &ToolBlock, prompt: &str, cx: &CardContext<'_>) -> AnyElement {
     }
     let theme = cx.app.theme();
     v_flex()
-        .ml(px(21.))
+        .ms(px(21.))
         .gap_1p5()
         .px_3()
         .py_2p5()
         .rounded_md()
-        .border_l_2()
+        .border_s(px(2.))
         .border_color(cx.palette.accent.opacity(0.7))
         .bg(theme.muted)
         .child(
@@ -362,7 +363,7 @@ fn picture(
         img(picture)
             .absolute()
             .top_0()
-            .left_0()
+            .inset_start(px(0.))
             .w(px(width))
             .h(px(height))
             .object_fit(ObjectFit::Cover)
@@ -454,7 +455,7 @@ fn finished(
             h_flex()
                 .absolute()
                 .top(px(8.))
-                .right(px(8.))
+                .inset_end(px(8.))
                 .gap_1p5()
                 .children(share)
                 .child(

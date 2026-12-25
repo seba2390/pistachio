@@ -9,6 +9,7 @@ use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
 use i18n::tr;
 use transcript::{ItemKind, TranscriptItem};
+use widgets::Sided as _;
 
 use crate::chat::ChatView;
 use crate::pi::session::PiSession;
@@ -202,7 +203,7 @@ impl Render for TurnRail {
             .absolute()
             .top_0()
             .bottom_0()
-            .left_0()
+            .inset_start(px(0.))
             .w(px(RAIL_WIDTH))
             .flex()
             .flex_col()
@@ -223,7 +224,7 @@ fn card(turn: &Turn, index: usize, count: usize, colors: (Hsla, Hsla, Hsla, Hsla
     };
     div()
         .absolute()
-        .left(px(RAIL_WIDTH + 4.))
+        .inset_start(px(RAIL_WIDTH + 4.))
         .top(px(-14.))
         .w(px(CARD_WIDTH))
         .p_3()

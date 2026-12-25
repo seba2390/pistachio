@@ -4,12 +4,13 @@
 use i18n::tr;
 use std::cell::RefCell;
 use std::rc::Rc;
+use widgets::h_flex;
 
 use gpui_kit::component::scroll::ScrollableElement as _;
 use gpui_kit::component::setting::{
     OpenResult, SettingPage, SettingText, SettingsSearch, result_count,
 };
-use gpui_kit::component::{ActiveTheme as _, Icon, Sizable as _, h_flex, v_flex};
+use gpui_kit::component::{ActiveTheme as _, Icon, Sizable as _, v_flex};
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
 use settings_search::{Entry, Found, Hit, Index, excerpt, matched};
@@ -35,12 +36,15 @@ impl Search {
 /// `text` as the search sees it.
 pub(super) fn entry(text: &SettingText) -> Entry {
     let list = |words: &[SharedString]| words.iter().map(ToString::to_string).collect();
+    let mut keywords: Vec<String> = list(&text.keywords);
+    // Found by its English name in any language, as the keywords are.
+    keywords.extend(i18n::english(&text.title).map(str::to_owned));
     Entry {
         title: text.title.to_string(),
         section: text.section.as_deref().unwrap_or_default().to_owned(),
         page: text.page.as_deref().unwrap_or_default().to_owned(),
         text: text.text.to_string(),
-        keywords: list(&text.keywords),
+        keywords,
         topics: list(&text.topics),
         // It is shown only for a result that is related, so it isn't matched like the text.
         about: text.about.as_deref().unwrap_or_default().to_owned(),

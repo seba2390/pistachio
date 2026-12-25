@@ -4,9 +4,7 @@ use gpui_kit::component::button::Button;
 use gpui_kit::component::notification::Notification;
 use gpui_kit::component::popover::Popover;
 use gpui_kit::component::setting::{SettingGroup, SettingItem, SettingPage};
-use gpui_kit::component::{
-    ActiveTheme as _, Icon, IconName, Sizable as _, WindowExt as _, h_flex, v_flex,
-};
+use gpui_kit::component::{ActiveTheme as _, Icon, IconName, Sizable as _, WindowExt as _, v_flex};
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
 use i18n::tr;
@@ -14,6 +12,7 @@ use mcp_servers::catalog::BuiltIn;
 use mcp_servers::{Place, Server};
 use widgets::theme::palette;
 use widgets::{AppIcon, FadingText, QuietButton as _, buttons, light};
+use widgets::{Sided as _, h_flex};
 
 use crate::mcp::{Mcp, Status, dialogs, icon, mcp};
 use crate::ui::download::download_button;
@@ -179,7 +178,7 @@ fn row(
                     v_flex()
                         .flex_1()
                         .min_w_0()
-                        .items_start()
+                        .items_at_start()
                         .when(!installed, |this| this.text_color(quiet))
                         .child(FadingText::new(server.name.clone()))
                         .child(
@@ -201,7 +200,7 @@ fn row(
                         .child(light(status.color(cx)))
                         .child(label),
                 )
-                .child(Icon::new(IconName::ChevronRight).text_color(quiet)),
+                .child(Icon::new(widgets::chevron_on()).text_color(quiet)),
         )
         .on_click({
             let id = id.clone();
@@ -346,7 +345,7 @@ fn about(server: &'static BuiltIn, cx: &App) -> Div {
     div()
         .absolute()
         .top(px(-SIZE / 2.))
-        .right(px(-SIZE / 2.))
+        .inset_end(px(-SIZE / 2.))
         .debug_selector(|| format!("mcp-about:{}", server.id))
         .child(popover)
 }
@@ -378,7 +377,7 @@ fn confirm(server: &Server, mcp: &Entity<Mcp>, removing: &Entity<Option<String>>
     h_flex()
         .w_full()
         .gap_2()
-        .pl_2()
+        .ps_2()
         .child(div().flex_1().min_w_0().text_xs().child(question))
         .child(
             Button::new(SharedString::from(format!("mcp-confirm:{id}")))

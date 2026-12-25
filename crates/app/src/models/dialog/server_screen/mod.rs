@@ -1,6 +1,7 @@
 //! A model server: what it offers, which of its models pi uses, and how pi connects to it.
 
 use i18n::{mark, tr};
+use widgets::h_flex;
 
 mod connect;
 mod render;
@@ -15,7 +16,7 @@ use gpui_kit::component::checkbox::Checkbox;
 use gpui_kit::component::input::{Input, InputEvent, InputState};
 use gpui_kit::component::menu::DropdownMenu as _;
 use gpui_kit::component::{
-    ActiveTheme as _, Disableable as _, Icon, IconName, Sizable as _, h_flex, v_flex,
+    ActiveTheme as _, Disableable as _, Icon, IconName, Sizable as _, v_flex,
 };
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;

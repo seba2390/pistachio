@@ -1,7 +1,8 @@
 //! Menu items the component library has no kind for.
 
+use crate::h_flex;
+use gpui_kit::component::ActiveTheme as _;
 use gpui_kit::component::menu::PopupMenuItem;
-use gpui_kit::component::{ActiveTheme as _, h_flex};
 use gpui_kit::*;
 
 use super::FadingText;

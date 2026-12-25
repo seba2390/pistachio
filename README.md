@@ -31,6 +31,8 @@ turn more on in [Settings → Tools](https://seba2390.github.io/pistachio/settin
 
 - **Easy to use and polished.** A clean, intuitive interface built to the standard of the
   Claude Code and Codex desktop apps: streaming markdown, inline diffs and readable tool calls.
+- **In your language.** English, Spanish, Portuguese, French, German, Japanese, Chinese, Hindi,
+  Indonesian, Bengali and Arabic.
 - **Chat and Code.** Plain chats that can't touch your files, or the agent working in a
   folder, with a terminal, git changes and a file tree beside it.
 - **Projects.** Keep the chats, Code sessions and files about one thing together, and share a
@@ -48,6 +50,9 @@ turn more on in [Settings → Tools](https://seba2390.github.io/pistachio/settin
 - **Image generation.** The agent can make pictures with a model that runs on your computer,
   from one that needs no graphics card to larger ones, and you watch each picture take shape.
 - **Web search and deep research** in chats.
+- **MCP servers.** Connect services and programs such as Hugging Face, Context7 or a CAD app, in
+  chats and Code sessions, with a question before they change something
+  ([how](https://seba2390.github.io/pistachio/settings/mcp-servers.html)).
 - **Sandboxing and security.** The agent's commands see only the session's folder and the folders you
   allow, never your keys. Pushing, GitHub and signing go through a gate that asks you first,
   and a step the sandbox blocks can be handed to you to do yourself.

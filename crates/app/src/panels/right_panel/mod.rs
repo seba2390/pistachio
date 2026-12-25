@@ -10,6 +10,7 @@
 //! [`REMOTE_POLL`] while visible, and whenever the agent finishes a turn.
 
 use i18n::tr;
+use widgets::{Sided as _, h_flex};
 
 mod diff_lines;
 mod diff_model;
@@ -24,7 +25,7 @@ use std::time::Duration;
 
 use gpui_kit::component::button::Button;
 use gpui_kit::component::tab::{Tab, TabBar};
-use gpui_kit::component::{ActiveTheme as _, IconName, Sizable as _, h_flex, v_flex};
+use gpui_kit::component::{ActiveTheme as _, IconName, Sizable as _, v_flex};
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
 
@@ -421,8 +422,8 @@ impl RightPanel {
                 .h(TOP_BAR_HEIGHT)
                 .flex_none()
                 .w_full()
-                .pl_3()
-                .pr(px(8.) + controls)
+                .ps_3()
+                .pe(px(8.) + controls)
                 .gap_2()
                 .border_b_1()
                 .border_color(border)

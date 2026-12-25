@@ -53,6 +53,12 @@ impl Language {
         }
     }
 
+    /// Whether it is written from right to left.
+    #[must_use]
+    pub const fn is_rtl(self) -> bool {
+        matches!(self, Self::Arabic)
+    }
+
     /// What it calls itself.
     #[must_use]
     pub fn own_name(self) -> &'static str {

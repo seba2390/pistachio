@@ -9,8 +9,8 @@ tools.
 Chat (⌘1)
 : A conversation, like a chat assistant. The model **can't touch your computer**: it has no file
   or shell tools, and runs pi in an empty folder of its own. Its only tools are web search (while
-  you turn it on), a sealed Python interpreter for exact sums, and picture making if you switch
-  it on.
+  you turn it on), a sealed Python interpreter for exact sums, and, if you switch them on, picture
+  making and online [MCP servers](../settings/mcp-servers.md).
 
 Code (⌘2)
 : The coding agent, working in a folder. It reads and edits files and runs commands, in a

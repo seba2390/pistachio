@@ -4,11 +4,12 @@
 
 use gpui_kit::component::button::{Button, ButtonVariant, ButtonVariants as _};
 use gpui_kit::component::input::{Input, InputEvent, InputState};
-use gpui_kit::component::{ActiveTheme as _, Icon, IconName, Sizable as _, h_flex, v_flex};
+use gpui_kit::component::{ActiveTheme as _, Icon, IconName, Sizable as _, v_flex};
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
 use i18n::tr;
 use remote::{DirListing, HostId};
+use widgets::{Sided as _, h_flex};
 
 use crate::hosts::{self, HostStatus, Hosts, HostsEvent, INSTALL_PI};
 use widgets::{AppIcon, CopyButton, QuietButton as _};
@@ -326,11 +327,12 @@ impl ConnectFlow {
                         .rounded_md()
                         .bg(muted_bg)
                         .font_family(mono)
+                        .text_left()
                         .text_xs()
                         .child(fingerprint.clone()),
                 )
                 .child(
-                    h_flex().justify_end().gap_2().child(
+                    h_flex().justify_to_end().gap_2().child(
                         Button::new("trust-host")
                             .primary()
                             .label(tr!("Trust and connect"))
@@ -355,7 +357,7 @@ impl ConnectFlow {
                      and shows you the new key's fingerprint to confirm."
                 )))
                 .child(
-                    h_flex().justify_end().gap_2().child(
+                    h_flex().justify_to_end().gap_2().child(
                         Button::new("replace-key")
                             .with_variant(ButtonVariant::Danger)
                             .label(tr!("Remove the old key and continue"))
@@ -376,7 +378,14 @@ impl ConnectFlow {
                         .p_2()
                         .rounded_md()
                         .bg(muted_bg)
-                        .child(div().flex_1().font_family(mono).text_xs().child(INSTALL_PI))
+                        .child(
+                            div()
+                                .flex_1()
+                                .font_family(mono)
+                                .text_left()
+                                .text_xs()
+                                .child(INSTALL_PI),
+                        )
                         .child(
                             CopyButton::new("copy-install", INSTALL_PI)
                                 .tooltip(tr!("Copy command")),
@@ -384,7 +393,7 @@ impl ConnectFlow {
                 )
                 .child(
                     h_flex()
-                        .justify_end()
+                        .justify_to_end()
                         .gap_2()
                         .child(
                             Button::new("open-terminal")
@@ -449,7 +458,7 @@ impl ConnectFlow {
                     .gap_2()
                     .child(div().text_sm().text_color(error_color).child(error.clone()))
                     .child(
-                        h_flex().justify_end().child(
+                        h_flex().justify_to_end().child(
                             Button::new("browse-home")
                                 .label(tr!("Go to the home folder"))
                                 .on_click(
@@ -573,7 +582,7 @@ impl ConnectFlow {
                     .child(
                         Button::new("go-to-path")
                             .quiet(cx)
-                            .icon(IconName::ArrowRight)
+                            .icon(widgets::arrow_on())
                             .accessibility_label(tr!("Go to this folder (Enter)"))
                             .tooltip(tr!("Go to this folder (Enter)"))
                             .on_click(cx.listener(|this, _, _, cx| {

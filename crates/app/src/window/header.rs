@@ -2,6 +2,7 @@
 
 use super::*;
 use i18n::tr;
+use widgets::Sided as _;
 
 impl MainWindow {
     /// `controls` is the room to keep free at the right end for the window's buttons, when the
@@ -67,15 +68,15 @@ impl MainWindow {
                 .h(TOP_BAR_HEIGHT)
                 .flex_none()
                 .w_full()
-                .pr(px(8.) + controls)
+                .pe(px(8.) + controls)
                 .gap_2()
                 .border_b_1()
                 .border_color(theme.border)
                 .map(|this| {
                     if self.sidebar_open {
-                        this.pl_4()
+                        this.ps_4()
                     } else {
-                        this.pl(TRAFFIC_LIGHT_INSET)
+                        this.ps(widgets::window_controls::start_inset())
                     }
                 })
                 .when(!self.sidebar_open, |this| {
@@ -83,7 +84,10 @@ impl MainWindow {
                         Button::new("open-sidebar")
                             .quiet(cx)
                             .compact()
-                            .child(widgets::top_bar_icon(IconName::PanelLeftOpen))
+                            .child(widgets::top_bar_icon(widgets::sided(
+                                IconName::PanelLeftOpen,
+                                IconName::PanelRightOpen,
+                            )))
                             .accessibility_label(widgets::keys(tr!("Show sidebar (⌘B)")))
                             .tooltip(widgets::keys(tr!("Show sidebar (⌘B)")))
                             .on_click(cx.listener(|this, _, window, cx| {
@@ -141,7 +145,7 @@ impl MainWindow {
                         Button::new("close-settings")
                             .quiet(cx)
                             .small()
-                            .icon(IconName::ArrowLeft)
+                            .icon(widgets::arrow_back())
                             .label(tr!("Back"))
                             .on_click(cx.listener(|this, _, window, cx| {
                                 this.toggle_settings(window, cx);
@@ -153,7 +157,7 @@ impl MainWindow {
                         Button::new("close-new-project")
                             .quiet(cx)
                             .small()
-                            .icon(IconName::ArrowLeft)
+                            .icon(widgets::arrow_back())
                             .label(tr!("Back"))
                             .on_click(cx.listener(|this, _, window, cx| {
                                 this.close_new_project(cx);
@@ -167,7 +171,7 @@ impl MainWindow {
                         Button::new("close-skills")
                             .quiet(cx)
                             .small()
-                            .icon(IconName::ArrowLeft)
+                            .icon(widgets::arrow_back())
                             .label(tr!("Back to the session"))
                             .on_click(cx.listener(|this, _, window, cx| {
                                 this.toggle_skills(window, cx);
@@ -241,9 +245,15 @@ impl MainWindow {
                                 .quiet(cx)
                                 .compact()
                                 .child(widgets::top_bar_icon(if self.right_open {
-                                    IconName::PanelRightClose
+                                    widgets::sided(
+                                        IconName::PanelRightClose,
+                                        IconName::PanelLeftClose,
+                                    )
                                 } else {
-                                    IconName::PanelRightOpen
+                                    widgets::sided(
+                                        IconName::PanelRightOpen,
+                                        IconName::PanelLeftOpen,
+                                    )
                                 }))
                                 .accessibility_label(widgets::keys(tr!("Toggle side panel (⌘⌥B)")))
                                 .tooltip(widgets::keys(tr!("Toggle side panel (⌘⌥B)")))

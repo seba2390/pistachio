@@ -8,10 +8,11 @@ mod session;
 
 use std::path::Path;
 use std::time::SystemTime;
+use widgets::{Sided as _, h_flex};
 
 use gpui_kit::component::button::Button;
 use gpui_kit::component::menu::{DropdownMenu as _, PopupMenu, PopupMenuItem};
-use gpui_kit::component::{ActiveTheme as _, Icon, IconName, Sizable as _, h_flex};
+use gpui_kit::component::{ActiveTheme as _, Icon, IconName, Sizable as _};
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
 use pi_sessions::side_chat::Nested;
@@ -77,8 +78,8 @@ pub(in crate::sidebar) fn action_row(
         .w_full()
         .h(px(30.))
         .gap_2()
-        .pl_2()
-        .pr_2()
+        .ps_2()
+        .pe_2()
         .rounded_md()
         .cursor_pointer()
         .text_sm()

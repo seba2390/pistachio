@@ -3,8 +3,9 @@
 
 use i18n::mark;
 use std::time::Duration;
+use widgets::h_flex;
 
-use gpui_kit::component::{ActiveTheme as _, Icon, IconName, Sizable as _, h_flex, v_flex};
+use gpui_kit::component::{ActiveTheme as _, Icon, IconName, Sizable as _, v_flex};
 use gpui_kit::*;
 use local_models::hardware::Fact;
 

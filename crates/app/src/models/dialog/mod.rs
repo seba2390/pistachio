@@ -13,6 +13,7 @@
 //! after saving the window restarts pi on the same session and selects the new model.
 
 use i18n::tr;
+use widgets::h_flex;
 
 mod hosted_screen;
 mod key_screen;
@@ -26,9 +27,7 @@ use std::collections::HashMap;
 
 use gpui_kit::component::button::{Button, ButtonVariants as _};
 use gpui_kit::component::input::{Editor, EditorState, Input, InputEvent, InputState};
-use gpui_kit::component::{
-    ActiveTheme as _, Disableable as _, IconName, Sizable as _, h_flex, v_flex,
-};
+use gpui_kit::component::{ActiveTheme as _, Disableable as _, Sizable as _, v_flex};
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
 use pi_config::providers::BuiltIn;
@@ -585,7 +584,7 @@ impl ModelsDialog {
                     Button::new("models-back")
                         .quiet(cx)
                         .small()
-                        .icon(IconName::ArrowLeft)
+                        .icon(widgets::arrow_back())
                         .accessibility_label(tr!("Back"))
                         .on_click(cx.listener(|this, _, window, cx| this.back(window, cx))),
                 ),

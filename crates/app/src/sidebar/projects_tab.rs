@@ -3,6 +3,7 @@
 
 use super::*;
 use i18n::tr;
+use widgets::Sided as _;
 
 impl Sidebar {
     /// Reads every project's newest files again, in the background.
@@ -156,7 +157,7 @@ impl Sidebar {
         let collapsed = cx.default_global::<UiState>().collapsed.clone();
         let hint = |text: &'static str| {
             div()
-                .pl(px(30.))
+                .ps(px(30.))
                 .py_1()
                 .text_xs()
                 .text_color(muted)
@@ -240,7 +241,7 @@ impl Sidebar {
                 if artifacts.total > artifacts.recent.len() {
                     list = list.child(rows::all_files_row(&project.id, artifacts.total, cx));
                 } else if artifacts.total == 0 {
-                    list = list.child(hint(tr!("No files yet")).pl(px(52.)));
+                    list = list.child(hint(tr!("No files yet")).ps(px(52.)));
                 }
             }
             // Teammates' conversations, read only, under one's own.

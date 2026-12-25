@@ -5,6 +5,7 @@
 //! launched like a conversation of each mode, reports them and quits.
 
 use i18n::tr;
+use widgets::{Sided as _, h_flex};
 
 mod catalog;
 mod context_meter;
@@ -22,7 +23,7 @@ use gpui_kit::component::button::{Button, ButtonCustomVariant, ButtonVariants as
 use gpui_kit::component::input::{InputEvent, Textarea, TextareaState};
 use gpui_kit::component::setting::{SettingGroup, SettingItem, SettingPage};
 use gpui_kit::component::{
-    ActiveTheme as _, Disableable as _, Icon, IconName, Sizable as _, h_flex, v_flex,
+    ActiveTheme as _, Disableable as _, Icon, IconName, Sizable as _, v_flex,
 };
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
@@ -323,7 +324,7 @@ fn row(info: &RowInfo, tool: &Tool, edit: Option<Edit>, cx: &App) -> AnyElement 
             Icon::new(if info.expanded {
                 IconName::ChevronDown
             } else {
-                IconName::ChevronRight
+                widgets::chevron_on()
             })
             .xsmall(),
         )
@@ -404,18 +405,18 @@ fn row(info: &RowInfo, tool: &Tool, edit: Option<Edit>, cx: &App) -> AnyElement 
                         )
                         .child(
                             div()
-                                .pl(px(16.))
+                                .ps(px(16.))
                                 .text_sm()
                                 .text_color(dimmed(theme.foreground))
                                 .child(summary(tool)),
                         )
-                        .child(div().pl(px(16.)).pt_0p5().child(disclosure)),
+                        .child(div().ps(px(16.)).pt_0p5().child(disclosure)),
                 )
                 // The size, and under it the switch.
                 .child(
                     v_flex()
                         .flex_none()
-                        .items_end()
+                        .items_at_end()
                         .gap_1p5()
                         .child(div().text_xs().text_color(muted).child(size))
                         .children(switch),
@@ -426,7 +427,7 @@ fn row(info: &RowInfo, tool: &Tool, edit: Option<Edit>, cx: &App) -> AnyElement 
                 Some(edit) => editable_text(mode, tool, edit, info.changed, cx),
                 None => model_text(tool, info.editable.then_some(mode), cx),
             };
-            this.child(div().pl(px(16.)).child(text))
+            this.child(div().ps(px(16.)).child(text))
         })
         .into_any_element()
 }

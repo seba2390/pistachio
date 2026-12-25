@@ -25,8 +25,11 @@ use crate::{
 struct TabIndicatorBounds {
     container: Bounds<Pixels>,
     tabs: Vec<Bounds<Pixels>>,
+    /// Pistachio: the tab the indicator is nested in, which is the one drawn first: the last one in
+    /// a right-to-left interface. In any other it would cover the tabs drawn before it.
+    host: usize,
     /// Where the last render placed the indicator: its left edge from the
-    /// first tab's, and its width (zero before the tabs were measured).
+    /// host tab's, and its width (zero before the tabs were measured).
     placed: (Pixels, Pixels),
 }
 
@@ -35,12 +38,14 @@ impl TabIndicatorBounds {
         Self {
             container: Bounds::default(),
             tabs: vec![Bounds::default(); num_tabs],
+            host: 0,
             placed: (px(0.), px(0.)),
         }
     }
 
-    fn resize(&mut self, num_tabs: usize) {
+    fn resize(&mut self, num_tabs: usize, rtl: bool) {
         self.tabs.resize(num_tabs, Bounds::default());
+        self.host = if rtl { num_tabs.saturating_sub(1) } else { 0 };
     }
 }
 
@@ -324,11 +329,11 @@ impl TabBar {
             return;
         }
 
-        // The indicator is nested in the first tab wrapper, so its position is
+        // The indicator is nested in the host tab's wrapper, so its position is
         // relative to that wrapper rather than the scroll container.
         let first_tab_origin = bounds
             .tabs
-            .first()
+            .get(bounds.host)
             .map(|tab| tab.origin.x)
             .unwrap_or(container.origin.x);
 
@@ -451,7 +456,7 @@ impl RenderOnce for TabBar {
                 })
                 .read(cx)
                 .clone();
-            rc.borrow_mut().resize(num_tabs);
+            rc.borrow_mut().resize(num_tabs, rtl);
             Some(rc)
         } else {
             None
@@ -572,7 +577,7 @@ impl RenderOnce for TabBar {
                 let rc = rc.clone();
                 let selected = selected_index == Some(ix);
                 // `tabs-inner` is tracked by `ScrollHandle`, which indexes its
-                // direct children. Keep the indicator inside the first tab so
+                // direct children. Keep the indicator inside a tab so
                 // only logical tabs occupy those indices.
                 div()
                     .flex_shrink_0()
@@ -597,7 +602,7 @@ impl RenderOnce for TabBar {
                         if selected && measured.container.size.width > px(0.) {
                             let first = measured
                                 .tabs
-                                .first()
+                                .get(measured.host)
                                 .map_or(bounds.origin.x, |tab| tab.origin.x);
                             if (bounds.origin.x - first, bounds.size.width) != measured.placed {
                                 window.on_next_frame(move |_, cx| cx.notify(view));
@@ -605,7 +610,7 @@ impl RenderOnce for TabBar {
                         }
                     })
                     .relative()
-                    .when(ix == 0, |this| {
+                    .when(ix == if rtl { num_tabs - 1 } else { 0 }, |this| {
                         this.when_some(indicator_element.take(), |this, indicator| {
                             this.child(indicator)
                         })

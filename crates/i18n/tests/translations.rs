@@ -2,6 +2,8 @@
 //!
 //! The sources of every crate are read as Rust, so code for other systems (`cfg`) is covered too.
 
+#![allow(clippy::unwrap_used)]
+
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -279,4 +281,28 @@ fn translations_keep_the_values_and_the_spaces_at_the_ends() {
         }
     }
     assert!(problems.is_empty(), "{}", problems.join("\n"));
+}
+
+/// A text runs in the direction of its first letter, so an Arabic one that starts with a name or
+/// a value starts with a right-to-left mark. (A part that follows another text needs none.)
+#[test]
+fn arabic_texts_run_from_the_right() {
+    const MARK: char = '\u{200f}';
+    let arabic = |c: char| ('\u{600}'..='\u{6ff}').contains(&c);
+    let wrong: Vec<String> = translations(Language::Arabic)
+        .into_values()
+        .filter(|text| text.contains(arabic) && !text.starts_with([MARK, ' ']))
+        .filter(|text| {
+            let first = text.replace("{{", "").replace("}}", "");
+            !first
+                .chars()
+                .find(|c| *c == '{' || c.is_alphabetic())
+                .is_some_and(arabic)
+        })
+        .collect();
+    assert!(
+        wrong.is_empty(),
+        "start these with U+200F:\n{}",
+        wrong.join("\n")
+    );
 }

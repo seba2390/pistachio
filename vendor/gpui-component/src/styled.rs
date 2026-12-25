@@ -154,6 +154,16 @@ pub trait ThemeStyled: Styled + Sized {
     /// drift apart. See [`popover_shadow`] for what the shadow is modelled on.
     fn popover_style(self, cx: &App) -> Self;
 
+    /// Pistachio: text starts on the right in a right-to-left interface. For what is drawn above
+    /// the window's content, which doesn't get the root's alignment.
+    fn text_from_start(self, cx: &App) -> Self {
+        if gpui_base::LayoutDirection::global(cx).is_rtl() {
+            self.text_right()
+        } else {
+            self
+        }
+    }
+
     /// Round this element as far as its size allows — a circle if it is square,
     /// a pill if it is not — unless the theme squares its corners.
     ///
@@ -191,6 +201,7 @@ impl<T: Styled + Sized> ThemeStyled for T {
             .text_color(theme.popover_foreground)
             .shadow(popover_shadow(popover_ring(cx), 1.))
             .rounded(theme.radius)
+            .text_from_start(cx)
     }
 }
 

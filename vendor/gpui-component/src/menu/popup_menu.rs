@@ -317,6 +317,8 @@ pub struct PopupMenu {
     /// done, so the user's scrolling is not overridden afterwards.
     scroll_to_checked_frames: u8,
     external_link_icon: bool,
+    // Pistachio: separators end where the items do.
+    inset_separators: bool,
     scroll_handle: ScrollHandle,
     // This will update on render
     submenu_anchor: (Anchor, Pixels),
@@ -362,6 +364,7 @@ impl PopupMenu {
             scroll_to_checked_frames: SCROLL_TO_CHECKED_FRAMES,
             scroll_handle: ScrollHandle::default(),
             external_link_icon: true,
+            inset_separators: false,
             size: Size::default(),
             submenu_anchor: (Anchor::TopLeft, Pixels::ZERO),
             priority: gpui_base::POPUP_PRIORITY,
@@ -476,6 +479,13 @@ impl PopupMenu {
     /// Set the menu to show external link icon, default is true.
     pub fn external_link_icon(mut self, visible: bool) -> Self {
         self.external_link_icon = visible;
+        self
+    }
+
+    /// Pistachio: separators as thin lines that end where the items do, and no gaps between items,
+    /// for a menu that sets the height of its rows itself.
+    pub fn inset_separators(mut self) -> Self {
+        self.inset_separators = true;
         self
     }
 
@@ -1378,6 +1388,13 @@ impl PopupMenu {
             );
 
         match item {
+            PopupMenuItem::Separator if self.inset_separators => this
+                .h(px(1.))
+                .p_0()
+                .my(px(5.))
+                .rounded_none()
+                .bg(cx.theme().border)
+                .disabled(true),
             PopupMenuItem::Separator => this
                 .h_auto()
                 .p_0()
@@ -1631,7 +1648,7 @@ impl Render for PopupMenu {
                 v_flex()
                     .id("items")
                     .p_1()
-                    .gap_y_0p5()
+                    .when(!self.inset_separators, |this| this.gap_y_0p5())
                     .min_w(rems(8.))
                     .when_some(self.min_width, |this, min_width| this.min_w(min_width))
                     .map(|this| match self.max_width {

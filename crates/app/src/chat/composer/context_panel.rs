@@ -5,12 +5,13 @@
 //! whatever the conversation does not explain is attributed to the system prompt and tool
 //! definitions, which pi does not expose.
 
-use gpui_kit::component::{ActiveTheme as _, h_flex, v_flex};
+use gpui_kit::component::{ActiveTheme as _, v_flex};
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
 use i18n::tr;
 use pi_rpc::protocol::SessionStats;
 use transcript::{ContextEstimate, format_tokens};
+use widgets::{Sided as _, h_flex};
 
 use crate::pi::session::PiSession;
 
@@ -214,7 +215,7 @@ fn row(
             div()
                 .w(px(44.))
                 .flex_none()
-                .text_right()
+                .text_to_end()
                 .text_color(muted)
                 .child(percent_label(tokens, breakdown)),
         )

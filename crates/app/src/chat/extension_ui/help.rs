@@ -9,9 +9,10 @@
 
 use i18n::tr;
 use std::time::Duration;
+use widgets::{Sided as _, h_flex};
 
 use gpui_kit::component::button::{Button, ButtonRounded};
-use gpui_kit::component::{ActiveTheme as _, Icon, IconName, Sizable as _, h_flex, v_flex};
+use gpui_kit::component::{ActiveTheme as _, Icon, IconName, Sizable as _, v_flex};
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
 use pi_rpc::protocol::{ExtensionUiAnswer, ExtensionUiMethod, ExtensionUiRequest};
@@ -231,6 +232,7 @@ impl Help {
                 .rounded_md()
                 .bg(theme.muted)
                 .font_family(theme.mono_font_family.clone())
+                .text_left()
                 .text_xs()
                 .text_color(theme.foreground)
                 .whitespace_normal()
@@ -294,8 +296,8 @@ impl Help {
                 })
         });
         v_flex()
-            .pl_6()
-            .pr_2()
+            .ps_6()
+            .pe_2()
             .gap_2p5()
             .child(model)
             .children(blocked)
@@ -368,8 +370,8 @@ impl Render for Help {
             .relative()
             .mx_2()
             .mb_2()
-            .pl_3()
-            .pr_1p5()
+            .ps_3()
+            .pe_1p5()
             .py_1p5()
             .gap_2()
             .when(expanded, |this| this.pt_4())

@@ -2,6 +2,7 @@
 //! the connected providers.
 
 use super::*;
+use crate::models::thinking_notes::level_name;
 use i18n::tr;
 
 impl SettingsView {
@@ -63,7 +64,7 @@ impl SettingsView {
         .chain(
             THINKING_LEVELS
                 .iter()
-                .map(|level| (SharedString::from(*level), SharedString::from(*level))),
+                .map(|level| ((*level).into(), level_name(level).to_owned().into())),
         )
         .collect();
         let models_hint = if self.models.is_empty() {

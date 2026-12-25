@@ -9,10 +9,11 @@
 
 use i18n::tr;
 use std::path::{Path, PathBuf};
+use widgets::{Sided as _, h_flex};
 
 use gpui_kit::component::button::Button;
 use gpui_kit::component::input::{self, Editor, EditorState};
-use gpui_kit::component::{ActiveTheme as _, Icon, IconName, Sizable as _, h_flex, v_flex};
+use gpui_kit::component::{ActiveTheme as _, Icon, IconName, Sizable as _, v_flex};
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
 use workspace::viewer::{self, FileContent};
@@ -152,8 +153,8 @@ impl FileViewer {
             .h(px(32.))
             .flex_none()
             .w_full()
-            .pl_1()
-            .pr_1()
+            .ps_1()
+            .pe_1()
             .gap_1()
             .border_b_1()
             .border_color(theme.border)
@@ -161,7 +162,7 @@ impl FileViewer {
                 Button::new("file-viewer-back")
                     .quiet(cx)
                     .xsmall()
-                    .icon(IconName::ArrowLeft)
+                    .icon(widgets::arrow_back())
                     .accessibility_label(tr!("Back to files"))
                     .tooltip(tr!("Back to files"))
                     .on_click(cx.listener(|_, _, _, cx| cx.emit(FileViewerEvent::Close))),

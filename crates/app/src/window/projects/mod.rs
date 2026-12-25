@@ -2,6 +2,7 @@
 //! and moving conversations in and out (see [`crate::projects`]).
 
 use i18n::tr;
+use widgets::{Sided as _, h_flex};
 
 pub mod link_invite;
 pub mod members;
@@ -9,10 +10,10 @@ pub mod settings;
 
 use std::path::{Path, PathBuf};
 
+use gpui_kit::component::WindowExt as _;
 use gpui_kit::component::button::{Button, ButtonVariants as _};
 use gpui_kit::component::input::{Input, InputState};
 use gpui_kit::component::notification::Notification;
-use gpui_kit::component::{WindowExt as _, h_flex};
 use gpui_kit::*;
 use pi_sessions::Mode;
 
@@ -158,7 +159,7 @@ impl MainWindow {
                 .footer(
                     h_flex()
                         .w_full()
-                        .justify_end()
+                        .justify_to_end()
                         .gap_2()
                         .child(
                             Button::new("project-name-cancel")

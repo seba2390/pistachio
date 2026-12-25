@@ -1,5 +1,6 @@
 //! A switch with the app's hover fill around it.
 
+use crate::Sided as _;
 use std::rc::Rc;
 
 use gpui_kit::base::{Switch, SwitchThumb, SwitchTrack, spring};
@@ -88,6 +89,7 @@ impl RenderOnce for OutlinedSwitch {
                     .h(HEIGHT)
                     .flex_none()
                     .flex()
+                    .when(crate::rtl(), Styled::flex_row_reverse)
                     .items_center()
                     .p(EDGE)
                     .rounded_full()
@@ -98,7 +100,7 @@ impl RenderOnce for OutlinedSwitch {
                     .child(
                         SwitchThumb::new(self.checked)
                             .relative()
-                            .left(thumb_x)
+                            .inset_start(thumb_x)
                             .size(THUMB)
                             .flex_none()
                             .rounded_full()

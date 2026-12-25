@@ -12,11 +12,9 @@ fn chip(id: SharedString, icon: Icon, label: &'static str, on: bool, cx: &App) -
         theme.muted_foreground,
         theme.secondary_hover,
     );
-    div()
+    h_flex()
         .id(id)
-        .flex()
         .flex_none()
-        .items_center()
         .gap_1()
         .px_2()
         .py_0p5()

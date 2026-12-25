@@ -17,6 +17,8 @@ turn more on in [Settings → Tools](settings/tools.md).
 
 - **Easy to use and polished.** A clean, intuitive interface built to the standard of the
   Claude Code and Codex desktop apps: streaming markdown, inline diffs and readable tool calls.
+- **In your language.** English, Spanish, Portuguese, French, German, Japanese, Chinese, Hindi,
+  Indonesian, Bengali and Arabic ([how](general.md#settings-general)).
 - **Chat and Code.** Plain chats that can't touch your files, or the agent working in a
   folder, with a terminal, git changes and a file tree beside it.
 - **Projects.** Keep the chats, Code sessions and files about one thing together, and share a

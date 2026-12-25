@@ -10,6 +10,7 @@ use crate::{
     setting::{OpenResult, SettingPage, SettingsSearch},
     sidebar::{Sidebar, SidebarMenu, SidebarMenuItem},
 };
+use gpui_base::LogicalStyledExt as _;
 use gpui::{
     App, AppContext as _, Axis, ElementId, Entity, InteractiveElement as _, IntoElement,
     ParentElement as _, Pixels, RenderOnce, SharedString, StatefulInteractiveElement as _, StyleRefinement, Styled, Window, container_query, div,
@@ -188,7 +189,9 @@ impl Settings {
     /// Pistachio: the way from an opened page back to the `found` results.
     fn render_back(found: usize, state: &Entity<SettingsState>, cx: &App) -> impl IntoElement {
         let state = state.clone();
+        let rtl = gpui_base::LayoutDirection::global(cx).is_rtl();
         h_flex()
+            .flex_row_dir(cx)
             .id("settings-back-to-results")
             .debug_selector(|| "settings-back-to-results".into())
             .flex_none()
@@ -200,7 +203,7 @@ impl Settings {
             .text_color(cx.theme().muted_foreground)
             .cursor_pointer()
             .hover(|this| this.text_color(cx.theme().foreground))
-            .child(Icon::new(IconName::ArrowLeft).small())
+            .child(Icon::new(if rtl { IconName::ArrowRight } else { IconName::ArrowLeft }).small())
             .child(result_count(found))
             .on_click(move |_, _, cx| {
                 state.update(cx, |state, cx| {
@@ -450,8 +453,8 @@ impl SettingsState {
 /// Pistachio: "1 result", "9 results".
 pub fn result_count(count: usize) -> SharedString {
     match count {
-        1 => "1 result".into(),
-        count => format!("{count} results").into(),
+        1 => t!("Settings.result").into(),
+        count => t!("Settings.results", count = count).into(),
     }
 }
 
@@ -647,23 +650,27 @@ impl RenderOnce for Settings {
             .into_any_element();
         let found = found.map(|found| found.iter().sum());
 
-        h_resizable(self.id.clone())
-            .child(
-                resizable_panel()
-                    .size(self.sidebar_width)
-                    .size_range(sidebar_size_range)
-                    .child(sidebar),
-            )
-            .child(
-                resizable_panel().child(container_query(move |size, window, cx| {
-                    let options = options.with_layout(if size.width <= STACKED_LAYOUT_MAX_WIDTH {
-                        Axis::Vertical
-                    } else {
-                        Axis::Horizontal
-                    });
-                    self.render_active_page(&state, &filter, &options, found, window, cx)
-                })),
-            )
+        // Pistachio: the list of pages is at the start, on the right in a right-to-left language.
+        let rtl = gpui_base::LayoutDirection::global(cx).is_rtl();
+        let id = if rtl {
+            ElementId::from((self.id.clone(), "rtl"))
+        } else {
+            self.id.clone()
+        };
+        let list = resizable_panel()
+            .size(self.sidebar_width)
+            .size_range(sidebar_size_range)
+            .child(sidebar);
+        let page = resizable_panel().child(container_query(move |size, window, cx| {
+            let options = options.with_layout(if size.width <= STACKED_LAYOUT_MAX_WIDTH {
+                Axis::Vertical
+            } else {
+                Axis::Horizontal
+            });
+            self.render_active_page(&state, &filter, &options, found, window, cx)
+        }));
+        let (first, second) = if rtl { (page, list) } else { (list, page) };
+        h_resizable(id).child(first).child(second)
     }
 }
 

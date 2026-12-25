@@ -3,9 +3,10 @@
 
 use i18n::tr;
 use std::path::{Path, PathBuf};
+use widgets::h_flex;
 
 use gpui_kit::component::input::{Input, InputState};
-use gpui_kit::component::{ActiveTheme as _, h_flex, v_flex};
+use gpui_kit::component::{ActiveTheme as _, v_flex};
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
 use remote::{ConfigValues, Target};

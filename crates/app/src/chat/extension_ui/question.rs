@@ -9,9 +9,10 @@
 use i18n::{mark, tr};
 use std::rc::Rc;
 use std::time::Duration;
+use widgets::{Sided as _, h_flex};
 
 use gpui_kit::component::button::{Button, ButtonRounded};
-use gpui_kit::component::{ActiveTheme as _, Icon, IconName, Sizable as _, h_flex, v_flex};
+use gpui_kit::component::{ActiveTheme as _, Icon, IconName, Sizable as _, v_flex};
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
 use pi_rpc::protocol::{ExtensionUiAnswer, ExtensionUiMethod, ExtensionUiRequest};
@@ -511,8 +512,8 @@ impl Render for Question {
             .relative()
             .mx_2()
             .mb_2()
-            .pl_3()
-            .pr_1p5()
+            .ps_3()
+            .pe_1p5()
             .py_1p5()
             .gap_1p5()
             .when(expanded, |this| this.pt_4())
@@ -537,7 +538,7 @@ impl Render for Question {
                             .gap_1p5()
                             .when(expanded, |this| {
                                 this.child(
-                                    v_flex().pl_6().pr_2().gap_0p5().text_xs().children(lines),
+                                    v_flex().ps_6().pe_2().gap_0p5().text_xs().children(lines),
                                 )
                             })
                             .child(

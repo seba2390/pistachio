@@ -3,11 +3,10 @@
 
 use i18n::tr;
 use std::rc::Rc;
+use widgets::h_flex;
 
 use gpui_kit::component::button::{Button, ButtonVariants as _};
-use gpui_kit::component::{
-    ActiveTheme as _, Icon, IconName, Sizable as _, WindowExt as _, h_flex, v_flex,
-};
+use gpui_kit::component::{ActiveTheme as _, Icon, IconName, Sizable as _, WindowExt as _, v_flex};
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::{
     App, Div, IntoElement as _, ParentElement as _, SharedString, Styled as _, Window, div, px,

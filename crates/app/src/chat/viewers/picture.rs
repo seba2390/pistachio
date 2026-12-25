@@ -11,10 +11,11 @@ use std::cell::Cell;
 use std::io::Cursor;
 use std::rc::Rc;
 use std::sync::Arc;
+use widgets::h_flex;
 
 use gpui_kit::component::button::Button;
 use gpui_kit::component::{
-    ActiveTheme as _, Disableable as _, IconName, Selectable as _, Sizable as _, h_flex, v_flex,
+    ActiveTheme as _, Disableable as _, IconName, Selectable as _, Sizable as _, v_flex,
 };
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;

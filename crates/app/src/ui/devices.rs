@@ -4,9 +4,10 @@
 
 use i18n::tr;
 use std::rc::Rc;
+use widgets::h_flex;
 
 use gpui_kit::component::button::Button;
-use gpui_kit::component::{ActiveTheme as _, Icon, IconName, Sizable as _, h_flex, v_flex};
+use gpui_kit::component::{ActiveTheme as _, Icon, IconName, Sizable as _, v_flex};
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
 
@@ -110,7 +111,7 @@ pub fn device_list<T: Clone + 'static>(
                                 .text_color(muted)
                                 .child(FadingText::new(detail)),
                         )
-                        .child(Icon::new(IconName::ChevronRight).small().text_color(muted))
+                        .child(Icon::new(widgets::chevron_on()).small().text_color(muted))
                         .on_click(move |_, window, cx| on_open(device.clone(), window, cx))
                         .into_any_element(),
                 );

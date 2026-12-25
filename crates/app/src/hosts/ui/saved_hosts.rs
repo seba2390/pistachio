@@ -4,13 +4,12 @@
 
 use i18n::tr;
 use std::rc::Rc;
+use widgets::{Sided as _, h_flex};
 
 use gpui_kit::component::button::{Button, ButtonVariant, ButtonVariants as _};
 use gpui_kit::component::input::{Input, InputState};
 use gpui_kit::component::menu::{DropdownMenu as _, PopupMenuItem};
-use gpui_kit::component::{
-    ActiveTheme as _, Icon, IconName, Sizable as _, WindowExt as _, h_flex, v_flex,
-};
+use gpui_kit::component::{ActiveTheme as _, Icon, IconName, Sizable as _, WindowExt as _, v_flex};
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
 use remote::HostId;
@@ -111,7 +110,7 @@ fn host_row(
             let (retry, retry_id) = (on_action.clone(), id.clone());
             let selector = format!("host-failure:{label}");
             // As wide as the card: it stops short of the switch and the menu beside the card.
-            div().pt_2().pb_1().pr(SIDE_CONTROLS).child(
+            div().pt_2().pb_1().pe(SIDE_CONTROLS).child(
                 div()
                     .debug_selector(move || selector)
                     .child(super::failure_notice(
@@ -153,7 +152,7 @@ fn host_row(
                     v_flex()
                         .flex_1()
                         .min_w_0()
-                        .items_start()
+                        .items_at_start()
                         .child(FadingText::new(label.to_owned()))
                         .child(
                             div()
@@ -174,7 +173,7 @@ fn host_row(
                         .child(Icon::new(AppIcon::Server).xsmall().text_color(muted))
                         .child(text)
                 }))
-                .child(Icon::new(IconName::ChevronRight).text_color(muted)),
+                .child(Icon::new(widgets::chevron_on()).text_color(muted)),
         )
         .on_click(move |_, window, cx| open(SavedHostAction::Open(open_id.clone()), window, cx));
     let row = h_flex()
@@ -317,7 +316,7 @@ fn open_input_dialog(
             .footer(
                 h_flex()
                     .w_full()
-                    .justify_end()
+                    .justify_to_end()
                     .gap_2()
                     .child(
                         Button::new("host-edit-cancel")

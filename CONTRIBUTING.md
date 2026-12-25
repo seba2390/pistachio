@@ -55,6 +55,12 @@ cargo test --workspace
   products, what goes wrong: "beep", "mute" for Notifications). Specific ones; "file" or "model"
   everywhere would find everything. Words a section draws itself (names in a list) go in
   `.keywords([…])`. A test fails for what has no topics.
+- **Every text the interface shows is written `tr!("Remove {name}?")`**, in English, and has a
+  translation in each file of `crates/i18n/locales/`, under that English text. A test fails for a
+  text without `tr!` and for a missing or leftover translation. What the model reads or writes, the
+  log and names stay English ([crates/i18n/src/lib.rs](crates/i18n/src/lib.rs) has the details).
+- **Lay views out by start and end, not left and right**, so they turn around in Arabic:
+  `widgets::h_flex`, and `ps_2`, `pe_2`, `inset_end` of `widgets::Sided`.
 - Keep commits focused, with messages that say *why*.
 - Update [docs/FEATURES.md](docs/FEATURES.md) and [CHANGELOG.md](CHANGELOG.md) for
   user-visible changes, and the documentation site's page for it (`docs/general.md` or

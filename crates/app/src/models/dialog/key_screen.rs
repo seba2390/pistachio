@@ -2,11 +2,12 @@
 
 use gpui_kit::component::button::{Button, ButtonVariants as _};
 use gpui_kit::component::input::{Input, InputEvent, InputState};
-use gpui_kit::component::{Disableable as _, IconName, Sizable as _, h_flex, v_flex};
+use gpui_kit::component::{Disableable as _, IconName, Sizable as _, v_flex};
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
 use i18n::tr;
 use pi_config::providers::BuiltIn;
+use widgets::h_flex;
 
 use super::probe::{self, KeyCheck};
 use super::{ModelsDialog, ModelsDialogEvent, Screen, bottom, label};

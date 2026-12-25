@@ -28,14 +28,14 @@ pub(super) fn gate_diagram(cx: &mut App) -> AnyElement {
                     sandbox,
                 )),
         )
-        .child(arrow(IconName::ArrowRight))
+        .child(arrow(widgets::arrow_on()))
         .child(
             region("Pistachio", tr!("Outside the sandbox"), gate)
                 .child(node(tr!("Git gate"), tr!("Checks it, asks you"), gate))
                 .child(arrow(IconName::ArrowUp))
                 .child(node(tr!("Your keys"), tr!("Never leave here"), gate)),
         )
-        .child(arrow(IconName::ArrowRight))
+        .child(arrow(widgets::arrow_on()))
         .child(node("github.com", tr!("Your remote"), remote))
         .into_any_element()
 }

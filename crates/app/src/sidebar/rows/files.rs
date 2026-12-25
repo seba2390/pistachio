@@ -2,6 +2,7 @@
 
 use super::*;
 use i18n::tr;
+use widgets::Sided as _;
 
 /// Where one of a project's files is, in a shared project.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -71,8 +72,8 @@ pub(in crate::sidebar) fn artifact_row(
         .w_full()
         .h(px(ROW_HEIGHT))
         .gap_2()
-        .pl(px(52.))
-        .pr_2()
+        .ps(px(52.))
+        .pe_2()
         .rounded_md()
         .cursor_pointer()
         .hover(|style| style.bg(hover_bg))
@@ -124,9 +125,9 @@ pub(in crate::sidebar) fn artifact_row(
                 .absolute()
                 .top_0()
                 .bottom_0()
-                .right_1()
+                .inset_end(rems(0.25))
                 .items_center()
-                .pl_2()
+                .ps_2()
                 .bg(hover_bg)
                 .opacity(0.)
                 .group_hover("artifact-row", |style| style.opacity(1.))
@@ -178,8 +179,8 @@ pub(in crate::sidebar) fn all_files_row(
         .w_full()
         .h(px(ROW_HEIGHT - 4.))
         .gap_2()
-        .pl(px(52.))
-        .pr_2()
+        .ps(px(52.))
+        .pe_2()
         .rounded_md()
         .cursor_pointer()
         .text_xs()

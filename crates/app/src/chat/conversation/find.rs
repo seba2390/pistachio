@@ -12,11 +12,12 @@
 use i18n::tr;
 use std::collections::{HashMap, HashSet};
 use std::ops::Range;
+use widgets::{Sided as _, h_flex};
 
 use gpui_kit::component::button::{Button, ButtonVariants as _};
 use gpui_kit::component::input::{Escape, Input, InputEvent, InputState};
 use gpui_kit::component::text::RangeHighlight;
-use gpui_kit::component::{ActiveTheme as _, Disableable as _, IconName, Sizable as _, h_flex};
+use gpui_kit::component::{ActiveTheme as _, Disableable as _, IconName, Sizable as _};
 use gpui_kit::*;
 use transcript::explore::RowRole;
 use transcript::search::{self, Field};
@@ -538,10 +539,10 @@ impl ChatView {
                 }))
                 .absolute()
                 .top_2()
-                .right_4()
+                .inset_end(rems(1.))
                 .gap_1()
                 .p_1()
-                .pl_2()
+                .ps_2()
                 .items_center()
                 .rounded_lg()
                 .border_1()

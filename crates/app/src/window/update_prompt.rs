@@ -896,6 +896,7 @@ fn render_crash(
                 .border_color(border)
                 .bg(well)
                 .font_family(mono)
+                .text_left()
                 .text_xs()
                 .line_height(relative(1.7))
                 .child(shown),

@@ -2,6 +2,7 @@
 
 use super::*;
 use i18n::tr;
+use widgets::Sided as _;
 
 impl MainWindow {
     /// Opens a session on an SSH host: right away when the host is ready, else through the
@@ -449,7 +450,7 @@ impl MainWindow {
                 format!("{} · {address}", crate::hosts::ui::status_text(&status))
             };
             let header = h_flex()
-                .pr(px(28.))
+                .pe(px(28.))
                 .gap_2p5()
                 .child(Icon::from(AppIcon::Server).size(px(22.)).text_color(muted))
                 .child(
@@ -629,7 +630,7 @@ impl MainWindow {
                                 );
                             }),
                     )
-                    .child(div().pl(px(25.)).text_xs().text_color(muted).child(tr!(
+                    .child(div().ps(px(25.)).text_xs().text_color(muted).child(tr!(
                         "So the people in its projects can sync after the device restarts."
                     )))
             });

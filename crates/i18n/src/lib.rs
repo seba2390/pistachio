@@ -8,9 +8,9 @@
 //! A word that other languages have two for says where it is: `tr!("Light" in "effort")`, with the
 //! key `Light|effort`.
 //!
-//! What the model reads or writes, the log and names of products are not translated. The test
-//! `translations` of the app checks that nothing else is left out, and that no translation is
-//! missing or left over.
+//! What the model reads or writes, the log and names of products are not translated. This crate's
+//! test `translations` checks that nothing else is left out, and that no translation is missing
+//! or left over.
 
 mod language;
 
@@ -41,7 +41,16 @@ fn texts(language: Language) -> &'static Texts {
                     let keep = |text: String| -> &'static str { text.leak() };
                     texts
                         .into_iter()
-                        .map(|(key, text)| (keep(key), keep(text)))
+                        .map(|(key, text)| {
+                            // `filled` takes the braces of a text with values for what they are;
+                            // one without is shown as it is here.
+                            let text = if values(&key).is_empty() {
+                                filled(&text, &[])
+                            } else {
+                                text
+                            };
+                            (keep(key), keep(text))
+                        })
                         .collect()
                 }
                 Err(_) => Texts::new(),
@@ -64,6 +73,24 @@ pub fn of(text: &str) -> &str {
     texts(current()).get(text).copied().unwrap_or(text)
 }
 
+/// The English of a text shown in the current language, for a search to find it by both.
+#[must_use]
+pub fn english(text: &str) -> Option<&'static str> {
+    static ENGLISH: [OnceLock<Texts>; Language::ALL.len()] =
+        [const { OnceLock::new() }; Language::ALL.len()];
+    let language = current();
+    let english = ENGLISH[language as usize].get_or_init(|| {
+        let mut pairs: Vec<_> = texts(language)
+            .iter()
+            .map(|(key, text)| (*text, *key))
+            .collect();
+        // Two English texts may share a translation: always the same one of them.
+        pairs.sort_unstable_by(|a, b| b.cmp(a));
+        pairs.into_iter().collect()
+    });
+    english.get(text).copied()
+}
+
 /// `key` in the current language. For `tr!`: `english` is the text without doubled braces.
 #[doc(hidden)]
 #[must_use]
@@ -75,7 +102,10 @@ pub fn text(key: &'static str, english: &'static str) -> &'static str {
 #[doc(hidden)]
 #[must_use]
 pub fn fill(key: &str, values: &[(&str, String)]) -> String {
-    let text = texts(current()).get(key).copied().unwrap_or(key);
+    filled(texts(current()).get(key).copied().unwrap_or(key), values)
+}
+
+fn filled(text: &str, values: &[(&str, String)]) -> String {
     let mut out = String::with_capacity(text.len() + 32);
     let mut unnamed = 0;
     let mut rest = text;
@@ -158,6 +188,16 @@ mod tests {
     }
 
     #[test]
+    fn a_translation_shows_single_braces() {
+        for language in Language::ALL {
+            with(language, || {
+                let text = tr!("It must be a JSON object, like {{\"mcpServers\": {{…}}}}.");
+                assert!(text.contains(r#"{"mcpServers": {…}}"#), "{text}");
+            });
+        }
+    }
+
+    #[test]
     fn a_text_without_a_translation_stays_english() {
         with(Language::Spanish, || {
             let name = "Sculta";
@@ -178,6 +218,14 @@ mod tests {
             super::values("{b:.0} {} {{x}} {a} {}"),
             ["0", "1", "a", "b"]
         );
+    }
+
+    #[test]
+    fn a_translation_leads_back_to_its_english() {
+        with(Language::Spanish, || {
+            assert_eq!(english("Descargar"), Some("Download"));
+            assert_eq!(english("no such text"), None);
+        });
     }
 
     #[test]

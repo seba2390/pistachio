@@ -4,11 +4,12 @@
 
 use gpui_kit::component::button::{Button, ButtonVariants as _};
 use gpui_kit::component::input::{InputEvent, InputState};
-use gpui_kit::component::{ActiveTheme as _, h_flex, v_flex};
+use gpui_kit::component::{ActiveTheme as _, v_flex};
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
 use i18n::tr;
 use remote::{HostId, SavedHost, Target};
+use widgets::{Sided as _, h_flex};
 
 use super::host_form::{ConfigEntry, HostFields, HostForm, field};
 use crate::app::config::AppConfig;
@@ -210,7 +211,7 @@ impl Render for EditHost {
             .child(form.fields.render(cx))
             .child(field(tr!("Command that starts pi"), &form.pi_command, cx))
             .child(
-                h_flex().justify_end().pt_1().child(
+                h_flex().justify_to_end().pt_1().child(
                     Button::new("save-host")
                         .primary()
                         .label(tr!("Save"))

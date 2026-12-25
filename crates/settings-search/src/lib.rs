@@ -435,17 +435,36 @@ fn split(text: &str) -> Vec<String> {
         .collect()
 }
 
-/// Where the words of `text` are: runs of letters and digits.
+/// Where the words of `text` are: runs of letters and digits. Chinese and Japanese don't put
+/// spaces between words, so there each character is one.
 fn ranges(text: &str) -> impl Iterator<Item = Range<usize>> {
     let mut rest = 0;
     std::iter::from_fn(move || {
         let start = rest + text[rest..].find(char::is_alphanumeric)?;
-        let end = text[start..]
-            .find(|c: char| !c.is_alphanumeric())
-            .map_or(text.len(), |length| start + length);
+        let first = text[start..].chars().next()?;
+        let end = if stands_alone(first) {
+            start + first.len_utf8()
+        } else {
+            text[start..]
+                .find(|c: char| stands_alone(c) || !(c.is_alphanumeric() || joins(c)))
+                .map_or(text.len(), |length| start + length)
+        };
         rest = end;
         Some(start..end)
     })
+}
+
+/// Kana and Chinese characters.
+const fn stands_alone(c: char) -> bool {
+    matches!(c, '\u{3041}'..='\u{30ff}' | '\u{3400}'..='\u{4dbf}' | '\u{4e00}'..='\u{9fff}')
+}
+
+/// Signs inside Hindi and Bengali words that aren't letters: nukta, virama and the joiners.
+const fn joins(c: char) -> bool {
+    matches!(
+        c,
+        '\u{93c}' | '\u{94d}' | '\u{9bc}' | '\u{9cd}' | '\u{200c}' | '\u{200d}'
+    )
 }
 
 /// The parts of `text` that `words` (of [`Found`]) match: to show in color.
@@ -495,6 +514,18 @@ fn one_typo_apart(a: &str, b: &str) -> bool {
 mod tests {
     use super::*;
     use pretty_assertions::assert_eq;
+
+    #[test]
+    fn words_end_where_each_script_ends_them() {
+        let words =
+            |text: &'static str| -> Vec<&str> { ranges(text).map(|range| &text[range]).collect() };
+        assert_eq!(words("Sign in, now"), ["Sign", "in", "now"]);
+        // No spaces between the words: each character counts, so any part is found.
+        assert_eq!(words("言語 GPU設定"), ["言", "語", "GPU", "設", "定"]);
+        // Signs inside a word don't end it.
+        assert_eq!(words("हिन्दी भाषा"), ["हिन्दी", "भाषा"]);
+        assert_eq!(words("বাংলা অ্যাপ"), ["বাংলা", "অ্যাপ"]);
+    }
 
     fn entry(
         page: &str,

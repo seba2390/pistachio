@@ -21,20 +21,22 @@ mod typing;
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant, SystemTime};
+use widgets::h_flex;
 
 use gpui_kit::component::button::Button;
 use gpui_kit::component::input::{Input, InputEvent, InputState};
-use gpui_kit::component::{ActiveTheme as _, Icon, IconName, Sizable as _, h_flex, v_flex};
+use gpui_kit::component::{ActiveTheme as _, Icon, IconName, Sizable as _, v_flex};
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
 use pi_sessions::{Mode, SessionSummary};
 use remote::HostId;
 
 use crate::app::config::{AppConfig, RECENT_FOLDERS, RecentFolders};
+use crate::app::settings::AppSettings;
 use crate::app::ui_state::UiState;
 use widgets::QuietButton as _;
 use widgets::theme::palette;
-use widgets::{AppIcon, TOP_BAR_HEIGHT, TRAFFIC_LIGHT_INSET, WindowDrag};
+use widgets::{AppIcon, TOP_BAR_HEIGHT, WindowDrag};
 
 use render::search_placeholder;
 
@@ -205,6 +207,15 @@ impl Sidebar {
             cx.observe_global::<crate::projects::google::Google>(|_, cx| cx.notify()),
         ];
         let mut subscriptions = subscriptions;
+        // The language may be another.
+        subscriptions.push(
+            cx.observe_global_in::<AppSettings>(window, |this, window, cx| {
+                let placeholder = search_placeholder(this.mode, this.projects_tab);
+                this.filter.update(cx, |filter, cx| {
+                    filter.set_placeholder(placeholder, window, cx);
+                });
+            }),
+        );
         if let Some(names) = crate::naming::names(cx) {
             subscriptions.push(cx.subscribe(
                 &names,

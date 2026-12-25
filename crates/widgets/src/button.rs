@@ -1,7 +1,8 @@
 //! The app's standard button styles.
 
+use crate::h_flex;
 use gpui_kit::component::button::{Button, ButtonCustomVariant, ButtonVariants as _};
-use gpui_kit::component::{ActiveTheme as _, Icon, h_flex};
+use gpui_kit::component::{ActiveTheme as _, Icon};
 use gpui_kit::{App, Div, Hsla, Styled as _, black, px, white};
 
 /// The buttons of a form or a group of settings, centered below it.

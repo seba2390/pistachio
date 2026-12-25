@@ -3,6 +3,7 @@
 
 use super::*;
 use i18n::{mark, tr};
+use widgets::Sided as _;
 
 /// The "Projects" label above the projects, with "+" (new project).
 /// A project's header: chevron, icon, name, how many conversations it has; on hover a new
@@ -51,9 +52,9 @@ pub(in crate::sidebar) fn project_row(
         .absolute()
         .top_0()
         .bottom_0()
-        .right_1()
+        .inset_end(rems(0.25))
         .items_center()
-        .pl_2()
+        .ps_2()
         .bg(hover_bg)
         .opacity(0.)
         .group_hover("project-row", |style| style.opacity(1.))
@@ -103,8 +104,8 @@ pub(in crate::sidebar) fn project_row(
         .h(px(30.))
         .mt_1()
         .gap_1p5()
-        .pl_2()
-        .pr_2()
+        .ps_2()
+        .pe_2()
         .rounded_md()
         .cursor_pointer()
         .hover(|style| style.bg(hover_bg))
@@ -113,7 +114,7 @@ pub(in crate::sidebar) fn project_row(
             Icon::new(if open {
                 IconName::ChevronDown
             } else {
-                IconName::ChevronRight
+                widgets::chevron_on()
             })
             .xsmall()
             .text_color(muted),
@@ -176,8 +177,8 @@ pub(in crate::sidebar) fn sync_problem_row(
     let fix = problem.fix;
     h_flex()
         .w_full()
-        .pl(px(30.))
-        .pr_1()
+        .ps(px(30.))
+        .pe_1()
         .py_0p5()
         .gap_1p5()
         .items_center()
@@ -272,8 +273,8 @@ pub(in crate::sidebar) fn members_row(
         .w_full()
         .h(px(ROW_HEIGHT))
         .gap_1()
-        .pl(px(30.))
-        .pr_2()
+        .ps(px(30.))
+        .pe_2()
         .children(faces)
         .child(
             div()
@@ -371,7 +372,7 @@ pub(in crate::sidebar) fn project_profile_row(
                 .absolute()
                 .top_0()
                 .bottom_0()
-                .right_1()
+                .inset_end(rems(0.25))
                 .items_center()
                 .opacity(0.)
                 .group_hover("project-profile", |style| style.opacity(1.))
@@ -430,8 +431,8 @@ pub(in crate::sidebar) fn files_row(
         .w_full()
         .h(px(ROW_HEIGHT))
         .gap_1p5()
-        .pl(px(30.))
-        .pr_2()
+        .ps(px(30.))
+        .pe_2()
         .rounded_md()
         .cursor_pointer()
         .hover(|style| style.bg(hover_bg))
@@ -440,7 +441,7 @@ pub(in crate::sidebar) fn files_row(
             Icon::new(if open {
                 IconName::ChevronDown
             } else {
-                IconName::ChevronRight
+                widgets::chevron_on()
             })
             .xsmall()
             .text_color(muted),
@@ -467,9 +468,9 @@ pub(in crate::sidebar) fn files_row(
                 .absolute()
                 .top_0()
                 .bottom_0()
-                .right_1()
+                .inset_end(rems(0.25))
                 .items_center()
-                .pl_2()
+                .ps_2()
                 .bg(hover_bg)
                 .opacity(0.)
                 .group_hover("files-row", |style| style.opacity(1.))
@@ -527,8 +528,8 @@ pub(in crate::sidebar) fn their_session_row(
         .w_full()
         .h(px(ROW_HEIGHT))
         .gap_2()
-        .pl(px(30.))
-        .pr_2()
+        .ps(px(30.))
+        .pe_2()
         .rounded_md()
         .cursor_pointer()
         .when(active, |this| this.bg(active_bg))

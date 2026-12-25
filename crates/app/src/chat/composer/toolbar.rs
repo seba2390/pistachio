@@ -1,7 +1,9 @@
 //! The toolbar under the message box: folder, web search, sandbox, model, thinking, context.
 
 use super::*;
+use crate::models::thinking_notes::{ThinkingNotes, level_name};
 use i18n::tr;
+use widgets::Sided as _;
 
 impl Composer {
     pub(super) fn render_toolbar(&self, cx: &mut Context<Self>) -> AnyElement {
@@ -220,7 +222,7 @@ impl Composer {
                     .relative()
                     .top(px(-1.5))
                     .w(rems(4.5))
-                    .pl_2()
+                    .ps_2()
                     .whitespace_nowrap()
                     .text_sm()
                     .text_color(cx.theme().muted_foreground)
@@ -716,15 +718,15 @@ impl Composer {
         let current = session.thinking_level();
         let reasoning = session.model().is_some_and(|model| model.reasoning);
         // A model that thinks anyway: its "off" is its lowest effort, and says so.
-        let off_thinks = session.model().is_some_and(|model| {
-            crate::models::thinking_notes::ThinkingNotes::off_thinks(cx, &model.provider, &model.id)
-        });
+        let off_thinks = session
+            .model()
+            .is_some_and(|model| ThinkingNotes::off_thinks(cx, &model.provider, &model.id));
         let name = move |level: Option<pi_rpc::protocol::ThinkingLevel>| match level {
             None | Some(pi_rpc::protocol::ThinkingLevel::Off) if off_thinks => {
-                tr!("lowest").to_owned()
+                level_name("lowest").to_owned()
             }
-            None => tr!("off").to_owned(),
-            Some(level) => i18n::of(&level.to_string()).to_owned(),
+            None => level_name("off").to_owned(),
+            Some(level) => level_name(level.as_str()).to_owned(),
         };
         let handle = self.session.clone();
         let picker = Button::new(menu_id("thinking-picker", &(&levels, current)))
@@ -926,12 +928,18 @@ fn effort_stops(effort: Effort, cx: &App) -> Div {
     const LINE: f32 = 3.;
     let colors = palette(cx);
     let rest = cx.theme().muted_foreground.opacity(0.45);
-    let line =
-        |width: f32, color: Hsla| div().absolute().left_0().w(px(width)).h(px(LINE)).bg(color);
+    let line = |width: f32, color: Hsla| {
+        div()
+            .absolute()
+            .inset_start(px(0.))
+            .w(px(width))
+            .h(px(LINE))
+            .bg(color)
+    };
     let dots = Effort::ALL.map(|level| {
         div()
             .absolute()
-            .left(px(EFFORT_STOP * effort_value(level) - DOT / 2.))
+            .inset_start(px(EFFORT_STOP * effort_value(level) - DOT / 2.))
             .size(px(DOT))
             .rounded_full()
             .map(|dot| {

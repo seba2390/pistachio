@@ -3,6 +3,7 @@
 
 use super::*;
 use i18n::tr;
+use widgets::Sided as _;
 
 /// Rows a list shows; below them half of the next one fades out, and the list scrolls.
 const LIST_ROWS_SHOWN: usize = 3;
@@ -38,8 +39,8 @@ pub(super) fn list_card(
             .w_full()
             .h(px(LIST_ROW))
             .flex_none()
-            .pl_3()
-            .pr_4()
+            .ps_3()
+            .pe_4()
             .overflow_hidden()
             .when(index + 1 < count, |this| {
                 this.border_b_1().border_color(separator)
@@ -52,7 +53,7 @@ pub(super) fn list_card(
             .absolute()
             .top(px(6.))
             .bottom(px(6.))
-            .right(px(4.))
+            .inset_end(px(4.))
             .w(px(3.))
             .rounded_full()
             .bg(theme.border.opacity(0.35))

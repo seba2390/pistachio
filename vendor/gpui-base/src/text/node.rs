@@ -16,7 +16,7 @@ use gpui::{
 use markdown::mdast;
 
 use crate::{
-    GlobalState, ScrollableMask, Scrollbar, StyledExt, h_flex,
+    GlobalState, LogicalStyledExt as _, ScrollableMask, Scrollbar, StyledExt, h_flex,
     scrollable_mask::horizontal_scroll_area,
     text::{
         CodeBlockActionsFn, CodeBlockHighlighterFn, Link, LinkClickHandlerFn, LinkFn,
@@ -3943,14 +3943,24 @@ impl BlockNode {
         style: &TextViewStyle,
         line_height: Pixels,
         indent: Pixels,
+        cx: &App,
     ) -> Div {
+        // Pistachio: lists, tables and quotes start on the right in a right-to-left language.
         h_flex()
+            .flex_row_dir(cx)
             .w_full()
             .min_w_0()
             .relative()
             .items_start()
             .content_start()
             .when(!options.todo && checked.is_none(), |this| {
+                let prefix =
+                    list_item_prefix(ix, options.list_start, options.ordered, options.depth);
+                let mut marker = prefix.trim_end().to_string();
+                // Pistachio: in a right-to-left interface the dot is on a number's left.
+                if options.ordered && crate::LayoutDirection::global(cx).is_rtl() {
+                    marker.insert(0, '\u{200F}');
+                }
                 // The marker hangs in an indent column, right-aligned against
                 // the text like an outside list marker, and steps back in
                 // color so the item text leads.
@@ -3958,20 +3968,11 @@ impl BlockNode {
                     div()
                         .flex_none()
                         .min_w(indent)
-                        .pr(indent * 0.3)
-                        .text_right()
+                        .pe(indent * 0.3, cx)
+                        .text_end(cx)
                         .text_color(style.muted_foreground())
                         .refine_style(style.list_style())
-                        .child(
-                            list_item_prefix(
-                                ix,
-                                options.list_start,
-                                options.ordered,
-                                options.depth,
-                            )
-                            .trim_end()
-                            .to_string(),
-                        ),
+                        .child(marker),
                 )
             })
             .when_some(checked, |this, checked| {
@@ -3984,7 +3985,7 @@ impl BlockNode {
                 this.child(
                     div()
                         .flex()
-                        .mr_2()
+                        .me(rems(0.5), cx)
                         .h(line_height)
                         .flex_none()
                         .items_center()
@@ -4111,7 +4112,7 @@ impl BlockNode {
                                                 div().child(preceding_row).child(
                                                     div()
                                                         .w_full()
-                                                        .pl(indent)
+                                                        .ps(indent, cx)
                                                         .overflow_hidden()
                                                         .child(text),
                                                 ),
@@ -4128,7 +4129,7 @@ impl BlockNode {
                                             div()
                                                 .w_full()
                                                 .min_w_0()
-                                                .pl(indent)
+                                                .ps(indent, cx)
                                                 .overflow_hidden()
                                                 .child(text),
                                         );
@@ -4144,10 +4145,11 @@ impl BlockNode {
                                         &node_cx.style,
                                         window.line_height(),
                                         indent,
+                                        cx,
                                     ));
                                 }
                                 BlockNode::List { .. } => {
-                                    items.push(div().ml(indent).child(child.render_block(
+                                    items.push(div().ms(indent, cx).child(child.render_block(
                                         NodeRenderOptions {
                                             depth: options.depth + 1,
                                             todo: checked.is_some(),
@@ -4189,6 +4191,7 @@ impl BlockNode {
                                             &node_cx.style,
                                             window.line_height(),
                                             indent,
+                                            cx,
                                         ));
                                     } else {
                                         // Indent continuation blocks to align with a
@@ -4198,7 +4201,7 @@ impl BlockNode {
                                             div()
                                                 .w_full()
                                                 .min_w_0()
-                                                .pl(indent)
+                                                .ps(indent, cx)
                                                 .overflow_hidden()
                                                 .child(block),
                                         );
@@ -4511,7 +4514,7 @@ impl BlockNode {
                 if trail > 0. || !is_last_col {
                     cells.push(
                         slack(trail)
-                            .when(!is_last_col, |this| this.border_r_1())
+                            .when(!is_last_col, |this| this.border_e(px(1.), cx))
                             .into_any_element(),
                     );
                 }
@@ -4524,8 +4527,7 @@ impl BlockNode {
                     .w_full()
                     .when(row_ix < row_count - 1, |this| this.border_b_1())
                     .border_color(style.border())
-                    .flex()
-                    .flex_row()
+                    .flex_row_dir(cx)
                     // The first row is the header, as everywhere else that
                     // reads a table (`table_data`, `to_markdown`). The
                     // refinement comes last so it can override the defaults.
@@ -4649,9 +4651,9 @@ impl BlockNode {
                 div()
                     .w_full()
                     .text_color(node_cx.style.muted_foreground())
-                    .border_l_2()
+                    .border_s(px(2.), cx)
                     .border_color(node_cx.style.border())
-                    .pl(body_font_size(node_cx, window) * 0.9)
+                    .ps(body_font_size(node_cx, window) * 0.9, cx)
                     .refine_style(node_cx.style.blockquote_style())
                     // Nested tables measure while rendering, before this div applies its text style.
                     .children({

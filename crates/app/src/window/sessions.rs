@@ -2,6 +2,7 @@
 
 use super::*;
 use i18n::tr;
+use widgets::Sided as _;
 
 impl MainWindow {
     pub(crate) fn confirm_delete(
@@ -263,7 +264,7 @@ impl MainWindow {
                 .footer(
                     h_flex()
                         .w_full()
-                        .justify_end()
+                        .justify_to_end()
                         .gap_2()
                         .child(
                             Button::new("rename-cancel")

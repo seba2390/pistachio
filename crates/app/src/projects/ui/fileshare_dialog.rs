@@ -4,10 +4,11 @@
 
 use i18n::tr;
 use std::rc::Rc;
+use widgets::h_flex;
 
 use gpui_kit::component::button::Button;
 use gpui_kit::component::input::{Input, InputState};
-use gpui_kit::component::{ActiveTheme as _, IconName, Sizable as _, h_flex, v_flex};
+use gpui_kit::component::{ActiveTheme as _, Sizable as _, v_flex};
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
 use remote::fileshare::{FileshareSettings, FileshareStatus};
@@ -384,7 +385,7 @@ impl FileshareDialog {
                 Button::new("fileshare-back")
                     .quiet(cx)
                     .small()
-                    .icon(IconName::ArrowLeft)
+                    .icon(widgets::arrow_back())
                     .accessibility_label(tr!("Back"))
                     .on_click(cx.listener(|this, _, _, cx| this.back(cx))),
             )

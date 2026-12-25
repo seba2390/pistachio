@@ -3,12 +3,13 @@
 
 use gpui_kit::component::button::Button;
 use gpui_kit::component::menu::{DropdownMenu as _, PopupMenuItem};
-use gpui_kit::component::{ActiveTheme as _, Icon, IconName, Sizable as _, h_flex, v_flex};
+use gpui_kit::component::{ActiveTheme as _, Icon, Sizable as _, v_flex};
 use gpui_kit::*;
 use i18n::tr;
 use pi_config::ProviderInfo;
 use pi_config::providers::{BEST_KNOWN, BUILT_IN, SERVICES};
 use pi_config::server;
+use widgets::h_flex;
 
 use super::{ModelsDialog, Screen, card, label};
 use widgets::{AppIcon, FadingText, QuietButton as _, light};
@@ -122,7 +123,7 @@ impl ModelsDialog {
                                     .text_color(muted)
                                     .child(FadingText::new(detail)),
                             )
-                            .child(Icon::new(IconName::ChevronRight).xsmall().text_color(muted)),
+                            .child(Icon::new(widgets::chevron_on()).xsmall().text_color(muted)),
                     )
                     .on_click(cx.listener(move |this, _, window, cx| {
                         this.back_to = Back::Start;
@@ -230,7 +231,7 @@ fn choice(
                                 .child(FadingText::new(detail)),
                         ),
                 )
-                .child(Icon::new(IconName::ChevronRight).small().text_color(muted)),
+                .child(Icon::new(widgets::chevron_on()).small().text_color(muted)),
         )
 }
 

@@ -2,8 +2,8 @@
 
 What the agent can do on this computer in Code sessions. Sessions on SSH hosts run there,
 outside this sandbox. Chats can't reach your files at all: their only tools are web search,
-Python in a sealed interpreter and, when you switch it on, [image generation](image-generation.md),
-which saves pictures only to Pistachio's own folder.
+Python in a sealed interpreter and, when you switch them on, [image generation](image-generation.md),
+which saves pictures only to Pistachio's own folder, and online [MCP servers](mcp-servers.md).
 
 The settings are saved in `~/.pi/agent/pistachio/sandbox/settings.json` and read by every
 command, so changes apply from the next command, also in running sessions.

@@ -3,6 +3,7 @@
 use i18n::tr;
 use std::ops::RangeInclusive;
 use std::rc::Rc;
+use widgets::{Sided as _, h_flex};
 
 use deepsearch::config::{Check, Config as WebConfig};
 use deepsearch::effort::{DeepBudget, Effort};
@@ -10,7 +11,7 @@ use gpui_kit::component::button::Button;
 use gpui_kit::component::setting::{SettingField, SettingGroup, SettingItem};
 use gpui_kit::component::slider::{Slider, SliderEvent, SliderState};
 use gpui_kit::component::tab::{Tab, TabBar};
-use gpui_kit::component::{ActiveTheme as _, Icon, IconName, Sizable as _, h_flex, v_flex};
+use gpui_kit::component::{ActiveTheme as _, Icon, IconName, Sizable as _, v_flex};
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
 
@@ -561,7 +562,7 @@ fn slider(
             div()
                 .w(rems(5.))
                 .text_sm()
-                .text_right()
+                .text_to_end()
                 .whitespace_nowrap()
                 .child((number.shown)(label)),
         )

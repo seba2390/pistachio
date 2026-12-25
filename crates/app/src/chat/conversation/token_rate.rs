@@ -6,9 +6,10 @@
 
 use i18n::tr;
 use std::time::{Duration, Instant};
+use widgets::h_flex;
 
+use gpui_kit::component::ActiveTheme as _;
 use gpui_kit::component::tooltip::Tooltip;
-use gpui_kit::component::{ActiveTheme as _, h_flex};
 use gpui_kit::*;
 use transcript::rate::{Accuracy, HISTORY_LEN, History, RateView};
 

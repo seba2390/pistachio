@@ -3,9 +3,11 @@
 use gpui_kit::component::button::Button;
 use gpui_kit::component::menu::{DropdownMenu as _, PopupMenuItem};
 use gpui_kit::component::setting::{RenderOptions, SettingField};
-use gpui_kit::component::{ActiveTheme as _, Icon, IconName, Sizable as _, h_flex};
+use gpui_kit::component::{ActiveTheme as _, Icon, IconName, Sizable as _};
+use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
 use i18n::{Language, tr};
+use widgets::h_flex;
 
 use crate::app::settings::AppSettings;
 
@@ -20,7 +22,11 @@ pub(super) fn field() -> SettingField<SharedString> {
             .outline()
             .with_size(options.size())
             .dropdown_menu_with_anchor(Anchor::TopRight, move |menu, _, _| {
-                let menu = menu.min_w(px(290.)).item(item(None, chosen)).separator();
+                let menu = menu
+                    .min_w(px(290.))
+                    .inset_separators()
+                    .item(item(None, chosen))
+                    .separator();
                 Language::ALL.into_iter().fold(menu, |menu, language| {
                     menu.item(item(Some(language), chosen))
                 })
@@ -41,7 +47,15 @@ fn item(language: Option<Language>, chosen: Option<Language>) -> PopupMenuItem {
                 Some(english) => format!("{name}, {english}"),
                 None => name.to_owned(),
             })
-            .w_full()
+            .flex_1()
+            // Out to the edges of the menu's own row, so the current one's color fills it.
+            .mx(rems(-0.5))
+            .px(px(10.))
+            .h(px(32.))
+            .rounded(px(6.))
+            .when(language == chosen, |this| {
+                this.bg(cx.theme().secondary_hover)
+            })
             .gap_2()
             .child(div().flex_1().child(name))
             .children(english.map(|english| {

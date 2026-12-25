@@ -2,6 +2,7 @@
 //! tool calls), notices, and per-turn "Worked for" summaries.
 
 use i18n::tr;
+use widgets::{Sided as _, h_flex};
 
 mod actions;
 mod assistant;
@@ -17,7 +18,7 @@ use std::time::Instant;
 
 use gpui_kit::component::button::{Button, ButtonCustomVariant, ButtonVariants as _};
 use gpui_kit::component::highlighter::HighlightTheme;
-use gpui_kit::component::{ActiveTheme as _, Icon, IconName, Sizable as _, h_flex, v_flex};
+use gpui_kit::component::{ActiveTheme as _, Icon, IconName, Sizable as _, v_flex};
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
 use transcript::explore::{Group, RowRole};
@@ -197,8 +198,8 @@ pub fn render_row(
                 .pb(bottom)
                 // The rail's line spans the row's padding, so consecutive rows join up.
                 .when(on_rail, |this| {
-                    this.pl(RAIL_INDENT)
-                        .border_l_1()
+                    this.ps(RAIL_INDENT)
+                        .border_s(px(1.))
                         .border_color(context.palette.subtle.opacity(0.35))
                 })
                 .child(content),
@@ -313,7 +314,7 @@ fn render_item(item: &TranscriptItem, cx: &RowContext<'_>, bubble: Hsla, app: &A
     match &item.kind {
         ItemKind::User(user) => v_flex()
             .w_full()
-            .items_end()
+            .items_at_end()
             .gap_1()
             .group("user-message")
             // Attached files and pictures, above the bubble; pictures open in the viewer.
@@ -322,7 +323,7 @@ fn render_item(item: &TranscriptItem, cx: &RowContext<'_>, bubble: Hsla, app: &A
                     h_flex()
                         .max_w(relative(0.85))
                         .flex_wrap()
-                        .justify_end()
+                        .justify_to_end()
                         .items_end()
                         .gap_1()
                         .children(files::pages(item.id.0, &user.files, app))
@@ -453,6 +454,7 @@ fn render_wake(wake: &WakeItem, cx: &RowContext<'_>) -> AnyElement {
                     .border_1()
                     .border_color(cx.border)
                     .font_family(cx.mono.clone())
+                    .text_left()
                     .text_xs()
                     .text_color(cx.muted)
                     .children(
@@ -487,6 +489,7 @@ fn render_bash(id: ItemId, bash: &BashItem, cx: &RowContext<'_>) -> AnyElement {
             h_flex()
                 .gap_2()
                 .font_family(cx.mono.clone())
+                .text_left()
                 .text_sm()
                 .child(div().text_color(cx.palette.accent).child("$"))
                 .child(div().text_color(cx.foreground).child(bash.command.clone()))
@@ -553,8 +556,8 @@ fn render_bash_running(since: Instant, cx: &RowContext<'_>) -> impl IntoElement 
 fn rail(content: impl IntoElement, cx: &RowContext<'_>) -> Div {
     div()
         .w_full()
-        .pl(RAIL_INDENT)
-        .border_l_1()
+        .ps(RAIL_INDENT)
+        .border_s(px(1.))
         .border_color(cx.palette.subtle.opacity(0.35))
         .child(content)
 }
@@ -604,7 +607,7 @@ fn chevron(expanded: bool) -> Icon {
     Icon::new(if expanded {
         IconName::ChevronDown
     } else {
-        IconName::ChevronRight
+        widgets::chevron_on()
     })
     .xsmall()
 }

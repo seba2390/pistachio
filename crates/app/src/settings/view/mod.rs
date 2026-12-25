@@ -3,6 +3,7 @@
 //! Tools and MCP servers. Every change is saved right away.
 
 use i18n::tr;
+use widgets::h_flex;
 
 mod general_page;
 mod pi_page;
@@ -18,9 +19,7 @@ use gpui_kit::component::input::{Input, InputEvent, InputState};
 use gpui_kit::component::setting::{
     SelectIndex, SettingField, SettingGroup, SettingItem, SettingPage, Settings,
 };
-use gpui_kit::component::{
-    ActiveTheme as _, Disableable as _, IconName, Sizable as _, h_flex, v_flex,
-};
+use gpui_kit::component::{ActiveTheme as _, Disableable as _, IconName, Sizable as _, v_flex};
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
 use pi_config::settings::THINKING_LEVELS;
@@ -116,21 +115,16 @@ impl SettingsView {
                 config.tavily.api_key.clone().unwrap_or_default(),
             )
         };
-        let key_input = |value: String, placeholder: &str, window: &mut Window, cx: &mut App| {
-            let placeholder = placeholder.to_owned();
+        let key_input = |value: String, window: &mut Window, cx: &mut App| {
             cx.new(|cx| {
                 InputState::new(window, cx)
                     .masked(true)
-                    .placeholder(placeholder)
                     .default_value(value)
             })
         };
-        let brave_key = key_input(brave, tr!("From BRAVE_API_KEY if empty"), window, cx);
-        let site_input = cx.new(|cx| {
-            InputState::new(window, cx)
-                .placeholder(tr!("github.com, or github.com/* with its subdomains"))
-        });
-        let tavily_key = key_input(tavily, tr!("From TAVILY_API_KEY if empty"), window, cx);
+        let brave_key = key_input(brave, window, cx);
+        let tavily_key = key_input(tavily, window, cx);
+        let site_input = cx.new(|cx| InputState::new(window, cx));
         let parsers = document_parsers(cx);
         parsers.update(cx, DocumentParsers::refresh);
         let imaging = crate::imaging::try_imaging(cx);
@@ -156,6 +150,10 @@ impl SettingsView {
                 }
             }),
             cx.observe(&crate::hosts::hosts(cx), |_, _, cx| cx.notify()),
+            // The language may be another.
+            cx.observe_global_in::<AppSettings>(window, |this, window, cx| {
+                this.set_placeholders(window, cx);
+            }),
             // The Google account row.
             cx.observe_global::<crate::projects::google::Google>(|_, cx| cx.notify()),
             // The chosen search service's field.
@@ -235,10 +233,25 @@ impl SettingsView {
             indicator_ticking: std::rc::Rc::default(),
             _subscriptions: subscriptions,
         };
+        this.set_placeholders(window, cx);
         this.probe_pi_version(cx);
         this.update_models();
         this.list_models(cx);
         this
+    }
+
+    /// The fields' hints, in the current language.
+    fn set_placeholders(&self, window: &mut Window, cx: &mut App) {
+        for (input, hint) in [
+            (&self.brave_key, tr!("From BRAVE_API_KEY if empty")),
+            (&self.tavily_key, tr!("From TAVILY_API_KEY if empty")),
+            (
+                &self.site_input,
+                tr!("github.com, or github.com/* with its subdomains"),
+            ),
+        ] {
+            input.update(cx, |input, cx| input.set_placeholder(hint, window, cx));
+        }
     }
 
     /// models.json was saved.

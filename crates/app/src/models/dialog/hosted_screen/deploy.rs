@@ -2,6 +2,7 @@
 //! of downloading and starting it.
 
 use super::*;
+use crate::models::thinking_notes::level_name;
 use i18n::tr;
 
 impl ModelsDialog {
@@ -439,7 +440,7 @@ impl ModelsDialog {
             Some(true) if levels.is_empty() => tr!("Not with {}", choice.engine.name),
             Some(true) if levels == ["off", "high"] => tr!("Yes · on or off").to_owned(),
             Some(true) => {
-                let levels: Vec<_> = levels.iter().map(|level| i18n::of(level)).collect();
+                let levels: Vec<_> = levels.iter().map(|level| level_name(level)).collect();
                 tr!("Yes · {}", levels.join(", "))
             }
             Some(false) => tr!("No").to_owned(),

@@ -2,6 +2,7 @@
 
 use super::*;
 use i18n::tr;
+use widgets::Sided as _;
 
 impl SkillsView {
     /// The skills of a library, its projects apart.
@@ -540,7 +541,7 @@ impl SkillsView {
                     v_flex()
                         .flex_1()
                         .min_w_0()
-                        .items_start()
+                        .items_at_start()
                         .child(title)
                         .child(
                             div()
@@ -867,6 +868,7 @@ impl Render for SkillsView {
         div()
             .relative()
             .flex()
+            .when(widgets::rtl(), Styled::flex_row_reverse)
             .size_full()
             .overflow_hidden()
             .bg(cx.theme().background)
@@ -888,7 +890,7 @@ impl Render for SkillsView {
                     .flex_grow(1. - open)
                     .min_w_0()
                     .h_full()
-                    .when(open > 0., |this| this.border_r_1().border_color(border))
+                    .when(open > 0., |this| this.border_e(px(1.)).border_color(border))
                     .child(if detail.is_some() {
                         self.render_list(cx)
                     } else {

@@ -4,9 +4,10 @@
 
 use gpui_kit::component::button::Button;
 use gpui_kit::component::setting::{SettingGroup, SettingItem, SettingPage};
-use gpui_kit::component::{ActiveTheme as _, Icon, IconName, Sizable as _, h_flex, v_flex};
+use gpui_kit::component::{ActiveTheme as _, Icon, IconName, Sizable as _, v_flex};
 use gpui_kit::*;
 use i18n::tr;
+use widgets::{Sided as _, h_flex};
 
 use super::view::{SettingsEvent, SettingsView};
 use crate::hosts::ui::SavedHostAction;
@@ -219,7 +220,7 @@ fn server_row(
                     v_flex()
                         .flex_1()
                         .min_w_0()
-                        .items_start()
+                        .items_at_start()
                         .child(FadingText::new(label.to_owned()))
                         .child(
                             div()
@@ -239,7 +240,7 @@ fn server_row(
                         .child(div().size(px(7.)).rounded_full().bg(color))
                         .child(state)
                 }))
-                .child(Icon::new(IconName::ChevronRight).text_color(muted).small()),
+                .child(Icon::new(widgets::chevron_on()).text_color(muted).small()),
         )
         .on_click(open)
         .into_any_element()

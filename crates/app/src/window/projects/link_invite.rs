@@ -6,10 +6,11 @@
 use i18n::{mark, tr};
 use std::cell::RefCell;
 use std::rc::Rc;
+use widgets::{Sided as _, h_flex};
 
 use gpui_kit::component::button::Button;
 use gpui_kit::component::input::{Input, InputEvent, InputState};
-use gpui_kit::component::{ActiveTheme as _, Disableable as _, Icon, h_flex, v_flex};
+use gpui_kit::component::{ActiveTheme as _, Disableable as _, Icon, v_flex};
 use gpui_kit::*;
 use projects::shared::Access;
 
@@ -160,8 +161,8 @@ impl MainWindow {
                     .child(
                         h_flex()
                             .gap_2()
-                            .pl_3()
-                            .pr_1()
+                            .ps_3()
+                            .pe_1()
                             .py_1()
                             .rounded_md()
                             .bg(well)
