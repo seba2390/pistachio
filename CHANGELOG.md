@@ -6,6 +6,8 @@ All notable changes to Pistachio are listed here. The format follows
 
 ## [Unreleased]
 
+## [0.8.8] - 2026-12-25
+
 ### Added
 
 - **The interface in eleven languages.** **Settings → General → Language** has English, Spanish,
@@ -1648,7 +1650,8 @@ chats, skills and model management. Changes since the last private build:
 - A corrupt `hosts.json` is kept as a backup.
 - A remembered terminal height can no longer squeeze out the chat.
 
-[Unreleased]: https://github.com/seba2390/pistachio/compare/v0.8.7...HEAD
+[Unreleased]: https://github.com/seba2390/pistachio/compare/v0.8.8...HEAD
+[0.8.8]: https://github.com/seba2390/pistachio/compare/v0.8.7...v0.8.8
 [0.8.7]: https://github.com/seba2390/pistachio/compare/v0.8.6...v0.8.7
 [0.8.6]: https://github.com/seba2390/pistachio/compare/v0.8.5...v0.8.6
 [0.8.5]: https://github.com/seba2390/pistachio/compare/v0.8.4...v0.8.5
