@@ -9,6 +9,8 @@
 //! ([`Projects::set_next`]), and the session takes the mark when it is made
 //! ([`Projects::take_next`]).
 
+use i18n::tr;
+
 pub mod file_servers;
 pub mod files;
 pub mod google;
@@ -113,11 +115,9 @@ impl Projects {
 
     /// Makes a project; its folder is written right away.
     pub fn create(cx: &mut App, name: &str) -> Result<Project, String> {
-        let store = cx
-            .default_global::<Self>()
-            .store
-            .clone()
-            .ok_or("pi's settings folder is unknown, so projects can't be saved.")?;
+        let store = cx.default_global::<Self>().store.clone().ok_or(tr!(
+            "pi's settings folder is unknown, so projects can't be saved."
+        ))?;
         let project = store.create(name).map_err(|error| error.to_string())?;
         cx.update_global::<Self, _>(|this, _| this.list.push(project.clone()));
         Ok(project)
@@ -204,7 +204,7 @@ impl Projects {
             .store
             .as_ref()
             .map(|store| store.folder(id))
-            .ok_or("pi's settings folder is unknown.")?;
+            .ok_or(tr!("pi's settings folder is unknown."))?;
         if folder.exists() {
             trash::delete(&folder).map_err(|error| error.to_string())?;
         }

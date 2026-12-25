@@ -4,6 +4,7 @@
 //! every [`FRESH`], or [`FRESH_OFFLINE`] while it could not be reached) and again right before a
 //! download is asked for. Windows are redrawn when the answer changes.
 
+use i18n::mark;
 use std::time::{Duration, Instant};
 
 use gpui_kit::{App, Global, Window};
@@ -16,10 +17,11 @@ const FRESH: Duration = Duration::from_secs(30);
 const FRESH_OFFLINE: Duration = Duration::from_secs(5);
 
 /// What a download offers instead while the internet cannot be reached.
-pub const OFFLINE_LABEL: &str = "No internet";
+pub const OFFLINE_LABEL: &str = mark!("No internet");
 /// Says why, and that clicking asks again.
-pub const OFFLINE_NOTE: &str =
-    "Pistachio can't reach the internet, so nothing can be downloaded. Click to check again.";
+pub const OFFLINE_NOTE: &str = mark!(
+    "Pistachio can't reach the internet, so nothing can be downloaded. Click to check again."
+);
 
 type Waiter = Box<dyn FnOnce(bool, &mut App)>;
 

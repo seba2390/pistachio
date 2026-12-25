@@ -3,6 +3,7 @@
 
 use super::markdown::literal_markdown;
 use super::*;
+use i18n::tr;
 
 impl ChatView {
     /// Rebuilds every row: the transcript was replaced (a fork or clone), not appended to.
@@ -120,7 +121,7 @@ impl ChatView {
                         .session
                         .read(cx)
                         .display_title()
-                        .unwrap_or_else(|| "A background chat".to_owned());
+                        .unwrap_or_else(|| tr!("A background chat").to_owned());
                     format!("{title}: {message}")
                 };
                 let notification = match kind {

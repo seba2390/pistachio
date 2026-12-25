@@ -2,6 +2,7 @@
 
 use super::web::web_status;
 use super::*;
+use i18n::tr;
 
 /// Extension statuses the composer shows, remembered with the conversation (see
 /// [`crate::pi::recall`]).
@@ -313,9 +314,9 @@ impl PiSession {
             .collect();
         let detail = lines[lines.len().saturating_sub(6)..].join("\n");
         if detail.is_empty() {
-            format!("pi stopped: {error}")
+            tr!("pi stopped: {error}")
         } else {
-            format!("pi stopped: {error}\n{detail}")
+            tr!("pi stopped: {error}\n{detail}")
         }
     }
 

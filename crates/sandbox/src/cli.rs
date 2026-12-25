@@ -24,6 +24,9 @@ use crate::backend::{self, Backend};
 use crate::policy::{Context, Policy};
 use crate::settings::{Network, Settings};
 
+/// The language the gate asks the user in: an [`i18n::Language::id`].
+pub const LANGUAGE_ENV: &str = "PISTACHIO_LANGUAGE";
+
 pub const FLAG: &str = "--sandbox-tool";
 pub(crate) const LANDLOCK_PROBE: &str = "landlock-probe";
 /// Inside bubblewrap with a limited network: `bridge <socket> <port> -- <program> <args…>`.
@@ -401,6 +404,12 @@ fn gate(dir: &Path, args: &[OsString]) -> i32 {
                 eprintln!("{FLAG} gate decide: not a request");
                 return 2;
             };
+            // What it asks is for the user, so it is in their language; what it refuses is for
+            // the model.
+            let language = std::env::var(LANGUAGE_ENV).ok();
+            if let Some(language) = language.as_deref().and_then(i18n::Language::from_id) {
+                i18n::set(language);
+            }
             let settings = Settings::load(dir);
             print_json(&crate::gate::decide(&request, &settings, home.as_deref()))
         }

@@ -6,6 +6,7 @@
 //! a pinch on the trackpad or ⌘ (or Ctrl) and the scroll wheel; a zoomed picture moves with a
 //! drag or two fingers. Edits apply to what is shown and saved, never to the file it came from.
 
+use i18n::tr;
 use std::cell::Cell;
 use std::io::Cursor;
 use std::rc::Rc;
@@ -315,7 +316,7 @@ impl ImageViewer {
             .get(self.current)
             .and_then(|picture| picture.name.clone())
             .map_or_else(
-                || "Picture".to_owned(),
+                || tr!("Picture").to_owned(),
                 |name| {
                     std::path::Path::new(&name)
                         .file_stem()
@@ -325,7 +326,7 @@ impl ImageViewer {
         let name = if untouched {
             format!("{stem}.{extension}")
         } else {
-            format!("{stem} edited.{extension}")
+            tr!("{stem} edited.{extension}")
         };
         let bytes = if untouched {
             original.map(|image| image.bytes.clone())
@@ -344,7 +345,7 @@ impl ImageViewer {
             })
         };
         let Some(bytes) = bytes else {
-            self.note = Some(Err("This picture can't be saved.".into()));
+            self.note = Some(Err(tr!("This picture can't be saved.").into()));
             cx.notify();
             return;
         };
@@ -359,7 +360,7 @@ impl ImageViewer {
             };
             let written = std::fs::write(&path, &bytes)
                 .map(|()| path.display().to_string())
-                .map_err(|error| format!("Could not save it: {error}"));
+                .map_err(|error| tr!("Could not save it: {error}"));
             let _ = this.update(cx, |this, cx| {
                 this.note = Some(written);
                 cx.notify();
@@ -459,7 +460,7 @@ impl ImageViewer {
             .pictures
             .get(self.current)
             .and_then(|picture| picture.name.clone())
-            .unwrap_or_else(|| "Picture".to_owned());
+            .unwrap_or_else(|| tr!("Picture").to_owned());
         #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)] // pixel counts
         let dimensions = self
             .shown
@@ -472,7 +473,7 @@ impl ImageViewer {
                     button(
                         "image-previous",
                         IconName::ChevronLeft,
-                        "Previous picture",
+                        tr!("Previous picture"),
                         cx,
                     )
                     .on_click(cx.listener(|this, _, _, cx| this.go(-1, cx))),
@@ -485,8 +486,13 @@ impl ImageViewer {
                         .child(format!("{} / {count}", self.current + 1)),
                 )
                 .child(
-                    button("image-next", IconName::ChevronRight, "Next picture", cx)
-                        .on_click(cx.listener(|this, _, _, cx| this.go(1, cx))),
+                    button(
+                        "image-next",
+                        IconName::ChevronRight,
+                        tr!("Next picture"),
+                        cx,
+                    )
+                    .on_click(cx.listener(|this, _, _, cx| this.go(1, cx))),
                 )
                 .child(separator())
             })
@@ -510,7 +516,7 @@ impl ImageViewer {
                 button(
                     "image-zoom-out",
                     IconName::Minus,
-                    widgets::keys("Zoom out (⌘ −)"),
+                    widgets::keys(tr!("Zoom out (⌘ −)")),
                     cx,
                 )
                 .disabled(!editable || scale <= STOPS[0])
@@ -522,7 +528,7 @@ impl ImageViewer {
                     .small()
                     .w(px(56.))
                     .label(format!("{:.0}%", scale * 100.))
-                    .tooltip(widgets::keys("Fit in the window (⌘ 0)"))
+                    .tooltip(widgets::keys(tr!("Fit in the window (⌘ 0)")))
                     .disabled(!editable)
                     .on_click(cx.listener(|this, _, _, cx| {
                         this.fit();
@@ -533,7 +539,7 @@ impl ImageViewer {
                 button(
                     "image-zoom-in",
                     IconName::Plus,
-                    widgets::keys("Zoom in (⌘ +)"),
+                    widgets::keys(tr!("Zoom in (⌘ +)")),
                     cx,
                 )
                 .disabled(!editable || scale >= MAX_SCALE)
@@ -544,26 +550,36 @@ impl ImageViewer {
                     .quiet(cx)
                     .small()
                     .label("1:1")
-                    .tooltip("Actual size (1)")
+                    .tooltip(tr!("Actual size (1)"))
                     .disabled(!editable)
                     .on_click(cx.listener(|this, _, _, cx| this.zoom_to(1., None, cx))),
             )
             .child(separator())
             .child(
-                button("image-rotate-left", AppIcon::RotateCcw, "Rotate left", cx)
-                    .disabled(!editable)
-                    .on_click(cx.listener(|this, _, _, cx| this.rotate(false, cx))),
+                button(
+                    "image-rotate-left",
+                    AppIcon::RotateCcw,
+                    tr!("Rotate left"),
+                    cx,
+                )
+                .disabled(!editable)
+                .on_click(cx.listener(|this, _, _, cx| this.rotate(false, cx))),
             )
             .child(
-                button("image-rotate-right", IconName::RotateCw, "Rotate right", cx)
-                    .disabled(!editable)
-                    .on_click(cx.listener(|this, _, _, cx| this.rotate(true, cx))),
+                button(
+                    "image-rotate-right",
+                    IconName::RotateCw,
+                    tr!("Rotate right"),
+                    cx,
+                )
+                .disabled(!editable)
+                .on_click(cx.listener(|this, _, _, cx| this.rotate(true, cx))),
             )
             .child(
                 button(
                     "image-crop",
                     AppIcon::Crop,
-                    "Crop: drag over the part to keep",
+                    tr!("Crop: drag over the part to keep"),
                     cx,
                 )
                 .selected(self.cropping)
@@ -575,7 +591,7 @@ impl ImageViewer {
                 })),
             )
             .child(
-                button("image-gray", AppIcon::Contrast, "Black and white", cx)
+                button("image-gray", AppIcon::Contrast, tr!("Black and white"), cx)
                     .selected(self.gray)
                     .disabled(!editable)
                     .on_click(cx.listener(|this, _, _, cx| {
@@ -585,7 +601,7 @@ impl ImageViewer {
                     })),
             )
             .child(
-                button("image-undo", IconName::Undo2, "Undo the changes", cx)
+                button("image-undo", IconName::Undo2, tr!("Undo the changes"), cx)
                     .disabled(!changed)
                     .on_click(cx.listener(|this, _, _, cx| this.undo(cx))),
             )
@@ -595,11 +611,11 @@ impl ImageViewer {
                     .small()
                     .outline()
                     .icon(AppIcon::Download)
-                    .label("Save to…")
+                    .label(tr!("Save to…"))
                     .tooltip(if changed {
-                        "Save the picture as shown"
+                        tr!("Save the picture as shown")
                     } else {
-                        "Save a copy of the picture"
+                        tr!("Save a copy of the picture")
                     })
                     .disabled(!editable)
                     .on_click(cx.listener(|this, _, _, cx| this.save(cx))),
@@ -668,7 +684,7 @@ impl ImageViewer {
                     .justify_center()
                     .text_sm()
                     .text_color(muted)
-                    .child("This picture can't be shown")
+                    .child(tr!("This picture can't be shown"))
                     .into_any_element(),
             })
             .when_some(self.selection, |this, selection| {
@@ -685,12 +701,12 @@ impl ImageViewer {
                 )
             })
             .when(self.cropping && self.selection.is_none(), |this| {
-                this.child(hint("Drag over the part of the picture to keep", cx))
+                this.child(hint(tr!("Drag over the part of the picture to keep"), cx))
             })
             .when_some(self.note.clone(), |this, note| {
                 this.child(hint(
                     &match note {
-                        Ok(path) => format!("Saved to {path}"),
+                        Ok(path) => tr!("Saved to {path}"),
                         Err(error) => error,
                     },
                     cx,

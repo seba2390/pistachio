@@ -2,6 +2,7 @@
 //! the device and the address, and what it offers.
 
 use super::*;
+use i18n::tr;
 
 impl ModelsDialog {
     pub(in crate::models::dialog) fn open_new_server(
@@ -206,7 +207,7 @@ impl ModelsDialog {
                 } = connection
                 else {
                     this.set_error(Some(
-                        format!("The new model does not answer at {url} yet.").into(),
+                        tr!("The new model does not answer at {url} yet.").into(),
                     ));
                     cx.notify();
                     return;

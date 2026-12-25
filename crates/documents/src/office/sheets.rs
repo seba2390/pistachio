@@ -1,5 +1,6 @@
 //! Spreadsheets.
 
+use i18n::mark;
 use std::io::Cursor;
 
 use calamine::{Cell, Data, DataRef, Ods, Range, Reader, Xls, XlsError, Xlsb, Xlsx};
@@ -73,11 +74,11 @@ fn gather<'a>(
 }
 
 fn damaged() -> String {
-    "it is damaged, or not what its name says".into()
+    mark!("it is damaged, or not what its name says").into()
 }
 
 fn protected() -> String {
-    "it is protected with a password".into()
+    mark!("it is protected with a password").into()
 }
 
 /// The sheets `names`, as `cells` reads one: at most so many cells, and the rows left out.
@@ -103,7 +104,7 @@ fn sheets(
     if written {
         Ok(out.finish())
     } else {
-        Err("there are no cells in it".into())
+        Err(mark!("there are no cells in it").into())
     }
 }
 

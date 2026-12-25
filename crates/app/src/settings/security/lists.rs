@@ -2,6 +2,7 @@
 //! remove them.
 
 use super::*;
+use i18n::tr;
 
 /// Rows a list shows; below them half of the next one fades out, and the list scrolls.
 const LIST_ROWS_SHOWN: usize = 3;
@@ -215,6 +216,6 @@ pub(super) fn remove_button(id: SharedString, what: String, cx: &App) -> Statefu
         .hover(move |style| style.bg(red.opacity(0.14)))
         .child(Icon::from(AppIcon::Trash).small().text_color(red))
         .tooltip(move |window, cx| {
-            component::tooltip::Tooltip::new(format!("Remove {what}")).build(window, cx)
+            component::tooltip::Tooltip::new(tr!("Remove {what}")).build(window, cx)
         })
 }

@@ -1,6 +1,7 @@
 //! The servers as Settings and the plug button show them: `mcp.json`, the built-in ones and what
 //! Pistachio keeps of each, put together.
 
+use i18n::tr;
 use serde_json::Value;
 
 use crate::catalog::{BUILT_IN, BuiltIn, Computer, Symbol, built_in, symbol};
@@ -48,9 +49,9 @@ impl Server {
     /// Where it is used, for the list: `Chat and Code`; nothing while it is off.
     pub fn used_in(&self) -> Option<&'static str> {
         match (self.chat, self.code) {
-            (true, true) => Some("Chat and Code"),
-            (true, false) => Some("Chat only"),
-            (false, true) => Some("Code only"),
+            (true, true) => Some(tr!("Chat and Code")),
+            (true, false) => Some(tr!("Chat only")),
+            (false, true) => Some(tr!("Code only")),
             (false, false) => None,
         }
     }

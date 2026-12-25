@@ -2,6 +2,7 @@
 //! Markdown as output. It has no network and a time limit, and it ends, with everything it
 //! started, when this process does.
 
+use i18n::mark;
 use std::collections::VecDeque;
 use std::fs;
 use std::io::{BufRead as _, BufReader};
@@ -17,7 +18,7 @@ use crate::install::Layout;
 const MAX_OUTPUT: u64 = 32 * 1024 * 1024;
 const LOG_LINES: usize = 20;
 /// Why a parser with models did not get its turn ([`turn`]).
-pub(crate) const BUSY: &str = "it is busy with other documents";
+pub(crate) const BUSY: &str = mark!("it is busy with other documents");
 /// What a run leaves behind when it is killed is deleted after this long at the latest.
 const LEFT_OVER: Duration = Duration::from_hours(24);
 
@@ -168,7 +169,7 @@ fn output(run: &Path) -> PathBuf {
 }
 
 fn command(layout: &Layout, parser: Parser, file: &Path, run: &Path) -> Result<Command, String> {
-    let script = script(parser).ok_or("it is not a separate program")?;
+    let script = script(parser).ok_or(mark!("it is not a separate program"))?;
     let home = run.join("home");
     fs::create_dir_all(&home).map_err(|e| format!("creating {}: {e}", home.display()))?;
     let mut command = platform::command(layout.python());
@@ -263,9 +264,9 @@ fn execute(
     }
     let size = fs::metadata(output).map_or(0, |meta| meta.len());
     if size > MAX_OUTPUT {
-        return Err("the text is too large".into());
+        return Err(mark!("the text is too large").into());
     }
-    let bytes = fs::read(output).map_err(|_| "it wrote no text")?;
+    let bytes = fs::read(output).map_err(|_| mark!("it wrote no text"))?;
     Ok(String::from_utf8_lossy(&bytes).into_owned())
 }
 

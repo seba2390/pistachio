@@ -10,6 +10,7 @@
 //! Each finished text block is parsed once ([`candidates`]); resolving its candidates against
 //! a new file list ([`FileIndex::resolve`]) is a few hash lookups.
 
+use i18n::tr;
 use std::collections::HashMap;
 use std::fmt::Write as _;
 use std::ops::Range;
@@ -350,8 +351,8 @@ impl MarkdownPlugin for FileLinkPlugin {
             line: link.line,
         };
         let tip = match link.line {
-            Some(line) => format!("Open {}:{line}", link.path),
-            None => format!("Open {}", link.path),
+            Some(line) => tr!("Open {}:{line}", link.path),
+            None => tr!("Open {}", link.path),
         };
         let id = ElementId::Name(
             format!(

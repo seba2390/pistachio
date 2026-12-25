@@ -8,6 +8,7 @@
 // The New project page and the invite dialog call these; they are being designed.
 #![allow(dead_code, reason = "the screens that use it are being designed")]
 
+use i18n::tr;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, OnceLock};
 
@@ -60,12 +61,12 @@ impl Fileshare {
                 let key = self
                     .key
                     .as_deref()
-                    .ok_or_else(|| "pi's settings folder is unknown".to_owned())?;
+                    .ok_or_else(|| tr!("pi's settings folder is unknown").to_owned())?;
                 let key = fileshare::client::load_or_create_key(key)
-                    .map_err(|error| format!("this computer's key: {error}"))?;
+                    .map_err(|error| tr!("this computer's key: {error}"))?;
                 Client::start(key)
                     .map(Arc::new)
-                    .map_err(|error| format!("starting file sharing: {error:#}"))
+                    .map_err(|error| tr!("starting file sharing: {error:#}"))
             })
             .clone()
             .map_err(|error| anyhow::anyhow!(error))
@@ -106,7 +107,7 @@ pub fn my_name(cx: &App) -> String {
                 .ok()
                 .filter(|value| !value.trim().is_empty())
         })
-        .unwrap_or_else(|| "Someone".to_owned())
+        .unwrap_or_else(|| tr!("Someone").to_owned())
 }
 
 /// A project on a file server as the [`Remote`] a sync round works with: ids are paths.
@@ -134,7 +135,7 @@ impl Remote for HostedRemote {
         };
         let entries = match self.call(&request) {
             Ok(Response::Entries { entries }) => entries,
-            Ok(other) => anyhow::bail!("the server answered something else: {other:?}"),
+            Ok(other) => anyhow::bail!("{}", tr!("the server answered something else: {other:?}")),
             // A folder not made yet is empty.
             Err(error) if code(&error) == Some(ErrorCode::NotFound) => Vec::new(),
             Err(error) => return Err(error),
@@ -217,7 +218,7 @@ pub fn sync_one(fileshare: &Fileshare, job: &Job<'_>) -> anyhow::Result<(Round, 
         .shared
         .hosted
         .as_ref()
-        .ok_or_else(|| anyhow::anyhow!("not on a device of one's own"))?;
+        .ok_or_else(|| anyhow::anyhow!("{}", tr!("not on a device of one's own")))?;
     let remote = HostedRemote {
         client: fileshare.client()?,
         host: hosted.host.clone(),
@@ -258,7 +259,7 @@ fn members(remote: &HostedRemote) -> anyhow::Result<Vec<Member>> {
         project: remote.project.clone(),
     })?
     else {
-        anyhow::bail!("the server didn't list the members");
+        anyhow::bail!("{}", tr!("the server didn't list the members"));
     };
     let mut out: Vec<Member> = members
         .into_iter()
@@ -336,7 +337,7 @@ pub fn install_on(
                         },
                     )
                     .map_err(|error| anyhow::anyhow!("{error}"))?;
-                let _ = steps_tx.try_send("Reaching file sharing".to_owned());
+                let _ = steps_tx.try_send(tr!("Reaching file sharing").to_owned());
                 drop(steps_tx);
                 wait_for(&client, &installed.id)?;
                 Ok::<_, anyhow::Error>(installed)
@@ -373,7 +374,7 @@ pub fn install_here(
                 let client = fileshare.client()?;
                 let program = fileshare::local::Program::this_app()?;
                 let base = fileshare::local::base_dir()
-                    .ok_or_else(|| anyhow::anyhow!("there is no home folder"))?;
+                    .ok_or_else(|| anyhow::anyhow!("{}", tr!("there is no home folder")))?;
                 let setup = fileshare::local::Setup {
                     folder: expand_home(&settings.folder),
                     autostart: Some(settings.autostart),
@@ -390,7 +391,7 @@ pub fn install_here(
                 result
                     .map(|id| Server {
                         host: id,
-                        device: "This device".to_owned(),
+                        device: tr!("This device").to_owned(),
                         ssh: None,
                     })
                     .map_err(|error| friendly(&error)),
@@ -494,7 +495,7 @@ fn wait_for(client: &Client, host: &str) -> anyhow::Result<()> {
         }
         std::thread::sleep(std::time::Duration::from_secs(2));
     }
-    Err(last.unwrap_or_else(|| anyhow::anyhow!("the server didn't answer")))
+    Err(last.unwrap_or_else(|| anyhow::anyhow!("{}", tr!("the server didn't answer"))))
 }
 
 /// Makes project `name` on `server`, the way [`crate::projects::shared::create`] does in Drive:
@@ -545,7 +546,7 @@ fn create_there(
         },
     )?
     else {
-        anyhow::bail!("the server didn't make the project");
+        anyhow::bail!("{}", tr!("the server didn't make the project"));
     };
     client.call(
         &server.host,
@@ -594,7 +595,10 @@ fn change(
         .and_then(|project| project.shared.as_ref())
         .and_then(|shared| shared.hosted.clone())
     else {
-        return done(Err("This project isn't on a device of yours.".into()), cx);
+        return done(
+            Err(tr!("This project isn't on a device of yours.").into()),
+            cx,
+        );
     };
     let fileshare = fileshare(cx);
     let id = id.to_owned();
@@ -656,7 +660,7 @@ pub fn invite_link(
             move |result, cx| {
                 let result = result.and_then(|response| match response {
                     Response::Invited { invite, secret } => Ok((invite.id, link(&host, &secret))),
-                    _ => Err("The device didn't make the invitation.".to_owned()),
+                    _ => Err(tr!("The device didn't make the invitation.").to_owned()),
                 });
                 if let Ok((invite, link)) = &result {
                     keep_link(cx, &id, invite, link);
@@ -825,16 +829,16 @@ pub fn join(cx: &mut App, link: Link) {
                     let name = existing.name.clone();
                     notify(
                         cx,
-                        Notification::info(format!("You are already in \u{201c}{name}\u{201d}.")),
+                        Notification::info(tr!("You are already in \u{201c}{name}\u{201d}.")),
                     );
                     return;
                 }
                 ask_to_join(cx, fileshare, link, project_name, owner_name);
             }
-            Ok(_) => notify(cx, Notification::error("That isn't an invitation.")),
+            Ok(_) => notify(cx, Notification::error(tr!("That isn't an invitation."))),
             Err(error) => notify(
                 cx,
-                Notification::error(format!("Couldn't join the project. {}", friendly(&error))),
+                Notification::error(tr!("Couldn't join the project. {}", friendly(&error))),
             ),
         });
     })
@@ -855,11 +859,11 @@ fn ask_to_join(
         return;
     };
     let owner = if owner_name.trim().is_empty() {
-        "Someone".to_owned()
+        tr!("Someone").to_owned()
     } else {
         owner_name
     };
-    let description = format!(
+    let description = tr!(
         "{owner} invited you. Its files are on {owner}'s device and download to this computer, \
          and what you add to it is shared with its members."
     );
@@ -867,10 +871,10 @@ fn ask_to_join(
         window.open_alert_dialog(cx, move |alert, _, _| {
             let (fileshare, link, name) = (fileshare.clone(), link.clone(), project_name.clone());
             alert
-                .title(format!("Join \u{201c}{project_name}\u{201d}?"))
+                .title(tr!("Join \u{201c}{project_name}\u{201d}?"))
                 .description(description.clone())
                 .confirm()
-                .ok_text("Join")
+                .ok_text(tr!("Join"))
                 .on_ok(move |_, _, cx| {
                     join_now(cx, fileshare.clone(), link.clone(), name.clone());
                     true
@@ -890,13 +894,13 @@ fn join_now(cx: &mut App, fileshare: Fileshare, link: Link, name: String) {
                 Ok(project) => {
                     Projects::set_shared(cx, &project.id, Some(shared));
                     crate::projects::shared::sync_all(cx);
-                    notify(cx, Notification::info(format!("You joined \"{name}\".")));
+                    notify(cx, Notification::info(tr!("You joined \"{name}\".")));
                 }
                 Err(error) => notify(cx, Notification::error(error)),
             },
             Err(error) => notify(
                 cx,
-                Notification::error(format!("Couldn't join the project. {}", friendly(&error))),
+                Notification::error(tr!("Couldn't join the project. {}", friendly(&error))),
             ),
         });
     })
@@ -914,7 +918,7 @@ fn redeem(fileshare: &Fileshare, link: &Link, name: &str) -> anyhow::Result<Shar
         },
     )?
     else {
-        anyhow::bail!("the device didn't let this computer in");
+        anyhow::bail!("{}", tr!("the device didn't let this computer in"));
     };
     let remote = HostedRemote {
         client: client.clone(),
@@ -946,9 +950,11 @@ fn redeem(fileshare: &Fileshare, link: &Link, name: &str) -> anyhow::Result<Shar
 /// Why a call to a file server failed, said plainly.
 pub fn friendly(error: &anyhow::Error) -> String {
     if fileshare::client::is_unreachable(error) {
-        return "The device with the project can't be reached. Is it on, and is its file \
+        return tr!(
+            "The device with the project can't be reached. Is it on, and is its file \
                 sharing running?"
-            .into();
+        )
+        .into();
     }
     match error
         .chain()
@@ -962,10 +968,10 @@ pub fn friendly(error: &anyhow::Error) -> String {
 /// Why a sync round of a project on a device of one's own failed, said plainly.
 pub fn sync_problem(error: &anyhow::Error) -> String {
     if fileshare::client::is_unreachable(error) {
-        return "Can't reach the device with this project. Pistachio keeps trying.".into();
+        return tr!("Can't reach the device with this project. Pistachio keeps trying.").into();
     }
     if code(error) == Some(ErrorCode::Forbidden) {
-        return "You are no longer in this project, or it was deleted.".into();
+        return tr!("You are no longer in this project, or it was deleted.").into();
     }
     friendly(error)
 }

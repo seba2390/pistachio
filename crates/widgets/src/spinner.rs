@@ -6,6 +6,7 @@
 //! spinners, a lap starts slowly at the top, whips round the bottom and slows again. Views
 //! showing an indicator repaint every [`FRAME`] while an agent works, and not otherwise.
 
+use i18n::tr;
 use std::sync::OnceLock;
 use std::time::{Duration, Instant};
 
@@ -64,15 +65,15 @@ impl IndicatorStyle {
 
     pub fn label(self) -> &'static str {
         match self {
-            Self::Pulse => "Pulse",
-            Self::Eased => "Orbiting dot",
-            Self::Comet => "Comet tail",
-            Self::Chase => "Two dots chasing",
-            Self::Atom => "Atom ring",
-            Self::Hops => "Half-turn hops",
-            Self::ShimmerComet => "Shimmer, glow and comet",
-            Self::ShimmerChase => "Shimmer, glow and chasing dots",
-            Self::ShimmerSpin => "Shimmer, glow and spinning π",
+            Self::Pulse => tr!("Pulse"),
+            Self::Eased => tr!("Orbiting dot"),
+            Self::Comet => tr!("Comet tail"),
+            Self::Chase => tr!("Two dots chasing"),
+            Self::Atom => tr!("Atom ring"),
+            Self::Hops => tr!("Half-turn hops"),
+            Self::ShimmerComet => tr!("Shimmer, glow and comet"),
+            Self::ShimmerChase => tr!("Shimmer, glow and chasing dots"),
+            Self::ShimmerSpin => tr!("Shimmer, glow and spinning π"),
         }
     }
 }

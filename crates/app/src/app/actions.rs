@@ -2,6 +2,7 @@
 
 use gpui_kit::component::input::{Copy, Cut, Paste, Redo, SelectAll, Undo};
 use gpui_kit::{Action, App, KeyBinding, Menu, MenuItem, OsAction, SystemMenuType, actions};
+use i18n::tr;
 
 actions!(
     pistachio,
@@ -93,16 +94,16 @@ impl OpenLogin {
     pub fn notice(&self) -> String {
         let command = if self.logout { "/logout" } else { "/login" };
         let first = match &self.provider {
-            Some(provider) => format!(
+            Some(provider) => tr!(
                 "pi runs {command} {provider} in the terminal. If it can't, run `pi` there and \
                  type {command}."
             ),
-            None => format!(
+            None => tr!(
                 "pi starts in the terminal: type {command} there (run `pi` first if you see a \
                  shell)."
             ),
         };
-        format!(
+        tr!(
             "{first} Then come back and use /reload, so this session's pi picks it up. Closing \
              the terminal brings back the one that was open before (ctrl+`)."
         )
@@ -192,58 +193,63 @@ pub fn install_menus(cx: &mut App) {
     INSTALLED.call_once(|| cx.set_menus(menus()));
 }
 
+/// The menu bar again, after the language changed.
+pub fn translate_menus(cx: &App) {
+    cx.set_menus(menus());
+}
+
 /// The native menu bar. On macOS the first menu is the app menu ("Pistachio"), so the app can be
 /// quit, hidden etc. like any other; shortcuts show next to the items automatically.
 fn menus() -> Vec<Menu> {
     vec![
         Menu::new("Pistachio").items([
-            MenuItem::action("Check for Updates…", CheckForUpdates),
+            MenuItem::action(tr!("Check for Updates…"), CheckForUpdates),
             MenuItem::separator(),
-            MenuItem::action("Settings…", OpenSettings),
+            MenuItem::action(tr!("Settings…"), OpenSettings),
             MenuItem::separator(),
-            MenuItem::os_submenu("Services", SystemMenuType::Services),
+            MenuItem::os_submenu(tr!("Services"), SystemMenuType::Services),
             MenuItem::separator(),
-            MenuItem::action("Hide Pistachio", Hide),
-            MenuItem::action("Hide Others", HideOthers),
-            MenuItem::action("Show All", ShowAll),
+            MenuItem::action(tr!("Hide Pistachio"), Hide),
+            MenuItem::action(tr!("Hide Others"), HideOthers),
+            MenuItem::action(tr!("Show All"), ShowAll),
             MenuItem::separator(),
-            MenuItem::action("Quit Pistachio", Quit),
+            MenuItem::action(tr!("Quit Pistachio"), Quit),
         ]),
-        Menu::new("File").items([
-            MenuItem::action("New Chat / Session", NewChat),
-            MenuItem::action("New Side Chat", OpenSideChat),
+        Menu::new(tr!("File")).items([
+            MenuItem::action(tr!("New Chat / Session"), NewChat),
+            MenuItem::action(tr!("New Side Chat"), OpenSideChat),
             MenuItem::separator(),
-            MenuItem::action("Close Window", CloseWindow),
+            MenuItem::action(tr!("Close Window"), CloseWindow),
         ]),
-        Menu::new("Edit").items([
-            MenuItem::os_action("Undo", Undo, OsAction::Undo),
-            MenuItem::os_action("Redo", Redo, OsAction::Redo),
+        Menu::new(tr!("Edit")).items([
+            MenuItem::os_action(tr!("Undo"), Undo, OsAction::Undo),
+            MenuItem::os_action(tr!("Redo"), Redo, OsAction::Redo),
             MenuItem::separator(),
-            MenuItem::os_action("Cut", Cut, OsAction::Cut),
-            MenuItem::os_action("Copy", Copy, OsAction::Copy),
-            MenuItem::os_action("Paste", Paste, OsAction::Paste),
-            MenuItem::os_action("Select All", SelectAll, OsAction::SelectAll),
+            MenuItem::os_action(tr!("Cut"), Cut, OsAction::Cut),
+            MenuItem::os_action(tr!("Copy"), Copy, OsAction::Copy),
+            MenuItem::os_action(tr!("Paste"), Paste, OsAction::Paste),
+            MenuItem::os_action(tr!("Select All"), SelectAll, OsAction::SelectAll),
             MenuItem::separator(),
-            MenuItem::action("Find in Chat", FindInChat),
+            MenuItem::action(tr!("Find in Chat"), FindInChat),
         ]),
-        Menu::new("View").items([
-            MenuItem::action("Chat", ShowChatMode),
-            MenuItem::action("Code", ShowCodeMode),
-            MenuItem::action("Projects", ShowProjects),
+        Menu::new(tr!("View")).items([
+            MenuItem::action(tr!("Chat"), ShowChatMode),
+            MenuItem::action(tr!("Code"), ShowCodeMode),
+            MenuItem::action(tr!("Projects"), ShowProjects),
             MenuItem::separator(),
-            MenuItem::action("Toggle Sidebar", ToggleSidebar),
-            MenuItem::action("Toggle Side Panel", ToggleRightPanel),
-            MenuItem::action("Changes", ShowDiff),
-            MenuItem::action("Files", ShowFiles),
-            MenuItem::action("Terminal", ToggleTerminal),
+            MenuItem::action(tr!("Toggle Sidebar"), ToggleSidebar),
+            MenuItem::action(tr!("Toggle Side Panel"), ToggleRightPanel),
+            MenuItem::action(tr!("Changes"), ShowDiff),
+            MenuItem::action(tr!("Files"), ShowFiles),
+            MenuItem::action(tr!("Terminal"), ToggleTerminal),
         ]),
-        Menu::new("Window").items([
-            MenuItem::action("Minimize", Minimize),
-            MenuItem::action("Zoom", Zoom),
+        Menu::new(tr!("Window")).items([
+            MenuItem::action(tr!("Minimize"), Minimize),
+            MenuItem::action(tr!("Zoom"), Zoom),
             MenuItem::separator(),
-            MenuItem::action("Focus Message Box", FocusComposer),
+            MenuItem::action(tr!("Focus Message Box"), FocusComposer),
         ]),
-        Menu::new("Help").items([MenuItem::action("Show Log File", ShowLogFile)]),
+        Menu::new(tr!("Help")).items([MenuItem::action(tr!("Show Log File"), ShowLogFile)]),
     ]
 }
 

@@ -1,6 +1,7 @@
 //! The built-in reader: the text of PDF files, page by page, and that of other documents
 //! ([`office`]).
 
+use i18n::mark;
 use std::fmt::Write as _;
 use std::sync::mpsc;
 use std::time::Duration;
@@ -24,7 +25,7 @@ pub fn read(bytes: Vec<u8>) -> Result<Vec<Vec<String>>, String> {
 pub fn read_other(kind: Kind, bytes: Vec<u8>) -> Result<String, String> {
     let text = in_time(move || office::read(kind, bytes))?;
     if text.trim().is_empty() {
-        return Err("there is no text in it".into());
+        return Err(mark!("there is no text in it").into());
     }
     Ok(text)
 }
@@ -42,7 +43,7 @@ fn in_time<T: Send + 'static>(
         .map_err(|error| error.to_string())?;
     match receiver.recv_timeout(TIMEOUT) {
         Ok(result) => result,
-        Err(_) => Err("it takes too long to read".into()),
+        Err(_) => Err(mark!("it takes too long to read").into()),
     }
 }
 

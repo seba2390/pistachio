@@ -1,6 +1,7 @@
 //! The startup model and thinking level in pi's `settings.json` on this computer, for the
 //! pi & models page.
 
+use i18n::tr;
 use std::path::{Path, PathBuf};
 
 use gpui_kit::*;
@@ -42,7 +43,7 @@ pub(crate) fn load_pi_startup(cx: &mut App) {
         Err(error) => PiStartupState {
             path: None,
             defaults: StartupDefaults::default(),
-            error: Some(format!("pi's {error}; fix the file to change these here.")),
+            error: Some(tr!("pi's {error}; fix the file to change these here.")),
         },
     };
     cx.set_global(state);

@@ -1,6 +1,7 @@
 //! The Google account shared projects use (see the `google` crate), kept as a global: signed
 //! in once, it stays signed in (its refresh token in `<app dir>/google/account.json`).
 
+use i18n::tr;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Duration;
@@ -254,7 +255,7 @@ impl Google {
             log::warn!("Google signed the account out: {error:#}");
             let this = cx.default_global::<Self>();
             this.session = None;
-            this.error = Some("Google signed you out. Sign in again to keep sharing.".into());
+            this.error = Some(tr!("Google signed you out. Sign in again to keep sharing.").into());
             if let Some(file) = &this.file {
                 let _ = file.remove();
             }

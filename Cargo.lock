@@ -2271,6 +2271,7 @@ version = "0.8.7"
 dependencies = [
  "documents",
  "html5ever 0.40.1",
+ "i18n",
  "markup5ever_rcdom 0.40.1+unofficial",
  "pretty_assertions",
  "searxng",
@@ -2504,6 +2505,7 @@ dependencies = [
  "encoding_rs",
  "hayro",
  "html5ever 0.40.1",
+ "i18n",
  "markup5ever_rcdom 0.40.1+unofficial",
  "pdf-extract",
  "platform",
@@ -3669,6 +3671,7 @@ dependencies = [
  "anyhow",
  "base64 0.23.1",
  "getrandom 0.4.3",
+ "i18n",
  "log",
  "pretty_assertions",
  "serde",
@@ -5123,6 +5126,25 @@ dependencies = [
 ]
 
 [[package]]
+name = "i18n"
+version = "0.8.7"
+dependencies = [
+ "i18n-macros",
+ "pretty_assertions",
+ "serde_json",
+ "sys-locale",
+]
+
+[[package]]
+name = "i18n-macros"
+version = "0.8.7"
+dependencies = [
+ "proc-macro2",
+ "quote",
+ "syn 2.0.119",
+]
+
+[[package]]
 name = "iana-time-zone"
 version = "0.1.65"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -5374,6 +5396,7 @@ name = "image-gen"
 version = "0.8.7"
 dependencies = [
  "fastrand",
+ "i18n",
  "local-models",
  "log",
  "platform",
@@ -6215,6 +6238,7 @@ name = "local-models"
 version = "0.8.7"
 dependencies = [
  "flate2",
+ "i18n",
  "platform",
  "pretty_assertions",
  "python-env",
@@ -6538,6 +6562,7 @@ dependencies = [
 name = "mcp-servers"
 version = "0.8.7"
 dependencies = [
+ "i18n",
  "pretty_assertions",
  "python-env",
  "serde_json",
@@ -8382,6 +8407,7 @@ dependencies = [
 name = "pi-config"
 version = "0.8.7"
 dependencies = [
+ "i18n",
  "pretty_assertions",
  "serde_json",
  "thiserror 2.0.21",
@@ -8392,6 +8418,7 @@ name = "pi-install"
 version = "0.8.7"
 dependencies = [
  "dirs 7.0.0",
+ "i18n",
  "log",
  "platform",
  "pretty_assertions",
@@ -8498,6 +8525,7 @@ dependencies = [
  "google",
  "gpui-kit",
  "gpui-pre-macos",
+ "i18n",
  "image",
  "image-gen",
  "imagesize 0.15.0",
@@ -10155,6 +10183,7 @@ dependencies = [
 name = "sandbox"
 version = "0.8.7"
 dependencies = [
+ "i18n",
  "landlock",
  "pretty_assertions",
  "serde",
@@ -10244,6 +10273,7 @@ checksum = "1c107b6f4780854c8b126e228ea8869f4d7b71260f962fefb57b996b8959ba6b"
 name = "searxng"
 version = "0.8.7"
 dependencies = [
+ "i18n",
  "platform",
  "pretty_assertions",
  "python-env",
@@ -11764,6 +11794,7 @@ dependencies = [
 name = "transcript"
 version = "0.8.7"
 dependencies = [
+ "i18n",
  "insta",
  "pi-rpc",
  "pi-sessions",
@@ -12220,6 +12251,7 @@ name = "updates"
 version = "0.8.7"
 dependencies = [
  "deepsearch",
+ "i18n",
  "log",
  "platform",
  "serde",
@@ -12999,6 +13031,7 @@ version = "0.8.7"
 dependencies = [
  "gpui-kit",
  "gpui-pre-sum-tree",
+ "i18n",
  "image",
  "log",
  "pretty_assertions",

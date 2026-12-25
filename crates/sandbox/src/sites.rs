@@ -8,6 +8,8 @@
 //!
 //! [`Network::Custom`]: crate::Network::Custom
 
+use i18n::tr;
+
 /// An allowed site, as it is saved: `host` or `host/*`.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Site {
@@ -50,10 +52,10 @@ pub struct Parsed {
 pub fn parse(input: &str) -> Result<Parsed, String> {
     let text = input.trim().to_ascii_lowercase();
     if text.is_empty() {
-        return Err("Type an address, like github.com or github.com/*".into());
+        return Err(tr!("Type an address, like github.com or github.com/*").into());
     }
     if text.contains(char::is_whitespace) {
-        return Err("An address has no spaces".into());
+        return Err(tr!("An address has no spaces").into());
     }
     let rest = match text.split_once("://") {
         Some((scheme, rest)) => {
@@ -62,16 +64,16 @@ pub fn parse(input: &str) -> Result<Parsed, String> {
                     || scheme.ends_with("tp")
                     || scheme.ends_with("tps")
                 {
-                    " (did you mean https://?)"
+                    tr!(" (did you mean https://?)")
                 } else {
                     ""
                 };
-                return Err(format!("\"{scheme}://\" is not a web address{hint}"));
+                return Err(tr!("\"{scheme}://\" is not a web address{hint}"));
             }
             rest
         }
         None if text.starts_with("http:") || text.starts_with("https:") => {
-            return Err("After http: or https: comes //".into());
+            return Err(tr!("After http: or https: comes //").into());
         }
         None => text.as_str(),
     };
@@ -88,7 +90,7 @@ pub fn parse(input: &str) -> Result<Parsed, String> {
         "" => {}
         "/*" | "*" => subdomains = true,
         page => {
-            note = Some(format!(
+            note = Some(tr!(
                 "Pages can't be told apart, so this allows all of {} (not only {page})",
                 authority.split(':').next().unwrap_or(authority)
             ));
@@ -98,12 +100,12 @@ pub fn parse(input: &str) -> Result<Parsed, String> {
     let host = match authority.rsplit_once(':') {
         Some((host, port)) if !port.is_empty() && port.chars().all(|c| c.is_ascii_digit()) => {
             if port.parse::<u16>().is_err() {
-                return Err(format!("{port} is not a port"));
+                return Err(tr!("{port} is not a port"));
             }
             host
         }
-        Some((_, "")) => return Err("A port comes after the colon".into()),
-        Some(_) => return Err("Only a port number can come after a colon".into()),
+        Some((_, "")) => return Err(tr!("A port comes after the colon").into()),
+        Some(_) => return Err(tr!("Only a port number can come after a colon").into()),
         None => authority,
     };
     let host = host.trim_end_matches('.');
@@ -120,35 +122,35 @@ pub fn parse(input: &str) -> Result<Parsed, String> {
 /// Whether `host` is a name a site can have, or says why not.
 fn check_host(host: &str) -> Result<(), String> {
     if host.is_empty() {
-        return Err("The address has no site name".into());
+        return Err(tr!("The address has no site name").into());
     }
     if host.parse::<std::net::Ipv4Addr>().is_ok() || host == "localhost" {
         return Ok(());
     }
     let labels: Vec<&str> = host.split('.').collect();
     if labels.len() < 2 {
-        return Err(format!("\"{host}\" needs a domain ending, like {host}.com"));
+        return Err(tr!("\"{host}\" needs a domain ending, like {host}.com"));
     }
     for label in &labels {
         if label.is_empty() {
-            return Err("Two dots in a row".into());
+            return Err(tr!("Two dots in a row").into());
         }
         if label.len() > 63 {
-            return Err("A part of the name is longer than 63 letters".into());
+            return Err(tr!("A part of the name is longer than 63 letters").into());
         }
         if let Some(bad) = label
             .chars()
             .find(|c| !(c.is_ascii_alphanumeric() || *c == '-'))
         {
-            return Err(format!("\"{bad}\" can't be in a site name"));
+            return Err(tr!("\"{bad}\" can't be in a site name"));
         }
         if label.starts_with('-') || label.ends_with('-') {
-            return Err("A part of the name can't start or end with -".into());
+            return Err(tr!("A part of the name can't start or end with -").into());
         }
     }
     let ending = labels[labels.len() - 1];
     if ending.len() < 2 || !ending.chars().all(|c| c.is_ascii_alphabetic()) {
-        return Err(format!("\".{ending}\" is not a domain ending"));
+        return Err(tr!("\".{ending}\" is not a domain ending"));
     }
     // `wwww.google.com`, `ww.google.com`: almost always a typo.
     if labels.len() > 2
@@ -157,7 +159,7 @@ fn check_host(host: &str) -> Result<(), String> {
         && labels[0].chars().all(|c| c == 'w')
     {
         let suggestion = format!("www.{}", labels[1..].join("."));
-        return Err(format!("Did you mean {suggestion}?"));
+        return Err(tr!("Did you mean {suggestion}?"));
     }
     Ok(())
 }

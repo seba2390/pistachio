@@ -1,5 +1,6 @@
 //! How much work deep search puts into a message.
 
+use i18n::tr;
 use serde::de::Error as _;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -36,25 +37,25 @@ impl Effort {
 
     pub fn label(self) -> &'static str {
         match self {
-            Self::Light => "Light",
-            Self::Standard => "Standard",
-            Self::Thorough => "Thorough",
-            Self::Max => "Max",
+            Self::Light => tr!("Light"),
+            Self::Standard => tr!("Standard"),
+            Self::Thorough => tr!("Thorough"),
+            Self::Max => tr!("Max"),
         }
     }
 
     /// What the user is told about it.
     pub fn summary(self) -> &'static str {
         match self {
-            Self::Light => "A quick pass over a few sources. Checks that links work.",
+            Self::Light => tr!("A quick pass over a few sources. Checks that links work."),
             Self::Standard => {
-                "Answers every part of the question. Checks links and the key claims."
+                tr!("Answers every part of the question. Checks links and the key claims.")
             }
             Self::Thorough => {
-                "Keeps researching until every part is backed. Checks links and every claim."
+                tr!("Keeps researching until every part is backed. Checks links and every claim.")
             }
             Self::Max => {
-                "Also looks for contrary evidence. Checks links and every claim, one by one."
+                tr!("Also looks for contrary evidence. Checks links and every claim, one by one.")
             }
         }
     }

@@ -1,5 +1,7 @@
 //! A model server: what it offers, which of its models pi uses, and how pi connects to it.
 
+use i18n::{mark, tr};
+
 mod connect;
 mod render;
 mod save;
@@ -23,9 +25,7 @@ use pi_config::services;
 use pi_config::{ModelSpec, ModelsFile, ProviderInfo, ProviderSpec, SavedModel};
 
 use super::probe::{self, Connection};
-use super::{
-    ModelsDialog, ModelsDialogEvent, Screen, bottom, count, field, grouped, label, labeled,
-};
+use super::{ModelsDialog, ModelsDialogEvent, Screen, bottom, field, grouped, label, labeled};
 use crate::hosts::devices::{self, Device};
 use crate::models::device::{self as device_models, DeviceModels};
 use widgets::{AppIcon, FadingText, QuietButton as _, described_item, light};
@@ -59,12 +59,12 @@ impl ContextSize {
 
     fn message(self) -> String {
         match self {
-            Self::TooSmall => format!(
+            Self::TooSmall => tr!(
                 "The context must be above {} tokens: pi keeps that many free, so there is no \
                  room for an answer.",
                 grouped(PI_KEEPS_FREE)
             ),
-            Self::Small => "With a context this small, answers may be cut short.".to_owned(),
+            Self::Small => tr!("With a context this small, answers may be cut short.").to_owned(),
         }
     }
 }
@@ -77,8 +77,10 @@ const NO_KEY: &str = "none";
 
 /// What to tell when an online server lists no models for a key: a key can be limited to some
 /// models, even ones the server no longer has, and then the server refuses every other one.
-const LIMITED_KEY: &str = "It lists no models for this key. A key can be limited to some models: \
-     check the key's settings where you got it.";
+const LIMITED_KEY: &str = mark!(
+    "It lists no models for this key. A key can be limited to some models: \
+     check the key's settings where you got it."
+);
 
 /// Whether an online server answered with no models for the key it was asked with.
 fn lists_none_for_key(state: &State, rows: &[Row], key: &str, base_url: &str) -> bool {
@@ -259,14 +261,14 @@ impl Row {
         let mut spec = self.spec.clone();
         if let Some(fields) = &self.fields {
             spec.name = text(&fields.name, cx);
-            spec.context_window = tokens(&fields.context_window, "The context window", cx)
+            spec.context_window = tokens(&fields.context_window, tr!("The context window"), cx)
                 .map_err(|error| format!("{}: {error}", spec.id))?;
-            spec.max_tokens = tokens(&fields.max_tokens, "The longest answer", cx)
+            spec.max_tokens = tokens(&fields.max_tokens, tr!("The longest answer"), cx)
                 .map_err(|error| format!("{}: {error}", spec.id))?;
         }
         // A context the server gave is checked too, though nobody typed it.
         if spec.context_window.and_then(ContextSize::of) == Some(ContextSize::TooSmall) {
-            return Err(format!(
+            return Err(tr!(
                 "{}: the context must be above {} tokens.",
                 spec.id,
                 grouped(PI_KEEPS_FREE)
@@ -359,7 +361,7 @@ fn tokens(input: &Entity<InputState>, what: &str, cx: &App) -> Result<Option<u64
         .ok()
         .filter(|number| *number > 0)
         .map(Some)
-        .ok_or_else(|| format!("{what} must be a number of tokens."))
+        .ok_or_else(|| tr!("{what} must be a number of tokens."))
 }
 
 /// models.json as the provider that shows would save it.
@@ -382,10 +384,10 @@ impl ServerScreen {
         let key = cx.new(|cx| {
             InputState::new(window, cx)
                 .masked(true)
-                .placeholder("Paste the key, or $NAME or !command")
+                .placeholder(tr!("Paste the key, or $NAME or !command"))
         });
-        let search = input("Search models", window, cx);
-        let by_id = input("Model ID, as the server names it", window, cx);
+        let search = input(tr!("Search models"), window, cx);
+        let by_id = input(tr!("Model ID, as the server names it"), window, cx);
         let mut subscriptions = Vec::new();
         for input in [&base_url, &key] {
             subscriptions.push(cx.subscribe_in(
@@ -418,7 +420,7 @@ impl ServerScreen {
             urls: Vec::new(),
             base_url,
             key,
-            name: input("How it is called (optional)", window, cx),
+            name: input(tr!("How it is called (optional)"), window, cx),
             id: input("ollama", window, cx),
             search,
             by_id,

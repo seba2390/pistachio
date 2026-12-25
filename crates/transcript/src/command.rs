@@ -10,6 +10,7 @@
 //! result is for display only.
 
 use crate::shell::{self, Redirect, Simple};
+use i18n::tr;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Action {
@@ -84,35 +85,38 @@ impl Action {
     /// The past-tense verb and its object: ("Read", "Cargo.toml, src/main.rs").
     pub fn phrase(&self) -> (String, String) {
         let (verb, object): (&str, String) = match self {
-            Self::Read(files) => ("Read", list(files)),
-            Self::List(paths) if paths.is_empty() => ("Listed", "files".into()),
-            Self::List(paths) => ("Listed", list(paths)),
-            Self::Find { name, paths } if paths.is_empty() => ("Looked for", quote(name)),
+            Self::Read(files) => (tr!("Read"), list(files)),
+            Self::List(paths) if paths.is_empty() => (tr!("Listed"), tr!("files").into()),
+            Self::List(paths) => (tr!("Listed"), list(paths)),
+            Self::Find { name, paths } if paths.is_empty() => (tr!("Looked for"), quote(name)),
             Self::Find { name, paths } => {
-                ("Looked for", format!("{} in {}", quote(name), list(paths)))
+                (tr!("Looked for"), tr!("{} in {}", quote(name), list(paths)))
             }
-            Self::Search { pattern, paths } if paths.is_empty() => ("Searched for", quote(pattern)),
-            Self::Search { pattern, paths } => {
-                ("Searched", format!("{} in {}", quote(pattern), list(paths)))
+            Self::Search { pattern, paths } if paths.is_empty() => {
+                (tr!("Searched for"), quote(pattern))
             }
-            Self::Check(things) => ("Checked", list(things)),
+            Self::Search { pattern, paths } => (
+                tr!("Searched"),
+                tr!("{} in {}", quote(pattern), list(paths)),
+            ),
+            Self::Check(things) => (tr!("Checked"), list(things)),
             Self::GitRead(sub) => match sub.as_str() {
                 "diff" | "log" | "show" | "blame" | "reflog" | "shortlog" => {
-                    ("Viewed", format!("git {sub}"))
+                    (tr!("Viewed"), format!("git {sub}"))
                 }
-                _ => ("Checked", format!("git {sub}")),
+                _ => (tr!("Checked"), format!("git {sub}")),
             },
-            Self::Git(sub) => ("Ran", format!("git {sub}")),
-            Self::Run(command) => ("Ran", command.clone()),
+            Self::Git(sub) => (tr!("Ran"), format!("git {sub}")),
+            Self::Run(command) => (tr!("Ran"), command.clone()),
             Self::Install { verb, packages } if packages.is_empty() => {
-                (*verb, "dependencies".into())
+                (*verb, tr!("dependencies").into())
             }
             Self::Install { verb, packages } => (*verb, list(packages)),
-            Self::CreateProject(Some(name)) => ("Created", format!("project {name}")),
-            Self::CreateProject(None) => ("Created", "a project".into()),
-            Self::InitRepo => ("Initialized", "a git repository".into()),
+            Self::CreateProject(Some(name)) => (tr!("Created"), tr!("project {name}")),
+            Self::CreateProject(None) => (tr!("Created"), tr!("a project").into()),
+            Self::InitRepo => (tr!("Initialized"), tr!("a git repository").into()),
             Self::MakeDir(folders) => (
-                "Created",
+                tr!("Created"),
                 list(
                     &folders
                         .iter()
@@ -126,28 +130,28 @@ impl Action {
                         .collect::<Vec<_>>(),
                 ),
             ),
-            Self::Create(files) => ("Created", list(files)),
-            Self::Write(files) => ("Wrote", list(files)),
-            Self::Edit(files) => ("Edited", list(files)),
-            Self::Remove(paths) => ("Removed", list(paths)),
-            Self::Move(from, to) => ("Moved", format!("{from} to {to}")),
-            Self::Copy(from, to) => ("Copied", format!("{from} to {to}")),
-            Self::Link(from, to) => ("Linked", format!("{to} to {from}")),
-            Self::Chmod(files) => ("Changed permissions of", list(files)),
-            Self::Fetch(what) => ("Fetched", what.clone()),
-            Self::Wait(time) => ("Waited", time.clone()),
-            Self::Stop => ("Stopped", "a process".into()),
-            Self::Open(what) => ("Opened", what.clone()),
-            Self::Snippet(language) => ("Ran", format!("a {language} snippet")),
-            Self::Compare(files) => ("Compared", files.join(" and ")),
-            Self::Load(file) => ("Loaded", file.clone()),
+            Self::Create(files) => (tr!("Created"), list(files)),
+            Self::Write(files) => (tr!("Wrote"), list(files)),
+            Self::Edit(files) => (tr!("Edited"), list(files)),
+            Self::Remove(paths) => (tr!("Removed"), list(paths)),
+            Self::Move(from, to) => (tr!("Moved"), tr!("{from} to {to}")),
+            Self::Copy(from, to) => (tr!("Copied"), tr!("{from} to {to}")),
+            Self::Link(from, to) => (tr!("Linked"), tr!("{to} to {from}")),
+            Self::Chmod(files) => (tr!("Changed permissions of"), list(files)),
+            Self::Fetch(what) => (tr!("Fetched"), what.clone()),
+            Self::Wait(time) => (tr!("Waited"), time.clone()),
+            Self::Stop => (tr!("Stopped"), tr!("a process").into()),
+            Self::Open(what) => (tr!("Opened"), what.clone()),
+            Self::Snippet(language) => (tr!("Ran"), tr!("a {language} snippet")),
+            Self::Compare(files) => (tr!("Compared"), files.join(tr!(" and "))),
+            Self::Load(file) => (tr!("Loaded"), file.clone()),
             Self::Remote {
                 host,
                 inner: Some(inner),
             } => {
-                return (inner.title(), format!("{} on {host}", inner.detail()));
+                return (inner.title(), tr!("{} on {host}", inner.detail()));
             }
-            Self::Remote { host, inner: None } => ("Connected to", host.clone()),
+            Self::Remote { host, inner: None } => (tr!("Connected to"), host.clone()),
         };
         (verb.to_owned(), object)
     }
@@ -189,7 +193,7 @@ impl Summary {
             }
         }
         if self.actions.len() > shown {
-            parts.push(format!("and {} more steps", self.actions.len() - shown));
+            parts.push(tr!("and {} more steps", self.actions.len() - shown));
         }
         parts.join(", ")
     }
@@ -536,25 +540,25 @@ fn command(program: &str, args: &[String], input: bool, depth: usize) -> Option<
         {
             Action::Check(operands(args, &[]))
         }
-        "pwd" => Action::Check(vec!["the current folder".into()]),
-        "whoami" | "id" => Action::Check(vec!["the user".into()]),
+        "pwd" => Action::Check(vec![tr!("the current folder").into()]),
+        "whoami" | "id" => Action::Check(vec![tr!("the user").into()]),
         "uname" | "sw_vers" | "hostname" | "arch" | "nproc" | "lscpu" => {
-            Action::Check(vec!["the system".into()])
+            Action::Check(vec![tr!("the system").into()])
         }
-        "date" => Action::Check(vec!["the date".into()]),
-        "env" | "printenv" => Action::Check(vec!["the environment".into()]),
-        "df" => Action::Check(vec!["disk space".into()]),
+        "date" => Action::Check(vec![tr!("the date").into()]),
+        "env" | "printenv" => Action::Check(vec![tr!("the environment").into()]),
+        "df" => Action::Check(vec![tr!("disk space").into()]),
         "free" | "vm_stat" => Action::Check(vec!["memory".into()]),
         "ps" | "pgrep" | "lsof" | "top" | "htop" => Action::Check(vec!["processes".into()]),
-        "nvidia-smi" => Action::Check(vec!["the GPU".into()]),
+        "nvidia-smi" => Action::Check(vec![tr!("the GPU").into()]),
         "realpath" | "readlink" | "dirname" | "basename" => return Some(Vec::new()),
-        "uptime" => Action::Check(vec!["the system".into()]),
+        "uptime" => Action::Check(vec![tr!("the system").into()]),
         "sysctl"
             if !args
                 .iter()
                 .any(|arg| arg.contains('=') && !arg.starts_with('-')) =>
         {
-            Action::Check(vec!["the system".into()])
+            Action::Check(vec![tr!("the system").into()])
         }
         "journalctl"
             if !has_flag(
@@ -568,7 +572,7 @@ fn command(program: &str, args: &[String], input: bool, depth: usize) -> Option<
                 ],
             ) =>
         {
-            Action::Check(vec!["the logs".into()])
+            Action::Check(vec![tr!("the logs").into()])
         }
         "systemctl" => match operands(args, &["-n", "--lines", "-p", "--property", "-t", "--type"])
             .first()
@@ -681,7 +685,7 @@ fn command(program: &str, args: &[String], input: bool, depth: usize) -> Option<
         "bash" | "sh" | "zsh" | "dash" => return shell_wrapper(args, input, depth),
         "go" => match args.first().map(String::as_str) {
             Some("get" | "install") => Action::Install {
-                verb: "Installed",
+                verb: tr!("Installed"),
                 packages: operands(&args[1..], &[]),
             },
             Some("mod") if args.get(1).is_some_and(|sub| sub == "init") => {
@@ -696,11 +700,11 @@ fn command(program: &str, args: &[String], input: bool, depth: usize) -> Option<
                 .map(String::as_str)
             {
                 Some("install" | "add") => Action::Install {
-                    verb: "Installed",
+                    verb: tr!("Installed"),
                     packages: operands(&args[1..], &[]),
                 },
                 Some("list" | "info" | "search" | "show") => {
-                    Action::Check(vec![format!("{name} packages")])
+                    Action::Check(vec![tr!("{name} packages")])
                 }
                 _ => Action::Run(join_first(name, args, 1)),
             }
@@ -1182,7 +1186,7 @@ fn github(args: &[String]) -> Option<Vec<Action>> {
         return Some(vec![if writes {
             Action::Run("gh api".into())
         } else {
-            Action::Check(vec!["the GitHub API".into()])
+            Action::Check(vec![tr!("the GitHub API").into()])
         }]);
     }
     let reads = matches!(
@@ -1225,7 +1229,7 @@ fn search_parts(name: &str, args: &[String]) -> Option<(String, Vec<String>)> {
     let pattern = match flag_value(args, &["-e", "--regexp"]) {
         Some(pattern) => pattern.to_owned(),
         None => match flag_value(args, &["-f", "--file"]) {
-            Some(file) => format!("patterns in {file}"),
+            Some(file) => tr!("patterns in {file}"),
             None => {
                 if operands.is_empty() {
                     return None;
@@ -1331,7 +1335,7 @@ fn git(args: &[String]) -> Option<Vec<Action>> {
                 &["--get", "--get-all", "--list", "-l", "--get-regexp"],
             ) || operands(rest, &[]).len() == 1
         }
-        "ls-files" => return Some(vec![Action::List(vec!["tracked files".into()])]),
+        "ls-files" => return Some(vec![Action::List(vec![tr!("tracked files").into()])]),
         "grep" => {
             let (pattern, paths) = search_parts("grep", rest)?;
             return Some(vec![Action::Search { pattern, paths }]);
@@ -1362,7 +1366,7 @@ fn cargo(args: &[String]) -> Action {
         .map_or(args.as_slice(), |index| &args[index + 1..]);
     match sub {
         "add" => Action::Install {
-            verb: "Added",
+            verb: tr!("Added"),
             packages: operands(
                 rest,
                 &[
@@ -1383,7 +1387,7 @@ fn cargo(args: &[String]) -> Action {
             ),
         },
         "install" => Action::Install {
-            verb: "Installed",
+            verb: tr!("Installed"),
             packages: operands(
                 rest,
                 &[
@@ -1439,16 +1443,20 @@ fn node_packages(name: &str, args: &[String]) -> Action {
         .map_or(args, |index| &args[index + 1..]);
     match sub {
         "" if name == "yarn" => Action::Install {
-            verb: "Installed",
+            verb: tr!("Installed"),
             packages: Vec::new(),
         },
         "install" | "i" | "ci" | "add" => Action::Install {
-            verb: if sub == "add" { "Added" } else { "Installed" },
+            verb: if sub == "add" {
+                tr!("Added")
+            } else {
+                tr!("Installed")
+            },
             packages: operands(rest, &["--registry", "--filter", "-w"]),
         },
         "init" | "create" => Action::CreateProject(operands(rest, &[]).get(1).cloned()),
         "ls" | "list" | "outdated" | "view" | "info" | "why" | "audit" => {
-            Action::Check(vec![format!("{name} packages")])
+            Action::Check(vec![tr!("{name} packages")])
         }
         "run" | "exec" | "x" | "dlx" => Action::Run(
             format!(
@@ -1473,7 +1481,7 @@ fn pip(args: &[String]) -> Action {
         Some("install") => {
             let rest = &args[1..];
             Action::Install {
-                verb: "Installed",
+                verb: tr!("Installed"),
                 packages: if has_flag(rest, &["-r", "--requirement"]) {
                     vec!["requirements".into()]
                 } else {
@@ -1484,7 +1492,9 @@ fn pip(args: &[String]) -> Action {
                 },
             }
         }
-        Some("list" | "show" | "freeze" | "check") => Action::Check(vec!["Python packages".into()]),
+        Some("list" | "show" | "freeze" | "check") => {
+            Action::Check(vec![tr!("Python packages").into()])
+        }
         _ => Action::Run(join_first("pip", args, 1)),
     }
 }
@@ -1492,12 +1502,12 @@ fn pip(args: &[String]) -> Action {
 fn uv(args: &[String]) -> Action {
     match args.first().map(String::as_str) {
         Some("add") => Action::Install {
-            verb: "Added",
+            verb: tr!("Added"),
             packages: operands(&args[1..], &["--group", "--optional", "--extra"]),
         },
         Some("pip") if args.get(1).is_some_and(|sub| sub == "install") => pip(&args[1..]),
         Some("sync") => Action::Install {
-            verb: "Installed",
+            verb: tr!("Installed"),
             packages: Vec::new(),
         },
         Some("init") => Action::CreateProject(operands(&args[1..], &[]).first().cloned()),
@@ -1648,7 +1658,7 @@ fn list(items: &[String]) -> String {
     match items.len() {
         0 => String::new(),
         n if n <= SHOWN + 1 => items.join(", "),
-        n => format!("{} and {} more", items[..SHOWN].join(", "), n - SHOWN),
+        n => tr!("{} and {} more", items[..SHOWN].join(", "), n - SHOWN),
     }
 }
 

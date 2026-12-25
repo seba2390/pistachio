@@ -1,5 +1,6 @@
 //! The event reducer.
 
+use i18n::tr;
 use std::collections::HashMap;
 use std::time::Instant;
 
@@ -341,18 +342,18 @@ impl Transcript {
                     // Asked for too early: nothing went wrong.
                     self.push_notice(
                         NoticeKind::Info,
-                        "Nothing to compact yet: the conversation is still short",
+                        tr!("Nothing to compact yet: the conversation is still short"),
                     );
                 } else if let Some(error) = error_message {
                     // pi's message says what failed ("Compaction failed: <why>").
                     let text = if error.contains("failed") {
                         error.clone()
                     } else {
-                        format!("Compaction failed: {error}")
+                        tr!("Compaction failed: {error}")
                     };
                     self.push_notice(NoticeKind::Error, text);
                 } else if *aborted {
-                    self.push_notice(NoticeKind::Warning, "Compaction cancelled");
+                    self.push_notice(NoticeKind::Warning, tr!("Compaction cancelled"));
                 }
                 self.restore_status();
             }
@@ -379,10 +380,10 @@ impl Transcript {
                 if !success {
                     let text = match final_error.as_deref() {
                         Some(error) if self.last_reply_error() != Some(error) => {
-                            format!("Retrying failed: {error}")
+                            tr!("Retrying failed: {error}")
                         }
-                        _ if *attempt > 1 => format!("Gave up after {attempt} attempts."),
-                        _ => "Gave up retrying.".to_owned(),
+                        _ if *attempt > 1 => tr!("Gave up after {attempt} attempts."),
+                        _ => tr!("Gave up retrying.").to_owned(),
                     };
                     self.push_notice(NoticeKind::Error, text);
                 }
@@ -395,7 +396,7 @@ impl Transcript {
             } => {
                 self.push_notice(
                     NoticeKind::Error,
-                    format!("Extension error in {extension_path} ({event}): {error}"),
+                    tr!("Extension error in {extension_path} ({event}): {error}"),
                 );
             }
             Event::ToolExecutionStart {
@@ -537,7 +538,7 @@ impl Transcript {
             AgentMessage::CompactionSummary(summary) => {
                 self.push_notice(
                     NoticeKind::Compaction,
-                    format!(
+                    tr!(
                         "Context compacted from {} tokens\n\n{}",
                         format_tokens(summary.tokens_before),
                         summary.summary
@@ -1111,11 +1112,11 @@ fn compaction_text(result: &Value) -> String {
     let before = result.get("tokensBefore").and_then(Value::as_u64);
     let after = result.get("estimatedTokensAfter").and_then(Value::as_u64);
     match (before, after) {
-        (Some(before), Some(after)) => format!(
+        (Some(before), Some(after)) => tr!(
             "Context compacted · {} → ~{} tokens",
             format_tokens(before),
             format_tokens(after)
         ),
-        _ => "Context compacted".to_owned(),
+        _ => tr!("Context compacted").to_owned(),
     }
 }

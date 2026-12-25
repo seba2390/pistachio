@@ -1,6 +1,7 @@
 //! Attachments: picking, pasting, loading and showing files, pictures and documents.
 
 use super::*;
+use i18n::tr;
 
 impl Composer {
     pub fn open_attach_picker(&mut self, window: &mut Window, cx: &mut Context<Self>) {
@@ -65,7 +66,7 @@ impl Composer {
             files: true,
             directories: false,
             multiple: true,
-            prompt: Some("Attach".into()),
+            prompt: Some(tr!("Attach").into()),
         });
         cx.spawn(async move |this, cx| {
             let Ok(Ok(Some(paths))) = paths.await else {
@@ -294,7 +295,7 @@ impl Composer {
             files: false,
             directories: true,
             multiple: false,
-            prompt: Some("Choose working folder".into()),
+            prompt: Some(tr!("Choose working folder").into()),
         });
         cx.spawn(async move |this, cx| {
             if let Ok(Ok(Some(mut paths))) = paths.await
@@ -346,9 +347,7 @@ impl Composer {
                 .pt_1p5()
                 .text_xs()
                 .text_color(cx.theme().muted_foreground)
-                .child(format!(
-                    "{model} can't see pictures: it gets only the text."
-                ))
+                .child(tr!("{model} can't see pictures: it gets only the text."))
         });
         v_flex()
             .child(
@@ -411,7 +410,7 @@ impl Composer {
             Some(path) => pdf_viewer::open(path, window, cx),
             None => {
                 let name = &attachment.name;
-                window.push_notification(format!("{name} is not on this computer."), cx);
+                window.push_notification(tr!("{name} is not on this computer."), cx);
             }
         }
     }
@@ -430,7 +429,7 @@ impl Loading {
             extension: marker(&name, None),
             name,
             preview: self.preview.clone(),
-            status: "Reading…".into(),
+            status: tr!("Reading…").into(),
             why: None,
             left_out: false,
             reading: true,
@@ -471,13 +470,13 @@ impl Attachment {
 
     fn kind(&self) -> &'static str {
         if self.image.is_some() {
-            "Image"
+            tr!("Image")
         } else if let Some(kind) = documents::Kind::of(Path::new(self.name.as_ref())) {
             kind.label()
         } else if self.is_plain() {
-            "Text"
+            tr!("Text")
         } else {
-            "File"
+            tr!("File")
         }
     }
 
@@ -485,15 +484,15 @@ impl Attachment {
     pub(super) fn remark(&self, room: &Room) -> (Option<&'static str>, Option<SharedString>) {
         match &self.inline {
             Some(InlineText::Skipped(reason)) => (
-                Some("Not included"),
-                Some(format!("It is not included: {reason}.").into()),
+                Some(tr!("Not included")),
+                Some(tr!("It is not included: {}.", i18n::of(reason)).into()),
             ),
             Some(InlineText::Document(document)) if document.is_cut(room) => (
-                Some("Shortened"),
+                Some(tr!("Shortened")),
                 Some(shortened(document.text().len()).into()),
             ),
             Some(InlineText::Document(document)) => match document.note() {
-                Some(note) => (Some("Built-in reader"), Some(note.to_owned().into())),
+                Some(note) => (Some(tr!("Built-in reader")), Some(note.to_owned().into())),
                 None => (None, None),
             },
             _ => (None, None),
@@ -527,7 +526,7 @@ fn shortened(bytes: usize) -> String {
         let mb = bytes as f64 / (1024. * 1024.);
         format!("{mb:.1} MB")
     };
-    format!(
+    tr!(
         "It is {size} of text, so the model gets its start and the parts that match your message. \
          Settings → Document parsing says how much goes whole."
     )

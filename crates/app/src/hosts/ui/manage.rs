@@ -1,6 +1,7 @@
 //! "Manage SSH connections": rename saved hosts, change the command that starts pi, and remove
 //! hosts.
 
+use i18n::tr;
 use std::collections::HashMap;
 
 use gpui_kit::component::button::{Button, ButtonVariant, ButtonVariants as _};
@@ -77,7 +78,7 @@ impl ManageHosts {
             let name = cx.new(|cx| InputState::new(window, cx).default_value(label));
             let pi_command = cx.new(|cx| {
                 InputState::new(window, cx)
-                    .placeholder("pi (installed automatically when missing)")
+                    .placeholder(tr!("pi (installed automatically when missing)"))
                     .default_value(pi_command)
             });
             let enter = [&name, &pi_command].map(|input| {
@@ -105,7 +106,7 @@ impl ManageHosts {
         };
         let name = form.name.read(cx).value().to_string();
         let command = form.pi_command.read(cx).value().to_string();
-        form.note = Some((true, "Saved.".into()));
+        form.note = Some((true, tr!("Saved.").into()));
         self.hosts.update(cx, |hosts, cx| {
             hosts.rename(id, name, cx);
             hosts.set_pi_command(id, command, cx);
@@ -170,8 +171,8 @@ impl ManageHosts {
                 .child(
                     h_flex()
                         .gap_2()
-                        .child(field("Name", &form.name))
-                        .child(field("Command that starts pi", &form.pi_command)),
+                        .child(field(tr!("Name"), &form.name))
+                        .child(field(tr!("Command that starts pi"), &form.pi_command)),
                 )
                 .child(
                     h_flex()
@@ -187,16 +188,16 @@ impl ManageHosts {
                         .child(div().flex_1())
                         .map(|this| {
                             if form.confirm_remove {
-                                this.child(div().text_xs().text_color(muted).child(
-                                    "Remove this connection? Sessions on the host are kept.",
-                                ))
+                                this.child(div().text_xs().text_color(muted).child(tr!(
+                                    "Remove this connection? Sessions on the host are kept."
+                                )))
                                 .child(
                                     Button::new(ElementId::Name(
                                         format!("remove-yes:{key}").into(),
                                     ))
                                     .small()
                                     .with_variant(ButtonVariant::Danger)
-                                    .label("Remove")
+                                    .label(tr!("Remove"))
                                     .on_click(cx.listener(
                                         move |this, _, _, cx| {
                                             this.remove(&remove_id, cx);
@@ -209,7 +210,7 @@ impl ManageHosts {
                                         .quiet(cx)
                                         .small()
                                         .icon(IconName::Delete)
-                                        .label("Remove")
+                                        .label(tr!("Remove"))
                                         .on_click(cx.listener(move |this, _, _, cx| {
                                             if let Some(form) = this.forms.get_mut(&confirm_id) {
                                                 form.confirm_remove = true;
@@ -223,7 +224,7 @@ impl ManageHosts {
                             Button::new(ElementId::Name(format!("save:{key}").into()))
                                 .small()
                                 .primary()
-                                .label("Save")
+                                .label(tr!("Save"))
                                 .on_click(
                                     cx.listener(move |this, _, _, cx| this.save(&save_id, cx)),
                                 ),
@@ -256,7 +257,7 @@ impl Render for ManageHosts {
                     div()
                         .text_sm()
                         .text_color(muted)
-                        .child("No SSH connections yet."),
+                        .child(tr!("No SSH connections yet.")),
                 )
             })
             .child(
@@ -271,7 +272,7 @@ impl Render for ManageHosts {
                     Button::new("manage-add-host")
                         .quiet(cx)
                         .icon(IconName::Plus)
-                        .label("Add SSH connection…")
+                        .label(tr!("Add SSH connection…"))
                         .on_click(cx.listener(|_, _, _, cx| cx.emit(ManageHostsEvent::Add))),
                 ),
             )

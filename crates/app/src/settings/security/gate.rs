@@ -2,6 +2,7 @@
 
 use super::lists::{list_card, remove_button};
 use super::*;
+use i18n::tr;
 
 /// How the gate works, drawn: the agent's `git push` in the sandbox goes to Pistachio's gate,
 /// which asks the user and does it with their keys (which never leave it) at the remote.
@@ -19,19 +20,23 @@ pub(super) fn gate_diagram(cx: &mut App) -> AnyElement {
         .py_2()
         .debug_selector(|| "gate-diagram".into())
         .child(
-            region("Sandbox", "The agent's commands", sandbox)
-                .child(node("git push", "Handed over", sandbox))
-                .child(node("No keys here", "Gets the result only", sandbox)),
+            region(tr!("Sandbox"), tr!("The agent's commands"), sandbox)
+                .child(node(tr!("git push"), tr!("Handed over"), sandbox))
+                .child(node(
+                    tr!("No keys here"),
+                    tr!("Gets the result only"),
+                    sandbox,
+                )),
         )
         .child(arrow(IconName::ArrowRight))
         .child(
-            region("Pistachio", "Outside the sandbox", gate)
-                .child(node("Git gate", "Checks it, asks you", gate))
+            region("Pistachio", tr!("Outside the sandbox"), gate)
+                .child(node(tr!("Git gate"), tr!("Checks it, asks you"), gate))
                 .child(arrow(IconName::ArrowUp))
-                .child(node("Your keys", "Never leave here", gate)),
+                .child(node(tr!("Your keys"), tr!("Never leave here"), gate)),
         )
         .child(arrow(IconName::ArrowRight))
-        .child(node("github.com", "Your remote", remote))
+        .child(node("github.com", tr!("Your remote"), remote))
         .into_any_element()
 }
 
@@ -119,17 +124,17 @@ pub(super) fn allowed_when_asked(web: bool, cx: &mut App) -> AnyElement {
                         .text_xs()
                         .text_color(muted)
                         .child(match &rule.account {
-                            None if web => format!("in {}", rule.project),
+                            None if web => tr!("in {}", rule.project),
                             Some(account) => {
-                                format!("{} as {account} · in {}", kinds.join(", "), rule.project)
+                                tr!("{} as {account} · in {}", kinds.join(", "), rule.project)
                             }
-                            None => format!("{} · in {}", kinds.join(", "), rule.project),
+                            None => tr!("{} · in {}", kinds.join(", "), rule.project),
                         }),
                 )
                 .child(
                     remove_button(
                         SharedString::from(format!("gate-remove-{index}")),
-                        format!("what {} may do without asking", rule.target),
+                        tr!("what {} may do without asking", rule.target),
                         cx,
                     )
                     .on_click(move |_, _, cx| {
@@ -148,31 +153,37 @@ pub(super) fn allowed_when_asked(web: bool, cx: &mut App) -> AnyElement {
         .text_xs()
         .text_color(muted)
         .child(if web {
-            "Asked the first time a conversation uses a site; \u{201c}Always\u{201d} adds it \
+            tr!(
+                "Asked the first time a conversation uses a site; \u{201c}Always\u{201d} adds it \
              here."
+            )
         } else {
-            "Asked the first time; \u{201c}Always\u{201d} adds it here. Force \
+            tr!(
+                "Asked the first time; \u{201c}Always\u{201d} adds it here. Force \
              pushes, the default branch and signing are asked about separately."
+            )
         })
         .into_any_element();
     if web {
         list_card(
             "sandbox-sites-allowed",
-            "Allowed when asked",
-            "Websites commands may reach without asking, per folder.",
+            tr!("Allowed when asked"),
+            tr!("Websites commands may reach without asking, per folder."),
             rows,
-            "None yet: you're asked the first time a site is used",
+            tr!("None yet: you're asked the first time a site is used"),
             footer,
             cx,
         )
     } else {
         list_card(
             "sandbox-key-uses",
-            "Allowed with your keys",
-            "What the agent may do with your git and GitHub logins without asking, per folder \
-             and remote.",
+            tr!("Allowed with your keys"),
+            tr!(
+                "What the agent may do with your git and GitHub logins without asking, per folder \
+             and remote."
+            ),
             rows,
-            "Nothing yet: the agent asks the first time it needs your keys",
+            tr!("Nothing yet: the agent asks the first time it needs your keys"),
             footer,
             cx,
         )

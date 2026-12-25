@@ -20,6 +20,7 @@
     clippy::cast_possible_wrap
 )]
 
+use i18n::tr;
 use std::path::Path;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
@@ -81,14 +82,14 @@ static GENERATION: AtomicU64 = AtomicU64::new(0);
 
 fn load(config: &SessionConfig) -> Result<Arc<OfflineRecognizer>, String> {
     let key = (config.model.id.to_owned(), config.language.clone());
-    let mut loaded = LOADED.lock().map_err(|_| "recognizer lock poisoned")?;
+    let mut loaded = LOADED.lock().map_err(|_| tr!("recognizer lock poisoned"))?;
     if let Some(loaded) = loaded.as_ref().filter(|loaded| loaded.key == key) {
         return Ok(loaded.recognizer.clone());
     }
     // Free the old model before loading the new one.
     *loaded = None;
     let recognizer = OfflineRecognizer::create(&recognizer_config(config))
-        .ok_or_else(|| format!("could not load {}", config.model.name))?;
+        .ok_or_else(|| tr!("could not load {}", config.model.name))?;
     let recognizer = Arc::new(recognizer);
     *loaded = Some(Loaded {
         key,
@@ -146,13 +147,13 @@ fn voice_detector(dir: &Path) -> Result<VoiceActivityDetector, String> {
     {
         let _guard = SILERO_VAD_FILE
             .lock()
-            .map_err(|_| "voice detector lock poisoned")?;
+            .map_err(|_| tr!("voice detector lock poisoned"))?;
         if std::fs::read(&path).ok().as_deref() != Some(SILERO_VAD) {
             let partial = path.with_extension("onnx.partial");
             std::fs::create_dir_all(dir)
                 .and_then(|()| std::fs::write(&partial, SILERO_VAD))
                 .and_then(|()| std::fs::rename(&partial, &path))
-                .map_err(|error| format!("could not write the voice detector: {error}"))?;
+                .map_err(|error| tr!("could not write the voice detector: {error}"))?;
         }
     }
     let config = VadModelConfig {
@@ -170,7 +171,7 @@ fn voice_detector(dir: &Path) -> Result<VoiceActivityDetector, String> {
         ..Default::default()
     };
     VoiceActivityDetector::create(&config, 30.)
-        .ok_or_else(|| "could not load the voice detector".to_owned())
+        .ok_or_else(|| tr!("could not load the voice detector").to_owned())
 }
 
 /// Frees the loaded model if no session started for [`UNLOAD_AFTER`].
@@ -223,7 +224,7 @@ impl SpeechRecognizer for LocalRecognizer {
         cx: &mut App,
     ) -> Result<Box<dyn RecognitionSession>, SpeechError> {
         let config = (self.config)(cx).ok_or_else(|| {
-            SpeechError::recognizer(anyhow::anyhow!("no speech model is installed"))
+            SpeechError::recognizer(anyhow::anyhow!("{}", tr!("no speech model is installed")))
         })?;
         GENERATION.fetch_add(1, Ordering::Relaxed);
         let (input_tx, input_rx) = std::sync::mpsc::channel::<Input>();

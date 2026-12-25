@@ -2,6 +2,7 @@
 
 use super::project::face_hue;
 use super::*;
+use i18n::tr;
 
 /// A full-width action at the top of the sidebar ("Skills", "New chat"): icon and label
 /// aligned with the session rows below.
@@ -22,11 +23,11 @@ pub(in crate::sidebar) fn account_row(
     let Some(account) = account else {
         // Signed out: a button to sign in (or to stop waiting for the browser).
         let (label, tip) = if signing_in {
-            ("Signing in\u{2026}", "Cancel sign-in")
+            (tr!("Signing in\u{2026}"), tr!("Cancel sign-in"))
         } else {
             (
-                "Sign in with Google",
-                "Share projects with others through your Google Drive",
+                tr!("Sign in with Google"),
+                tr!("Share projects with others through your Google Drive"),
             )
         };
         return Button::new("account-sign-in")
@@ -107,8 +108,8 @@ pub(in crate::sidebar) fn account_row(
                         .quiet(cx)
                         .xsmall()
                         .icon(Icon::from(AppIcon::LogOut))
-                        .accessibility_label("Log out")
-                        .tooltip("Log out")
+                        .accessibility_label(tr!("Log out"))
+                        .tooltip(tr!("Log out"))
                         .on_click(|_, window, cx| {
                             window.prevent_default();
                             cx.stop_propagation();
@@ -204,8 +205,8 @@ pub(in crate::sidebar) fn host_row(
                             .quiet(cx)
                             .xsmall()
                             .icon(IconName::RefreshCw)
-                            .accessibility_label("Refresh sessions")
-                            .tooltip("Refresh sessions")
+                            .accessibility_label(tr!("Refresh sessions"))
+                            .tooltip(tr!("Refresh sessions"))
                             .on_click(cx.listener(move |_, _, window, cx| {
                                 window.prevent_default();
                                 cx.stop_propagation();
@@ -225,14 +226,14 @@ pub(in crate::sidebar) fn host_row(
                             IconName::Globe
                         })
                         .accessibility_label(if connected {
-                            "New session on this host"
+                            tr!("New session on this host")
                         } else {
-                            "Connect"
+                            tr!("Connect")
                         })
                         .tooltip(if connected {
-                            "New session on this host"
+                            tr!("New session on this host")
                         } else {
-                            "Connect"
+                            tr!("Connect")
                         })
                         .on_click(cx.listener(move |_, _, window, cx| {
                             window.prevent_default();

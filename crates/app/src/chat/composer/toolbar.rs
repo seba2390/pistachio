@@ -1,6 +1,7 @@
 //! The toolbar under the message box: folder, web search, sandbox, model, thinking, context.
 
 use super::*;
+use i18n::tr;
 
 impl Composer {
     pub(super) fn render_toolbar(&self, cx: &mut Context<Self>) -> AnyElement {
@@ -22,8 +23,8 @@ impl Composer {
                         .quiet(cx)
                         .small()
                         .icon(Icon::from(AppIcon::Paperclip))
-                        .accessibility_label("Attach files or images")
-                        .tooltip("Attach files or images")
+                        .accessibility_label(tr!("Attach files or images"))
+                        .tooltip(tr!("Attach files or images"))
                         .on_click(cx.listener(|this, _, _, cx| this.pick_attachments(cx))),
                 )
                 .when_some(web_mode, |left, mode| {
@@ -53,7 +54,7 @@ impl Composer {
                         .icon(IconName::Folder)
                         .child(FadingText::new(folder.clone()))
                         .accessibility_label(folder)
-                        .tooltip(format!(
+                        .tooltip(tr!(
                             "{} (choosing another starts a new session)",
                             cwd.display()
                         ))
@@ -81,9 +82,9 @@ impl Composer {
                 .child(FadingText::new(folder.clone()))
                 .accessibility_label(folder)
                 .tooltip(if folder_locked {
-                    format!("{} (choosing another starts a new chat)", cwd.display())
+                    tr!("{} (choosing another starts a new chat)", cwd.display())
                 } else {
-                    format!("{} (choose another working folder)", cwd.display())
+                    tr!("{} (choose another working folder)", cwd.display())
                 })
                 .dropdown_menu_with_anchor(
                     Anchor::BottomLeft,
@@ -107,19 +108,19 @@ impl Composer {
     ) -> impl IntoElement + use<> {
         let button = Button::new(menu_id("web-mode", &current.as_str()))
             .small()
-            .accessibility_label("Web search")
+            .accessibility_label(tr!("Web search"))
             .icon(Icon::from(AppIcon::Globe))
             .toggled(current != WebMode::Off);
         let button = match current {
-            WebMode::Off => button
-                .quiet(cx)
-                .tooltip("Web: off. Choose Search for quick lookups, Deep search for research"),
-            WebMode::Search => button
-                .label(web_mode_label(current))
-                .tooltip("Search: the model looks things up on the web when needed"),
-            WebMode::Deep => button.label(web_mode_label(current)).tooltip(
-                "Deep search: the model researches thoroughly on the web before reporting back",
-            ),
+            WebMode::Off => button.quiet(cx).tooltip(tr!(
+                "Web: off. Choose Search for quick lookups, Deep search for research"
+            )),
+            WebMode::Search => button.label(web_mode_label(current)).tooltip(tr!(
+                "Search: the model looks things up on the web when needed"
+            )),
+            WebMode::Deep => button.label(web_mode_label(current)).tooltip(tr!(
+                "Deep search: the model researches thoroughly on the web before reporting back"
+            )),
         };
         let handle = self.session.clone();
         widgets::marks::mark(
@@ -189,7 +190,7 @@ impl Composer {
             .debug_selector(|| "web-effort".into())
             .flex_none()
             .tooltip(move |window, cx| {
-                let text = format!("Effort: {}. {}", effort.label(), effort.summary());
+                let text = tr!("Effort: {}. {}", effort.label(), effort.summary());
                 Tooltip::new(text).build(window, cx)
             })
             .child(before)
@@ -205,10 +206,7 @@ impl Composer {
                         widgets::knob::outlined(
                             Slider::new(&self.effort)
                                 .bg(transparent_black())
-                                .accessibility_label(format!(
-                                    "Deep search effort: {}",
-                                    effort.label()
-                                )),
+                                .accessibility_label(tr!("Deep search effort: {}", effort.label())),
                             &self.effort,
                             cx,
                         ),
@@ -245,8 +243,8 @@ impl Composer {
                     .quiet(cx)
                     .small()
                     .icon(Icon::from(AppIcon::Paperclip))
-                    .accessibility_label("Attach files")
-                    .tooltip("Attach files"),
+                    .accessibility_label(tr!("Attach files"))
+                    .tooltip(tr!("Attach files")),
             )
             .p_0()
             .content(move |_, _, _| List::new(&picker).w(px(460.)).h(px(320.)))
@@ -267,11 +265,11 @@ impl Composer {
                     .map_or_else(|| id.0.clone(), |host| host.label.clone()),
                 Some(hosts.status(id)),
             ),
-            None => ("This computer".to_owned(), None),
+            None => (tr!("This computer").to_owned(), None),
         };
         let tooltip: SharedString = match &status {
             Some(status) => format!("{label}: {}", crate::hosts::ui::status_text(status)).into(),
-            None => "Runs on this computer".into(),
+            None => tr!("Runs on this computer").into(),
         };
         // Key the menu by hosts and statuses so its dots are never stale.
         let key: Vec<(String, String)> = hosts
@@ -317,33 +315,39 @@ impl Composer {
             | SessionSandbox::Checking => (
                 AppIcon::ShieldCheck,
                 None,
-                "Sandboxed: commands can change only this folder and can't read your keys",
+                tr!("Sandboxed: commands can change only this folder and can't read your keys"),
             ),
             SessionSandbox::Sandboxed {
                 network: Reach::Some,
             } => (
                 AppIcon::ShieldCheck,
-                Some("Some sites"),
-                "Sandboxed: commands can change only this folder, can't read your keys and \
-                 reach the sites you listed; others are asked about",
+                Some(tr!("Some sites")),
+                tr!(
+                    "Sandboxed: commands can change only this folder, can't read your keys and \
+                 reach the sites you listed; others are asked about"
+                ),
             ),
             SessionSandbox::Sandboxed {
                 network: Reach::None,
             } => (
                 AppIcon::ShieldCheck,
-                Some("Sites asked"),
-                "Sandboxed: commands can change only this folder, can't read your keys and \
-                 reach a website only once you allow it",
+                Some(tr!("Sites asked")),
+                tr!(
+                    "Sandboxed: commands can change only this folder, can't read your keys and \
+                 reach a website only once you allow it"
+                ),
             ),
             SessionSandbox::Off => (
                 AppIcon::ShieldOff,
-                Some("No sandbox"),
-                "Commands run as you, without a sandbox",
+                Some(tr!("No sandbox")),
+                tr!("Commands run as you, without a sandbox"),
             ),
             SessionSandbox::Unavailable => (
                 AppIcon::ShieldOff,
-                Some("No sandbox"),
-                "This computer has no sandbox the app can use (see Settings → Sandboxing & Security)",
+                Some(tr!("No sandbox")),
+                tr!(
+                    "This computer has no sandbox the app can use (see Settings → Sandboxing & Security)"
+                ),
             ),
         };
         let warning = matches!(session, SessionSandbox::Off | SessionSandbox::Unavailable);
@@ -368,10 +372,12 @@ impl Composer {
             .dropdown_menu_with_anchor(Anchor::BottomLeft, move |mut menu, _, cx| {
                 let security = crate::pi::security::security(cx);
                 let toggle = match session {
-                    SessionSandbox::Off if all_off => Some(("Turn the sandbox on", None)),
-                    SessionSandbox::Off => Some(("Use the sandbox in this folder", Some(false))),
+                    SessionSandbox::Off if all_off => Some((tr!("Turn the sandbox on"), None)),
+                    SessionSandbox::Off => {
+                        Some((tr!("Use the sandbox in this folder"), Some(false)))
+                    }
                     SessionSandbox::Sandboxed { .. } | SessionSandbox::Checking => {
-                        Some(("Run this folder without a sandbox", Some(true)))
+                        Some((tr!("Run this folder without a sandbox"), Some(true)))
                     }
                     SessionSandbox::Unavailable => None,
                 };
@@ -389,7 +395,7 @@ impl Composer {
                         .separator();
                 }
                 menu.item(
-                    PopupMenuItem::new("Sandboxing & Security settings…").on_click(
+                    PopupMenuItem::new(tr!("Sandboxing & Security settings…")).on_click(
                         |_, window, cx| {
                             window.dispatch_action(
                                 Box::new(crate::app::actions::OpenSecuritySettings),
@@ -437,10 +443,10 @@ impl Composer {
             .map(|(server, _)| server)
             .collect();
         let tooltip: SharedString = if used.is_empty() {
-            "MCP servers: none on".into()
+            tr!("MCP servers: none on").into()
         } else {
             let names: Vec<&str> = used.iter().map(|server| server.name.as_str()).collect();
-            format!("MCP servers: {}", names.join(", ")).into()
+            tr!("MCP servers: {}", names.join(", ")).into()
         };
         let key: Vec<(&str, bool)> = servers
             .iter()
@@ -504,7 +510,7 @@ impl Composer {
                 menu = menu.separator();
             }
             menu.item(
-                row(IconName::Settings.into(), "MCP settings…".into())
+                row(IconName::Settings.into(), tr!("MCP settings…").into())
                     // Its symbol is level with the servers'.
                     .checked(false)
                     .on_click(|_, window, cx| {
@@ -520,22 +526,22 @@ impl Composer {
         let session = self.session.read(cx);
         let running = session.is_running();
         let stop_label = session.can_stop().then_some(if running {
-            "Interrupt (esc)"
+            tr!("Interrupt (esc)")
         } else if session.is_compacting() {
-            "Cancel compaction (esc)"
+            tr!("Cancel compaction (esc)")
         } else {
-            "Stop the command (esc)"
+            tr!("Stop the command (esc)")
         });
         let ready = matches!(session.lifecycle(), Lifecycle::Ready | Lifecycle::Starting);
         let has_input =
             !self.input.read(cx).value().trim().is_empty() || !self.attachments.is_empty();
         let reading = self.is_reading();
         let send_label = if reading {
-            "Wait until the attached files are read"
+            tr!("Wait until the attached files are read")
         } else if running {
-            "Steer (enter) · follow-up (alt+enter)"
+            tr!("Steer (enter) · follow-up (alt+enter)")
         } else {
-            "Send (enter)"
+            tr!("Send (enter)")
         };
         let right = h_flex()
             .gap_1()
@@ -612,7 +618,7 @@ impl Composer {
         let models = session.models().to_vec();
         let current = session.model().map(pi_rpc::protocol::Model::qualified_id);
         let label = session.model().map_or_else(
-            || "Model".to_owned(),
+            || tr!("Model").to_owned(),
             |model| model.display_name().to_owned(),
         );
         // On a host whose pi could not use this computer's models, say why.
@@ -620,11 +626,11 @@ impl Composer {
             .host()
             .and_then(|host| {
                 let error = crate::hosts::hosts(cx).read(cx).link_error(host)?;
-                Some(SharedString::from(format!(
+                Some(SharedString::from(tr!(
                     "No models on the host. This computer's models can't be used there: {error}"
                 )))
             })
-            .unwrap_or_else(|| "No models available yet".into());
+            .unwrap_or_else(|| tr!("No models available yet").into());
         let handle = self.session.clone();
         let composer = cx.weak_entity();
         let host = session.host().cloned();
@@ -638,7 +644,7 @@ impl Composer {
                 // Opening it checks the self-hosted models' servers again.
                 crate::models::lights::check(host.clone(), cx);
                 let composer = composer.clone();
-                let change = PopupMenuItem::new("Add or change models…")
+                let change = PopupMenuItem::new(tr!("Add or change models…"))
                     .icon(IconName::Plus)
                     .on_click(move |_, _, cx| {
                         let _ = composer.update(cx, |_, cx| cx.emit(ComposerEvent::Models));
@@ -692,7 +698,7 @@ impl Composer {
                     .p_1()
                     .child(div().size(px(7.)).rounded_full().bg(color))
                     .tooltip(move |window, cx| {
-                        Tooltip::new(format!("The model's server: {text}")).build(window, cx)
+                        Tooltip::new(tr!("The model's server: {text}")).build(window, cx)
                     })
             });
         h_flex()
@@ -714,9 +720,11 @@ impl Composer {
             crate::models::thinking_notes::ThinkingNotes::off_thinks(cx, &model.provider, &model.id)
         });
         let name = move |level: Option<pi_rpc::protocol::ThinkingLevel>| match level {
-            None | Some(pi_rpc::protocol::ThinkingLevel::Off) if off_thinks => "lowest".to_owned(),
-            None => "off".to_owned(),
-            Some(level) => level.to_string(),
+            None | Some(pi_rpc::protocol::ThinkingLevel::Off) if off_thinks => {
+                tr!("lowest").to_owned()
+            }
+            None => tr!("off").to_owned(),
+            Some(level) => i18n::of(&level.to_string()).to_owned(),
         };
         let handle = self.session.clone();
         let picker = Button::new(menu_id("thinking-picker", &(&levels, current)))
@@ -724,7 +732,7 @@ impl Composer {
             .small()
             .icon(Icon::from(AppIcon::Brain))
             .label(name(current))
-            .tooltip("Thinking level (shift+tab)")
+            .tooltip(tr!("Thinking level (shift+tab)"))
             .disabled(!reasoning || levels.len() < 2)
             .dropdown_menu_with_anchor(Anchor::BottomRight, move |mut menu, _, _| {
                 for level in &levels {
@@ -752,7 +760,7 @@ impl Composer {
         let percent = usage.map_or(0.0, |(used, window)| used as f64 / window as f64 * 100.0);
         let tooltip: SharedString = match usage {
             Some((used, window)) => {
-                let mut text = format!(
+                let mut text = tr!(
                     "Context: {} / {} tokens ({percent:.1}%)",
                     transcript::format_tokens(used),
                     transcript::format_tokens(window)
@@ -760,10 +768,10 @@ impl Composer {
                 if let Some(cost) = cost.filter(|cost| *cost > 0.0) {
                     let _ = write!(text, " · ${cost:.3}");
                 }
-                text.push_str(" · click for breakdown");
+                text.push_str(tr!(" · click for breakdown"));
                 text.into()
             }
-            None => "Context usage unavailable".into(),
+            None => tr!("Context usage unavailable").into(),
         };
         let colors = palette(cx);
         let color = if percent >= 90.0 {
@@ -828,7 +836,7 @@ fn device_menu(
             String,
             Option<crate::hosts::HostStatus>,
             String,
-        )> = std::iter::once((None, "This computer".to_owned(), None, String::new()))
+        )> = std::iter::once((None, tr!("This computer").to_owned(), None, String::new()))
             .chain(hosts.read(cx).hosts().iter().map(|host| {
                 let status = hosts.read(cx).status(&host.id);
                 (
@@ -842,7 +850,7 @@ fn device_menu(
         menu = menu
             .min_w(px(240.))
             .max_w(px(FOLDER_MENU_WIDTH))
-            .label("Run on");
+            .label(tr!("Run on"));
         for (id, label, status, detail) in entries {
             let checked = id == current;
             let composer = composer.clone();
@@ -880,14 +888,14 @@ fn device_menu(
         let (add, manage) = (composer.clone(), composer.clone());
         menu.separator()
             .item(
-                PopupMenuItem::new("Add SSH connection…")
+                PopupMenuItem::new(tr!("Add SSH connection…"))
                     .icon(IconName::Plus)
                     .on_click(move |_, _, cx| {
                         let _ = add.update(cx, |_, cx| cx.emit(ComposerEvent::AddHost));
                     }),
             )
             .item(
-                PopupMenuItem::new("Manage SSH connections…")
+                PopupMenuItem::new(tr!("Manage SSH connections…"))
                     .icon(IconName::Settings)
                     .on_click(move |_, _, cx| {
                         let _ = manage.update(cx, |_, cx| cx.emit(ComposerEvent::ManageHosts));
@@ -961,9 +969,9 @@ pub(super) fn effort_at(value: f32) -> Effort {
 
 fn web_mode_label(mode: WebMode) -> &'static str {
     match mode {
-        WebMode::Off => "Off",
-        WebMode::Search => "Search",
-        WebMode::Deep => "Deep search",
+        WebMode::Off => tr!("Off"),
+        WebMode::Search => tr!("Search"),
+        WebMode::Deep => tr!("Deep search"),
     }
 }
 
@@ -1010,7 +1018,7 @@ fn folder_menu(
         menu = menu
             .min_w(px(260.))
             .max_w(px(FOLDER_MENU_WIDTH))
-            .label("Working folder");
+            .label(tr!("Working folder"));
         for folder in folders {
             let (name, parent) = folder_label(&folder, home.as_deref());
             let checked = folder == cwd;
@@ -1051,7 +1059,7 @@ fn folder_menu(
         let composer = composer.clone();
         menu.separator()
             .item(
-                PopupMenuItem::new("Choose another folder…").on_click(move |_, _, cx| {
+                PopupMenuItem::new(tr!("Choose another folder…")).on_click(move |_, _, cx| {
                     let _ = composer.update(cx, |this, cx| this.pick_folder(cx));
                 }),
             )

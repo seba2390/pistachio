@@ -1,6 +1,7 @@
 //! Which conversation is shown: switching, drafts, conversations in the background, new ones.
 
 use super::*;
+use i18n::tr;
 
 impl MainWindow {
     /// Replaces the visible chat, keeping the old one alive if it is still working. Otherwise
@@ -219,13 +220,12 @@ impl MainWindow {
             .session()
             .read(cx)
             .display_title()
-            .unwrap_or_else(|| "A chat".to_owned());
+            .unwrap_or_else(|| tr!("A chat").to_owned());
         match event {
             ChatEvent::Stopped => {
                 let (notify, attention) = notify_settings(cx);
                 if notify {
-                    window
-                        .push_notification(Notification::error(format!("{title}: pi stopped")), cx);
+                    window.push_notification(Notification::error(tr!("{title}: pi stopped")), cx);
                 }
                 if attention && !window.is_window_active() {
                     window.request_attention();
@@ -250,7 +250,7 @@ impl MainWindow {
                 }
                 let (notify, attention) = notify_settings(cx);
                 if notify {
-                    window.push_notification(Notification::success(format!("{title}: done")), cx);
+                    window.push_notification(Notification::success(tr!("{title}: done")), cx);
                 }
                 if attention && !window.is_window_active() {
                     window.request_attention();
@@ -262,7 +262,7 @@ impl MainWindow {
                 let (notify, attention) = notify_settings(cx);
                 if notify {
                     window.push_notification(
-                        Notification::warning(format!("{title} needs your input")),
+                        Notification::warning(tr!("{title} needs your input")),
                         cx,
                     );
                 }

@@ -1,6 +1,7 @@
 //! The pi sessions stored on a host: listing them again and trashing them.
 
 use super::*;
+use i18n::tr;
 
 impl Hosts {
     // ---- sessions ------------------------------------------------------------
@@ -78,7 +79,7 @@ impl Hosts {
         cx: &mut Context<Self>,
     ) -> Task<Result<(), String>> {
         let Some(ssh) = self.ssh_mut(id) else {
-            return Task::ready(Err("Unknown host".to_owned()));
+            return Task::ready(Err(tr!("Unknown host").to_owned()));
         };
         let texts: Vec<String> = paths
             .iter()

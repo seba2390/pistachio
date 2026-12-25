@@ -10,6 +10,8 @@ paragraph of a folder's `mod.rs`, and run `UPDATE_MAP=1 cargo test -p pistachio 
 - `documents/`: PDF and Office files as Markdown: the built-in reader, and the parsers that can be downloaded
 - `fileshare/`: Shared projects on one's own device: the file server (`pistachio-fileshare`), its protocol and its client
 - `google/`: Signing in with Google, and the Drive and Gmail calls that shared projects make
+- `i18n/`: The languages of the interface: `tr!`, and one file of translations per language
+- `i18n-macros/`: The `tr!` macro of `i18n`
 - `image-gen/`: Pictures made on this computer: the models, the stable-diffusion.cpp engine, the `generate_image` tool
 - `local-models/`: Models run on this computer: hardware scan, catalog, suggestions, downloads and servers
 - `mcp-servers/`: The MCP servers pi connects: which there are, where each is used, and the extension that connects them

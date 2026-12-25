@@ -15,6 +15,7 @@
 //! - Windows: the running `pistachio.exe` is renamed (Windows allows that, not overwriting
 //!   it) and the new one takes its place; the old one is deleted at the next start.
 
+use i18n::tr;
 use std::io::{Read as _, Write as _};
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
@@ -66,11 +67,11 @@ pub struct Relaunch {
 pub fn detect() -> Result<Install, String> {
     #[cfg(debug_assertions)]
     if std::env::var_os("PISTACHIO_PRETEND_VERSION").is_none() {
-        return Err("A development build updates with cargo.".into());
+        return Err(tr!("A development build updates with cargo.").into());
     }
     let exe = std::env::current_exe()
         .and_then(std::fs::canonicalize)
-        .map_err(|error| format!("Could not find Pistachio's own file: {error}"))?;
+        .map_err(|error| tr!("Could not find Pistachio's own file: {error}"))?;
     detect_for(&exe)
 }
 
@@ -79,7 +80,7 @@ fn detect_for(exe: &Path) -> Result<Install, String> {
     let app = exe
         .ancestors()
         .find(|path| path.extension().is_some_and(|ext| ext == "app"))
-        .ok_or("Pistachio is not running from an app bundle.")?
+        .ok_or(tr!("Pistachio is not running from an app bundle."))?
         .to_owned();
     // Only the copy the cask installed (in its default Applications folder): `brew upgrade`
     // would leave any other copy as it is, and update that one instead.
@@ -113,14 +114,14 @@ fn detect_for(exe: &Path) -> Result<Install, String> {
         if owns("rpm", &["-qf"]) {
             return Ok(Install::Rpm);
         }
-        return Err(format!(
+        return Err(tr!(
             "{} was installed by a package manager Pistachio does not know.",
             exe.display()
         ));
     }
-    let dir = exe.parent().ok_or("Pistachio's folder is unknown.")?;
+    let dir = exe.parent().ok_or(tr!("Pistachio's folder is unknown."))?;
     if !writable(dir) {
-        return Err(format!("Pistachio can't write to {}.", dir.display()));
+        return Err(tr!("Pistachio can't write to {}.", dir.display()));
     }
     let script_bin = std::env::var_os("XDG_BIN_HOME")
         .map(PathBuf::from)
@@ -134,9 +135,9 @@ fn detect_for(exe: &Path) -> Result<Install, String> {
 
 #[cfg(windows)]
 fn detect_for(exe: &Path) -> Result<Install, String> {
-    let dir = exe.parent().ok_or("Pistachio's folder is unknown.")?;
+    let dir = exe.parent().ok_or(tr!("Pistachio's folder is unknown."))?;
     if !writable(dir) {
-        return Err(format!("Pistachio can't write to {}.", dir.display()));
+        return Err(tr!("Pistachio can't write to {}.", dir.display()));
     }
     Ok(Install::Windows {
         exe: exe.to_owned(),
@@ -145,7 +146,7 @@ fn detect_for(exe: &Path) -> Result<Install, String> {
 
 #[cfg(not(any(unix, windows)))]
 fn detect_for(_: &Path) -> Result<Install, String> {
-    Err("Updating is not supported on this system.".into())
+    Err(tr!("Updating is not supported on this system.").into())
 }
 
 #[cfg_attr(target_os = "macos", allow(dead_code))]
@@ -170,7 +171,7 @@ pub fn install(
             let arch = output("dpkg", &["--print-architecture"])?;
             let name = format!("pistachio_{version}-1_{arch}.deb");
             let (_dir, package) = download_to_temp(release, &name, progress)?;
-            progress(Step::Installing("Waiting for your password…"));
+            progress(Step::Installing(tr!("Waiting for your password…")));
             let path = package.to_string_lossy();
             root(&["apt-get", "install", "-y", "--allow-downgrades", &path]).map_err(|error| {
                 with_command(
@@ -187,7 +188,7 @@ pub fn install(
             let arch = output("uname", &["-m"])?;
             let name = format!("pistachio-{version}-1.{arch}.rpm");
             let (_dir, package) = download_to_temp(release, &name, progress)?;
-            progress(Step::Installing("Waiting for your password…"));
+            progress(Step::Installing(tr!("Waiting for your password…")));
             let path = package.to_string_lossy();
             let installed = if on_path("dnf") {
                 root(&["dnf", "install", "-y", &path])
@@ -214,7 +215,7 @@ pub fn install(
 pub fn relaunch(relaunch: &Relaunch) -> Result<(), String> {
     let pid = std::process::id().to_string();
     let spawned = spawn_relaunch(relaunch, &pid);
-    spawned.map_err(|error| format!("Could not restart Pistachio: {error}"))
+    spawned.map_err(|error| tr!("Could not restart Pistachio: {error}"))
 }
 
 #[cfg(unix)]
@@ -283,7 +284,7 @@ fn spawn_relaunch(relaunch: &Relaunch, pid: &str) -> std::io::Result<()> {
 
 #[cfg(not(any(unix, windows)))]
 fn spawn_relaunch(_: &Relaunch, _: &str) -> std::io::Result<()> {
-    Err(std::io::Error::other("not supported on this system"))
+    Err(std::io::Error::other(tr!("not supported on this system")))
 }
 
 /// Deletes what an earlier update left behind (the old `pistachio.exe` on Windows, an
@@ -324,7 +325,7 @@ fn install_mac(
 ) -> Result<Relaunch, String> {
     let version = release.version.as_str();
     if let Some(brew) = brew {
-        progress(Step::Preparing("Updating with Homebrew…"));
+        progress(Step::Preparing(tr!("Updating with Homebrew…")));
         let mut command = Command::new(brew);
         command
             .args(["upgrade", "--cask", "pistachio"])
@@ -360,12 +361,12 @@ fn install_mac(
         }
     }
     let name = mac_asset_name(version);
-    let parent = app.parent().ok_or("The app's folder is unknown.")?;
+    let parent = app.parent().ok_or(tr!("The app's folder is unknown."))?;
     // Next to the app, so the swap is a rename on the same disk.
     let stage = parent.join(format!(".Pistachio-{version}.update"));
     let _ = std::fs::remove_dir_all(&stage);
     std::fs::create_dir(&stage).map_err(|error| {
-        format!(
+        tr!(
             "Pistachio can't write to {} ({error}). Update with the download instead.",
             parent.display()
         )
@@ -373,16 +374,16 @@ fn install_mac(
     let result = (|| {
         let zip = stage.join(&name);
         download(release, &name, &zip, progress)?;
-        progress(Step::Installing("Installing…"));
+        progress(Step::Installing(tr!("Installing…")));
         let mut unzip = Command::new("/usr/bin/ditto");
         unzip.args(["-x", "-k"]).arg(&zip).arg(&stage);
-        run(unzip, Duration::from_secs(300)).map_err(|error| format!("Unpacking: {error}"))?;
+        run(unzip, Duration::from_secs(300)).map_err(|error| tr!("Unpacking: {error}"))?;
         let new_app = stage.join("Pistachio.app");
         let found = bundle_version(&new_app);
         if found.as_deref() != Some(version) {
-            return Err(format!(
+            return Err(tr!(
                 "The download holds {} instead of Pistachio {version}.",
-                found.map_or("no app".to_owned(), |v| format!("version {v}"))
+                found.map_or(tr!("no app").to_owned(), |v| tr!("version {v}"))
             ));
         }
         // Not downloaded by a browser, so not quarantined; but the release notes ask for it.
@@ -391,10 +392,10 @@ fn install_mac(
         let _ = run(xattr, Duration::from_secs(60));
         let old = parent.join(format!(".Pistachio-{CURRENT_VERSION}.old.app"));
         let _ = std::fs::remove_dir_all(&old);
-        std::fs::rename(app, &old).map_err(|error| format!("Moving the old version: {error}"))?;
+        std::fs::rename(app, &old).map_err(|error| tr!("Moving the old version: {error}"))?;
         if let Err(error) = std::fs::rename(&new_app, app) {
             let _ = std::fs::rename(&old, app);
-            return Err(format!("Moving the new version in place: {error}"));
+            return Err(tr!("Moving the new version in place: {error}"));
         }
         Ok(Relaunch {
             program: app.to_owned(),
@@ -463,7 +464,7 @@ impl BrewDownload {
             return self
                 .reported
                 .take()
-                .map(|_| Step::Installing("Installing…"));
+                .map(|_| Step::Installing(tr!("Installing…")));
         };
         // Not touched yet: Homebrew is still looking for updates.
         if self.left_over == Some(received) || self.reported == Some(received) {
@@ -507,16 +508,16 @@ fn install_linux_binary(
     let folder = format!("pistachio-v{version}-linux-{arch}");
     let name = format!("{folder}.tar.gz");
     let (dir, archive) = download_to_temp(release, &name, progress)?;
-    progress(Step::Installing("Installing…"));
+    progress(Step::Installing(tr!("Installing…")));
     let dir = dir.path();
     let mut untar = Command::new("tar");
     untar.arg("-xzf").arg(&archive).arg("-C").arg(dir);
-    run(untar, Duration::from_secs(300)).map_err(|error| format!("Unpacking: {error}"))?;
+    run(untar, Duration::from_secs(300)).map_err(|error| tr!("Unpacking: {error}"))?;
     let unpacked = dir.join(&folder);
     if install_script {
         let mut script = Command::new("/bin/sh");
         script.arg(unpacked.join("install.sh"));
-        run(script, Duration::from_secs(120)).map_err(|error| format!("install.sh: {error}"))?;
+        run(script, Duration::from_secs(120)).map_err(|error| tr!("install.sh: {error}"))?;
     } else {
         replace_file(&unpacked.join("pistachio"), exe)?;
     }
@@ -538,13 +539,15 @@ fn relaunch_exe(path: &str) -> Relaunch {
 #[cfg_attr(not(all(unix, not(target_os = "macos"))), allow(dead_code))]
 fn root(argv: &[&str]) -> Result<String, String> {
     if !on_path("pkexec") {
-        return Err("Installing needs the administrator password, and pkexec is missing.".into());
+        return Err(
+            tr!("Installing needs the administrator password, and pkexec is missing.").into(),
+        );
     }
     let mut command = Command::new("pkexec");
     command.args(argv);
     run(command, Duration::from_mins(15)).map_err(|error| {
         if error.contains("exit status: 126") || error.contains("exit status: 127") {
-            "The password prompt was dismissed.".to_owned()
+            tr!("The password prompt was dismissed.").to_owned()
         } else {
             error
         }
@@ -553,7 +556,7 @@ fn root(argv: &[&str]) -> Result<String, String> {
 
 #[cfg_attr(not(all(unix, not(target_os = "macos"))), allow(dead_code))]
 fn with_command(error: &str, command: &str) -> String {
-    format!("{error}\nInstall it from a terminal instead:\n{command}")
+    tr!("{error}\nInstall it from a terminal instead:\n{command}")
 }
 
 /// Copies `from` over `to` without writing into `to` (which may be running): a temporary file
@@ -564,7 +567,7 @@ fn replace_file(from: &Path, to: &Path) -> Result<(), String> {
         .file_name()
         .map(|name| name.to_string_lossy().into_owned());
     let tmp = to.with_file_name(format!(".{}.new", name.unwrap_or_default()));
-    std::fs::copy(from, &tmp).map_err(|error| format!("Copying the new version: {error}"))?;
+    std::fs::copy(from, &tmp).map_err(|error| tr!("Copying the new version: {error}"))?;
     #[cfg(unix)]
     {
         use std::os::unix::fs::PermissionsExt as _;
@@ -572,7 +575,7 @@ fn replace_file(from: &Path, to: &Path) -> Result<(), String> {
     }
     std::fs::rename(&tmp, to).map_err(|error| {
         let _ = std::fs::remove_file(&tmp);
-        format!("Moving the new version in place: {error}")
+        tr!("Moving the new version in place: {error}")
     })
 }
 
@@ -588,27 +591,26 @@ fn install_windows(
     let folder = format!("pistachio-v{version}-windows-x86_64");
     let name = format!("{folder}.zip");
     let (dir, archive) = download_to_temp(release, &name, progress)?;
-    progress(Step::Installing("Installing…"));
+    progress(Step::Installing(tr!("Installing…")));
     let dir = dir.path();
     // tar.exe has come with Windows since 10 (1803) and reads zip files.
     let mut untar = ::platform::command("tar");
     untar.arg("-xf").arg(&archive).arg("-C").arg(dir);
-    run(untar, Duration::from_secs(300)).map_err(|error| format!("Unpacking: {error}"))?;
+    run(untar, Duration::from_secs(300)).map_err(|error| tr!("Unpacking: {error}"))?;
     let unpacked = dir.join(&folder);
     let new_exe = unpacked.join("pistachio.exe");
     if !new_exe.is_file() {
-        return Err("The download holds no pistachio.exe.".into());
+        return Err(tr!("The download holds no pistachio.exe.").into());
     }
     let staged = exe.with_file_name("pistachio.exe.new");
-    std::fs::copy(&new_exe, &staged)
-        .map_err(|error| format!("Copying the new version: {error}"))?;
+    std::fs::copy(&new_exe, &staged).map_err(|error| tr!("Copying the new version: {error}"))?;
     let old = exe.with_file_name("pistachio.exe.old");
     let _ = std::fs::remove_file(&old);
     // A running program can be renamed, not overwritten.
-    std::fs::rename(exe, &old).map_err(|error| format!("Moving the old version: {error}"))?;
+    std::fs::rename(exe, &old).map_err(|error| tr!("Moving the old version: {error}"))?;
     if let Err(error) = std::fs::rename(&staged, exe) {
         let _ = std::fs::rename(&old, exe);
-        return Err(format!("Moving the new version in place: {error}"));
+        return Err(tr!("Moving the new version in place: {error}"));
     }
     let licenses = unpacked.join("THIRD-PARTY-LICENSES.txt");
     if licenses.is_file() {
@@ -641,7 +643,7 @@ fn download_dir() -> Result<tempfile::TempDir, String> {
     }
     builder
         .tempdir()
-        .map_err(|error| format!("Creating a folder for the download: {error}"))
+        .map_err(|error| tr!("Creating a folder for the download: {error}"))
 }
 
 /// Downloads the asset `name` into a fresh private folder ([`download_dir`]): the folder, to
@@ -666,7 +668,7 @@ fn download(
     progress: &(dyn Fn(Step) + Sync),
 ) -> Result<(), String> {
     let asset = release.asset(name).ok_or_else(|| {
-        format!(
+        tr!(
             "Pistachio {} has no {name} to download for this system.",
             release.version
         )
@@ -688,10 +690,10 @@ fn download_asset(
     let mut response = agent
         .get(&asset.url)
         .call()
-        .map_err(|error| format!("Downloading {}: {error}", asset.name))?;
+        .map_err(|error| tr!("Downloading {}: {error}", asset.name))?;
     let status = response.status().as_u16();
     if status != 200 {
-        return Err(format!(
+        return Err(tr!(
             "Downloading {}: GitHub answered with status {status}",
             asset.name
         ));
@@ -703,8 +705,8 @@ fn download_asset(
         1 << 30
     };
     let mut reader = response.body_mut().with_config().limit(limit).reader();
-    let mut out = std::fs::File::create(path)
-        .map_err(|error| format!("Creating {}: {error}", path.display()))?;
+    let mut out =
+        std::fs::File::create(path).map_err(|error| tr!("Creating {}: {error}", path.display()))?;
     let mut hasher = Sha256::new();
     let mut buffer = vec![0_u8; 256 * 1024];
     let mut received = 0_u64;
@@ -716,12 +718,12 @@ fn download_asset(
     loop {
         let n = reader
             .read(&mut buffer)
-            .map_err(|error| format!("Downloading {}: {error}", asset.name))?;
+            .map_err(|error| tr!("Downloading {}: {error}", asset.name))?;
         if n == 0 {
             break;
         }
         out.write_all(&buffer[..n])
-            .map_err(|error| format!("Writing {}: {error}", path.display()))?;
+            .map_err(|error| tr!("Writing {}: {error}", path.display()))?;
         hasher.update(&buffer[..n]);
         received += n as u64;
         if reported.elapsed() >= Duration::from_millis(100) {
@@ -733,7 +735,7 @@ fn download_asset(
         }
     }
     out.flush()
-        .map_err(|error| format!("Writing {}: {error}", path.display()))?;
+        .map_err(|error| tr!("Writing {}: {error}", path.display()))?;
     drop(out);
     progress(Step::Downloading {
         received,
@@ -744,7 +746,7 @@ fn download_asset(
     let hash_ok = asset.sha256().is_none_or(|expected| expected == hash);
     if !size_ok || !hash_ok {
         let _ = std::fs::remove_file(path);
-        return Err(format!(
+        return Err(tr!(
             "{} did not match its checksum; nothing was changed. Try again.",
             asset.name
         ));
@@ -792,7 +794,7 @@ fn run_polling(
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
         .spawn()
-        .map_err(|error| format!("could not run {name}: {error}"))?;
+        .map_err(|error| tr!("could not run {name}: {error}"))?;
     // Read both pipes while waiting, so a chatty command never blocks on a full pipe.
     let stdout = child.stdout.take().map(read_in_background);
     let stderr = child.stderr.take().map(read_in_background);
@@ -803,7 +805,7 @@ fn run_polling(
             Ok(None) if started.elapsed() > timeout => {
                 let _ = child.kill();
                 let _ = child.wait();
-                return Err(format!("{name} took too long"));
+                return Err(tr!("{name} took too long"));
             }
             Ok(None) => {
                 poll();
@@ -827,9 +829,9 @@ fn run_polling(
     let tail = tail[tail.len().saturating_sub(4)..].join("\n");
     log::warn!("{name} failed ({status}): {stderr}{stdout}");
     Err(if tail.is_empty() {
-        format!("{name} failed ({status})")
+        tr!("{name} failed ({status})")
     } else {
-        format!("{name} failed ({status}): {tail}")
+        tr!("{name} failed ({status}): {tail}")
     })
 }
 

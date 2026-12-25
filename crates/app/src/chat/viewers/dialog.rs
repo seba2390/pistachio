@@ -1,6 +1,7 @@
 //! What the full-window viewers of files have in common: the dialog they are in, and the bar at
 //! its top.
 
+use i18n::tr;
 use std::path::Path;
 
 use gpui_kit::component::button::Button;
@@ -94,7 +95,7 @@ pub fn button(
 }
 
 pub fn close(cx: &App) -> Button {
-    button("viewer-close", IconName::Close, "Close", cx)
+    button("viewer-close", IconName::Close, tr!("Close"), cx)
         .on_click(|_, window, cx| window.close_dialog(cx))
 }
 

@@ -6,6 +6,8 @@
 //! - [`shortcut`]: the composer's hold-to-talk / tap-to-toggle shortcut.
 //! - [`ui`]: the download dialog, the progress banner and the settings rows.
 
+use i18n::tr;
+
 pub mod catalog;
 pub mod engine;
 pub mod models;
@@ -58,10 +60,10 @@ impl AutoStop {
 
     pub fn label(self) -> &'static str {
         match self {
-            Self::Short => "After 1.5 seconds",
-            Self::Medium => "After 2.5 seconds",
-            Self::Long => "After 4 seconds",
-            Self::Never => "Only when I press stop",
+            Self::Short => tr!("After 1.5 seconds"),
+            Self::Medium => tr!("After 2.5 seconds"),
+            Self::Long => tr!("After 4 seconds"),
+            Self::Never => tr!("Only when I press stop"),
         }
     }
 

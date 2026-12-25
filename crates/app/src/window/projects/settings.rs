@@ -6,6 +6,7 @@ use gpui_kit::component::input::{Input, InputState};
 use gpui_kit::component::{ActiveTheme as _, Sizable as _, WindowExt as _, h_flex, v_flex};
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
+use i18n::tr;
 use projects::Sharing;
 
 use super::members::member_list;
@@ -17,11 +18,11 @@ use widgets::dialog::{on_submit, open_form_dialog};
 /// a shared project's are the names the card after making one uses.
 fn segment_label(sharing: Sharing, shared: bool) -> &'static str {
     match (sharing, shared) {
-        (Sharing::Everything, _) => "Everything",
-        (Sharing::Files, true) => "Files only",
-        (Sharing::Files, false) => "Agent's files",
-        (Sharing::Manual, true) => "Only what I share",
-        (Sharing::Manual, false) => "Only what I add",
+        (Sharing::Everything, _) => tr!("Everything"),
+        (Sharing::Files, true) => tr!("Files only"),
+        (Sharing::Files, false) => tr!("Agent's files"),
+        (Sharing::Manual, true) => tr!("Only what I share"),
+        (Sharing::Manual, false) => tr!("Only what I add"),
     }
 }
 
@@ -42,7 +43,7 @@ impl MainWindow {
         };
         let input = cx.new(|cx| {
             InputState::new(window, cx)
-                .placeholder("Project name")
+                .placeholder(tr!("Project name"))
                 .default_value(current)
         });
         let submit = on_submit(&input, window, cx, {
@@ -64,7 +65,7 @@ impl MainWindow {
         let this = cx.weak_entity();
         open_form_dialog(None, window, cx, move |dialog, window, cx| {
             let Some(project) = cx.global::<Projects>().get(&id).cloned() else {
-                return dialog.title("Project settings");
+                return dialog.title(tr!("Project settings"));
             };
             let shared = project.shared.is_some();
             let theme = cx.theme();
@@ -121,21 +122,27 @@ impl MainWindow {
             }
             let explained = match (project.sharing, shared) {
                 (Sharing::Everything, _) => {
-                    "Your conversations and the files they make are shared. Members read your \
+                    tr!(
+                        "Your conversations and the files they make are shared. Members read your \
                      conversations; Copy to continue makes their own."
+                    )
                 }
                 (Sharing::Files, true) => {
-                    "Files the agent writes, and documents its commands make, are shared as they \
+                    tr!(
+                        "Files the agent writes, and documents its commands make, are shared as they \
                      change. Your conversations stay yours."
+                    )
                 }
                 (Sharing::Files, false) => {
-                    "Files the agent writes, and documents its commands make, join the project as \
+                    tr!(
+                        "Files the agent writes, and documents its commands make, join the project as \
                      they change."
+                    )
                 }
                 (Sharing::Manual, true) => {
-                    "Nothing is shared until you share a file or a conversation yourself."
+                    tr!("Nothing is shared until you share a file or a conversation yourself.")
                 }
-                (Sharing::Manual, false) => "Files join when you add them yourself.",
+                (Sharing::Manual, false) => tr!("Files join when you add them yourself."),
             };
             let invite = {
                 let (this, id) = (this.clone(), id.clone());
@@ -159,16 +166,16 @@ impl MainWindow {
             };
             let submit = submit.clone();
             dialog
-                .title(format!("“{}” settings", project.name))
+                .title(tr!("“{}” settings", project.name))
                 .w(px(460.))
                 .child(
                     v_flex()
-                        .child(section("Name").pt_0())
+                        .child(section(tr!("Name")).pt_0())
                         .child(Input::new(&input))
                         .child(section(if shared {
-                            "What it shares by itself"
+                            tr!("What it shares by itself")
                         } else {
-                            "What joins it by itself"
+                            tr!("What joins it by itself")
                         }))
                         .child(segments)
                         .child(div().pt_1().text_xs().text_color(muted).child(explained))
@@ -177,12 +184,12 @@ impl MainWindow {
                                 h_flex()
                                     .justify_between()
                                     .items_end()
-                                    .child(section("Members"))
+                                    .child(section(tr!("Members")))
                                     .child(
                                         Button::new("project-settings-invite")
                                             .ghost()
                                             .xsmall()
-                                            .label("Invite people")
+                                            .label(tr!("Invite people"))
                                             .on_click(invite),
                                     ),
                             )
@@ -194,7 +201,7 @@ impl MainWindow {
                                     .ghost()
                                     .small()
                                     .text_color(danger)
-                                    .label("Delete project…")
+                                    .label(tr!("Delete project…"))
                                     .on_click(delete),
                             ),
                         ),
@@ -203,7 +210,7 @@ impl MainWindow {
                     h_flex().w_full().justify_center().child(
                         Button::new("project-settings-done")
                             .primary()
-                            .label("Done")
+                            .label(tr!("Done"))
                             .on_click(move |_, window, cx| submit(window, cx)),
                     ),
                 )

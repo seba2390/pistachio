@@ -6,6 +6,7 @@ use gpui_kit::component::menu::{DropdownMenu as _, PopupMenuItem};
 use gpui_kit::component::setting::{RenderOptions, SettingField};
 use gpui_kit::component::{ActiveTheme as _, Sizable as _, h_flex};
 use gpui_kit::*;
+use i18n::{mark, tr};
 
 use super::view::SettingsView;
 use crate::app::settings::{AppSettings, ThemeChoice};
@@ -17,9 +18,9 @@ use widgets::spinner::IndicatorStyle;
 pub(super) fn demo_theme_field() -> SettingField<SharedString> {
     SettingField::render(|options: &RenderOptions, _: &mut Window, cx: &mut App| {
         const CHOICES: [(ThemeChoice, &str, &str); 3] = [
-            (ThemeChoice::System, "system", "Follow system"),
-            (ThemeChoice::Light, "light", "Light"),
-            (ThemeChoice::Dark, "dark", "Dark"),
+            (ThemeChoice::System, "system", mark!("Follow system")),
+            (ThemeChoice::Light, "light", mark!("Light")),
+            (ThemeChoice::Dark, "dark", mark!("Dark")),
         ];
         let current = cx.global::<AppSettings>().theme;
         let index = CHOICES
@@ -27,14 +28,14 @@ pub(super) fn demo_theme_field() -> SettingField<SharedString> {
             .position(|(choice, ..)| *choice == current)
             .unwrap_or_default();
         let button = Button::new(("demo-theme", index))
-            .label(CHOICES[index].2)
+            .label(i18n::of(CHOICES[index].2))
             .dropdown_caret(true)
             .outline()
             .with_size(options.size())
             .dropdown_menu_with_anchor(Anchor::TopRight, move |mut menu, _, _| {
                 for (choice, value, label) in CHOICES {
                     menu = menu.item(
-                        widgets::marks::menu_item(label, format!("theme:{value}"))
+                        widgets::marks::menu_item(i18n::of(label), format!("theme:{value}"))
                             .checked(choice == current)
                             .on_click(move |_, _, cx| {
                                 AppSettings::update(cx, |s| s.theme = choice);
@@ -198,13 +199,13 @@ pub(super) fn indicator_preview(weak: &WeakEntity<SettingsView>, cx: &mut App) -
         .child(widgets::spinner::working_indicator(style, px(13.), accent))
         .child(widgets::spinner::working_label(
             style,
-            "Working…".into(),
+            tr!("Working…").into(),
             accent,
         ))
         .child(
             div()
                 .text_color(theme.muted_foreground)
-                .child("12s · esc to interrupt"),
+                .child(tr!("12s · esc to interrupt")),
         )
         .into_any_element()
 }

@@ -5,6 +5,8 @@
 //! Silicon Mac (4 CPU threads): Moonshine ~40×, Parakeet ~11×, Whisper small ~5× and
 //! Whisper turbo ~2× faster than real time.
 
+use i18n::{mark, tr};
+
 pub use crate::models::store::ModelFile;
 use crate::models::store::{Downloadable, Fetch};
 pub use crate::ui::download::size_label;
@@ -21,10 +23,10 @@ pub enum Speed {
 impl Speed {
     pub fn label(self) -> &'static str {
         match self {
-            Self::Fastest => "Fastest",
-            Self::VeryFast => "Very fast",
-            Self::Fast => "Fast",
-            Self::Slower => "Slower",
+            Self::Fastest => tr!("Fastest"),
+            Self::VeryFast => tr!("Very fast"),
+            Self::Fast => tr!("Fast"),
+            Self::Slower => tr!("Slower"),
         }
     }
 }
@@ -114,9 +116,9 @@ pub static MODELS: &[Model] = &[
         id: "parakeet-ultra",
         name: "Parakeet Ultra",
         maker: "Moondream, NVIDIA",
-        languages: "25 European languages, incl. English and Danish",
+        languages: mark!("25 European languages, incl. English and Danish"),
         speed: Speed::VeryFast,
-        note: "Recommended: accurate, fast and adds punctuation.",
+        note: mark!("Recommended: accurate, fast and adds punctuation."),
         license: "CC BY 4.0",
         kind: Kind::Parakeet,
         repo: "csukuangfj/sherpa-onnx-nemo-parakeet-tdt-0.6b-ultra-int8",
@@ -149,9 +151,9 @@ pub static MODELS: &[Model] = &[
         id: "whisper-turbo",
         name: "Whisper large-v3 turbo",
         maker: "OpenAI",
-        languages: "About 99 languages",
+        languages: mark!("About 99 languages"),
         speed: Speed::Slower,
-        note: "Most accurate for less common languages; live text updates less often.",
+        note: mark!("Most accurate for less common languages; live text updates less often."),
         license: "MIT",
         kind: Kind::Whisper,
         repo: "csukuangfj/sherpa-onnx-whisper-turbo",
@@ -179,9 +181,9 @@ pub static MODELS: &[Model] = &[
         id: "whisper-small",
         name: "Whisper small",
         maker: "OpenAI",
-        languages: "About 99 languages",
+        languages: mark!("About 99 languages"),
         speed: Speed::Fast,
-        note: "Smaller download for many languages; less accurate.",
+        note: mark!("Smaller download for many languages; less accurate."),
         license: "MIT",
         kind: Kind::Whisper,
         repo: "csukuangfj/sherpa-onnx-whisper-small",
@@ -209,9 +211,9 @@ pub static MODELS: &[Model] = &[
         id: "moonshine-base-en",
         name: "Moonshine v2",
         maker: "Moonshine AI",
-        languages: "English only",
+        languages: mark!("English only"),
         speed: Speed::Fastest,
-        note: "Smallest and fastest; the smoothest live text in English.",
+        note: mark!("Smallest and fastest; the smoothest live text in English."),
         license: "MIT",
         kind: Kind::Moonshine,
         repo: "csukuangfj2/sherpa-onnx-moonshine-base-en-quantized-2026-02-27",
@@ -239,9 +241,9 @@ pub static MODELS: &[Model] = &[
         id: "parakeet-v3",
         name: "Parakeet v3",
         maker: "NVIDIA",
-        languages: "25 European languages, incl. English and Danish",
+        languages: mark!("25 European languages, incl. English and Danish"),
         speed: Speed::VeryFast,
-        note: "Replaced by Parakeet Ultra, which makes fewer mistakes at the same size.",
+        note: mark!("Replaced by Parakeet Ultra, which makes fewer mistakes at the same size."),
         license: "CC BY 4.0",
         kind: Kind::Parakeet,
         repo: "csukuangfj/sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8",
@@ -278,21 +280,21 @@ pub fn model(id: &str) -> Option<&'static Model> {
 
 /// Languages offered for Whisper: (code, label). An empty code lets Whisper detect it.
 pub const LANGUAGES: &[(&str, &str)] = &[
-    ("", "Detect automatically"),
-    ("en", "English"),
-    ("da", "Danish"),
-    ("de", "German"),
-    ("es", "Spanish"),
-    ("fr", "French"),
-    ("it", "Italian"),
-    ("nl", "Dutch"),
-    ("no", "Norwegian"),
-    ("pl", "Polish"),
-    ("pt", "Portuguese"),
-    ("sv", "Swedish"),
-    ("fi", "Finnish"),
-    ("ja", "Japanese"),
-    ("zh", "Chinese"),
+    ("", mark!("Detect automatically")),
+    ("en", mark!("English")),
+    ("da", mark!("Danish")),
+    ("de", mark!("German")),
+    ("es", mark!("Spanish")),
+    ("fr", mark!("French")),
+    ("it", mark!("Italian")),
+    ("nl", mark!("Dutch")),
+    ("no", mark!("Norwegian")),
+    ("pl", mark!("Polish")),
+    ("pt", mark!("Portuguese")),
+    ("sv", mark!("Swedish")),
+    ("fi", mark!("Finnish")),
+    ("ja", mark!("Japanese")),
+    ("zh", mark!("Chinese")),
 ];
 
 #[cfg(test)]

@@ -2,6 +2,7 @@
 //! the answers of Ollama, LM Studio, vLLM, llama.cpp, `OpenRouter` and other servers say about
 //! their models. Sends nothing itself.
 
+use i18n::{mark, tr};
 use serde_json::{Value, json};
 
 use crate::ConfigError;
@@ -35,8 +36,10 @@ pub const KNOWN_SERVERS: &[KnownServer] = &[
         path: "/v1",
         kind: Kind::Ollama,
         help: Some(Help {
-            start: "Open Ollama, or run “ollama serve”.",
-            share: "Ollama only answers its own device unless it runs with OLLAMA_HOST=0.0.0.0.",
+            start: mark!("Open Ollama, or run “ollama serve”."),
+            share: mark!(
+                "Ollama only answers its own device unless it runs with OLLAMA_HOST=0.0.0.0."
+            ),
         }),
     },
     KnownServer {
@@ -45,8 +48,8 @@ pub const KNOWN_SERVERS: &[KnownServer] = &[
         path: "/v1",
         kind: Kind::LmStudio,
         help: Some(Help {
-            start: "In LM Studio, open Developer and turn the server on.",
-            share: "In LM Studio's Developer settings, turn on “Serve on Local Network”.",
+            start: mark!("In LM Studio, open Developer and turn the server on."),
+            share: mark!("In LM Studio's Developer settings, turn on “Serve on Local Network”."),
         }),
     },
     KnownServer {
@@ -55,8 +58,8 @@ pub const KNOWN_SERVERS: &[KnownServer] = &[
         path: "/v1",
         kind: Kind::Other,
         help: Some(Help {
-            start: "Run “llama-server -m <model.gguf>” or “mlx_lm.server --model <model>”.",
-            share: "Start it with “--host 0.0.0.0”.",
+            start: mark!("Run “llama-server -m <model.gguf>” or “mlx_lm.server --model <model>”."),
+            share: mark!("Start it with “--host 0.0.0.0”."),
         }),
     },
     KnownServer {
@@ -65,8 +68,8 @@ pub const KNOWN_SERVERS: &[KnownServer] = &[
         path: "/v1",
         kind: Kind::Other,
         help: Some(Help {
-            start: "Run “vllm serve <model>”.",
-            share: "It answers other devices by default.",
+            start: mark!("Run “vllm serve <model>”."),
+            share: mark!("It answers other devices by default."),
         }),
     },
     KnownServer {
@@ -75,8 +78,8 @@ pub const KNOWN_SERVERS: &[KnownServer] = &[
         path: "/v1",
         kind: Kind::Jan,
         help: Some(Help {
-            start: "In Jan, open Settings → Local API Server and start the server.",
-            share: "In its Configuration, set “Server Host” to 0.0.0.0.",
+            start: mark!("In Jan, open Settings → Local API Server and start the server."),
+            share: mark!("In its Configuration, set “Server Host” to 0.0.0.0."),
         }),
     },
     KnownServer {
@@ -85,8 +88,8 @@ pub const KNOWN_SERVERS: &[KnownServer] = &[
         path: "/engines/v1",
         kind: Kind::Docker,
         help: Some(Help {
-            start: "Run “docker desktop enable model-runner --tcp 12434”.",
-            share: "Docker Desktop only answers its own device.",
+            start: mark!("Run “docker desktop enable model-runner --tcp 12434”."),
+            share: mark!("Docker Desktop only answers its own device."),
         }),
     },
     KnownServer {
@@ -320,7 +323,8 @@ pub fn headers(api: &str, key: Option<&str>) -> Vec<(&'static str, String)> {
 pub fn base_url(address: &str) -> Result<String, ConfigError> {
     let invalid = || {
         ConfigError::Invalid(
-            "Enter the server's address, like 192.168.1.20:8000 or https://example.com/v1.".into(),
+            tr!("Enter the server's address, like 192.168.1.20:8000 or https://example.com/v1.")
+                .into(),
         )
     };
     let address = address.trim();
@@ -503,9 +507,9 @@ pub fn parse_offer(body: &str) -> Result<Offer, ConfigError> {
     let value: Value = serde_json::from_str(body).map_err(|_| {
         let start: String = body.trim().chars().take(160).collect();
         ConfigError::Invalid(if start.is_empty() {
-            "The server sent an empty reply.".to_owned()
+            tr!("The server sent an empty reply.").to_owned()
         } else {
-            format!("The server did not send a model list: {start}")
+            tr!("The server did not send a model list: {start}")
         })
     })?;
     // A gateway's list for a key that may use none of its models (new-api's `"data": null`).
@@ -524,8 +528,8 @@ pub fn parse_offer(body: &str) -> Result<Offer, ConfigError> {
                 .or_else(|| value.get("detail"))
                 .and_then(Value::as_str)
                 .map_or_else(
-                    || "The reply has no model list.".to_owned(),
-                    |error| format!("The server answered: {error}"),
+                    || tr!("The reply has no model list.").to_owned(),
+                    |error| tr!("The server answered: {error}"),
                 );
             ConfigError::Invalid(message)
         })?;

@@ -1,6 +1,7 @@
 //! Forks, clones, side chats, exports and shares, and reloading.
 
 use super::*;
+use i18n::tr;
 
 impl PiSession {
     /// Branches the conversation at a user message: pi continues in a new session file that
@@ -20,7 +21,7 @@ impl PiSession {
         if self.is_busy() {
             self.push_notice(
                 NoticeKind::Info,
-                "Wait for the current response to finish before branching.",
+                tr!("Wait for the current response to finish before branching."),
                 cx,
             );
             return;
@@ -47,7 +48,7 @@ impl PiSession {
                 Ok(Some((text, images))) => this.reload(Some((text, images, after)), cx),
                 Ok(None) => this.push_notice(
                     NoticeKind::Warning,
-                    "pi could not branch from this message (it may be before a compaction).",
+                    tr!("pi could not branch from this message (it may be before a compaction)."),
                     cx,
                 ),
                 Err(error) => this.report(&error, cx),
@@ -95,7 +96,7 @@ impl PiSession {
         if self.is_busy() {
             self.push_notice(
                 NoticeKind::Info,
-                "Wait for the current response to finish before cloning.",
+                tr!("Wait for the current response to finish before cloning."),
                 cx,
             );
             return;
@@ -116,19 +117,22 @@ impl PiSession {
     /// [`pi_sessions::side_chat`]). This conversation goes on undisturbed.
     pub fn side_chat(&self, cx: &mut Context<Self>) -> Task<Result<SideChatStart, String>> {
         if self.is_empty() && self.in_flight.is_empty() {
-            return Task::ready(Err(
-                "There is nothing in this conversation to take into a side chat yet.".to_owned(),
-            ));
+            return Task::ready(Err(tr!(
+                "There is nothing in this conversation to take into a side chat yet."
+            )
+            .to_owned()));
         }
         let Some(parent) = self.session_file() else {
-            return Task::ready(Err(
-                "This conversation has no session file to start a side chat from.".to_owned(),
-            ));
+            return Task::ready(Err(tr!(
+                "This conversation has no session file to start a side chat from."
+            )
+            .to_owned()));
         };
         let Some(place) = crate::pi::place::PiPlace::for_host(self.host.as_ref(), cx) else {
-            return Task::ready(Err(
-                "The side chat cannot be written until the connection is ready.".to_owned(),
-            ));
+            return Task::ready(Err(tr!(
+                "The side chat cannot be written until the connection is ready."
+            )
+            .to_owned()));
         };
         let state = self.state.as_ref();
         let model = state.and_then(|state| state.model.as_ref());
@@ -159,7 +163,7 @@ impl PiSession {
                 Some(text) => pi_sessions::side_chat::Source::File(text),
                 // pi writes the file with the first reply; until then it has the messages.
                 None => {
-                    let client = client.ok_or("pi is not running in this conversation.")?;
+                    let client = client.ok_or(tr!("pi is not running in this conversation."))?;
                     messages = client
                         .get_messages_raw()
                         .await
@@ -262,7 +266,7 @@ impl PiSession {
                 Ok(path) => {
                     let path = cwd.join(path);
                     let shown = widgets::short_path(&path, home.as_deref());
-                    this.push_notice(NoticeKind::Info, format!("Exported to {shown}"), cx);
+                    this.push_notice(NoticeKind::Info, tr!("Exported to {shown}"), cx);
                     if this.host.is_none() {
                         cx.open_with_system(&path);
                     }
@@ -279,7 +283,9 @@ impl PiSession {
         if self.host.is_some() {
             self.push_notice(
                 NoticeKind::Info,
-                "Sharing works for sessions on this computer; use /export on the host instead.",
+                tr!(
+                    "Sharing works for sessions on this computer; use /export on the host instead."
+                ),
                 cx,
             );
             return;
@@ -290,7 +296,7 @@ impl PiSession {
         let env = cx.global::<AppConfig>().child_env.clone();
         let dir = std::env::temp_dir().join(format!("pistachio-share-{}", std::process::id()));
         let file = dir.join("session.html");
-        self.push_notice(NoticeKind::Info, "Creating a secret gist…", cx);
+        self.push_notice(NoticeKind::Info, tr!("Creating a secret gist…"), cx);
         cx.spawn(async move |this, cx| {
             let _ = std::fs::create_dir_all(&dir);
             let result = match client
@@ -310,7 +316,7 @@ impl PiSession {
                     cx.write_to_clipboard(gpui_kit::ClipboardItem::new_string(viewer.clone()));
                     this.push_notice(
                         NoticeKind::Info,
-                        format!("Shared (link copied): {viewer}\nGist: {gist}"),
+                        tr!("Shared (link copied): {viewer}\nGist: {gist}"),
                         cx,
                     );
                 }
@@ -420,17 +426,17 @@ fn create_gist(path: &str, env: &ChildEnv) -> Result<(String, String), String> {
         .envs(env.vars().iter().cloned())
         .output()
         .map_err(|_| {
-            "Sharing needs the GitHub CLI (gh): https://cli.github.com, then `gh auth login`."
+            tr!("Sharing needs the GitHub CLI (gh): https://cli.github.com, then `gh auth login`.")
                 .to_owned()
         })?;
     if !output.status.success() {
         let error = String::from_utf8_lossy(&output.stderr);
-        return Err(format!("gh could not create the gist: {}", error.trim()));
+        return Err(tr!("gh could not create the gist: {}", error.trim()));
     }
     let gist = String::from_utf8_lossy(&output.stdout).trim().to_owned();
     let id = gist.rsplit('/').next().unwrap_or_default();
     if id.is_empty() {
-        return Err(format!("Unexpected answer from gh: {gist}"));
+        return Err(tr!("Unexpected answer from gh: {gist}"));
     }
     let base = env
         .var("PI_SHARE_VIEWER_URL")
@@ -455,7 +461,7 @@ pub(super) fn export_name(title: Option<&str>) -> String {
         .collect();
     let name = name.trim_matches(|c: char| c == '.' || c == '-' || c.is_whitespace());
     if name.is_empty() {
-        "Chat".to_owned()
+        tr!("Chat").to_owned()
     } else {
         name.to_owned()
     }

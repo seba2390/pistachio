@@ -2,6 +2,7 @@
 //! opens its view, a switch beside it that connects and disconnects it, a "⋮" menu (rename,
 //! change, remove) and a "+" to add one.
 
+use i18n::tr;
 use std::rc::Rc;
 
 use gpui_kit::component::button::{Button, ButtonVariant, ButtonVariants as _};
@@ -59,7 +60,7 @@ pub fn saved_hosts(
                 div()
                     .text_sm()
                     .text_color(muted)
-                    .child("No saved connections yet."),
+                    .child(tr!("No saved connections yet.")),
             )
         })
         .children(rows)
@@ -69,8 +70,8 @@ pub fn saved_hosts(
                     Button::new("settings-add-host")
                         .quiet(cx)
                         .icon(IconName::Plus)
-                        .accessibility_label("Add SSH connection")
-                        .tooltip("Add SSH connection")
+                        .accessibility_label(tr!("Add SSH connection"))
+                        .tooltip(tr!("Add SSH connection"))
                         .on_click(move |_, window, cx| {
                             on_action(SavedHostAction::Add, window, cx);
                         }),
@@ -98,7 +99,10 @@ fn host_row(
     };
     // A failure is said in full below the row; the row says it in a word.
     let (line, line_color) = if failed.is_some() {
-        ("Can't connect".into(), widgets::theme::palette(cx).error)
+        (
+            tr!("Can't connect").into(),
+            widgets::theme::palette(cx).error,
+        )
     } else {
         (super::status_text(status), cx.theme().muted_foreground)
     };
@@ -127,12 +131,12 @@ fn host_row(
         match crate::projects::file_servers::FileServers::look(cx, &place) {
             Some(crate::projects::file_servers::Look::Found(Some(found))) => {
                 Some(if found.running {
-                    "File sharing"
+                    tr!("File sharing")
                 } else {
-                    "File sharing paused"
+                    tr!("File sharing paused")
                 })
             }
-            _ if projects > 0 => Some("File sharing"),
+            _ if projects > 0 => Some(tr!("File sharing")),
             _ => None,
         }
     };
@@ -197,7 +201,7 @@ fn host_row(
                     };
                     toggle(action, window, cx);
                 },
-                Some(format!("Connect {label}").into()),
+                Some(tr!("Connect {label}").into()),
                 cx,
             )
             .flex_none()
@@ -212,7 +216,7 @@ fn host_row(
                         .quiet(cx)
                         .small()
                         .icon(IconName::EllipsisVertical)
-                        .accessibility_label(format!("More actions for {label}"))
+                        .accessibility_label(tr!("More actions for {label}"))
                         .dropdown_menu_with_anchor(Anchor::TopRight, move |popup, _, _| {
                             let item = |label: &'static str, action: SavedHostAction| {
                                 let on_action = menu.clone();
@@ -223,16 +227,16 @@ fn host_row(
                             let id = || menu_id.clone();
                             popup
                                 .item(
-                                    item("Rename…", SavedHostAction::Rename(id()))
+                                    item(tr!("Rename…"), SavedHostAction::Rename(id()))
                                         .icon(AppIcon::Pencil),
                                 )
                                 .item(
-                                    item("Change…", SavedHostAction::Change(id()))
+                                    item(tr!("Change…"), SavedHostAction::Change(id()))
                                         .icon(AppIcon::Wrench),
                                 )
                                 .separator()
                                 .item(
-                                    item("Remove…", SavedHostAction::Remove(id()))
+                                    item(tr!("Remove…"), SavedHostAction::Remove(id()))
                                         .icon(IconName::Delete),
                                 )
                         }),
@@ -255,7 +259,7 @@ pub fn open_rename_host(host: &HostId, window: &mut Window, cx: &mut App) {
     let input = cx.new(|cx| InputState::new(window, cx).default_value(label));
     let host = host.clone();
     open_input_dialog(
-        "Rename connection",
+        tr!("Rename connection"),
         input,
         move |name, cx| {
             if name.trim().is_empty() {
@@ -276,10 +280,12 @@ pub fn confirm_remove_host(host: &HostId, window: &mut Window, cx: &mut App) {
     window.open_alert_dialog(cx, move |alert, _, _| {
         let host = host.clone();
         alert
-            .title(format!("Remove “{label}”?"))
-            .description("Its connection is closed. Sessions on the host are kept.")
+            .title(tr!("Remove “{label}”?"))
+            .description(tr!(
+                "Its connection is closed. Sessions on the host are kept."
+            ))
             .confirm()
-            .ok_text("Remove")
+            .ok_text(tr!("Remove"))
             .ok_variant(ButtonVariant::Danger)
             .on_ok(move |_, _, cx| {
                 hosts(cx).update(cx, |hosts, cx| hosts.remove(&host, cx));
@@ -315,13 +321,13 @@ fn open_input_dialog(
                     .gap_2()
                     .child(
                         Button::new("host-edit-cancel")
-                            .label("Cancel")
+                            .label(tr!("Cancel"))
                             .on_click(|_, window, cx| window.close_dialog(cx)),
                     )
                     .child(
                         Button::new("host-edit-save")
                             .primary()
-                            .label("Save")
+                            .label(tr!("Save"))
                             .on_click(move |_, window, cx| submit(window, cx)),
                     ),
             )

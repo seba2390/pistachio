@@ -1,6 +1,7 @@
 //! Asking model servers: which run on a device, what one offers, whether a model or a key works.
 //! Everything blocks; call it on the background executor.
 
+use i18n::tr;
 use std::time::{Duration, Instant};
 
 use pi_config::providers::BuiltIn;
@@ -49,7 +50,7 @@ pub fn connect(place: &PiPlace, base_urls: &[String], key: Option<&str>) -> Conn
             connection => return connection,
         }
     }
-    Connection::Offline(offline.unwrap_or_else(|| "Enter the server's address.".to_owned()))
+    Connection::Offline(offline.unwrap_or_else(|| tr!("Enter the server's address.").to_owned()))
 }
 
 fn connect_to(place: &PiPlace, base_url: &str, key: Option<&str>) -> Connection {
@@ -104,8 +105,8 @@ fn connect_to(place: &PiPlace, base_url: &str, key: Option<&str>) -> Connection 
 
 fn refusal(reply: &Reply) -> String {
     match server::error_message(&reply.body) {
-        Some(message) => format!("It answered {}: {message}", reply.status),
-        None => format!("It answered {}.", reply.status),
+        Some(message) => tr!("It answered {}: {message}", reply.status),
+        None => tr!("It answered {}.", reply.status),
     }
 }
 
@@ -113,14 +114,14 @@ fn refusal(reply: &Reply) -> String {
 fn describe(no_reply: &NoReply, base_url: &str) -> String {
     let address = server::short_address(base_url);
     match no_reply {
-        NoReply::Refused => format!("Nothing answers at {address}. Is the server running?"),
+        NoReply::Refused => tr!("Nothing answers at {address}. Is the server running?"),
         NoReply::UnknownHost => {
-            format!("There is no computer called {}.", server::host_of(base_url))
+            tr!("There is no computer called {}.", server::host_of(base_url))
         }
-        NoReply::Timeout => format!(
+        NoReply::Timeout => tr!(
             "{address} did not answer in time. Is the server running, and can this computer reach it?"
         ),
-        NoReply::Other(message) => format!("Could not connect to {address}: {message}"),
+        NoReply::Other(message) => tr!("Could not connect to {address}: {message}"),
     }
 }
 
@@ -171,7 +172,7 @@ pub fn try_model(
     model: &str,
 ) -> Result<Tried, String> {
     let (url, body) = server::trial(api, base_url, model)
-        .ok_or_else(|| format!("Models of “{api}” can't be tested here."))?;
+        .ok_or_else(|| tr!("Models of “{api}” can't be tested here."))?;
     let headers = server::headers(api, key);
     let start = Instant::now();
     let reply = place
@@ -182,14 +183,14 @@ pub fn try_model(
             time: start.elapsed(),
             thought: api == "openai-completions" && thinking::thought(&reply.body) == Some(true),
         }),
-        200..=299 => Err(format!(
+        200..=299 => Err(tr!(
             "It answered, but not as {}: check the address and the API.",
             pi_config::APIS
                 .iter()
                 .find(|(known, _)| *known == api)
                 .map_or(api, |(_, name)| name)
         )),
-        401 | 403 => Err("The server did not accept the API key.".to_owned()),
+        401 | 403 => Err(tr!("The server did not accept the API key.").to_owned()),
         _ => Err(refusal(&reply)),
     }
 }
@@ -278,13 +279,14 @@ pub fn check_key(place: &PiPlace, provider: &BuiltIn, key: &str) -> KeyCheck {
         Ok(reply) if (200..300).contains(&reply.status) => KeyCheck::Accepted,
         Ok(reply) if matches!(reply.status, 400 | 401 | 403) => {
             KeyCheck::Refused(match server::error_message(&reply.body) {
-                Some(message) => format!("{} did not accept the key: {message}", provider.label),
-                None => format!("{} did not accept the key.", provider.label),
+                Some(message) => tr!("{} did not accept the key: {message}", provider.label),
+                None => tr!("{} did not accept the key.", provider.label),
             })
         }
-        Ok(reply) => KeyCheck::Unknown(format!(
+        Ok(reply) => KeyCheck::Unknown(tr!(
             "{} could not check the key: it answered {}.",
-            provider.label, reply.status
+            provider.label,
+            reply.status
         )),
         Err(no_reply) => KeyCheck::Unknown(describe(&no_reply, check.url)),
     }

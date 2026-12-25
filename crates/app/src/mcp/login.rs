@@ -1,6 +1,7 @@
 //! Signing in to a server and out of it, with `pi mcp login` and `pi mcp logout`: pi opens the
 //! browser, waits for the answer and keeps the sign-in.
 
+use i18n::tr;
 use std::io::Read as _;
 use std::process::Stdio;
 use std::sync::Arc;
@@ -163,7 +164,7 @@ fn run_blocking(config: &AppConfig, args: &[String], cancel: &AtomicBool) -> Res
     }
     let mut child = command
         .spawn()
-        .map_err(|error| format!("Could not start pi: {error}"))?;
+        .map_err(|error| tr!("Could not start pi: {error}"))?;
     // Read as it comes: a full pipe would keep pi from ending.
     let read = |pipe: Option<Box<dyn std::io::Read + Send>>| {
         std::thread::spawn(move || {
@@ -182,7 +183,7 @@ fn run_blocking(config: &AppConfig, args: &[String], cancel: &AtomicBool) -> Res
             Ok(None) if cancel.load(Ordering::Relaxed) => {
                 let _ = child.kill();
                 let _ = child.wait();
-                return Err("Cancelled.".into());
+                return Err(tr!("Cancelled.").into());
             }
             Ok(None) => std::thread::sleep(Duration::from_millis(100)),
             Err(error) => return Err(error.to_string()),
@@ -200,7 +201,7 @@ fn run_blocking(config: &AppConfig, args: &[String], cancel: &AtomicBool) -> Res
         .lines()
         .map(str::trim)
         .rfind(|line| !line.is_empty())
-        .unwrap_or("pi could not do it.")
+        .unwrap_or(tr!("pi could not do it."))
         .trim_start_matches("Error: ")
         .to_owned())
 }

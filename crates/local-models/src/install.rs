@@ -5,6 +5,7 @@
 //! place, with a marker, only when complete, so a half-finished one is never run. A model's files
 //! that already arrived and check out are kept, so a cancelled download goes on where it stopped.
 
+use i18n::tr;
 use std::ffi::OsStr;
 use std::fs;
 use std::path::{Component, Path, PathBuf};
@@ -41,12 +42,12 @@ pub enum Stage {
 impl Stage {
     pub fn label(&self) -> String {
         match self {
-            Self::Engine => "Downloading the engine".into(),
-            Self::Python => "Downloading Python".into(),
-            Self::Packages => "Downloading Python packages".into(),
-            Self::Building(line) if line.is_empty() => "Building the engine".into(),
-            Self::Building(line) => format!("Building: {line}"),
-            Self::Model => "Downloading the model".into(),
+            Self::Engine => tr!("Downloading the engine").into(),
+            Self::Python => tr!("Downloading Python").into(),
+            Self::Packages => tr!("Downloading Python packages").into(),
+            Self::Building(line) if line.is_empty() => tr!("Building the engine").into(),
+            Self::Building(line) => tr!("Building: {line}"),
+            Self::Model => tr!("Downloading the model").into(),
         }
     }
 }
@@ -166,8 +167,8 @@ pub fn missing(root: &Path, choice: &Choice) -> Vec<Part> {
         let note = match &engine.install {
             Install::Archive { assets, .. } => assets
                 .get(&choice.platform)
-                .map_or_else(String::new, |asset| format!("{}, from GitHub", asset.name)),
-            Install::Build { steps, .. } => format!(
+                .map_or_else(String::new, |asset| tr!("{}, from GitHub", asset.name)),
+            Install::Build { steps, .. } => tr!(
                 "Source code from GitHub, built on this computer ({}); takes several minutes",
                 steps.join("; ")
             ),
@@ -176,7 +177,7 @@ pub fn missing(root: &Path, choice: &Choice) -> Vec<Part> {
                     .lines()
                     .filter(|line| line.contains("=="))
                     .count();
-                format!("A private Python and {packages} locked packages, with uv")
+                tr!("A private Python and {packages} locked packages, with uv")
             }
         };
         parts.push(Part {
@@ -190,11 +191,12 @@ pub fn missing(root: &Path, choice: &Choice) -> Vec<Part> {
         let build = choice.build;
         let note = match (&build.note, build.files.len()) {
             (Some(note), _) => note.clone(),
-            (None, 1) => format!(
+            (None, 1) => tr!(
                 "{}, from Hugging Face ({})",
-                build.files[0].name, build.repo
+                build.files[0].name,
+                build.repo
             ),
-            (None, n) => format!("{n} files from Hugging Face ({})", build.repo),
+            (None, n) => tr!("{n} files from Hugging Face ({})", build.repo),
         };
         parts.push(Part {
             engine: false,

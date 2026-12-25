@@ -1,6 +1,7 @@
 //! The sidebar's parts above its list: the Chat | Code | Projects switch and the profile row.
 
 use super::*;
+use i18n::tr;
 
 impl Sidebar {
     /// The row above Settings for the shared project one is in: who one is in it, with a button
@@ -29,14 +30,14 @@ impl Sidebar {
             .map(|hosted| hosted.device.clone())
             .filter(|device| !device.is_empty());
         let tip = match (mine, device) {
-            (true, Some(device)) => format!("You share “{}” from {device}", project.name),
-            (true, None) => format!("You share “{}”", project.name),
-            (false, _) => format!("You're in “{}”", project.name),
+            (true, Some(device)) => tr!("You share “{}” from {device}", project.name),
+            (true, None) => tr!("You share “{}”", project.name),
+            (false, _) => tr!("You're in “{}”", project.name),
         };
         let leave = if mine {
-            "Stop sharing"
+            tr!("Stop sharing")
         } else {
-            "Leave project"
+            tr!("Leave project")
         };
         let (id, key) = (project.id.clone(), shared.account.clone());
         Some(rows::project_profile_row(&id, &me, &key, leave, tip, cx))
@@ -104,7 +105,7 @@ impl Sidebar {
         h_flex()
             .id("mode-switch")
             .role(Role::TabList)
-            .aria_label("Mode")
+            .aria_label(tr!("Mode"))
             .mx_2()
             .mb_2()
             .p_0p5()
@@ -113,21 +114,21 @@ impl Sidebar {
             .bg(muted_bg)
             .child(tab(
                 Some(Mode::Chat),
-                "Chat",
+                tr!("Chat"),
                 AppIcon::MessageSquare,
                 crate::app::actions::CHAT_MODE_KEYS,
                 cx,
             ))
             .child(tab(
                 Some(Mode::Code),
-                "Code",
+                tr!("Code"),
                 AppIcon::CodeXml,
                 crate::app::actions::CODE_MODE_KEYS,
                 cx,
             ))
             .child(tab(
                 None,
-                "Projects",
+                tr!("Projects"),
                 AppIcon::Package,
                 crate::app::actions::PROJECTS_KEYS,
                 cx,
@@ -137,9 +138,9 @@ impl Sidebar {
 
 pub(super) fn search_placeholder(mode: Mode, projects_tab: bool) -> &'static str {
     match (projects_tab, mode) {
-        (true, _) => "Search projects",
-        (false, Mode::Chat) => "Search chats",
-        (false, Mode::Code) => "Search sessions and folders",
+        (true, _) => tr!("Search projects"),
+        (false, Mode::Chat) => tr!("Search chats"),
+        (false, Mode::Code) => tr!("Search sessions and folders"),
     }
 }
 
@@ -148,8 +149,8 @@ impl Render for Sidebar {
         let _timer = crate::app::perf::render("sidebar");
         let colors = palette(cx);
         let new_label = match self.mode {
-            Mode::Chat => "New chat",
-            Mode::Code => "New session",
+            Mode::Chat => tr!("New chat"),
+            Mode::Code => tr!("New session"),
         };
         let list = if self.projects_tab {
             self.render_projects_tab(cx)
@@ -177,8 +178,8 @@ impl Render for Sidebar {
                                 .quiet(cx)
                                 .compact()
                                 .child(widgets::top_bar_icon(IconName::PanelLeftClose))
-                                .accessibility_label(widgets::keys("Hide sidebar (⌘B)"))
-                                .tooltip(widgets::keys("Hide sidebar (⌘B)"))
+                                .accessibility_label(widgets::keys(tr!("Hide sidebar (⌘B)")))
+                                .tooltip(widgets::keys(tr!("Hide sidebar (⌘B)")))
                                 .on_click(
                                     cx.listener(|_, _, _, cx| cx.emit(SidebarEvent::Collapse)),
                                 ),
@@ -193,7 +194,7 @@ impl Render for Sidebar {
                     rows::action_row(
                         "new-project",
                         Icon::from(AppIcon::SquarePen),
-                        "New project",
+                        tr!("New project"),
                         false,
                         SidebarEvent::NewProject,
                         cx,
@@ -224,7 +225,7 @@ impl Render for Sidebar {
                         rows::action_row(
                             "show-skills",
                             Icon::from(AppIcon::Sparkles),
-                            "Skills",
+                            tr!("Skills"),
                             self.skills_active,
                             SidebarEvent::ShowSkills,
                             cx,
@@ -266,7 +267,7 @@ impl Render for Sidebar {
                         rows::action_row(
                             "show-settings",
                             Icon::new(IconName::Settings),
-                            "Settings",
+                            tr!("Settings"),
                             self.settings_active,
                             SidebarEvent::ShowSettings,
                             cx,

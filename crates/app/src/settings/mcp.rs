@@ -9,6 +9,7 @@ use gpui_kit::component::{
 };
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
+use i18n::tr;
 use mcp_servers::catalog::BuiltIn;
 use mcp_servers::{Place, Server};
 use widgets::theme::palette;
@@ -18,7 +19,7 @@ use crate::mcp::{Mcp, Status, dialogs, icon, mcp};
 use crate::ui::download::download_button;
 
 pub(super) fn page() -> SettingPage {
-    SettingPage::new("MCP servers")
+    SettingPage::new(tr!("MCP servers"))
         .icon(AppIcon::Plug)
         .topics([
             "Model Context Protocol",
@@ -28,7 +29,7 @@ pub(super) fn page() -> SettingPage {
         ])
         .group(
             SettingGroup::new()
-                .title("MCP servers")
+                .title(tr!("MCP servers"))
                 .topics([
                     "MCP",
                     "Model Context Protocol",
@@ -105,8 +106,12 @@ fn list(mcp: &Entity<Mcp>, removing: &Entity<Option<String>>, cx: &App) -> AnyEl
     v_flex()
         .w_full()
         .gap_4()
-        .children(group(Place::Online, AppIcon::Globe, "Online"))
-        .children(group(Place::Computer, AppIcon::Laptop, "On this computer"))
+        .children(group(Place::Online, AppIcon::Globe, tr!("Online")))
+        .children(group(
+            Place::Computer,
+            AppIcon::Laptop,
+            tr!("On this computer"),
+        ))
         .children(
             state
                 .file_error()
@@ -119,14 +124,14 @@ fn list(mcp: &Entity<Mcp>, removing: &Entity<Option<String>>, cx: &App) -> AnyEl
                     Button::new("mcp-add-server")
                         .form_other(cx)
                         .icon(Icon::from(IconName::Plus).text_color(accent))
-                        .label("Add server…")
+                        .label(tr!("Add server…"))
                         .on_click(|_, window, cx| dialogs::open_add(window, cx)),
                 )
                 .child(
                     Button::new("mcp-edit-json")
                         .form_other(cx)
                         .icon(Icon::from(AppIcon::SquarePen).text_color(accent))
-                        .label("Edit mcp.json…")
+                        .label(tr!("Edit mcp.json…"))
                         .on_click(|_, window, cx| dialogs::open_json(window, cx)),
                 ),
         )
@@ -206,7 +211,7 @@ fn row(
         .quiet(cx)
         .small()
         .icon(Icon::from(AppIcon::Trash).text_color(muted))
-        .accessibility_label(format!("Remove {}", server.name))
+        .accessibility_label(tr!("Remove {}", server.name))
         .on_click({
             let (removing, id) = (removing.clone(), id.clone());
             move |_, _, cx| {
@@ -278,7 +283,7 @@ fn get_button(server: &Server, mcp: &Entity<Mcp>, cx: &App) -> Option<AnyElement
     let page = server.get()?;
     let button = Button::new(SharedString::from(format!("mcp-get:{}", server.id)))
         .icon(AppIcon::ExternalLink)
-        .label(format!("Get {}", server.name))
+        .label(tr!("Get {}", server.name))
         .outline()
         .xsmall()
         .on_click(move |_, _, cx| {
@@ -304,7 +309,7 @@ fn about(server: &'static BuiltIn, cx: &App) -> Div {
                 .size(px(SIZE))
                 .text_color(theme.muted_foreground),
         )
-        .accessibility_label(format!("About {}", server.name));
+        .accessibility_label(tr!("About {}", server.name));
     let popover = Popover::new(SharedString::from(format!("mcp-about-box:{}", server.id)))
         .anchor(Anchor::TopRight)
         .trigger(button)
@@ -321,7 +326,7 @@ fn about(server: &'static BuiltIn, cx: &App) -> Div {
                     div()
                         .w_full()
                         .when(ix > 0, |this| this.text_color(muted))
-                        .child(*text)
+                        .child(i18n::of(text))
                 }))
                 .child(
                     h_flex().w_full().justify_center().child(
@@ -349,16 +354,16 @@ fn about(server: &'static BuiltIn, cx: &App) -> Div {
 /// Asks before removing a server.
 fn confirm(server: &Server, mcp: &Entity<Mcp>, removing: &Entity<Option<String>>, cx: &App) -> Div {
     let question = if mcp.read(cx).is_signed_in(&server.id) {
-        format!("Remove {} and sign out of it?", server.name)
+        tr!("Remove {} and sign out of it?", server.name)
     } else if server.is_sculta() && mcp.read(cx).has_downloaded_sculta() {
-        "Remove Sculta and delete its download?".to_owned()
+        tr!("Remove Sculta and delete its download?").to_owned()
     } else if server.place == Place::Computer && server.config.is_some() {
-        format!(
+        tr!(
             "Remove {}? Its program stays on this computer.",
             server.name
         )
     } else {
-        format!("Remove {}?", server.name)
+        tr!("Remove {}?", server.name)
     };
     let done = {
         let removing = removing.clone();
@@ -378,7 +383,7 @@ fn confirm(server: &Server, mcp: &Entity<Mcp>, removing: &Entity<Option<String>>
         .child(
             Button::new(SharedString::from(format!("mcp-confirm:{id}")))
                 .form_danger(cx)
-                .label("Remove")
+                .label(tr!("Remove"))
                 .on_click({
                     let (mcp, done) = (mcp.clone(), done.clone());
                     move |_, window, cx| {
@@ -392,7 +397,7 @@ fn confirm(server: &Server, mcp: &Entity<Mcp>, removing: &Entity<Option<String>>
         .child(
             Button::new(SharedString::from(format!("mcp-keep:{}", server.id)))
                 .form_other(cx)
-                .label("Keep")
+                .label(tr!("Keep"))
                 .on_click(move |_, _, cx| done(cx)),
         )
 }

@@ -1,9 +1,9 @@
 //! What the agent is doing while it works: thinking, the working line and its remarks, and
 //! the activity rows of a run of steps.
 
-use super::tool_output::plural;
 use super::tools::tool_marker;
 use super::*;
+use i18n::tr;
 
 pub(super) fn render_thinking(
     key: BlockKey,
@@ -15,16 +15,16 @@ pub(super) fn render_thinking(
         let elapsed = thinking.started_at.map(|start| start.elapsed());
         match elapsed {
             Some(elapsed) if elapsed.as_secs() > 0 => {
-                format!("Thinking… {}", format_duration(elapsed))
+                tr!("Thinking… {}", format_duration(elapsed))
             }
-            _ => "Thinking…".to_owned(),
+            _ => tr!("Thinking…").to_owned(),
         }
     } else if thinking.redacted {
-        "Thinking (redacted)".to_owned()
+        tr!("Thinking (redacted)").to_owned()
     } else if let Some(duration) = thinking.duration {
-        format!("Thought for {}", format_duration(duration))
+        tr!("Thought for {}", format_duration(duration))
     } else {
-        "Thought".to_owned()
+        tr!("Thought").to_owned()
     };
     let color = if thinking.done {
         cx.muted
@@ -93,16 +93,19 @@ pub(super) fn render_working_text(
     if remark && text.text.trim().chars().count() <= REMARK_CHARS {
         return muted().into_any_element();
     }
-    let words = plural(text.text.split_whitespace().count(), "word");
+    let words = match text.text.split_whitespace().count() {
+        1 => tr!("1 word").to_owned(),
+        count => tr!("{count} words"),
+    };
     let status = if text.done {
         ToolStatus::Done
     } else {
         ToolStatus::Running
     };
     let title = match (remark, text.done) {
-        (true, true) => "Noted",
-        (false, true) => "Wrote a draft",
-        (_, false) => "Writing…",
+        (true, true) => tr!("Noted"),
+        (false, true) => tr!("Wrote a draft"),
+        (_, false) => tr!("Writing…"),
     };
     let expanded = cx.chat.is_expanded(key, false);
     activity_row(key, ToolKind::Write, status, title.into(), words, cx)
@@ -210,21 +213,21 @@ pub(super) fn render_working(
     cx: &RowContext<'_>,
 ) -> AnyElement {
     let (label, since): (String, Option<Instant>) = match status {
-        RunStatus::Working { since } => (format!("{}…", doing.unwrap_or("Working")), Some(*since)),
-        RunStatus::Compacting => ("Compacting conversation…".to_owned(), None),
+        RunStatus::Working { since } => (
+            format!("{}…", doing.unwrap_or(tr!("Working"))),
+            Some(*since),
+        ),
+        RunStatus::Compacting => (tr!("Compacting conversation…").to_owned(), None),
         RunStatus::Retrying {
             attempt,
             max_attempts,
             ..
-        } => (
-            format!("Retrying (attempt {attempt}/{max_attempts})…"),
-            None,
-        ),
-        RunStatus::Idle => ("Working…".to_owned(), None),
+        } => (tr!("Retrying (attempt {attempt}/{max_attempts})…"), None),
+        RunStatus::Idle => (tr!("Working…").to_owned(), None),
     };
     let hint = match status {
-        RunStatus::Compacting => Some("esc to cancel".to_owned()),
-        _ => since.map(|since| format!("{} · esc to interrupt", format_duration(since.elapsed()))),
+        RunStatus::Compacting => Some(tr!("esc to cancel").to_owned()),
+        _ => since.map(|since| tr!("{} · esc to interrupt", format_duration(since.elapsed()))),
     };
     let style = working_style(cx);
     h_flex()

@@ -4,6 +4,7 @@
 //! pi's `settings.json` and web search in its own `config.json`; this file only holds what the
 //! app itself decides (look, start-up, notifications, updates, which `pi` to run).
 
+use i18n::tr;
 use std::path::{Path, PathBuf};
 
 use gpui_kit::component::Theme;
@@ -64,11 +65,11 @@ impl TextSize {
     /// The name shown in Settings.
     pub fn label(self) -> &'static str {
         match self {
-            Self::Smaller => "Smaller",
-            Self::Small => "Small",
-            Self::Default => "Default",
-            Self::Large => "Large",
-            Self::Larger => "Larger",
+            Self::Smaller => tr!("Smaller"),
+            Self::Small => tr!("Small"),
+            Self::Default => tr!("Default"),
+            Self::Large => tr!("Large"),
+            Self::Larger => tr!("Larger"),
         }
     }
 
@@ -88,6 +89,8 @@ impl TextSize {
 #[serde(default)]
 #[allow(clippy::struct_excessive_bools)] // independent on/off settings
 pub struct AppSettings {
+    /// The language of the interface (an [`i18n::Language::id`]); empty to follow the system.
+    pub language: String,
     pub theme: ThemeChoice,
     /// The palette for code (syntax colors only; the rest of the theme is unchanged).
     pub code_colors: widgets::code_colors::CodeColors,
@@ -143,6 +146,7 @@ pub struct AppSettings {
 impl Default for AppSettings {
     fn default() -> Self {
         Self {
+            language: String::new(),
             theme: ThemeChoice::default(),
             code_colors: widgets::code_colors::CodeColors::default(),
             working_indicator: widgets::spinner::IndicatorStyle::default(),
@@ -191,6 +195,11 @@ impl AppSettings {
         path.map_or_default(crate::app::persist::load)
     }
 
+    /// The chosen language; `None` follows the system.
+    pub fn language(&self) -> Option<i18n::Language> {
+        i18n::Language::from_id(&self.language)
+    }
+
     fn write(&self, path: &Path) -> std::io::Result<()> {
         if let Some(dir) = path.parent() {
             std::fs::create_dir_all(dir)?;
@@ -223,6 +232,10 @@ impl AppSettings {
                 }
             });
         }
+        if before.language != after.language {
+            apply_language(cx);
+            crate::app::actions::translate_menus(cx);
+        }
         if before.code_colors != after.code_colors {
             crate::app::theme::apply_code_colors(cx);
         }
@@ -233,6 +246,17 @@ impl AppSettings {
             apply_pi_program(cx);
         }
     }
+}
+
+/// Applies [`AppSettings::language`]: to the app's texts, the component library's, and the side
+/// of the window that lines start on.
+pub fn apply_language(cx: &mut App) {
+    let chosen = cx.default_global::<AppSettings>().language();
+    let language = chosen.unwrap_or_else(i18n::Language::system);
+    i18n::set(language);
+    gpui_kit::component::set_locale(language.id());
+    gpui_kit::base::LayoutDirection::from_locale(language.id()).set_global(cx);
+    cx.refresh_windows();
 }
 
 /// Remembers the theme's base text sizes and applies [`AppSettings::text_size`]. Call once

@@ -11,6 +11,7 @@
 //! Linux glibc 2.43 (built on Ubuntu 26.04). Windows builds have no such limit; the CPU one picks its kernels at
 //! run time, from SSE4.2 to AVX-512.
 
+use i18n::{mark, tr};
 use std::fs;
 use std::io;
 use std::path::{Path, PathBuf};
@@ -83,7 +84,7 @@ pub static BUILDS: &[EngineBuild] = &[
     EngineBuild {
         id: "sd-1154-macos-arm64-metal",
         platform: "macos-arm64-metal",
-        runs_on: "Apple silicon's graphics (Metal)",
+        runs_on: mark!("Apple silicon's graphics (Metal)"),
         archives: &[Archive {
             name: "sd-master-3d0df00-bin-Darwin-macOS-26.7.2-arm64.zip",
             size: 39_944_847,
@@ -94,7 +95,7 @@ pub static BUILDS: &[EngineBuild] = &[
     EngineBuild {
         id: "sd-1154-macos-x64-cpu",
         platform: "macos-x64-cpu",
-        runs_on: "the processor",
+        runs_on: mark!("the processor"),
         archives: &[Archive {
             name: "sd-master-3d0df00-bin-Darwin-macOS-11.0-x86_64.zip",
             size: 25_776_041,
@@ -105,7 +106,7 @@ pub static BUILDS: &[EngineBuild] = &[
     EngineBuild {
         id: "sd-1154-windows-x64-cuda",
         platform: "windows-x64-cuda",
-        runs_on: "the NVIDIA graphics card (CUDA 12)",
+        runs_on: mark!("the NVIDIA graphics card (CUDA 12)"),
         archives: &[
             Archive {
                 name: "sd-master-3d0df00-bin-win-cuda12-x64.zip",
@@ -124,7 +125,7 @@ pub static BUILDS: &[EngineBuild] = &[
     EngineBuild {
         id: "sd-1154-windows-x64-vulkan",
         platform: "windows-x64-vulkan",
-        runs_on: "the graphics card (Vulkan)",
+        runs_on: mark!("the graphics card (Vulkan)"),
         archives: &[Archive {
             name: "sd-master-3d0df00-bin-win-vulkan-x64.zip",
             size: 31_161_251,
@@ -135,7 +136,7 @@ pub static BUILDS: &[EngineBuild] = &[
     EngineBuild {
         id: "sd-1154-windows-x64-cpu",
         platform: "windows-x64-cpu",
-        runs_on: "the processor",
+        runs_on: mark!("the processor"),
         archives: &[Archive {
             name: "sd-master-3d0df00-bin-win-cpu-x64.zip",
             size: 19_140_921,
@@ -146,7 +147,7 @@ pub static BUILDS: &[EngineBuild] = &[
     EngineBuild {
         id: "sd-1154-linux-x64-vulkan",
         platform: "linux-x64-vulkan",
-        runs_on: "the graphics card (Vulkan)",
+        runs_on: mark!("the graphics card (Vulkan)"),
         archives: &[Archive {
             name: "sd-master-3d0df00-bin-Linux-Ubuntu-26.04-x86_64-vulkan.zip",
             size: 44_137_973,
@@ -157,7 +158,7 @@ pub static BUILDS: &[EngineBuild] = &[
     EngineBuild {
         id: "sd-1154-linux-x64-cpu",
         platform: "linux-x64-cpu",
-        runs_on: "the processor",
+        runs_on: mark!("the processor"),
         archives: &[Archive {
             name: "sd-master-3d0df00-bin-Linux-Ubuntu-26.04-x86_64.zip",
             size: 30_975_929,
@@ -187,22 +188,27 @@ pub fn for_hardware(
         Os::Macos if !hardware.arm64 => {}
         Os::Macos => {
             if let Some(version) = hardware.os_version.filter(|version| *version < MACOS) {
-                return Err(format!(
+                return Err(tr!(
                     "The image engine needs macOS {} or newer; this Mac has macOS {}.{}.",
-                    MACOS.0, version.0, version.1
+                    MACOS.0,
+                    version.0,
+                    version.1
                 ));
             }
         }
         Os::Linux => match glibc {
             Some(version) if version < GLIBC => {
-                return Err(format!(
+                return Err(tr!(
                     "The image engine's Linux builds need glibc {}.{} or newer (Ubuntu 26.04); \
                      this system has {}.{}.",
-                    GLIBC.0, GLIBC.1, version.0, version.1
+                    GLIBC.0,
+                    GLIBC.1,
+                    version.0,
+                    version.1
                 ));
             }
             None => {
-                return Err("The image engine's Linux builds need glibc (not found).".into());
+                return Err(tr!("The image engine's Linux builds need glibc (not found).").into());
             }
             Some(_) => {}
         },
@@ -212,7 +218,7 @@ pub fn for_hardware(
         .platforms()
         .iter()
         .find_map(|(platform, _)| BUILDS.iter().find(|build| build.platform == platform))
-        .ok_or_else(|| "There is no build of the image engine for this computer yet.".into())
+        .ok_or_else(|| tr!("There is no build of the image engine for this computer yet.").into())
 }
 
 /// The C library's version on Linux (`ldd --version`'s first line ends with it).

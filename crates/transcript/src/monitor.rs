@@ -2,6 +2,7 @@
 //! ([`MESSAGE`]) whose `details.events` say which watchers woke the agent and why. The same
 //! message's text is what the model reads.
 
+use i18n::tr;
 use serde::Deserialize;
 use serde_json::Value;
 
@@ -32,9 +33,9 @@ pub fn wake(text: &str, details: Option<&Value>) -> Option<WakeItem> {
     let events: Vec<Event> = serde_json::from_value(details?.get("events")?.clone()).ok()?;
     let title = match events.as_slice() {
         [] => return None,
-        [event] => format!("Woken by {}: {}", label(event), why(event)),
-        [first, second] => format!("Woken by {} and {}", label(first), label(second)),
-        [first, rest @ ..] => format!("Woken by {} and {} more watchers", label(first), rest.len()),
+        [event] => tr!("Woken by {}: {}", label(event), why(event)),
+        [first, second] => tr!("Woken by {} and {}", label(first), label(second)),
+        [first, rest @ ..] => tr!("Woken by {} and {} more watchers", label(first), rest.len()),
     };
     let lines = events
         .iter()
@@ -52,18 +53,18 @@ pub fn wake(text: &str, details: Option<&Value>) -> Option<WakeItem> {
 
 fn label(event: &Event) -> &str {
     match event.label.trim() {
-        "" => "a watcher",
+        "" => tr!("a watcher"),
         label => label,
     }
 }
 
 fn why(event: &Event) -> String {
     match (event.reason.as_str(), event.code) {
-        ("exited", Some(0)) => "it finished".to_owned(),
-        ("exited", Some(code)) => format!("it exited with code {code}"),
-        ("exited", None) => "it was ended by a signal".to_owned(),
-        ("timed_out", _) => "it reached its time limit".to_owned(),
-        ("failed", _) => "it couldn't run".to_owned(),
+        ("exited", Some(0)) => tr!("it finished").to_owned(),
+        ("exited", Some(code)) => tr!("it exited with code {code}"),
+        ("exited", None) => tr!("it was ended by a signal").to_owned(),
+        ("timed_out", _) => tr!("it reached its time limit").to_owned(),
+        ("failed", _) => tr!("it couldn't run").to_owned(),
         _ => match event
             .lines
             .iter()
@@ -71,7 +72,7 @@ fn why(event: &Event) -> String {
             .find(|line| !line.trim().is_empty())
         {
             Some(line) => short(line.trim()),
-            None => "its output matched".to_owned(),
+            None => tr!("its output matched").to_owned(),
         },
     }
 }

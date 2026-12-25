@@ -11,6 +11,7 @@ use gpui_kit::component::tab::{Tab, TabBar};
 use gpui_kit::component::{ActiveTheme as _, Icon, Sizable as _, h_flex, v_flex};
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
+use i18n::tr;
 
 use crate::projects::Projects;
 use crate::projects::google::Google;
@@ -102,7 +103,7 @@ fn step(shared: bool, via_google: bool, account: Account, creating: bool) -> Ste
 
 impl NewProjectPage {
     pub fn new(window: &mut Window, cx: &mut Context<Self>) -> Self {
-        let name = cx.new(|cx| InputState::new(window, cx).placeholder("Project name"));
+        let name = cx.new(|cx| InputState::new(window, cx).placeholder(tr!("Project name")));
         let subscription =
             cx.subscribe_in(&name, window, |this, _, event, window, cx| match event {
                 InputEvent::PressEnter { .. } => this.submit(window, cx),
@@ -110,7 +111,8 @@ impl NewProjectPage {
                 _ => {}
             });
         name.update(cx, |input, cx| input.focus(window, cx));
-        let link = cx.new(|cx| InputState::new(window, cx).placeholder("Paste the invite link"));
+        let link =
+            cx.new(|cx| InputState::new(window, cx).placeholder(tr!("Paste the invite link")));
         let link_subscription =
             cx.subscribe_in(&link, window, |this, _, event, _, cx| match event {
                 InputEvent::PressEnter { .. } => this.join(cx),
@@ -191,7 +193,7 @@ impl NewProjectPage {
         let text = self.name.read(cx).value().to_string();
         let name = projects::clean_name(&text);
         if name.is_none() {
-            self.problem = Some("Give the project a name.".into());
+            self.problem = Some(tr!("Give the project a name.").into());
             self.name.update(cx, |input, cx| input.focus(window, cx));
             cx.notify();
         }
@@ -211,12 +213,12 @@ impl NewProjectPage {
     fn join(&mut self, cx: &mut Context<Self>) {
         let url = self.link.read(cx).value().trim().to_owned();
         if url.is_empty() {
-            self.problem = Some("Paste the invite link you were sent.".into());
+            self.problem = Some(tr!("Paste the invite link you were sent.").into());
         } else if is_invite_link(&url) {
             self.problem = None;
             cx.emit(NewProjectEvent::Join(url));
         } else {
-            self.problem = Some("That isn't a Pistachio invite link.".into());
+            self.problem = Some(tr!("That isn't a Pistachio invite link.").into());
         }
         cx.notify();
     }
@@ -240,7 +242,7 @@ impl NewProjectPage {
                 .text_sm()
                 .text_color(blue)
                 .hover(|style| style.underline())
-                .child("Have an invite link? Join a project")
+                .child(tr!("Have an invite link? Join a project"))
                 .on_click(cx.listener(|this, _, window, cx| this.show_join(window, cx)))
                 .into_any_element();
         }
@@ -251,7 +253,7 @@ impl NewProjectPage {
             .child(
                 Button::new("new-project-join")
                     .quiet_outline(AppIcon::Link, cx)
-                    .label("Join")
+                    .label(tr!("Join"))
                     .on_click(cx.listener(|this, _, _, cx| this.join(cx))),
             )
             .into_any_element()
@@ -295,7 +297,7 @@ impl NewProjectPage {
                     if returned.get() {
                         shared::notify(
                             cx,
-                            Notification::error(format!(
+                            Notification::error(tr!(
                                 "Made the project on this computer, but couldn't share it: \
                                  {error}"
                             )),
@@ -331,7 +333,7 @@ impl NewProjectPage {
                     shared: None,
                 }),
                 Err(error) => {
-                    self.problem = Some(format!("Couldn't make the project: {error}"));
+                    self.problem = Some(tr!("Couldn't make the project: {error}"));
                     cx.notify();
                 }
             }
@@ -354,7 +356,7 @@ impl NewProjectPage {
                 if returned.get() {
                     shared::notify(
                         cx,
-                        Notification::error(format!(
+                        Notification::error(tr!(
                             "Made the project on this computer, but couldn't share it: \
                                  {error}"
                         )),
@@ -412,22 +414,22 @@ impl NewProjectPage {
                 .child(
                     Button::new("new-project-host-locally")
                         .light(AppIcon::Server, cx)
-                        .label("Host file sharing locally")
+                        .label(tr!("Host file sharing locally"))
                         .on_click(cx.listener(|this, _, window, cx| this.host_locally(window, cx))),
                 )
                 .child(
                     Button::new("new-project-via-google")
                         .quiet_outline(AppIcon::GoogleG, cx)
                         .icon(Icon::from(AppIcon::GoogleG).text_color(cx.theme().foreground))
-                        .label("Share files with Google")
+                        .label(tr!("Share files with Google"))
                         .on_click(cx.listener(|this, _, _, cx| this.via_google(cx))),
                 )
                 .into_any_element(),
             Step::Create => {
                 let label = if self.shared {
-                    "Create shared project"
+                    tr!("Create shared project")
                 } else {
-                    "Create project"
+                    tr!("Create project")
                 };
                 Button::new("new-project-create")
                     .quiet_outline(AppIcon::FolderPlus, cx)
@@ -440,26 +442,26 @@ impl NewProjectPage {
                 .into_any_element(),
             Step::WaitingForBrowser => h_flex()
                 .gap_3()
-                .child(waiting("Finish signing in in your browser…"))
+                .child(waiting(tr!("Finish signing in in your browser…")))
                 .child(
                     Button::new("new-project-cancel-sign-in")
                         .quiet(cx)
-                        .label("Cancel")
+                        .label(tr!("Cancel"))
                         .on_click(|_, _, cx| Google::cancel_sign_in(cx)),
                 )
                 .into_any_element(),
             Step::Creating => {
-                waiting("Making the project in your Google Drive…").into_any_element()
+                waiting(tr!("Making the project in your Google Drive…")).into_any_element()
             }
             Step::Unavailable => div()
                 .max_w(FIELD_WIDTH)
                 .text_sm()
                 .text_center()
                 .text_color(muted)
-                .child(
+                .child(tr!(
                     "This copy of Pistachio was built without Google sign-in, so it can't share \
-                     through Google Drive. Host file sharing locally instead.",
-                )
+                     through Google Drive. Host file sharing locally instead."
+                ))
                 .into_any_element(),
         }
     }
@@ -534,8 +536,8 @@ impl Render for NewProjectPage {
             .on_click(cx.listener(|this, index: &usize, window, cx| {
                 this.set_shared(*index == 1, window, cx);
             }))
-            .child(kind_tab(AppIcon::Laptop, "Local"))
-            .child(kind_tab(AppIcon::Users, "Shared"));
+            .child(kind_tab(AppIcon::Laptop, tr!("Local")))
+            .child(kind_tab(AppIcon::Users, tr!("Shared")));
         let account = (self.shared && matches!(step, Step::Create | Step::Creating))
             .then(|| self.render_account(cx))
             .flatten();
@@ -553,7 +555,7 @@ impl Render for NewProjectPage {
                     .debug_selector(|| "new-project-title".into())
                     .text_xl()
                     .text_color(foreground)
-                    .child("New project"),
+                    .child(tr!("New project")),
             )
             .child(
                 div()
@@ -561,10 +563,10 @@ impl Render for NewProjectPage {
                     .text_sm()
                     .text_center()
                     .text_color(muted)
-                    .child(
+                    .child(tr!(
                         "Conversations and files about one thing. Keep it on this computer, or \
-                         share it with people you invite.",
-                    ),
+                         share it with people you invite."
+                    )),
             )
             .child(
                 v_flex().pt_2().gap_3().items_center().child(switch).child(
@@ -602,7 +604,7 @@ impl Render for NewProjectPage {
                                         Button::new("new-project-not-google")
                                             .quiet(cx)
                                             .small()
-                                            .label("Back")
+                                            .label(tr!("Back"))
                                             .on_click(cx.listener(|this, _, _, cx| {
                                                 this.via_google = false;
                                                 cx.notify();
@@ -615,7 +617,7 @@ impl Render for NewProjectPage {
                                     Button::new("new-project-other-account")
                                         .quiet(cx)
                                         .small()
-                                        .label("Use another account")
+                                        .label(tr!("Use another account"))
                                         .on_click(|_, _, cx| Google::use_another_account(cx)),
                                 )
                             })

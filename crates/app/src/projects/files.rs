@@ -5,6 +5,7 @@
 //! Every few seconds each project's tracked files are looked at in the background; a change in
 //! a shared project starts a sync round at once.
 
+use i18n::tr;
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
@@ -238,9 +239,9 @@ pub fn add_label(id: &str, cx: &App) -> Option<&'static str> {
         return None;
     }
     Some(if project.shared.is_some() {
-        "Share in the project"
+        tr!("Share in the project")
     } else {
-        "Add to the project"
+        tr!("Add to the project")
     })
 }
 
@@ -273,7 +274,7 @@ pub fn add(cx: &mut App, id: &str, paths: Vec<(PathBuf, Option<String>)>) {
             if let Some(error) = failed.first() {
                 notify(
                     cx,
-                    Notification::error(format!("Couldn't add to \"{}\": {error}", project.name)),
+                    Notification::error(tr!("Couldn't add to \"{}\": {error}", project.name)),
                 );
             }
             if project.shared.is_some() {
@@ -307,7 +308,7 @@ pub fn remove(cx: &mut App, id: &str, name: String) {
             if let Err(error) = result {
                 notify(
                     cx,
-                    Notification::error(format!("Couldn't remove {name}: {error}")),
+                    Notification::error(tr!("Couldn't remove {name}: {error}")),
                 );
             }
             if project.shared.is_some() {

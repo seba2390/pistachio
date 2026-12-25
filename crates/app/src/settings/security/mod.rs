@@ -2,6 +2,8 @@
 //! what it may use (folders, the network) and which project files pi loads (its project trust).
 //! The state is [`crate::pi::security::Security`].
 
+use i18n::tr;
+
 mod files;
 mod gate;
 mod internet;
@@ -32,59 +34,59 @@ use project_trust::trusted;
 
 /// `site_input` is the allowlist's field (the view keeps it, with its text).
 pub(super) fn page(site_input: Entity<InputState>) -> SettingPage {
-    SettingPage::new("Sandboxing & Security")
+    SettingPage::new(tr!("Sandboxing & Security"))
         .icon(AppIcon::ShieldCheck).topics(["permission", "privacy", "private", "safe", "safety", "protect", "protection", "access", "restrict", "block", "danger", "hacker", "malware", "virus", "secure", "confidential", "secrets", "sensitive", "GDPR", "antivirus", "hack", "attack", "ransomware", "damage", "harm", "dangerous", "trust", "untrusted", "protect my computer", "steal", "jail"])
         .description(
-            "What the agent can do on this computer in Code sessions. Sessions on SSH hosts run \
+            tr!("What the agent can do on this computer in Code sessions. Sessions on SSH hosts run \
              there. Chats can't reach your files: their only tools are web search and Python in \
-             a sealed interpreter (no files, network or programs).",
+             a sealed interpreter (no files, network or programs)."),
         )
         .group(
             SettingGroup::new()
-                .title("Sandbox").topics(["isolate", "protection", "safe", "container", "Docker", "lock", "isolation", "isolated", "jail", "VM", "virtual machine", "contained", "shell", "commands"])
+                .title(tr!("Sandbox")).topics(["isolate", "protection", "safe", "container", "Docker", "lock", "isolation", "isolated", "jail", "VM", "virtual machine", "contained", "shell", "commands"])
                 .item(
                     SettingItem::render(|_, _, cx| status(cx))
                         .keywords(["sandbox", "Seatbelt", "bubblewrap", "Landlock"]),
                 )
                 .item(
                     SettingItem::new(
-                        "Sandbox Code sessions",
+                        tr!("Sandbox Code sessions"),
                         super::view::hover_switch(
-                            "sandbox-enabled", "Sandbox Code sessions",
+                            "sandbox-enabled", tr!("Sandbox Code sessions"),
                             |cx| read(cx, |s| s.settings.enabled),
                             |on, cx| change(cx, |settings| settings.enabled = on),
                         ),
                     )
                     .description(
-                        "The agent's commands run in a sandbox, and its file tools keep to the same \
+                        tr!("The agent's commands run in a sandbox, and its file tools keep to the same \
                          rules. Changes apply from the next command, also in running sessions. \
                          pi itself, its logins and model requests, MCP servers and the commands you \
-                         run yourself with ! are not sandboxed.",
+                         run yourself with ! are not sandboxed."),
                     ).topics(["isolate", "protection", "safe", "container", "shell", "terminal", "permission", "VM", "virtual machine", "isolation", "commands", "dangerous", "jail"]),
                 ),
         )
         .group(
             SettingGroup::new()
-                .title("Files").topics(["folder", "permission", "access", "privacy", "read", "write", "delete", "documents", "disk", "directory", "path", "secret", "secrets", "env file", "dotfiles", "desktop", "downloads", "read only", "writable", "denied", "hide", "overwrite", "remove"])
+                .title(tr!("Files")).topics(["folder", "permission", "access", "privacy", "read", "write", "delete", "documents", "disk", "directory", "path", "secret", "secrets", "env file", "dotfiles", "desktop", "downloads", "read only", "writable", "denied", "hide", "overwrite", "remove"])
                 .description(
-                    "Your home folder is hidden from the agent, except the session's folder and \
+                    tr!("Your home folder is hidden from the agent, except the session's folder and \
                      what you allow here. Programs and system files outside it stay readable, \
                      since commands need them. Changes are allowed only in the session's \
                      folder, temporary files and the git folder its commits need, plus what you \
-                     allow to change.",
+                     allow to change."),
                 )
                 .item(
                     SettingItem::new(
-                        "Let tools use their folders",
+                        tr!("Let tools use their folders"),
                         super::view::hover_switch(
-                            "sandbox-tool-folders", "Let tools use their folders",
+                            "sandbox-tool-folders", tr!("Let tools use their folders"),
                             |cx| read(cx, |s| s.settings.tool_folders),
                             |on, cx| change(cx, |settings| settings.tool_folders = on),
                         ),
                     )
                     .description(
-                        "Commands may use the folders where tools like cargo, npm and git keep \
-                         their programs, settings and caches.",
+                        tr!("Commands may use the folders where tools like cargo, npm and git keep \
+                         their programs, settings and caches."),
                     ).topics(["permission", "access", "node", "python", "rust", "package manager", "build", "pip", "Homebrew", "brew", "yarn", "pnpm", "uv", "conda", "go", "gradle", "packages", "dependencies", "package cache", "install fails", "compiler"]),
                 )
                 .item(SettingItem::render(|_, _, cx| tool_folders(cx)).keywords([
@@ -96,7 +98,7 @@ pub(super) fn page(site_input: Entity<InputState>) -> SettingPage {
         )
         .group(
             SettingGroup::new()
-                .title("Internet").about("Which websites the agent's commands may reach: the ones you allow, or all.").topics(["website", "online", "firewall", "block", "download", "wifi", "connection", "permission", "network access", "whitelist", "blacklist", "denylist", "domain", "hosts", "curl", "offline", "exfiltrate", "traffic", "ports", "packages"])
+                .title(tr!("Internet")).about(tr!("Which websites the agent's commands may reach: the ones you allow, or all.")).topics(["website", "online", "firewall", "block", "download", "wifi", "connection", "permission", "network access", "whitelist", "blacklist", "denylist", "domain", "hosts", "curl", "offline", "exfiltrate", "traffic", "ports", "packages"])
                 .item(
                     SettingItem::render(|_, _, cx| network_choice(cx))
                         .keywords(["network", "internet", "sites", "proxy"]),
@@ -112,11 +114,11 @@ pub(super) fn page(site_input: Entity<InputState>) -> SettingPage {
         )
         .group(
             SettingGroup::new()
-                .title("Git and GitHub").about("Also signing commits and tags with your SSH key.").topics(["ssh", "repository", "branch", "fork", "pull request", "version control", "GitLab", "login", "password", "token", "credentials", "GPG", "merge", "rebase", "commit", "commits", "signing", "signature", "force push", "main branch", "remote", "SSH agent", "Bitbucket", "PR", "pull requests", "checkout", "stash", "deploy key", "protected branch", "release"])
+                .title(tr!("Git and GitHub")).about(tr!("Also signing commits and tags with your SSH key.")).topics(["ssh", "repository", "branch", "fork", "pull request", "version control", "GitLab", "login", "password", "token", "credentials", "GPG", "merge", "rebase", "commit", "commits", "signing", "signature", "force push", "main branch", "remote", "SSH agent", "Bitbucket", "PR", "pull requests", "checkout", "stash", "deploy key", "protected branch", "release"])
                 .description(
-                    "Your git and GitHub logins never enter the sandbox. When the agent needs them \
+                    tr!("Your git and GitHub logins never enter the sandbox. When the agent needs them \
                      (push, pull, clone, gh, signing commits), you're asked, and it's done outside \
-                     the sandbox; the agent sees only what it prints.",
+                     the sandbox; the agent sees only what it prints."),
                 )
                 .item(SettingItem::render(|_, _, cx| gate_diagram(cx)))
                 .item(SettingItem::render(|_, _, cx| allowed_when_asked(false, cx)).keywords([
@@ -125,16 +127,16 @@ pub(super) fn page(site_input: Entity<InputState>) -> SettingPage {
         )
         .group(
             SettingGroup::new()
-                .title("A folder's own pi files").topics(["trust", "plugin", "addon", "MCP", "skill", "AGENTS.md", "repository", "permission", "trusted folder", "cloned", "unknown", "untrusted", "malicious", "project extensions", "hooks", "local settings", "prompts", ".pi"])
+                .title(tr!("A folder's own pi files")).topics(["trust", "plugin", "addon", "MCP", "skill", "AGENTS.md", "repository", "permission", "trusted folder", "cloned", "unknown", "untrusted", "malicious", "project extensions", "hooks", "local settings", "prompts", ".pi"])
                 .description(
-                    "A folder's .pi subfolder can bring its own extensions (code that runs inside \
+                    tr!("A folder's .pi subfolder can bring its own extensions (code that runs inside \
                      pi), MCP servers, skills and settings. pi loads them only for folders you \
                      trust (on the Skills page, or /trust in the terminal). AGENTS.md and \
-                     CLAUDE.md are always read. Changes apply to sessions started afterwards.",
+                     CLAUDE.md are always read. Changes apply to sessions started afterwards."),
                 )
                 .item(
                     SettingItem::new(
-                        "Without a decision",
+                        tr!("Without a decision"),
                         SettingField::dropdown(
                             TrustDefault::ALL
                                 .into_iter()
@@ -147,7 +149,7 @@ pub(super) fn page(site_input: Entity<InputState>) -> SettingPage {
                             },
                         ),
                     )
-                    .description("pi's defaultProjectTrust setting.")
+                    .description(tr!("pi's defaultProjectTrust setting."))
                     .keywords(["trust", "folder", "project", "defaultProjectTrust", "extensions"]).topics(["plugin", "addon", "MCP", "skill", "permission", "safe", "allow", "untrusted", "unknown", "cloned", "default", "ask", "never"]),
                 )
                 .item(SettingItem::render(|_, _, cx| trusted(cx)).keywords(["trusted"])),
@@ -171,14 +173,14 @@ fn status(cx: &mut App) -> AnyElement {
     let enabled = state.settings.enabled;
     let (line, color, problem, fix) = match &state.status {
         None => (
-            "Checking the sandbox…".to_owned(),
+            tr!("Checking the sandbox…").to_owned(),
             theme.muted_foreground,
             None,
             None,
         ),
         Some(status) => match &status.backend {
             Some(backend) if enabled => (
-                format!("Commands run in a sandbox ({}).", backend.label()),
+                tr!("Commands run in a sandbox ({}).", backend.label()),
                 success,
                 match backend {
                     // Why not bubblewrap; on Windows, what it leaves (reading files, the network).
@@ -191,13 +193,13 @@ fn status(cx: &mut App) -> AnyElement {
                 status.fix.clone(),
             ),
             Some(backend) => (
-                format!("The sandbox is off. This computer has {}.", backend.label()),
+                tr!("The sandbox is off. This computer has {}.", backend.label()),
                 warning,
                 None,
                 None,
             ),
             None => (
-                "Commands are not sandboxed on this computer.".to_owned(),
+                tr!("Commands are not sandboxed on this computer.").to_owned(),
                 warning,
                 status
                     .problem
@@ -226,7 +228,7 @@ fn status(cx: &mut App) -> AnyElement {
                 )
                 .child(
                     Button::new("sandbox-check-again")
-                        .label("Check again")
+                        .label(tr!("Check again"))
                         .xsmall()
                         .ghost()
                         .disabled(state.status.is_none())
@@ -247,7 +249,7 @@ fn status(cx: &mut App) -> AnyElement {
                     .gap_2()
                     .text_xs()
                     .text_color(theme.muted_foreground)
-                    .child("To use bubblewrap:")
+                    .child(tr!("To use bubblewrap:"))
                     .child(
                         div()
                             .font_family(theme.mono_font_family.clone())
@@ -256,7 +258,7 @@ fn status(cx: &mut App) -> AnyElement {
                     )
                     .child(
                         Button::new("sandbox-copy-fix")
-                            .label("Copy")
+                            .label(tr!("Copy"))
                             .xsmall()
                             .ghost()
                             .on_click(move |_, _, cx| {

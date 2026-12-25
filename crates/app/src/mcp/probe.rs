@@ -1,6 +1,7 @@
 //! Asks pi how servers are and which tools they have: a pi of its own with only the MCP
 //! extension connects them and reports (see [`mcp_servers::known`]).
 
+use i18n::tr;
 use std::collections::BTreeSet;
 use std::sync::{Arc, Mutex, PoisonError};
 use std::time::Duration;
@@ -94,7 +95,7 @@ async fn probe(
 ) -> Result<(), String> {
     let dir = &config.mcp_dir;
     let extension = mcp_servers::install_extension(dir)
-        .map_err(|error| format!("Could not write to {}: {error}", dir.display()))?;
+        .map_err(|error| tr!("Could not write to {}: {error}", dir.display()))?;
     // In no project's folder.
     let cwd = pi_sessions::agent_dir()
         .filter(|dir| dir.is_dir())
@@ -129,8 +130,8 @@ async fn probe(
         .map(Into::into),
     );
     options.extra_args.push(extension.into());
-    let (process, events) = pi_rpc::PiProcess::spawn(&options)
-        .map_err(|error| format!("Could not start pi: {error}"))?;
+    let (process, events) =
+        pi_rpc::PiProcess::spawn(&options).map_err(|error| tr!("Could not start pi: {error}"))?;
     // Dropping the process stops pi, and the servers it started.
     let process = Arc::new(Mutex::new(Some(process)));
     let stop = {
@@ -175,13 +176,13 @@ async fn probe(
             Ok(ClientEvent::Disconnected) | Err(_) => {
                 let process = process.lock().unwrap_or_else(PoisonError::into_inner);
                 break Err(match process.as_ref() {
-                    None => "It did not answer in time.".to_owned(),
+                    None => tr!("It did not answer in time.").to_owned(),
                     Some(process) => {
                         let detail = process
                             .stderr_tail()
                             .last()
                             .map_or_else(String::new, |line| format!(": {line}"));
-                        format!("pi stopped before it answered{detail}")
+                        tr!("pi stopped before it answered{detail}")
                     }
                 });
             }

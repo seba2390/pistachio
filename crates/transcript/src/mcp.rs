@@ -1,6 +1,7 @@
 //! Calls of MCP servers' tools (`mcp__<server>__<tool>`), in words: a server names its tools and
 //! their arguments as it likes, so this goes by the words in them.
 
+use i18n::{mark, tr};
 use serde_json::Value;
 
 /// The server and the tool in a tool's name.
@@ -11,52 +12,52 @@ pub fn call(name: &str) -> Option<(&str, &str)> {
 
 /// Verbs tools are named with, and what they read when they are done.
 const VERBS: [(&str, &str); 46] = [
-    ("add", "Added"),
-    ("append", "Added"),
-    ("apply", "Applied"),
-    ("archive", "Archived"),
-    ("assign", "Assigned"),
-    ("build", "Built"),
-    ("call", "Called"),
-    ("check", "Checked"),
-    ("close", "Closed"),
-    ("create", "Created"),
-    ("delete", "Deleted"),
-    ("describe", "Described"),
-    ("download", "Downloaded"),
-    ("duplicate", "Duplicated"),
-    ("edit", "Edited"),
-    ("execute", "Ran"),
-    ("export", "Exported"),
-    ("fetch", "Read"),
-    ("find", "Found"),
-    ("get", "Read"),
-    ("import", "Imported"),
-    ("insert", "Inserted"),
-    ("inspect", "Inspected"),
-    ("list", "Listed"),
-    ("load", "Loaded"),
-    ("look", "Looked"),
-    ("make", "Made"),
-    ("measure", "Measured"),
-    ("merge", "Merged"),
-    ("move", "Moved"),
-    ("open", "Opened"),
-    ("post", "Posted"),
-    ("query", "Searched"),
-    ("read", "Read"),
-    ("remove", "Removed"),
-    ("rename", "Renamed"),
-    ("render", "Rendered"),
-    ("resolve", "Resolved"),
-    ("retrieve", "Read"),
-    ("run", "Ran"),
-    ("save", "Saved"),
-    ("search", "Searched"),
-    ("send", "Sent"),
-    ("set", "Set"),
-    ("update", "Updated"),
-    ("write", "Wrote"),
+    ("add", mark!("Added")),
+    ("append", mark!("Added")),
+    ("apply", mark!("Applied")),
+    ("archive", mark!("Archived")),
+    ("assign", mark!("Assigned")),
+    ("build", mark!("Built")),
+    ("call", mark!("Called")),
+    ("check", mark!("Checked")),
+    ("close", mark!("Closed")),
+    ("create", mark!("Created")),
+    ("delete", mark!("Deleted")),
+    ("describe", mark!("Described")),
+    ("download", mark!("Downloaded")),
+    ("duplicate", mark!("Duplicated")),
+    ("edit", mark!("Edited")),
+    ("execute", mark!("Ran")),
+    ("export", mark!("Exported")),
+    ("fetch", mark!("Read")),
+    ("find", mark!("Found")),
+    ("get", mark!("Read")),
+    ("import", mark!("Imported")),
+    ("insert", mark!("Inserted")),
+    ("inspect", mark!("Inspected")),
+    ("list", mark!("Listed")),
+    ("load", mark!("Loaded")),
+    ("look", mark!("Looked")),
+    ("make", mark!("Made")),
+    ("measure", mark!("Measured")),
+    ("merge", mark!("Merged")),
+    ("move", mark!("Moved")),
+    ("open", mark!("Opened")),
+    ("post", mark!("Posted")),
+    ("query", mark!("Searched")),
+    ("read", mark!("Read")),
+    ("remove", mark!("Removed")),
+    ("rename", mark!("Renamed")),
+    ("render", mark!("Rendered")),
+    ("resolve", mark!("Resolved")),
+    ("retrieve", mark!("Read")),
+    ("run", mark!("Ran")),
+    ("save", mark!("Saved")),
+    ("search", mark!("Searched")),
+    ("send", mark!("Sent")),
+    ("set", mark!("Set")),
+    ("update", mark!("Updated")),
+    ("write", mark!("Wrote")),
 ];
 
 /// What a call did: `Created issue` for `create_issue`, `Searched` for `notion-search` of the
@@ -71,7 +72,7 @@ pub fn title(server: &str, tool: &str) -> String {
         VERBS
             .iter()
             .find(|(verb, _)| verb == word)
-            .map(|(_, done)| *done)
+            .map(|(_, done)| i18n::of(done))
     };
     // In front, or behind what it is about (`repo_search`).
     let (done, rest) = if let Some(done) = own.first().and_then(verb) {
@@ -164,7 +165,7 @@ pub fn found(output: &str) -> Option<String> {
         "results"
     };
     Some(match count {
-        0 => format!("No {what}"),
+        0 => tr!("No {what}"),
         1 => format!("1 {}", one(what)),
         n => format!("{n} {what}"),
     })

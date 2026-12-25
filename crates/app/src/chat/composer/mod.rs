@@ -5,6 +5,8 @@
 //! works), Shift+Enter inserts a newline, Alt+Enter queues a follow-up, Esc
 //! interrupts, Alt+Up restores queued messages, Shift+Tab cycles thinking.
 
+use i18n::tr;
+
 pub mod attachment_card;
 mod attachments;
 pub mod commands;
@@ -248,8 +250,8 @@ impl EventEmitter<ComposerEvent> for Composer {}
 impl Composer {
     pub fn new(session: Entity<PiSession>, window: &mut Window, cx: &mut Context<Self>) -> Self {
         let placeholder = match session.read(cx).mode() {
-            Mode::Chat => "Message pi…  (/ for commands)",
-            Mode::Code => "Message pi…  (/ for commands, ! to run a shell command)",
+            Mode::Chat => tr!("Message pi…  (/ for commands)"),
+            Mode::Code => tr!("Message pi…  (/ for commands, ! to run a shell command)"),
         };
         let input = cx.new(|cx| {
             TextareaState::new(window, cx)
@@ -530,7 +532,7 @@ impl Composer {
         }
         if !left_behind.is_empty() {
             window.push_notification(
-                format!(
+                tr!(
                     "Not attached here, because they are on the SSH host: {}",
                     left_behind.join(", ")
                 ),
@@ -570,7 +572,7 @@ impl Composer {
         if let Some(loading) = self.loading.first() {
             let name = attachment_name(&loading.path);
             window.push_notification(
-                format!("Not sent yet: {name} is still being read. Wait for it, or remove it."),
+                tr!("Not sent yet: {name} is still being read. Wait for it, or remove it."),
                 cx,
             );
             return;
@@ -580,7 +582,9 @@ impl Composer {
         // where it would never be sent.
         if let Lifecycle::Exited { .. } = self.session.read(cx).lifecycle() {
             window.push_notification(
-                "pi is not running, so the message was kept. Reconnect or start a new session.",
+                tr!(
+                    "pi is not running, so the message was kept. Reconnect or start a new session."
+                ),
                 cx,
             );
             return;

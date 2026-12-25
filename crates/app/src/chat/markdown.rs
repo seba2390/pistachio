@@ -2,6 +2,7 @@
 //! and prices written as the user typed them.
 
 use super::*;
+use i18n::tr;
 
 impl ChatView {
     /// A selectable markdown view of `source` for block `key`; `source_len` is the length of
@@ -220,7 +221,7 @@ pub(crate) fn markdown_view(state: &Entity<TextViewState>) -> TextView {
                     block.lang().filter(|lang| !lang.is_empty()),
                     |this, lang| this.child(div().pl_1().text_xs().text_color(muted).child(lang)),
                 )
-                .child(widgets::CopyButton::new("copy", block.code()).tooltip("Copy code"))
+                .child(widgets::CopyButton::new("copy", block.code()).tooltip(tr!("Copy code")))
         })
 }
 

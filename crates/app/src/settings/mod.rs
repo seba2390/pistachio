@@ -7,6 +7,7 @@
 mod appearance;
 mod documents;
 mod file_sharing;
+mod language;
 mod local_search;
 mod mcp;
 mod models;

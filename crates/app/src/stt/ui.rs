@@ -1,5 +1,6 @@
 //! Speech-to-text UI: the download dialog, the progress banner and the settings rows.
 
+use i18n::tr;
 use std::rc::Rc;
 
 use gpui_kit::component::button::{Button, ButtonVariants as _};
@@ -26,7 +27,7 @@ pub fn open_download_dialog(window: &mut Window, cx: &mut App) {
     });
     open_form_dialog(None, window, cx, move |dialog_view, _, _| {
         dialog_view
-            .title("Download a speech-to-text model?")
+            .title(tr!("Download a speech-to-text model?"))
             .w(px(560.))
             .child(dialog.clone())
     });
@@ -58,11 +59,11 @@ impl Render for DownloadDialog {
         let selected = self.selected;
         v_flex()
             .gap_3()
-            .child(div().text_sm().text_color(muted).child(
+            .child(div().text_sm().text_color(muted).child(tr!(
                 "Speak instead of typing. The model runs on this computer, so what you say is \
                  never sent anywhere. It is downloaded once from Hugging Face; you can change \
-                 or remove it later in Settings → Speech to text.",
-            ))
+                 or remove it later in Settings → Speech to text."
+            )))
             .child(v_flex().gap_2().children(rows))
             .child(
                 h_flex()
@@ -71,7 +72,7 @@ impl Render for DownloadDialog {
                     .pt_1()
                     .child(
                         Button::new("speech-download-cancel")
-                            .label("Not now")
+                            .label(tr!("Not now"))
                             .ghost()
                             .on_click(|_, window, cx| window.close_dialog(cx)),
                     )
@@ -108,21 +109,22 @@ pub fn ask_to_download(model: &'static Model, window: &mut Window, cx: &mut App)
 fn details(model: &Model) -> Details {
     Details {
         on: None,
-        intro: format!(
+        intro: tr!(
             "{} by {} turns what you say into text on this computer. {} · {}.",
             model.name,
             model.maker,
-            model.languages,
+            i18n::of(model.languages),
             model.speed.label()
         ),
         parts: model.files.iter().map(part).collect(),
         size: model.size(),
         // The files are used as they are.
         disk_size: model.size(),
-        note: format!(
+        note: tr!(
             "It comes from Hugging Face ({}) and goes into Pistachio's own folder. What you say is \
              never sent anywhere, and you can remove it at any time. License: {}.",
-            model.repo, model.license
+            model.repo,
+            model.license
         ),
     }
 }
@@ -131,16 +133,28 @@ fn details(model: &Model) -> Details {
 fn part(file: &ModelFile) -> Part {
     let has = |word| file.name.contains(word);
     let (icon, name, what): (Icon, _, _) = if has("encoder") {
-        (IconName::Mic.into(), "Encoder", "Listens to what you say")
+        (
+            IconName::Mic.into(),
+            tr!("Encoder"),
+            tr!("Listens to what you say"),
+        )
     } else if has("decoder") {
-        (AppIcon::Brain.into(), "Decoder", "Finds the words")
+        (
+            AppIcon::Brain.into(),
+            tr!("Decoder"),
+            tr!("Finds the words"),
+        )
     } else if has("joiner") {
-        (AppIcon::Link.into(), "Joiner", "Combines the other two")
+        (
+            AppIcon::Link.into(),
+            tr!("Joiner"),
+            tr!("Combines the other two"),
+        )
     } else {
         (
             AppIcon::Library.into(),
-            "Vocabulary",
-            "The pieces of words it writes with",
+            tr!("Vocabulary"),
+            tr!("The pieces of words it writes with"),
         )
     };
     Part {
@@ -221,13 +235,13 @@ fn model_summary(model: &'static Model, cx: &App) -> Div {
                             .rounded_md()
                             .bg(accent.opacity(0.15))
                             .text_color(accent)
-                            .child("Recommended"),
+                            .child(tr!("Recommended")),
                     )
                 }),
         )
         .child(div().text_xs().text_color(theme.foreground).child(format!(
             "{} · {} · {}",
-            model.languages,
+            i18n::of(model.languages),
             model.speed.label(),
             model.size_label()
         )))
@@ -235,7 +249,7 @@ fn model_summary(model: &'static Model, cx: &App) -> Div {
             div()
                 .text_xs()
                 .text_color(theme.muted_foreground)
-                .child(format!("{} License: {}.", model.note, model.license)),
+                .child(tr!("{} License: {}.", i18n::of(model.note), model.license)),
         )
 }
 
@@ -266,7 +280,7 @@ pub fn download_banner(cx: &App) -> Option<AnyElement> {
                     .flex_none()
                     .text_xs()
                     .text_color(theme.foreground)
-                    .child(format!(
+                    .child(tr!(
                         "Downloading {} for speech to text · {} of {}{}",
                         download.model.name,
                         catalog::size_label(download.done),
@@ -306,8 +320,8 @@ pub fn download_banner(cx: &App) -> Option<AnyElement> {
                     .icon(IconName::Close)
                     .ghost()
                     .xsmall()
-                    .tooltip("Cancel the download")
-                    .accessibility_label("Cancel the download")
+                    .tooltip(tr!("Cancel the download"))
+                    .accessibility_label(tr!("Cancel the download"))
                     .on_click(|_, _, cx| {
                         super::models::models(cx).update(cx, |models, _| models.cancel_download());
                     }),
@@ -342,11 +356,11 @@ pub fn settings_model_rows(cx: &App) -> AnyElement {
                         div()
                             .text_xs()
                             .text_color(palette(cx).accent)
-                            .child("In use")
+                            .child(tr!("In use"))
                             .into_any_element()
                     } else {
                         Button::new(SharedString::from(format!("speech-use-{}", model.id)))
-                            .label("Use")
+                            .label(tr!("Use"))
                             .outline()
                             .xsmall()
                             .on_click(move |_, _, cx| {
@@ -358,7 +372,7 @@ pub fn settings_model_rows(cx: &App) -> AnyElement {
                     })
                     .child(
                         Button::new(SharedString::from(format!("speech-remove-{}", model.id)))
-                            .label("Remove")
+                            .label(tr!("Remove"))
                             .ghost()
                             .xsmall()
                             .on_click(move |_, _, cx| {
@@ -391,7 +405,7 @@ pub fn settings_model_rows(cx: &App) -> AnyElement {
                         .when_some(progress, |this, (done, total)| {
                             this.child(transfer(
                                 &format!("speech-{}", model.id),
-                                "Downloading",
+                                tr!("Downloading"),
                                 done,
                                 total,
                                 Some(Rc::new(|_, cx| {
@@ -417,14 +431,14 @@ pub fn notify_download(
 ) {
     use super::models::SpeechModelsEvent;
     use gpui_kit::component::notification::Notification;
-    let name = |id: &str| catalog::model(id).map_or("The model", |model| model.name);
+    let name = |id: &str| catalog::model(id).map_or(tr!("The model"), |model| model.name);
     let notification = match event {
-        SpeechModelsEvent::Installed(id) => Notification::success(format!(
+        SpeechModelsEvent::Installed(id) => Notification::success(tr!(
             "{} is ready. Press the microphone in the message box to dictate.",
             name(id)
         )),
         SpeechModelsEvent::Failed(id, error) => {
-            Notification::error(format!("Downloading {} failed: {error}", name(id)))
+            Notification::error(tr!("Downloading {} failed: {error}", name(id)))
         }
         SpeechModelsEvent::Cancelled => return,
     };

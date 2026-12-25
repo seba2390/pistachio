@@ -10,6 +10,7 @@ use gpui_kit::component::{
 };
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
+use i18n::tr;
 use searxng::{Installed, Probe, catalog};
 
 use super::web_search::{go_back_to_previous_service, keep_service, update_web, web_config};
@@ -73,14 +74,14 @@ enum Action {
 impl Action {
     fn label(self) -> &'static str {
         match self {
-            Self::Start => "Start",
-            Self::Stop => "Stop",
-            Self::Update => "Update",
-            Self::CancelDownload => "Cancel download",
-            Self::RunHere => "Run on this computer…",
-            Self::CheckAgain => "Check again",
-            Self::ChangeAddress => "Change address…",
-            Self::Remove => "Remove…",
+            Self::Start => tr!("Start"),
+            Self::Stop => tr!("Stop"),
+            Self::Update => tr!("Update"),
+            Self::CancelDownload => tr!("Cancel download"),
+            Self::RunHere => tr!("Run on this computer…"),
+            Self::CheckAgain => tr!("Check again"),
+            Self::ChangeAddress => tr!("Change address…"),
+            Self::Remove => tr!("Remove…"),
         }
     }
 
@@ -127,7 +128,7 @@ fn state(cx: &App) -> State {
 fn local_state(server: &SearchServer) -> State {
     let state = |light, text: String, actions: &[Action]| State {
         light,
-        title: "SearXNG on this computer".into(),
+        title: tr!("SearXNG on this computer").into(),
         text,
         progress: None,
         actions: actions.to_vec(),
@@ -135,8 +136,8 @@ fn local_state(server: &SearchServer) -> State {
     if server.is_downloading() {
         let progress = server.progress();
         let text = progress.map_or_else(
-            || "Downloading…".into(),
-            |progress| format!("Downloading {}…", progress.stage.label()),
+            || tr!("Downloading…").into(),
+            |progress| tr!("Downloading {}…", progress.stage.label()),
         );
         return State {
             progress: Some(progress.map_or((0, 0), |progress| (progress.done, progress.total))),
@@ -145,7 +146,10 @@ fn local_state(server: &SearchServer) -> State {
         };
     }
     if server.installed() == Installed::No {
-        let text = server.error().unwrap_or("Not downloaded yet").to_owned();
+        let text = server
+            .error()
+            .unwrap_or(tr!("Not downloaded yet"))
+            .to_owned();
         return state(Light::Off, text, &[Action::RunHere, Action::ChangeAddress]);
     }
     let update = (server.installed() == Installed::Outdated).then_some(Action::Update);
@@ -163,7 +167,7 @@ fn local_state(server: &SearchServer) -> State {
     match server.running() {
         Running::Here(here) => state(
             Light::On,
-            format!(
+            tr!(
                 "Running on port {} · only this computer can reach it",
                 here.port()
             ),
@@ -172,15 +176,15 @@ fn local_state(server: &SearchServer) -> State {
         // It is the other one's to stop, and its files are in use.
         Running::Elsewhere => state(
             Light::On,
-            "Running, started by another Pistachio".into(),
+            tr!("Running, started by another Pistachio").into(),
             &[Action::ChangeAddress],
         ),
-        Running::Starting => state(Light::Busy, "Starting…".into(), &[]),
+        Running::Starting => state(Light::Busy, tr!("Starting…").into(), &[]),
         Running::No => state(
             Light::Off,
             server
                 .error()
-                .unwrap_or("Stopped · starts when a chat searches the web")
+                .unwrap_or(tr!("Stopped · starts when a chat searches the web"))
                 .to_owned(),
             &installed(Action::Start),
         ),
@@ -189,19 +193,19 @@ fn local_state(server: &SearchServer) -> State {
 
 fn address_state(url: &str, probed: Option<Probe>) -> State {
     let (light, text) = match probed {
-        None => (Light::Busy, "Checking…".to_owned()),
-        Some(Probe::Ready) => (Light::On, "Ready to search".to_owned()),
+        None => (Light::Busy, tr!("Checking…").to_owned()),
+        Some(Probe::Ready) => (Light::On, tr!("Ready to search").to_owned()),
         Some(problem) => (Light::Off, problem_text(url, problem)),
     };
     let text = if light == Light::Off && catalog::platform().is_some() {
-        format!("{text} “Run on this computer…” in the menu gets one.")
+        tr!("{text} “Run on this computer…” in the menu gets one.")
     } else {
         text
     };
     let here = catalog::platform().map(|_| Action::RunHere);
     State {
         light,
-        title: format!("SearXNG at {url}"),
+        title: tr!("SearXNG at {url}"),
         text,
         progress: None,
         actions: [Some(Action::CheckAgain), Some(Action::ChangeAddress), here]
@@ -214,14 +218,14 @@ fn address_state(url: &str, probed: Option<Probe>) -> State {
 fn problem_text(url: &str, probe: Probe) -> String {
     match probe {
         Probe::Ready => String::new(),
-        Probe::NoJson => format!(
+        Probe::NoJson => tr!(
             "SearXNG at {url} refuses the json format: add it to search.formats in its \
              settings.yml."
         ),
         Probe::Unexpected(status) => {
-            format!("What answers at {url} is not a SearXNG that can be used (HTTP {status}).")
+            tr!("What answers at {url} is not a SearXNG that can be used (HTTP {status}).")
         }
-        Probe::Nothing => format!("Nothing answers at {url}."),
+        Probe::Nothing => tr!("Nothing answers at {url}."),
     }
 }
 
@@ -235,7 +239,7 @@ fn row(cx: &App) -> AnyElement {
         Light::Busy => colors.warning,
         Light::Off => colors.error,
     };
-    let label = format!("More actions for {}", state.title);
+    let label = tr!("More actions for {}", state.title);
     let actions = state.actions;
     // A content-derived id: gpui-kit keeps the menu it built for an id.
     let menu_id = format!("searxng-menu:{actions:?}");
@@ -342,7 +346,7 @@ pub fn open_setup(window: &mut Window, cx: &mut App) {
     crate::app::online::refresh(cx);
     open_form_dialog(None, window, cx, move |dialog, _, cx| {
         dialog
-            .title("Download SearXNG?")
+            .title(tr!("Download SearXNG?"))
             .w(px(540.))
             .on_cancel(|_, _, cx| {
                 go_back_to_previous_service(cx);
@@ -358,7 +362,7 @@ pub fn open_setup(window: &mut Window, cx: &mut App) {
                             .quiet(cx)
                             .h(px(30.))
                             .icon(AppIcon::Link)
-                            .label("Use another address…")
+                            .label(tr!("Use another address…"))
                             .on_click(|_, window, cx| {
                                 go_back_to_previous_service(cx);
                                 window.close_dialog(cx);
@@ -372,7 +376,7 @@ pub fn open_setup(window: &mut Window, cx: &mut App) {
                             Button::new("searxng-setup-run")
                                 .form_action(cx)
                                 .icon(AppIcon::Download)
-                                .label(format!("{} and run", download_label(details.size))),
+                                .label(tr!("{} and run", download_label(details.size))),
                             cx,
                         )
                         .on_click(|_, window, cx| {
@@ -390,7 +394,7 @@ fn cancel_button(id: &'static str, cx: &App) -> Button {
     Button::new(id)
         .form_other(cx)
         .icon(IconName::Close)
-        .label("Cancel")
+        .label(tr!("Cancel"))
         .on_click(|_, window, cx| {
             go_back_to_previous_service(cx);
             window.close_dialog(cx);
@@ -402,7 +406,7 @@ fn setup_details(problem: &str) -> Details {
     let size = |of: fn(&catalog::Platform) -> u64| platform.as_ref().map_or(0, of);
     Details {
         on: None,
-        intro: format!(
+        intro: tr!(
             "{problem}Pistachio can download SearXNG and run it on this computer: a private search \
              engine that needs no account, no key and no Docker."
         ),
@@ -411,36 +415,38 @@ fn setup_details(problem: &str) -> Details {
                 link: None,
                 icon: AppIcon::Globe.into(),
                 name: "SearXNG".into(),
-                note: "The search engine".into(),
+                note: tr!("The search engine").into(),
                 size: catalog::SEARXNG_SIZE,
             },
             Part {
                 link: None,
                 icon: AppIcon::CodeXml.into(),
                 name: format!("Python {}", catalog::PYTHON_VERSION),
-                note: "A private copy; your own Python is not touched".into(),
+                note: tr!("A private copy; your own Python is not touched").into(),
                 size: size(|platform| platform.python.python_size),
             },
             Part {
                 link: None,
                 icon: AppIcon::Package.into(),
-                name: format!("{} Python packages", catalog::package_count()),
-                note: "What SearXNG is built on".into(),
+                name: tr!("{} Python packages", catalog::package_count()),
+                note: tr!("What SearXNG is built on").into(),
                 size: size(|platform| platform.packages_size),
             },
             Part {
                 link: None,
                 icon: AppIcon::Wrench.into(),
                 name: format!("uv {}", catalog::UV_VERSION),
-                note: "Installs the rest, and is deleted afterwards".into(),
+                note: tr!("Installs the rest, and is deleted afterwards").into(),
                 size: size(|platform| platform.python.uv_size),
             },
         ],
         size: size(catalog::Platform::download_size),
         disk_size: DISK_SIZE,
-        note: "It goes into Pistachio's own folder, only this computer can reach it, and you can \
+        note: tr!(
+            "It goes into Pistachio's own folder, only this computer can reach it, and you can \
                remove it at any time. License: AGPL-3.0."
-            .into(),
+        )
+        .into(),
     }
 }
 
@@ -457,7 +463,7 @@ pub(super) fn open_address_dialog(window: &mut Window, cx: &mut App) {
     open_form_dialog(Some(focus), window, cx, move |dialog, _, cx| {
         let submit = submit.clone();
         dialog
-            .title("SearXNG address")
+            .title(tr!("SearXNG address"))
             .w(px(460.))
             .on_cancel(|_, _, cx| {
                 go_back_to_previous_service(cx);
@@ -468,7 +474,7 @@ pub(super) fn open_address_dialog(window: &mut Window, cx: &mut App) {
                     div()
                         .text_xs()
                         .text_color(cx.theme().muted_foreground)
-                        .child("Its settings.yml must allow the json format."),
+                        .child(tr!("Its settings.yml must allow the json format.")),
                 ),
             )
             .footer(
@@ -481,7 +487,7 @@ pub(super) fn open_address_dialog(window: &mut Window, cx: &mut App) {
                         Button::new("searxng-address-use")
                             .form_action(cx)
                             .icon(IconName::Check)
-                            .label("Use this address")
+                            .label(tr!("Use this address"))
                             .on_click(move |_, window, cx| submit(window, cx)),
                     ),
             )
@@ -514,13 +520,13 @@ fn use_address(address: &str, cx: &mut App) -> bool {
 fn confirm_remove(window: &mut Window, cx: &mut App) {
     open_form_dialog(None, window, cx, move |dialog, _, cx| {
         dialog
-            .title("Remove SearXNG?")
+            .title(tr!("Remove SearXNG?"))
             .w(px(420.))
             .child(
                 div()
                     .text_sm()
                     .text_color(cx.theme().muted_foreground)
-                    .child(format!(
+                    .child(tr!(
                         "It stops, and everything that was downloaded for it is deleted (about \
                          {DISK_SIZE}). Chats search with DuckDuckGo instead."
                     )),
@@ -535,7 +541,7 @@ fn confirm_remove(window: &mut Window, cx: &mut App) {
                         Button::new("searxng-remove")
                             .form_danger(cx)
                             .icon(AppIcon::Trash)
-                            .label("Remove")
+                            .label(tr!("Remove"))
                             .on_click(|_, window, cx| {
                                 window.close_dialog(cx);
                                 remove(cx);

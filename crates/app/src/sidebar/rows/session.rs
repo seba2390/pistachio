@@ -2,6 +2,7 @@
 //! folder's header.
 
 use super::*;
+use i18n::tr;
 
 /// A session: title on the left, age on the right; rename / trash replace the age on hover.
 /// `indent` is the nesting level (1 under a Code folder, 2 under a host's folder); `host` is
@@ -38,9 +39,9 @@ pub(in crate::sidebar) fn session_row(
         session.path.to_string_lossy()
     ));
     let status = match activity {
-        Some(Activity::Working) => ", working",
-        Some(Activity::NeedsYou) => ", needs your input",
-        Some(Activity::Done) => ", finished",
+        Some(Activity::Working) => tr!(", working"),
+        Some(Activity::NeedsYou) => tr!(", needs your input"),
+        Some(Activity::Done) => tr!(", finished"),
         None => "",
     };
     let title = sidebar.row_title(host.as_ref(), session);
@@ -150,8 +151,8 @@ pub(in crate::sidebar) fn session_row(
                 .gap_1p5()
                 .when_some(other, |this, activity| {
                     let (color, tip) = match activity {
-                        Activity::NeedsYou => (colors.warning, "Waiting for your answer"),
-                        _ => (colors.accent, "Finished"),
+                        Activity::NeedsYou => (colors.warning, tr!("Waiting for your answer")),
+                        _ => (colors.accent, tr!("Finished")),
                     };
                     this.child(
                         div()
@@ -174,7 +175,7 @@ pub(in crate::sidebar) fn session_row(
                                     .text_color(colors.accent),
                             )
                             .tooltip(|window, cx| {
-                                component::tooltip::Tooltip::new("Shared with the project")
+                                component::tooltip::Tooltip::new(tr!("Shared with the project"))
                                     .build(window, cx)
                             }),
                     )
@@ -212,8 +213,8 @@ pub(in crate::sidebar) fn session_row(
                         .quiet(cx)
                         .xsmall()
                         .icon(Icon::from(AppIcon::SquarePen))
-                        .accessibility_label("Rename")
-                        .tooltip("Rename")
+                        .accessibility_label(tr!("Rename"))
+                        .tooltip(tr!("Rename"))
                         .on_click(cx.listener(move |_, _, window, cx| {
                             window.prevent_default();
                             cx.stop_propagation();
@@ -225,8 +226,8 @@ pub(in crate::sidebar) fn session_row(
                         .quiet(cx)
                         .xsmall()
                         .icon(IconName::Delete)
-                        .accessibility_label("Move to trash")
-                        .tooltip("Move to trash")
+                        .accessibility_label(tr!("Move to trash"))
+                        .tooltip(tr!("Move to trash"))
                         .on_click(cx.listener(move |_, _, window, cx| {
                             window.prevent_default();
                             cx.stop_propagation();
@@ -252,9 +253,9 @@ fn share_button(
 ) -> impl IntoElement + use<> {
     let accent = widgets::theme::palette(cx).accent;
     let (tip, icon) = if share.shared {
-        ("Stop sharing".to_owned(), AppIcon::Users)
+        (tr!("Stop sharing").to_owned(), AppIcon::Users)
     } else {
-        (format!("Share with {}", share.project_name), AppIcon::Share)
+        (tr!("Share with {}", share.project_name), AppIcon::Share)
     };
     let session = session.to_path_buf();
     Button::new(ElementId::Name(format!("share:{id}").into()))
@@ -299,8 +300,8 @@ fn move_button(
         .quiet(cx)
         .xsmall()
         .icon(Icon::from(AppIcon::Package))
-        .accessibility_label("Move to project")
-        .tooltip("Move to project")
+        .accessibility_label(tr!("Move to project"))
+        .tooltip(tr!("Move to project"))
         .dropdown_menu_with_anchor(Anchor::TopRight, move |menu: PopupMenu, _, _| {
             let emit = |event: SidebarEvent| {
                 let sidebar = sidebar.clone();
@@ -324,13 +325,13 @@ fn move_button(
                 menu = menu.separator();
             }
             menu = menu.item(
-                PopupMenuItem::new("New project…")
+                PopupMenuItem::new(tr!("New project…"))
                     .icon(IconName::Plus)
                     .on_click(emit(SidebarEvent::NewProject)),
             );
             if current.is_some() {
                 menu = menu.item(
-                    PopupMenuItem::new("Remove from project")
+                    PopupMenuItem::new(tr!("Remove from project"))
                         .on_click(emit(SidebarEvent::MoveToProject(session.clone(), None))),
                 );
             }
@@ -413,11 +414,11 @@ pub(in crate::sidebar) fn folder_row(
     let delete = SidebarEvent::DeleteFolder(host.cloned(), folder.to_path_buf());
     let indented = host.is_some();
     let id = SharedString::from(format!("folder:{}", toggle.display()));
-    let accessible_name = SharedString::from(format!(
-        "Folder {}, {count} session{}",
-        label.name,
-        if count == 1 { "" } else { "s" }
-    ));
+    let accessible_name = SharedString::from(if count == 1 {
+        tr!("Folder {}, 1 session", label.name)
+    } else {
+        tr!("Folder {}, {count} sessions", label.name)
+    });
     h_flex()
         .id(ElementId::Name(id.clone()))
         .role(Role::Button)
@@ -498,8 +499,8 @@ pub(in crate::sidebar) fn folder_row(
                         .quiet(cx)
                         .xsmall()
                         .icon(IconName::Plus)
-                        .accessibility_label("New session in this folder")
-                        .tooltip("New session in this folder")
+                        .accessibility_label(tr!("New session in this folder"))
+                        .tooltip(tr!("New session in this folder"))
                         .on_click(cx.listener(move |_, _, window, cx| {
                             window.prevent_default();
                             cx.stop_propagation();
@@ -511,8 +512,8 @@ pub(in crate::sidebar) fn folder_row(
                         .quiet(cx)
                         .xsmall()
                         .icon(IconName::Delete)
-                        .accessibility_label("Move this folder's sessions to the trash")
-                        .tooltip("Move this folder's sessions to the trash")
+                        .accessibility_label(tr!("Move this folder's sessions to the trash"))
+                        .tooltip(tr!("Move this folder's sessions to the trash"))
                         .on_click(cx.listener(move |_, _, window, cx| {
                             window.prevent_default();
                             cx.stop_propagation();

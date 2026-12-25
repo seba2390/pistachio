@@ -5,6 +5,7 @@
 //! The transcript keeps images as the base64 pi sent; they are decoded here only when a row
 //! showing them is rendered, and kept in a small cache so scrolling doesn't decode again.
 
+use i18n::tr;
 use std::cell::RefCell;
 use std::collections::HashMap;
 use std::sync::Arc;
@@ -122,7 +123,7 @@ pub fn thumbnails(
             .cursor_pointer()
             .hover(|style| style.border_color(muted))
             .tooltip(|window, cx| {
-                component::tooltip::Tooltip::new("View full size").build(window, cx)
+                component::tooltip::Tooltip::new(tr!("View full size")).build(window, cx)
             })
             .on_click(move |_, window, cx| open_viewer(all.clone(), index, window, cx));
         let marker = images[index]

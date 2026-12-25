@@ -8,6 +8,7 @@
 use gpui_kit::component::{ActiveTheme as _, h_flex, v_flex};
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
+use i18n::tr;
 use pi_rpc::protocol::SessionStats;
 use transcript::{ContextEstimate, format_tokens};
 
@@ -44,12 +45,12 @@ impl Breakdown {
     /// conversation categories are scaled down to fit and nothing is left for the system part.
     pub fn new(used: u64, window: u64, estimate: &ContextEstimate) -> Self {
         let parts = [
-            ("Your messages", estimate.user, USER),
-            ("Assistant replies", estimate.assistant, ASSISTANT),
-            ("Thinking", estimate.thinking, THINKING),
-            ("Tool calls", estimate.tool_calls, TOOL_CALLS),
-            ("Tool results", estimate.tool_results, TOOL_RESULTS),
-            ("Compaction summary", estimate.summary, SUMMARY),
+            (tr!("Your messages"), estimate.user, USER),
+            (tr!("Assistant replies"), estimate.assistant, ASSISTANT),
+            (tr!("Thinking"), estimate.thinking, THINKING),
+            (tr!("Tool calls"), estimate.tool_calls, TOOL_CALLS),
+            (tr!("Tool results"), estimate.tool_results, TOOL_RESULTS),
+            (tr!("Compaction summary"), estimate.summary, SUMMARY),
         ];
         let estimated = estimate.total();
         let scale = |tokens: u64| {
@@ -61,7 +62,7 @@ impl Breakdown {
             }
         };
         let mut categories = vec![Category {
-            label: "System prompt & tools",
+            label: tr!("System prompt & tools"),
             tokens: used.saturating_sub(estimated),
             color: SYSTEM,
         }];
@@ -99,12 +100,9 @@ pub fn render(session: &PiSession, cx: &App) -> AnyElement {
     let (foreground, muted, border) = (theme.foreground, theme.muted_foreground, theme.border);
     let Some((used, window)) = session.context_usage() else {
         return card()
-            .child(
-                div()
-                    .text_sm()
-                    .text_color(muted)
-                    .child("Context usage is unavailable until pi reports a model."),
-            )
+            .child(div().text_sm().text_color(muted).child(tr!(
+                "Context usage is unavailable until pi reports a model."
+            )))
             .into_any_element();
     };
     let known = used > 0 || session.transcript().items().is_empty();
@@ -144,7 +142,7 @@ pub fn render(session: &PiSession, cx: &App) -> AnyElement {
         })
         .chain(std::iter::once(row(
             None,
-            "Free space",
+            tr!("Free space"),
             breakdown.free(),
             &breakdown,
             foreground,
@@ -156,14 +154,14 @@ pub fn render(session: &PiSession, cx: &App) -> AnyElement {
             h_flex()
                 .justify_between()
                 .items_baseline()
-                .child(div().text_sm().font_weight(FontWeight::SEMIBOLD).text_color(foreground).child("Context window"))
-                .child(div().text_xs().text_color(muted).child(format!("{percent:.1}% used"))),
+                .child(div().text_sm().font_weight(FontWeight::SEMIBOLD).text_color(foreground).child(tr!("Context window")))
+                .child(div().text_xs().text_color(muted).child(tr!("{percent:.1}% used"))),
         )
         .child(
             div()
                 .text_xs()
                 .text_color(muted)
-                .child(format!("{} of {} tokens", format_tokens(used), format_tokens(window))),
+                .child(tr!("{} of {} tokens", format_tokens(used), format_tokens(window))),
         )
         .child(bar)
         .when(!known, |this| {
@@ -171,7 +169,7 @@ pub fn render(session: &PiSession, cx: &App) -> AnyElement {
                 div()
                     .text_xs()
                     .text_color(muted)
-                    .child("The current size is unknown until the next response (e.g. right after compaction)."),
+                    .child(tr!("The current size is unknown until the next response (e.g. right after compaction).")),
             )
         })
         .child(v_flex().gap_1().children(category_rows))
@@ -180,7 +178,7 @@ pub fn render(session: &PiSession, cx: &App) -> AnyElement {
             div()
                 .text_xs()
                 .text_color(muted)
-                .child("Categories are estimated from the conversation (≈4 characters per token); totals come from pi."),
+                .child(tr!("Categories are estimated from the conversation (≈4 characters per token); totals come from pi.")),
         )
         .into_any_element()
 }
@@ -248,13 +246,13 @@ fn session_totals(stats: &SessionStats, foreground: Hsla, muted: Hsla) -> Div {
                 .text_xs()
                 .font_weight(FontWeight::SEMIBOLD)
                 .text_color(foreground)
-                .child("This session"),
+                .child(tr!("This session")),
         )
-        .child(line("Input", format_tokens(tokens.input)))
-        .child(line("Output", format_tokens(tokens.output)))
+        .child(line(tr!("Input"), format_tokens(tokens.input)))
+        .child(line(tr!("Output"), format_tokens(tokens.output)))
         .when(tokens.cache_read > 0 || tokens.cache_write > 0, |this| {
             this.child(line(
-                "Cache read / write",
+                tr!("Cache read / write"),
                 format!(
                     "{} / {}",
                     format_tokens(tokens.cache_read),
@@ -263,10 +261,10 @@ fn session_totals(stats: &SessionStats, foreground: Hsla, muted: Hsla) -> Div {
             ))
         })
         .when(stats.cost > 0., |this| {
-            this.child(line("Cost", format!("${:.4}", stats.cost)))
+            this.child(line(tr!("Cost"), format!("${:.4}", stats.cost)))
         })
         .child(line(
-            "Messages · tool calls",
+            tr!("Messages · tool calls"),
             format!(
                 "{} · {}",
                 stats.user_messages + stats.assistant_messages,

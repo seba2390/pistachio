@@ -5,6 +5,7 @@
 //! when they resolve to a common address (`192.168.1.89` and `spark.local`). Everything here
 //! blocks (`ssh -G`, name lookups, a connection): call it on the background executor.
 
+use i18n::tr;
 use std::collections::HashSet;
 use std::net::{IpAddr, ToSocketAddrs as _};
 
@@ -33,7 +34,7 @@ pub struct Device {
 pub fn host_detail(device: &Device) -> String {
     match (&device.host_label, &device.host) {
         (Some(host), _) => format!("{host} · {}", device.address),
-        (None, Some(_)) => format!("SSH · {}", device.address),
+        (None, Some(_)) => tr!("SSH · {}", device.address),
         (None, None) => device.address.clone(),
     }
 }

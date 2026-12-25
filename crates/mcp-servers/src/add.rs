@@ -1,6 +1,7 @@
 //! What can be pasted to add a server, as its documentation gives it: an address, a command, the
 //! JSON for another program, or the `claude mcp add …` line.
 
+use i18n::tr;
 use serde_json::{Map, Value, json};
 
 use crate::file::{check_config, check_name};
@@ -9,7 +10,7 @@ use crate::file::{check_config, check_name};
 pub fn parse(text: &str, taken: &dyn Fn(&str) -> bool) -> Result<Vec<(String, Value)>, String> {
     let text = text.trim();
     if text.is_empty() {
-        return Err("Paste an address, a command or JSON.".into());
+        return Err(tr!("Paste an address, a command or JSON.").into());
     }
     let found = if text.starts_with('{') || text.starts_with('"') {
         from_json(text)?
@@ -116,7 +117,7 @@ fn program(words: Vec<String>, name: Option<String>) -> Result<(String, Value), 
         words.next();
     }
     let Some(command) = words.next() else {
-        return Err("Paste an address, a command or JSON.".into());
+        return Err(tr!("Paste an address, a command or JSON.").into());
     };
     let args: Vec<String> = words.collect();
     let name = name.unwrap_or_else(|| name_of_command(&command, &args));
@@ -180,7 +181,7 @@ fn from_add_command(words: &[String]) -> Result<(String, Value), String> {
             }
         }
     }
-    let name = name.ok_or("The command names no server.")?;
+    let name = name.ok_or(tr!("The command names no server."))?;
     if let [only] = rest.as_slice()
         && is_url(only)
     {
@@ -264,7 +265,7 @@ fn clean_name(name: &str) -> String {
 /// `{"mcpServers": {…}}`, `{"servers": {…}}`, the servers themselves, with or without the braces
 /// around them, or one server's entry.
 fn from_json(text: &str) -> Result<Vec<(String, Value)>, String> {
-    let wrong = |error: serde_json::Error| format!("This JSON has a problem: {error}");
+    let wrong = |error: serde_json::Error| tr!("This JSON has a problem: {error}");
     let value: Value = if text.starts_with('"') {
         serde_json::from_str(&format!("{{{}}}", text.trim_end_matches(','))).map_err(wrong)?
     } else {
@@ -294,7 +295,9 @@ fn from_json(text: &str) -> Result<Vec<(String, Value)>, String> {
     let servers = servers
         .as_object()
         .filter(|servers| !servers.is_empty() && servers.values().all(Value::is_object))
-        .ok_or("This JSON names no server: it needs a \"url\" or a \"command\".")?;
+        .ok_or(tr!(
+            "This JSON names no server: it needs a \"url\" or a \"command\"."
+        ))?;
     Ok(servers
         .iter()
         .map(|(name, config)| {

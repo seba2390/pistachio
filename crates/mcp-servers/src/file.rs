@@ -1,6 +1,7 @@
 //! `mcp.json`: pi's own list of servers (`~/.pi/agent/mcp.json`), in the shape most MCP clients
 //! share. Everything in it that Pistachio doesn't know is kept as it is.
 
+use i18n::tr;
 use serde_json::{Map, Value, json};
 
 use crate::add::{join_words, split_words};
@@ -32,7 +33,7 @@ impl McpFile {
         }
         let value: Value = serde_json::from_str(text).map_err(|error| error.to_string())?;
         let Value::Object(doc) = value else {
-            return Err("It must be a JSON object, like {\"mcpServers\": {…}}.".into());
+            return Err(tr!("It must be a JSON object, like {{\"mcpServers\": {{…}}}}.").into());
         };
         let this = Self { doc };
         match this.doc.get(SERVERS) {
@@ -43,7 +44,7 @@ impl McpFile {
                     check_config(name, config)?;
                 }
             }
-            Some(_) => return Err(format!("\"{SERVERS}\" must be an object.")),
+            Some(_) => return Err(tr!("\"{SERVERS}\" must be an object.")),
         }
         Ok(this)
     }
@@ -109,24 +110,24 @@ impl McpFile {
         let to = edited.name.trim();
         check_name(to)?;
         if to != name && self.get(to).is_some() {
-            return Err(format!("There already is a server called \"{to}\"."));
+            return Err(tr!("There already is a server called \"{to}\"."));
         }
         let mut config = self
             .get(name)
             .and_then(Value::as_object)
             .cloned()
-            .ok_or("It isn't in mcp.json anymore.")?;
+            .ok_or(tr!("It isn't in mcp.json anymore."))?;
         let address = edited.address.trim();
         if config.contains_key("url") {
             if !crate::add::is_url(address) {
-                return Err("The address must start with https:// or http://.".into());
+                return Err(tr!("The address must start with https:// or http://.").into());
             }
             config.insert("url".into(), address.into());
             set_key(&mut config, name, edited.key.trim());
         } else {
             let words = split_words(address);
             let Some((command, args)) = words.split_first() else {
-                return Err("Enter the command that starts it.".into());
+                return Err(tr!("Enter the command that starts it.").into());
             };
             config.insert("command".into(), command.as_str().into());
             if args.is_empty() {
@@ -256,7 +257,7 @@ fn set_key(config: &mut Map<String, Value>, name: &str, key: &str) {
 /// What pi takes as a server's name.
 pub fn check_name(name: &str) -> Result<(), String> {
     if name.is_empty() {
-        return Err("Give it a name.".into());
+        return Err(tr!("Give it a name.").into());
     }
     if name
         .chars()
@@ -264,7 +265,7 @@ pub fn check_name(name: &str) -> Result<(), String> {
     {
         Ok(())
     } else {
-        Err(format!(
+        Err(tr!(
             "The name \"{name}\" can only have letters, digits, - and _."
         ))
     }
@@ -273,10 +274,10 @@ pub fn check_name(name: &str) -> Result<(), String> {
 /// What a server's entry must have.
 pub fn check_config(name: &str, config: &Value) -> Result<(), String> {
     let Some(entry) = config.as_object() else {
-        return Err(format!("\"{name}\" must be an object."));
+        return Err(tr!("\"{name}\" must be an object."));
     };
     if entry.get("type").and_then(Value::as_str) == Some("sse") {
-        return Err(format!(
+        return Err(tr!(
             "\"{name}\" uses the old SSE connection, which pi doesn't speak. Many of those \
              servers have a newer address ending in /mcp."
         ));
@@ -290,7 +291,7 @@ pub fn check_config(name: &str, config: &Value) -> Result<(), String> {
     if text("url") || text("command") {
         Ok(())
     } else {
-        Err(format!("\"{name}\" needs a \"url\" or a \"command\"."))
+        Err(tr!("\"{name}\" needs a \"url\" or a \"command\"."))
     }
 }
 

@@ -9,6 +9,8 @@
 //! A folder on an SSH host has no file-change events: there the active tab is re-read every
 //! [`REMOTE_POLL`] while visible, and whenever the agent finishes a turn.
 
+use i18n::tr;
+
 mod diff_lines;
 mod diff_model;
 mod diff_view;
@@ -404,8 +406,8 @@ impl RightPanel {
         // While there are watchers: how many run.
         let watching = match (&self.watchers, self.tab) {
             (Some(state), RightTab::Watchers) => match state.running().count() {
-                0 => Some("None running".to_owned()),
-                n => Some(format!("{n} running")),
+                0 => Some(tr!("None running").to_owned()),
+                n => Some(tr!("{n} running")),
             },
             _ => None,
         };
@@ -446,10 +448,10 @@ impl RightPanel {
                                     };
                                     let _ = panel.update(cx, |panel, cx| panel.set_tab(tab, cx));
                                 })
-                                .child(Tab::new().label("Diff"))
-                                .child(Tab::new().label("Files"))
+                                .child(Tab::new().label(tr!("Diff")))
+                                .child(Tab::new().label(tr!("Files")))
                                 .when(has_watchers, |this| {
-                                    this.child(Tab::new().label("Watchers"))
+                                    this.child(Tab::new().label(tr!("Watchers")))
                                 }),
                         ),
                 )
@@ -480,8 +482,8 @@ impl RightPanel {
                                 .quiet(cx)
                                 .small()
                                 .icon(IconName::Minus)
-                                .accessibility_label("Minimize")
-                                .tooltip("Minimize")
+                                .accessibility_label(tr!("Minimize"))
+                                .tooltip(tr!("Minimize"))
                                 .on_click(
                                     cx.listener(|_, _, _, cx| cx.emit(RightPanelEvent::Minimize)),
                                 ),
@@ -492,8 +494,8 @@ impl RightPanel {
                                 .quiet(cx)
                                 .small()
                                 .icon(IconName::RefreshCw)
-                                .accessibility_label("Refresh")
-                                .tooltip("Refresh")
+                                .accessibility_label(tr!("Refresh"))
+                                .tooltip(tr!("Refresh"))
                                 .on_click(cx.listener(|this, _, _, cx| this.reload(cx))),
                         )
                     }

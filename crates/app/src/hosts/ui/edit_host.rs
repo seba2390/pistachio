@@ -7,6 +7,7 @@ use gpui_kit::component::input::{InputEvent, InputState};
 use gpui_kit::component::{ActiveTheme as _, h_flex, v_flex};
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
+use i18n::tr;
 use remote::{HostId, SavedHost, Target};
 
 use super::host_form::{ConfigEntry, HostFields, HostForm, field};
@@ -128,7 +129,7 @@ impl EditHost {
         let command = self.host.pi_command.clone().unwrap_or_default();
         let pi_command = cx.new(|cx| {
             InputState::new(window, cx)
-                .placeholder("pi (installed automatically when missing)")
+                .placeholder(tr!("pi (installed automatically when missing)"))
                 .default_value(command)
         });
         let enter = fields
@@ -165,7 +166,7 @@ impl EditHost {
                 };
                 let hosts = hosts(cx).read(cx);
                 match hosts.other_with_target(&self.host.id, &target) {
-                    Some(other) => Err(format!("“{}” already connects there.", other.label).into()),
+                    Some(other) => Err(tr!("“{}” already connects there.", other.label).into()),
                     None => Ok((label, target)),
                 }
             });
@@ -194,25 +195,25 @@ impl Render for EditHost {
             return div()
                 .text_sm()
                 .text_color(muted)
-                .child("Reading your SSH config…");
+                .child(tr!("Reading your SSH config…"));
         };
         v_flex()
             .w_full()
             .gap_2()
             .when_some(self.config.as_ref(), |this, config| {
-                this.child(div().text_xs().text_color(muted).child(format!(
+                this.child(div().text_xs().text_color(muted).child(tr!(
                     "From “{}” in ~/.ssh/config. Changes are saved in Pistachio; the file is \
                      left as it is.",
                     config.alias
                 )))
             })
             .child(form.fields.render(cx))
-            .child(field("Command that starts pi", &form.pi_command, cx))
+            .child(field(tr!("Command that starts pi"), &form.pi_command, cx))
             .child(
                 h_flex().justify_end().pt_1().child(
                     Button::new("save-host")
                         .primary()
-                        .label("Save")
+                        .label(tr!("Save"))
                         .on_click(cx.listener(|this, _, _, cx| this.save(cx))),
                 ),
             )

@@ -2,6 +2,8 @@
 //! connections, File sharing, Speech to text, Conversation names, Document parsing, Sandboxing & Security,
 //! Tools and MCP servers. Every change is saved right away.
 
+use i18n::tr;
+
 mod general_page;
 mod pi_page;
 mod search_page;
@@ -123,12 +125,12 @@ impl SettingsView {
                     .default_value(value)
             })
         };
-        let brave_key = key_input(brave, "From BRAVE_API_KEY if empty", window, cx);
+        let brave_key = key_input(brave, tr!("From BRAVE_API_KEY if empty"), window, cx);
         let site_input = cx.new(|cx| {
             InputState::new(window, cx)
-                .placeholder("github.com, or github.com/* with its subdomains")
+                .placeholder(tr!("github.com, or github.com/* with its subdomains"))
         });
-        let tavily_key = key_input(tavily, "From TAVILY_API_KEY if empty", window, cx);
+        let tavily_key = key_input(tavily, tr!("From TAVILY_API_KEY if empty"), window, cx);
         let parsers = document_parsers(cx);
         parsers.update(cx, DocumentParsers::refresh);
         let imaging = crate::imaging::try_imaging(cx);

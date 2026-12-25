@@ -18,6 +18,7 @@ repository = "https://github.com/seba2390/pistachio"
 deepsearch = { path = "crates/deepsearch" }
 documents = { path = "crates/documents" }
 fileshare = { path = "crates/fileshare" }
+i18n = { path = "crates/i18n" }
 image-gen = { path = "crates/image-gen" }
 local-models = { path = "crates/local-models" }
 pi-config = { path = "crates/pi-config" }

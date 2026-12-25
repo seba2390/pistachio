@@ -6,6 +6,8 @@
 //! `master-1154-3d0df00`). Tier 1's were also measured on an M3 Pro: about 9 s with Metal and
 //! 17 s on four CPU threads for a 512 × 512 picture, model loading included.
 
+use i18n::mark;
+
 /// What a file is to the engine: the server option it is passed with.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Role {
@@ -111,7 +113,7 @@ impl ImageModel {
 
     /// `Tiny: SD-Turbo`.
     pub fn label(&self) -> String {
-        format!("{}: {}", self.tier, self.name)
+        format!("{}: {}", i18n::of(self.tier), self.name)
     }
 
     /// The width and height of a picture of `shape`: multiples of 64, about as many pixels as
@@ -157,12 +159,14 @@ impl Shape {
 pub static MODELS: &[ImageModel] = &[
     ImageModel {
         id: "sd-turbo",
-        tier: "Tiny",
+        tier: mark!("Tiny"),
         name: "SD-Turbo",
         maker: "Stability AI",
-        note: "Runs on any computer, even without a graphics card: a 512 × 512 picture in seconds \
-               to a minute. Rough on details and hands.",
-        license: "Stability AI Community License (free below US $1M yearly revenue)",
+        note: mark!(
+            "Runs on any computer, even without a graphics card: a 512 × 512 picture in seconds \
+               to a minute. Rough on details and hands."
+        ),
+        license: mark!("Stability AI Community License (free below US $1M yearly revenue)"),
         files: &[
             ModelFile {
                 name: "sd_turbo.safetensors",
@@ -207,11 +211,13 @@ pub static MODELS: &[ImageModel] = &[
     },
     ImageModel {
         id: "flux2-klein-4b",
-        tier: "Fast",
+        tier: mark!("Fast"),
         name: "FLUX.2 [klein] 4B",
         maker: "Black Forest Labs",
-        note: "Sharp 1024 × 1024 pictures that follow the prompt closely, text included, in four \
-               steps.",
+        note: mark!(
+            "Sharp 1024 × 1024 pictures that follow the prompt closely, text included, in four \
+               steps."
+        ),
         license: "Apache 2.0",
         files: &[
             ModelFile {
@@ -265,11 +271,13 @@ pub static MODELS: &[ImageModel] = &[
     },
     ImageModel {
         id: "z-image-turbo",
-        tier: "Balanced",
+        tier: mark!("Balanced"),
         name: "Z-Image-Turbo 6B",
         maker: "Tongyi-MAI (Alibaba)",
-        note: "Photo-like 1024 × 1024 pictures with good text, in eight steps: about twice the \
-               time of Fast.",
+        note: mark!(
+            "Photo-like 1024 × 1024 pictures with good text, in eight steps: about twice the \
+               time of Fast."
+        ),
         license: "Apache 2.0",
         files: &[
             ModelFile {
@@ -323,12 +331,14 @@ pub static MODELS: &[ImageModel] = &[
     },
     ImageModel {
         id: "flux3-klein",
-        tier: "Most capable",
+        tier: mark!("Most capable"),
         name: "FLUX.3 [klein]",
         maker: "Black Forest Labs",
-        note: "Rated well above Fast and Balanced in blind votes. Needs no more memory than \
-               Balanced, but takes twice the steps.",
-        license: "FLUX Kommunity License (free for business below US $5M yearly revenue)",
+        note: mark!(
+            "Rated well above Fast and Balanced in blind votes. Needs no more memory than \
+               Balanced, but takes twice the steps."
+        ),
+        license: mark!("FLUX Kommunity License (free for business below US $5M yearly revenue)"),
         files: &[
             ModelFile {
                 name: "flux3-image-klein-Q4_K.gguf",
@@ -381,10 +391,10 @@ pub static MODELS: &[ImageModel] = &[
     },
     ImageModel {
         id: "qwen-image-2512",
-        tier: "Most capable",
+        tier: mark!("Most capable"),
         name: "Qwen-Image-2512",
         maker: "Qwen (Alibaba)",
-        note: "Replaced by FLUX.3 [klein], a third of the size.",
+        note: mark!("Replaced by FLUX.3 [klein], a third of the size."),
         license: "Apache 2.0",
         files: &[
             ModelFile {

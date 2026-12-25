@@ -4,6 +4,7 @@
 //! pi passes a provider's failure on as it came: `400: {"message":"…","type":…}`,
 //! `OpenAI API error (429): …`, `Connection error.: connect ECONNREFUSED 127.0.0.1:11434`.
 
+use i18n::tr;
 use serde_json::Value;
 
 /// The longest message shown; the raw text has all of it.
@@ -54,7 +55,11 @@ pub fn describe(text: &str) -> ErrorText {
 
 fn parts(text: &str) -> (String, Option<String>) {
     // What pi or Pistachio says before a provider's error.
-    for wrapper in ["Retrying failed", "Compaction failed", "pi stopped"] {
+    for wrapper in [
+        tr!("Retrying failed"),
+        tr!("Compaction failed"),
+        tr!("pi stopped"),
+    ] {
         if let Some(rest) = text
             .strip_prefix(wrapper)
             .and_then(|rest| rest.strip_prefix(": "))
@@ -70,7 +75,7 @@ fn parts(text: &str) -> (String, Option<String>) {
         let name = path.rsplit(['/', '\\']).next().unwrap_or(path);
         let first = error.lines().next().unwrap_or(error).trim();
         return (
-            "An extension failed".to_owned(),
+            tr!("An extension failed").to_owned(),
             Some(format!("{name}: {first}")),
         );
     }
@@ -117,16 +122,16 @@ fn provider(status: u16, body: &str) -> (String, Option<String>) {
     .iter()
     .any(|words| lower.contains(words));
     let title = if too_long {
-        "The conversation is too long for this model"
+        tr!("The conversation is too long for this model")
     } else {
         match status {
-            401 => "The key was not accepted",
-            403 => "Not allowed",
-            404 => "Not found",
-            408 => "The server did not answer in time",
-            429 => "Too many requests",
-            500..=599 => "The server had a problem",
-            _ => "The server refused the request",
+            401 => tr!("The key was not accepted"),
+            403 => tr!("Not allowed"),
+            404 => tr!("Not found"),
+            408 => tr!("The server did not answer in time"),
+            429 => tr!("Too many requests"),
+            500..=599 => tr!("The server had a problem"),
+            _ => tr!("The server refused the request"),
         }
     };
     let message = message.map(|message| known(&message).unwrap_or(message));
@@ -159,8 +164,8 @@ fn server_message(body: &str) -> Option<String> {
 
 /// A known message in plain words.
 fn known(message: &str) -> Option<String> {
-    let model = message.strip_suffix(" does not support tools")?;
-    Some(format!(
+    let model = message.strip_suffix(tr!(" does not support tools"))?;
+    Some(tr!(
         "{} can't use tools, and pi needs a model that can. Pick another model.",
         short_model(model)
     ))
@@ -185,23 +190,23 @@ fn connection(text: &str) -> Option<(String, Option<String>)> {
     };
     let message = if let Some(address) = after("ECONNREFUSED").filter(|a| !a.is_empty()) {
         let hint = match address.rsplit(':').next() {
-            Some("11434") => " Is Ollama running?",
-            Some("1234") => " Is LM Studio running?",
+            Some("11434") => tr!(" Is Ollama running?"),
+            Some("1234") => tr!(" Is LM Studio running?"),
             _ => "",
         };
-        Some(format!("Nothing answers at {address}.{hint}"))
+        Some(tr!("Nothing answers at {address}.{hint}"))
     } else if let Some(host) = after("ENOTFOUND").filter(|host| !host.is_empty()) {
-        Some(format!("No server is found at {host}."))
+        Some(tr!("No server is found at {host}."))
     } else if text.contains("ETIMEDOUT") || text.contains("UND_ERR_CONNECT_TIMEOUT") {
-        Some("The server did not answer in time.".to_owned())
+        Some(tr!("The server did not answer in time.").to_owned())
     } else if text.contains("ECONNRESET") {
-        Some("The connection was cut.".to_owned())
+        Some(tr!("The connection was cut.").to_owned())
     } else if text.starts_with("Connection error") || text.starts_with("fetch failed") {
         None
     } else {
         return None;
     };
-    Some(("Can't reach the server".to_owned(), message))
+    Some((tr!("Can't reach the server").to_owned(), message))
 }
 
 fn shorten(text: &str) -> String {

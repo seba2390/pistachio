@@ -7,6 +7,7 @@ use gpui_kit::component::input::{
 use gpui_kit::component::{ActiveTheme as _, Icon, IconName, WindowExt as _, h_flex, v_flex};
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
+use i18n::tr;
 use mcp_servers::Server;
 use mcp_servers::file::Edited;
 use widgets::dialog::open_form_dialog;
@@ -29,7 +30,10 @@ pub fn open_add(window: &mut Window, cx: &mut App) {
     let view = cx.new(|cx| AddWindow::new(window, cx));
     let focus = view.read(cx).input.focus_handle(cx);
     open_form_dialog(Some(focus), window, cx, move |dialog, _, _| {
-        dialog.title("Add server").w(px(440.)).child(view.clone())
+        dialog
+            .title(tr!("Add server"))
+            .w(px(440.))
+            .child(view.clone())
     });
 }
 
@@ -254,8 +258,8 @@ impl ServerWindow {
         }
         let always = mcp.always(&server.id);
         let count = match tools.len() {
-            1 => "1 tool".to_owned(),
-            n => format!("{n} tools"),
+            1 => tr!("1 tool").to_owned(),
+            n => tr!("{n} tools"),
         };
         let open = self.tools;
         let row = h_flex()
@@ -293,11 +297,11 @@ impl ServerWindow {
                 .overflow_y_scroll()
                 .children(tools.iter().map(|tool| {
                     let (color, says) = if tool.reads {
-                        (muted, "Only reads")
+                        (muted, tr!("Only reads"))
                     } else if server.ask && !always.contains(&tool.name) {
-                        (asks, "Asks first")
+                        (asks, tr!("Asks first"))
                     } else {
-                        (muted, "Doesn't ask")
+                        (muted, tr!("Doesn't ask"))
                     };
                     h_flex()
                         .w_full()
@@ -340,7 +344,7 @@ impl ServerWindow {
                         .on_click(|_, window, cx| super::sculta::ask_to_download(window, cx)),
                 );
             } else if let Some(page) = server.get() {
-                let label = format!("Get {}", server.name);
+                let label = tr!("Get {}", server.name);
                 row = row.child(
                     action("mcp-get", IconName::ExternalLink, label, cx)
                         .on_click(move |_, _, cx| cx.open_url(page)),
@@ -350,16 +354,16 @@ impl ServerWindow {
         }
         if *status == Status::SigningIn {
             return row.child(
-                action("mcp-sign-in-cancel", IconName::Close, "Cancel", cx).on_click(cx.listener(
-                    |this, _, _, cx| {
+                action("mcp-sign-in-cancel", IconName::Close, tr!("Cancel"), cx).on_click(
+                    cx.listener(|this, _, _, cx| {
                         let id = this.id.clone();
                         this.mcp.update(cx, |mcp, cx| mcp.cancel_sign_in(&id, cx));
-                    },
-                )),
+                    }),
+                ),
             );
         }
         row = row.child(div().debug_selector(|| "mcp-edit".into()).child(
-            action("mcp-edit", AppIcon::Pencil, "Edit…", cx).on_click(cx.listener(
+            action("mcp-edit", AppIcon::Pencil, tr!("Edit…"), cx).on_click(cx.listener(
                 |this, _, window, cx| {
                     if let Some(server) = this.mcp.read(cx).server(&this.id).cloned() {
                         this.start_editing(&server, window, cx);
@@ -369,17 +373,17 @@ impl ServerWindow {
         ));
         if matches!(status, Status::Failed(_)) {
             row = row.child(
-                action("mcp-again", AppIcon::RotateCcw, "Try again", cx).on_click(cx.listener(
-                    |this, _, _, cx| {
+                action("mcp-again", AppIcon::RotateCcw, tr!("Try again"), cx).on_click(
+                    cx.listener(|this, _, _, cx| {
                         let id = this.id.clone();
                         this.mcp.update(cx, |mcp, cx| mcp.ask(vec![id], cx));
-                    },
-                )),
+                    }),
+                ),
             );
         }
         if self.mcp.read(cx).is_signed_in(&server.id) {
             row = row.child(
-                action("mcp-sign-out", AppIcon::LogOut, "Sign out", cx).on_click(cx.listener(
+                action("mcp-sign-out", AppIcon::LogOut, tr!("Sign out"), cx).on_click(cx.listener(
                     |this, _, _, cx| {
                         let id = this.id.clone();
                         this.mcp.update(cx, |mcp, cx| mcp.sign_out(&id, cx));
@@ -388,12 +392,12 @@ impl ServerWindow {
             );
         } else if *status == Status::NeedsSignIn || (server.takes_account() && !server.off()) {
             row = row.child(
-                action("mcp-sign-in", IconName::CircleUser, "Sign in", cx).on_click(cx.listener(
-                    |this, _, _, cx| {
+                action("mcp-sign-in", IconName::CircleUser, tr!("Sign in"), cx).on_click(
+                    cx.listener(|this, _, _, cx| {
                         let id = this.id.clone();
                         this.mcp.update(cx, |mcp, cx| mcp.sign_in(&id, cx));
-                    },
-                )),
+                    }),
+                ),
             );
         }
         row
@@ -409,19 +413,19 @@ impl ServerWindow {
                 .child(input.aria_label(label))
         };
         let address = if super::for_chats(server) {
-            "Address"
+            tr!("Address")
         } else {
-            "Command"
+            tr!("Command")
         };
         v_flex()
             .w_full()
             .gap_3()
-            .child(field("Name", Input::new(&form.name)))
+            .child(field(tr!("Name"), Input::new(&form.name)))
             .child(field(address, Input::new(&form.address)))
             .children(
                 form.key
                     .as_ref()
-                    .map(|key| field("Key, if it needs one", Input::new(key).mask_toggle())),
+                    .map(|key| field(tr!("Key, if it needs one"), Input::new(key).mask_toggle())),
             )
             .child(
                 buttons()
@@ -429,14 +433,14 @@ impl ServerWindow {
                         div().debug_selector(|| "mcp-save".into()).child(
                             Button::new("mcp-save")
                                 .form_action(cx)
-                                .label("Save")
+                                .label(tr!("Save"))
                                 .on_click(cx.listener(|this, _, _, cx| this.save(cx))),
                         ),
                     )
                     .child(
                         Button::new("mcp-back")
                             .form_other(cx)
-                            .label("Cancel")
+                            .label(tr!("Cancel"))
                             .on_click(cx.listener(|this, _, _, cx| {
                                 this.editing = None;
                                 this.error = None;
@@ -451,7 +455,7 @@ impl Render for ServerWindow {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let mcp = self.mcp.read(cx);
         let Some(server) = mcp.server(&self.id).cloned() else {
-            return v_flex().child("This server was removed.");
+            return v_flex().child(tr!("This server was removed."));
         };
         let status = mcp.status(&server);
         let error = self
@@ -479,7 +483,7 @@ impl Render for ServerWindow {
                         this.child(Self::switch(
                             "mcp-chat",
                             AppIcon::MessageSquare,
-                            "Use in Chat",
+                            tr!("Use in Chat"),
                             server.chat,
                             cx,
                             Mcp::set_chat,
@@ -488,7 +492,7 @@ impl Render for ServerWindow {
                     .child(Self::switch(
                         "mcp-code",
                         AppIcon::CodeXml,
-                        "Use in Code",
+                        tr!("Use in Code"),
                         server.code,
                         cx,
                         Mcp::set_code,
@@ -496,7 +500,7 @@ impl Render for ServerWindow {
                     .child(Self::switch(
                         "mcp-ask",
                         AppIcon::ShieldCheck,
-                        "Ask me before it changes something",
+                        tr!("Ask me before it changes something"),
                         server.ask,
                         cx,
                         Mcp::set_ask,
@@ -524,7 +528,7 @@ impl AddWindow {
                 .auto_grow(1, 10)
                 // Shift+Enter starts a new line.
                 .submit_on_enter(true)
-                .placeholder("Paste an address, a command or JSON")
+                .placeholder(tr!("Paste an address, a command or JSON"))
         });
         let subscription = cx.subscribe_in(
             &input,
@@ -566,14 +570,14 @@ impl Render for AddWindow {
         v_flex()
             .w_full()
             .gap_3()
-            .child(Textarea::new(&self.input).aria_label("Address, command or JSON"))
+            .child(Textarea::new(&self.input).aria_label(tr!("Address, command or JSON")))
             .children(self.error.clone().map(|error| error_line(error, cx)))
             .child(
                 buttons().child(
                     div().debug_selector(|| "mcp-add".into()).child(
                         Button::new("mcp-add")
                             .form_action(cx)
-                            .label("Add")
+                            .label(tr!("Add"))
                             .on_click(cx.listener(|this, _, window, cx| this.add(window, cx))),
                     ),
                 ),
@@ -639,7 +643,7 @@ impl Render for JsonWindow {
                     .child(
                         Button::new("mcp-json-save")
                             .form_action(cx)
-                            .label("Save")
+                            .label(tr!("Save"))
                             .on_click(cx.listener(|this, _, window, cx| {
                                 let text = this.editor.read(cx).value().to_string();
                                 match mcp(cx).update(cx, |mcp, cx| mcp.save_text(&text, cx)) {
@@ -654,7 +658,7 @@ impl Render for JsonWindow {
                     .child(
                         Button::new("mcp-json-cancel")
                             .form_other(cx)
-                            .label("Cancel")
+                            .label(tr!("Cancel"))
                             .on_click(|_, window, cx| window.close_dialog(cx)),
                     ),
             )

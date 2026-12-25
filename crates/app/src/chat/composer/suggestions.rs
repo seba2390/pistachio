@@ -1,6 +1,7 @@
 //! Completions: slash commands, @mentions of files, and the history of what was sent.
 
 use super::*;
+use i18n::tr;
 
 impl Composer {
     /// The commands that complete what is typed, best first; none after Esc, or while the
@@ -130,7 +131,7 @@ impl Composer {
             v_flex()
                 .id("suggestion-list")
                 .role(Role::ListBox)
-                .aria_label("Commands")
+                .aria_label(tr!("Commands"))
                 .max_h(SUGGESTIONS_HEIGHT)
                 .overflow_y_scroll()
                 .track_scroll(&self.suggestions_scroll)
@@ -365,7 +366,7 @@ impl Composer {
             v_flex()
                 .id("mention-list")
                 .role(Role::ListBox)
-                .aria_label("Files")
+                .aria_label(tr!("Files"))
                 .px_1()
                 .pt_1()
                 .gap_0p5()

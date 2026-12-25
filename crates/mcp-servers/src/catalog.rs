@@ -3,6 +3,7 @@
 //! Every one of them is off until the user turns it on: nothing is written to `mcp.json`, and
 //! nothing connects or starts before that.
 
+use i18n::mark;
 use std::path::{Path, PathBuf};
 
 use serde_json::{Value, json};
@@ -58,7 +59,9 @@ pub const BUILT_IN: [BuiltIn; 4] = [
     BuiltIn {
         id: "huggingface",
         name: "Hugging Face",
-        about: &["Finds AI models, datasets, research papers and apps on Hugging Face."],
+        about: &[mark!(
+            "Finds AI models, datasets, research papers and apps on Hugging Face."
+        )],
         site: "https://huggingface.co",
         get: None,
         detail: "huggingface.co",
@@ -70,10 +73,10 @@ pub const BUILT_IN: [BuiltIn; 4] = [
     BuiltIn {
         id: "context7",
         name: "Context7",
-        about: &[
+        about: &[mark!(
             "Looks up the current documentation of programming libraries, so the model doesn't \
-             rely on old knowledge.",
-        ],
+             rely on old knowledge."
+        )],
         site: "https://context7.com",
         get: None,
         detail: "mcp.context7.com",
@@ -86,11 +89,13 @@ pub const BUILT_IN: [BuiltIn; 4] = [
         id: "sculta",
         name: "Sculta",
         about: &[
-            "A compact 3D modeling engine built for AI agents, written in pure Rust.",
-            "It replaces headless Blender for modeling, booleans and studio previews: one small \
+            mark!("A compact 3D modeling engine built for AI agents, written in pure Rust."),
+            mark!(
+                "It replaces headless Blender for modeling, booleans and studio previews: one small \
              program instead of a 953 MB install and brittle bpy scripts. The model writes short \
              Sculta-Pipe scripts, picks edges and faces by name, gets strict watertight booleans \
-             and snapshots to go back to, and sees its work rendered without a GPU.",
+             and snapshots to go back to, and sees its work rendered without a GPU."
+            ),
         ],
         site: "https://github.com/wrong-nebula/sculta",
         // Pistachio downloads it.
@@ -102,10 +107,14 @@ pub const BUILT_IN: [BuiltIn; 4] = [
         id: "solidcraft",
         name: "SolidCraft",
         about: &[
-            "Free, open-source parametric 3D CAD for Windows, macOS and Linux, written in Rust.",
-            "A free alternative to Fusion 360 with AI agents built in: the model can sketch, \
+            mark!(
+                "Free, open-source parametric 3D CAD for Windows, macOS and Linux, written in Rust."
+            ),
+            mark!(
+                "A free alternative to Fusion 360 with AI agents built in: the model can sketch, \
              model, measure and check parts and assemblies while you watch, and everything stays \
-             editable on the timeline. Exports STEP, STL and 3MF.",
+             editable on the timeline. Exports STEP, STL and 3MF."
+            ),
         ],
         site: "https://solidcraft.io",
         get: Some("https://solidcraft.io/download"),

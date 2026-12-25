@@ -5,6 +5,7 @@
 //! index is built on a background thread when the composer is created and refreshed each time
 //! the picker opens, so typing only ranks an in-memory list.
 
+use i18n::tr;
 use std::path::PathBuf;
 use std::rc::Rc;
 use std::sync::Arc;
@@ -134,9 +135,9 @@ impl ListDelegate for FilePicker {
         let item = ListItem::new(ix).py_1().selected(selected);
         if ix.section == 1 {
             let label = if self.truncated {
-                "Browse other files… (folder too large to list fully)"
+                tr!("Browse other files… (folder too large to list fully)")
             } else {
-                "Browse other files…"
+                tr!("Browse other files…")
             };
             return Some(
                 item.child(
@@ -188,9 +189,9 @@ impl ListDelegate for FilePicker {
         cx: &mut Context<ListState<Self>>,
     ) -> impl IntoElement {
         let text = if self.loading {
-            "Indexing files…"
+            tr!("Indexing files…")
         } else {
-            "No matching files"
+            tr!("No matching files")
         };
         h_flex()
             .size_full()

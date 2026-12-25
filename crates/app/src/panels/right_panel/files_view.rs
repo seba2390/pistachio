@@ -4,6 +4,7 @@
 //! listings affected by a filesystem change are reloaded. Rows are rendered by one
 //! virtualized list.
 
+use i18n::tr;
 use std::collections::HashMap;
 use std::ops::Range;
 use std::path::{Path, PathBuf};
@@ -241,8 +242,10 @@ impl FilesView {
                                             .quiet(cx)
                                             .xsmall()
                                             .icon(IconName::Plus)
-                                            .accessibility_label("Mention in chat")
-                                            .tooltip(widgets::keys("Mention in chat (⌥-click)"))
+                                            .accessibility_label(tr!("Mention in chat"))
+                                            .tooltip(widgets::keys(tr!(
+                                                "Mention in chat (⌥-click)"
+                                            )))
                                             .on_click(cx.listener(move |_, _, window, cx| {
                                                 window.prevent_default();
                                                 cx.stop_propagation();
@@ -257,7 +260,7 @@ impl FilesView {
                         .text_xs()
                         .italic()
                         .text_color(muted)
-                        .child("Empty")
+                        .child(tr!("Empty"))
                         .into_any_element(),
                     RowKind::Error(message) => base
                         .pl(indent + CHEVRON_WIDTH + px(6.))
@@ -277,22 +280,22 @@ impl Render for FilesView {
             crate::projects::files::share_target(window.window_handle().window_id(), cx)
                 .and_then(|project| crate::projects::files::add_label(project, cx))
                 .map(|label| {
-                    if label.starts_with("Share") {
-                        "Share all files"
+                    if label == tr!("Share in the project") {
+                        tr!("Share all files")
                     } else {
-                        "Add all files to the project"
+                        tr!("Add all files to the project")
                     }
                 });
         let border = cx.theme().border;
         match self.tree.root_state() {
-            RootState::Loading => placeholder("Loading files…".into(), None, cx),
+            RootState::Loading => placeholder(tr!("Loading files…").into(), None, cx),
             RootState::Failed(error) => placeholder(
-                "Could not list this folder".into(),
+                tr!("Could not list this folder").into(),
                 Some(SharedString::from(error.to_owned())),
                 cx,
             ),
             RootState::Ready if self.tree.rows().is_empty() => {
-                placeholder("This folder is empty".into(), None, cx)
+                placeholder(tr!("This folder is empty").into(), None, cx)
             }
             RootState::Ready => v_flex()
                 .size_full()

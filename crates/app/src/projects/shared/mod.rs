@@ -2,6 +2,8 @@
 //! people, joining from an invitation, and keeping every shared project's artifacts the same as
 //! Drive's, in the background (see `projects::shared` and `projects::remote`).
 
+use i18n::tr;
+
 mod join;
 mod membership;
 mod sync;
@@ -80,7 +82,7 @@ pub fn problem(project: &projects::Project, cx: &App) -> Option<Problem> {
         }
         // After a failed sign-in, or when Google signed the account out, why.
         let text = google.error().map_or_else(
-            || "Sign in with Google to sync this project.".into(),
+            || tr!("Sign in with Google to sync this project.").into(),
             |error| {
                 let mut chars = error.chars();
                 chars
@@ -224,7 +226,7 @@ pub fn create(
 ) {
     let google = cx.global::<Google>();
     let (Some(drive), Some(me)) = (google.drive(), google.account().cloned()) else {
-        done(Err("Sign in with Google first.".into()), cx);
+        done(Err(tr!("Sign in with Google first.").into()), cx);
         return;
     };
     let project = match Projects::create(cx, name) {

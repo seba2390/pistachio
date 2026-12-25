@@ -1,0 +1,20 @@
+[package]
+name = "i18n"
+description = "The languages of the interface: `tr!`, and one file of translations per language"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+i18n-macros = { path = "../i18n-macros" }
+serde_json.workspace = true
+sys-locale = "0.3.2"
+
+[dev-dependencies]
+pretty_assertions.workspace = true
+
+[lints]
+workspace = true

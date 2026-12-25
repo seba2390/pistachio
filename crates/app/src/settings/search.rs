@@ -1,6 +1,7 @@
 //! The search in Settings: the list of what was found, the best match first, then what is
 //! related to it. How things are found is the `settings-search` crate's.
 
+use i18n::tr;
 use std::cell::RefCell;
 use std::rc::Rc;
 
@@ -92,7 +93,7 @@ impl SettingsSearch for Search {
                 .text_sm()
                 .text_center()
                 .text_color(muted)
-                .child("No matching settings")
+                .child(tr!("No matching settings"))
                 .into_any_element();
         }
         let label = |text: SharedString| {
@@ -120,7 +121,7 @@ impl SettingsSearch for Search {
             .child(label(result_count(found.hits.len())))
             .children(matches.iter().map(row))
             .when(!related.is_empty(), |this| {
-                this.child(label("Related".into()))
+                this.child(label(tr!("Related").into()))
                     .children(related.iter().map(row))
             })
             .pb_2()
@@ -147,7 +148,7 @@ fn highlighted(text: SharedString, words: &[String], cx: &App) -> AnyElement {
 /// Where a result is: "Page", "SSH connections", "General › Start".
 fn place(text: &SettingText) -> SharedString {
     match (&text.page, &text.section) {
-        (None, _) => "Page".into(),
+        (None, _) => tr!("Page").into(),
         (Some(page), None) => page.clone(),
         (Some(page), Some(section)) => format!("{page} › {section}").into(),
     }
@@ -179,7 +180,7 @@ fn result(
         .clone()
         .filter(|_| matched(&text.title, words).is_empty() && matched(&line, words).is_empty());
     let index = text.index;
-    let id = SharedString::from(format!("result: {place}: {}", text.title));
+    let id = SharedString::from(tr!("result: {place}: {}", text.title));
     h_flex()
         .id(id.clone())
         .debug_selector(move || id.to_string())

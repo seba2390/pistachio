@@ -4,6 +4,8 @@
 //! how each server is, and signs in; [`dialogs`] has the windows. Settings → MCP servers and the
 //! message box's plug button show it. [`sculta`] downloads the built-in server of that name.
 
+use i18n::tr;
+
 pub mod dialogs;
 mod login;
 mod probe;
@@ -44,13 +46,13 @@ pub enum Status {
 impl Status {
     pub fn label(&self) -> &'static str {
         match self {
-            Self::NotInstalled => "Not installed",
-            Self::Off => "Off",
-            Self::Connecting => "Connecting…",
-            Self::SigningIn => "Signing in…",
-            Self::Connected => "Connected",
-            Self::NeedsSignIn => "Sign in needed",
-            Self::Failed(_) => "Not connected",
+            Self::NotInstalled => tr!("Not installed"),
+            Self::Off => tr!("Off"),
+            Self::Connecting => tr!("Connecting…"),
+            Self::SigningIn => tr!("Signing in…"),
+            Self::Connected => tr!("Connected"),
+            Self::NeedsSignIn => tr!("Sign in needed"),
+            Self::Failed(_) => tr!("Not connected"),
         }
     }
 
@@ -299,7 +301,7 @@ impl Mcp {
                     known
                         .error
                         .clone()
-                        .unwrap_or_else(|| "It could not be connected.".into())
+                        .unwrap_or_else(|| tr!("It could not be connected.").into())
                         .into(),
                 ),
             },
@@ -336,8 +338,7 @@ impl Mcp {
     // Changes.
 
     fn read_file(&self) -> Result<McpFile, String> {
-        McpFile::parse(&self.read_text()?)
-            .map_err(|error| format!("mcp.json has a problem. {error}"))
+        McpFile::parse(&self.read_text()?).map_err(|error| tr!("mcp.json has a problem. {error}"))
     }
 
     /// `mcp.json` as it is.
@@ -373,7 +374,7 @@ impl Mcp {
     fn save_settings(&self) -> Result<(), String> {
         self.settings
             .save(&self.dir)
-            .map_err(|error| format!("Could not save the settings of MCP servers: {error}"))
+            .map_err(|error| tr!("Could not save the settings of MCP servers: {error}"))
     }
 
     /// Turns "Use in Chat" of `id` on or off.
@@ -413,7 +414,7 @@ impl Mcp {
             return Ok(());
         };
         if !server.saved {
-            let config = server.config.clone().ok_or("Install it first.")?;
+            let config = server.config.clone().ok_or(tr!("Install it first."))?;
             self.edit_file(|file| {
                 file.set(id, config);
                 Ok(())
@@ -500,7 +501,10 @@ impl Mcp {
         edited: &Edited,
         cx: &mut Context<Self>,
     ) -> Result<(), String> {
-        let server = self.server(id).cloned().ok_or("It isn't there anymore.")?;
+        let server = self
+            .server(id)
+            .cloned()
+            .ok_or(tr!("It isn't there anymore."))?;
         self.edit_file(|file| {
             if let (false, Some(config)) = (server.saved, server.config.clone()) {
                 file.set(id, config);

@@ -5,6 +5,7 @@
 //! The agent's repository is read here only as data (its remotes' addresses, its branch) and in
 //! the sandbox (which commits a branch has).
 
+use i18n::tr;
 use std::fmt::Write as _;
 use std::path::{Path, PathBuf};
 use std::process::Stdio;
@@ -632,11 +633,11 @@ fn push(cx: &Cx<'_>, args: &[String]) -> Result<Plan, String> {
         .map(|pair| short(&pair.destination))
         .collect();
     let title = if !deletes.is_empty() && deletes.len() == pairs.len() {
-        format!("Delete {} on {target}", deletes.join(", "))
+        tr!("Delete {} on {target}", deletes.join(", "))
     } else if all {
-        format!("Push all branches to {target}")
+        tr!("Push all branches to {target}")
     } else if pairs.is_empty() {
-        format!("Push tags to {target}")
+        tr!("Push tags to {target}")
     } else if let [(pair, object, base)] = counted.as_slice() {
         let (source, destination) = (short(&pair.source), short(&pair.destination));
         match base {
@@ -658,24 +659,24 @@ fn push(cx: &Cx<'_>, args: &[String]) -> Result<Plan, String> {
                     .git_output(&["merge-base", "--is-ancestor", base, object])
                     .is_err()
                 {
-                    warnings.push(format!(
+                    warnings.push(tr!(
                         "{destination} on the remote has commits this doesn't: they would be lost."
                     ));
                 }
                 let commits = if count == 1 {
-                    "1 commit".to_owned()
+                    tr!("1 commit").to_owned()
                 } else {
-                    format!("{count} commits")
+                    tr!("{count} commits")
                 };
                 if source == destination {
-                    format!("Push {commits} on {source} to {target}")
+                    tr!("Push {commits} on {source} to {target}")
                 } else {
-                    format!("Push {commits} from {source} to {destination} on {target}")
+                    tr!("Push {commits} from {source} to {destination} on {target}")
                 }
             }
             None => {
-                details.push(format!("At {}", &object[..object.len().min(7)]));
-                format!("Push {source} to {target} as {destination} (new there)")
+                details.push(tr!("At {}", &object[..object.len().min(7)]));
+                tr!("Push {source} to {target} as {destination} (new there)")
             }
         }
     } else {
@@ -683,28 +684,32 @@ fn push(cx: &Cx<'_>, args: &[String]) -> Result<Plan, String> {
             .iter()
             .map(|(pair, _, _)| short(&pair.source))
             .collect();
-        format!("Push {} to {target}", names.join(", "))
+        tr!("Push {} to {target}", names.join(", "))
     };
     if !deletes.is_empty() {
         if deletes.len() != pairs.len() {
-            details.push(format!("And deletes {} there.", deletes.join(", ")));
+            details.push(tr!("And deletes {} there.", deletes.join(", ")));
         }
-        warnings.push("Deletes what is on the remote; it can't be undone from here.".to_owned());
+        warnings
+            .push(tr!("Deletes what is on the remote; it can't be undone from here.").to_owned());
     }
     if tags && !pairs.is_empty() {
-        details.push("And all tags.".to_owned());
+        details.push(tr!("And all tags.").to_owned());
     }
     if force_all || lease || pairs.iter().any(|pair| pair.force) {
         warnings.push(
-            "Force push: replaces the remote's history, which can lose others' work.".to_owned(),
+            tr!("Force push: replaces the remote's history, which can lose others' work.")
+                .to_owned(),
         );
     }
     if to_default && deletes.len() != pairs.len() {
         let default = default.clone().unwrap_or_else(|| "main".to_owned());
-        warnings.push(format!("Goes straight to the default branch ({default})."));
+        warnings.push(tr!("Goes straight to the default branch ({default})."));
     }
     if remote_arg.as_deref().is_some_and(is_address) {
-        warnings.push("An address given directly, not one of the repository's remotes.".to_owned());
+        warnings.push(
+            tr!("An address given directly, not one of the repository's remotes.").to_owned(),
+        );
     }
     let upstream = if parsed.has("-u") || parsed.has("--set-upstream") {
         pairs
@@ -823,7 +828,7 @@ fn fetch(cx: &Cx<'_>, args: &[String]) -> Result<Plan, String> {
         })
         .collect();
     Ok(cx.plan(
-        format!("Fetch from {target}"),
+        tr!("Fetch from {target}"),
         Class::Fetch,
         target,
         Job::Through {
@@ -907,7 +912,7 @@ fn pull(cx: &Cx<'_>, args: &[String]) -> Result<Plan, String> {
         ..Get::new(url)
     };
     Ok(cx.plan(
-        format!("Pull from {target} into {into}"),
+        tr!("Pull from {target} into {into}"),
         Class::Fetch,
         target,
         Job::Through {
@@ -1001,7 +1006,7 @@ fn clone(cx: &Cx<'_>, args: &[String]) -> Result<Plan, String> {
         ..Get::new(url.clone())
     };
     let mut plan = cx.plan(
-        format!("Clone {target} into {}", shown(&destination, cx.project)),
+        tr!("Clone {target} into {}", shown(&destination, cx.project)),
         Class::Fetch,
         target,
         Job::Through {
@@ -1009,7 +1014,7 @@ fn clone(cx: &Cx<'_>, args: &[String]) -> Result<Plan, String> {
             repeat: false,
         },
     );
-    plan.details.push(format!("From {url}"));
+    plan.details.push(tr!("From {url}"));
     Ok(plan)
 }
 
@@ -1056,7 +1061,7 @@ fn ls_remote(cx: &Cx<'_>, args: &[String]) -> Result<Plan, String> {
     // Patterns (`--` would be taken for one).
     list_args.extend(parsed.positional.iter().skip(1).cloned());
     Ok(cx.plan(
-        format!("List the branches and tags of {target}"),
+        tr!("List the branches and tags of {target}"),
         Class::Fetch,
         target,
         Job::List {
@@ -1220,7 +1225,7 @@ fn submodule_update(cx: &Cx<'_>, args: &[String]) -> Result<Plan, String> {
         })
         .collect();
     let mut plan = cx.plan(
-        format!("Get the submodules {} of {target}", names.join(", ")),
+        tr!("Get the submodules {} of {target}", names.join(", ")),
         Class::Fetch,
         target,
         Job::Through {
@@ -1234,7 +1239,7 @@ fn submodule_update(cx: &Cx<'_>, args: &[String]) -> Result<Plan, String> {
         .collect();
     if parsed.has("--recursive") {
         plan.warnings
-            .push("And their own submodules, which aren't listed here.".to_owned());
+            .push(tr!("And their own submodules, which aren't listed here.").to_owned());
     }
     Ok(plan)
 }
@@ -1293,7 +1298,7 @@ fn lfs(cx: &Cx<'_>, command: &str, args: &[String]) -> Result<Plan, String> {
             ..Get::new(url)
         };
         return Ok(cx.plan(
-            format!("Download LFS files from {target}"),
+            tr!("Download LFS files from {target}"),
             Class::Fetch,
             target,
             Job::Through {
@@ -1349,7 +1354,7 @@ fn lfs(cx: &Cx<'_>, command: &str, args: &[String]) -> Result<Plan, String> {
         (refs, Vec::new())
     };
     Ok(cx.plan(
-        format!("Upload LFS files to {target}"),
+        tr!("Upload LFS files to {target}"),
         Class::Push,
         target,
         Job::LfsPush {

@@ -10,6 +10,7 @@
 //! jumps as scrolling up measures them. Measuring all rows makes the scroll extent exact
 //! from the first frame.
 
+use i18n::tr;
 use std::{ops::Range, time::Duration};
 
 use gpui_kit::base::ScrollBounce;
@@ -376,8 +377,8 @@ impl RenderOnce for MessageScroller {
                             Button::new((root_id, "jump-to-latest"))
                                 .secondary()
                                 .icon(IconName::ArrowDown)
-                                .accessibility_label("Jump to latest")
-                                .tooltip("Jump to latest")
+                                .accessibility_label(tr!("Jump to latest"))
+                                .tooltip(tr!("Jump to latest"))
                                 .rounded(cx.theme().radius_full())
                                 .border_1()
                                 .border_color(tokens.colors.border)

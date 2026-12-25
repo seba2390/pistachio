@@ -1,5 +1,6 @@
 //! Downloading Sculta: what it is, the question before it, how far it is, and removing it.
 
+use i18n::tr;
 use std::rc::Rc;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -63,7 +64,7 @@ impl Mcp {
                 let _ = steps.send_blocking(Step::Done(done));
             });
         if let Err(error) = started {
-            self.sculta_error = Some(format!("Could not start the download: {error}").into());
+            self.sculta_error = Some(tr!("Could not start the download: {error}").into());
             cx.notify();
             return;
         }
@@ -122,7 +123,7 @@ impl Mcp {
     /// Deletes the downloaded Sculta: it can be downloaded again.
     pub(super) fn delete_sculta(&mut self, cx: &mut Context<Self>) -> Result<(), String> {
         let deleted = sculta::remove(&sculta_dir(&self.dir))
-            .map_err(|error| format!("Could not delete Sculta: {error}"));
+            .map_err(|error| tr!("Could not delete Sculta: {error}"));
         self.update();
         cx.emit(Changed);
         cx.notify();
@@ -148,7 +149,7 @@ fn details(download: Download) -> Details {
     let mut parts = vec![Part {
         icon: AppIcon::Cone.into(),
         name: format!("Sculta {}", sculta::VERSION),
-        note: "The 3D modeling program and its MCP server".into(),
+        note: tr!("The 3D modeling program and its MCP server").into(),
         size: sculta::SIZE,
         link: Some("https://github.com/wrong-nebula/sculta".into()),
     }];
@@ -156,19 +157,21 @@ fn details(download: Download) -> Details {
         parts.push(Part {
             icon: AppIcon::CodeXml.into(),
             name: format!("Node.js {}", sculta::NODE_VERSION),
-            note: "Runs Sculta; only Sculta uses this copy".into(),
+            note: tr!("Runs Sculta; only Sculta uses this copy").into(),
             size: node.size,
             link: Some("https://nodejs.org".into()),
         });
     }
     Details {
-        intro: "Lets the model make 3D models in Code sessions.".into(),
+        intro: tr!("Lets the model make 3D models in Code sessions.").into(),
         parts,
         size: download.size(),
         disk_size: download.disk_size(),
-        note: "It goes into Pistachio's own folder, and you can remove it at any time. \
+        note: tr!(
+            "It goes into Pistachio's own folder, and you can remove it at any time. \
                License: GPL-3.0"
-            .into(),
+        )
+        .into(),
         on: None,
     }
 }
@@ -193,7 +196,7 @@ pub fn progress(mcp: &Entity<Mcp>, cx: &App) -> Option<Div> {
     let mcp = mcp.clone();
     Some(download::transfer(
         "sculta",
-        format!("Downloading {what}"),
+        tr!("Downloading {what}"),
         done,
         total,
         Some(Rc::new(move |_, cx| mcp.read(cx).cancel_sculta())),

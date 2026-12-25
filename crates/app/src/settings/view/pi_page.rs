@@ -2,6 +2,7 @@
 //! the connected providers.
 
 use super::*;
+use i18n::tr;
 
 impl SettingsView {
     /// Asks the configured `pi` for its version in the background.
@@ -30,7 +31,7 @@ impl SettingsView {
                 })
                 .await;
             let _ = this.update(cx, |this, cx| {
-                this.pi_version = Some(version.unwrap_or_else(|| "not found".to_owned()));
+                this.pi_version = Some(version.unwrap_or_else(|| tr!("not found").to_owned()));
                 cx.notify();
             });
         })
@@ -40,36 +41,38 @@ impl SettingsView {
     pub(super) fn pi_page(&self, weak: &WeakEntity<Self>, cx: &App) -> SettingPage {
         let now = match &self.pi_version {
             Some(version) => version.clone(),
-            None => "checking…".to_owned(),
+            None => tr!("checking…").to_owned(),
         };
         let pi_description = if std::env::var_os("PISTACHIO_PI_BIN").is_some() {
-            "Set by PISTACHIO_PI_BIN, which takes precedence.".to_owned()
+            tr!("Set by PISTACHIO_PI_BIN, which takes precedence.").to_owned()
         } else {
-            format!("Leave empty to find pi on PATH. Version: {now}. Used by new sessions.")
+            tr!("Leave empty to find pi on PATH. Version: {now}. Used by new sessions.")
         };
         let mut model_options: Vec<(SharedString, SharedString)> =
-            vec![("".into(), "Let pi choose".into())];
+            vec![("".into(), tr!("Let pi choose").into())];
         model_options.extend(self.models.iter().cloned());
         // A model set earlier that pi does not have now still shows.
         let current = startup_model(cx);
         if !current.is_empty() && !model_options.iter().any(|(value, _)| *value == current) {
             model_options.push((current.clone().into(), current.into()));
         }
-        let thinking_options: Vec<(SharedString, SharedString)> =
-            std::iter::once((SharedString::from(""), SharedString::from("Let pi choose")))
-                .chain(
-                    THINKING_LEVELS
-                        .iter()
-                        .map(|level| (SharedString::from(*level), SharedString::from(*level))),
-                )
-                .collect();
+        let thinking_options: Vec<(SharedString, SharedString)> = std::iter::once((
+            SharedString::from(""),
+            SharedString::from(tr!("Let pi choose")),
+        ))
+        .chain(
+            THINKING_LEVELS
+                .iter()
+                .map(|level| (SharedString::from(*level), SharedString::from(*level))),
+        )
+        .collect();
         let models_hint = if self.models.is_empty() {
-            "Connect models below to choose one."
+            tr!("Connect models below to choose one.")
         } else {
-            "The model new sessions start with."
+            tr!("The model new sessions start with.")
         };
         let weak_models = weak.clone();
-        SettingPage::new("pi & models")
+        SettingPage::new(tr!("pi & models"))
             .icon(AppIcon::PiLogo)
             .topics([
                 "AI",
@@ -97,7 +100,7 @@ impl SettingsView {
             .group(
                 SettingGroup::new().title("pi").item(
                     SettingItem::new(
-                        "pi program",
+                        tr!("pi program"),
                         SettingField::input(
                             |cx| {
                                 cx.global::<AppSettings>()
@@ -131,13 +134,13 @@ impl SettingsView {
             )
             .group(
                 SettingGroup::new()
-                    .title("Startup model")
-                    .description(
-                        "Saved in pi's settings.json, like pi's /settings in the terminal.",
-                    )
+                    .title(tr!("Startup model"))
+                    .description(tr!(
+                        "Saved in pi's settings.json, like pi's /settings in the terminal."
+                    ))
                     .item(
                         SettingItem::new(
-                            "Model",
+                            tr!("Model"),
                             SettingField::scrollable_dropdown(
                                 model_options,
                                 |cx| startup_model(cx).into(),
@@ -173,7 +176,7 @@ impl SettingsView {
                     )
                     .item(
                         SettingItem::new(
-                            "Thinking level",
+                            tr!("Thinking level"),
                             SettingField::dropdown(
                                 thinking_options,
                                 |cx| {
@@ -217,8 +220,8 @@ impl SettingsView {
             )
             .group(
                 SettingGroup::new()
-                    .title("Connected models")
-                    .about("Also the models that run on your saved SSH hosts.")
+                    .title(tr!("Connected models"))
+                    .about(tr!("Also the models that run on your saved SSH hosts."))
                     .topics([
                         "ssh",
                         "remote",
@@ -253,10 +256,10 @@ impl SettingsView {
                         "local LLM",
                         "inference",
                     ])
-                    .description(
+                    .description(tr!(
                         "The servers and API keys in models.json on this computer. Sign-ins with \
-                         /login are not listed here.",
-                    )
+                         /login are not listed here."
+                    ))
                     .item(
                         SettingItem::render(move |_, _, cx| {
                             crate::settings::models::rows(&weak_models, cx)

@@ -3,6 +3,7 @@
 //! Every dialog is answered exactly once: by a button (or Enter in a field), or `cancelled`
 //! when it is dismissed. pi's own timeouts still apply on its side.
 
+use i18n::tr;
 use std::cell::Cell;
 use std::rc::Rc;
 
@@ -128,7 +129,7 @@ fn open_confirm(
             .description(message.clone())
             .footer(
                 DialogFooter::new()
-                    .child(button("ext-no", "Cancel", false))
+                    .child(button("ext-no", tr!("Cancel"), false))
                     .child(button("ext-yes", "OK", true).primary()),
             )
             .on_ok(leave_enter)
@@ -216,7 +217,7 @@ fn open_text_dialog(
                     .w_full()
                     .justify_end()
                     .gap_2()
-                    .child(Button::new("ext-cancel").label("Cancel").on_click(
+                    .child(Button::new("ext-cancel").label(tr!("Cancel")).on_click(
                         move |_, window, cx| {
                             cancel.send(&ExtensionUiAnswer::Cancelled, cx);
                             window.close_dialog(cx);
@@ -225,7 +226,7 @@ fn open_text_dialog(
                     .child(
                         Button::new("ext-submit")
                             .primary()
-                            .label("Submit")
+                            .label(tr!("Submit"))
                             .on_click(move |_, window, cx| submit(window, cx)),
                     ),
             )

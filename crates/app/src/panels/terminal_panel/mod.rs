@@ -4,6 +4,8 @@
 //! [`Snapshot`]s and forwards keyboard, IME, mouse and clipboard input. Repaints are driven by
 //! the terminal's coalesced `Wakeup` events, so an idle or hidden terminal costs nothing.
 
+use i18n::tr;
+
 mod colors;
 mod grid;
 mod input;
@@ -232,7 +234,7 @@ impl TerminalPanel {
                     "could not start a terminal in {}: {error}",
                     self.cwd.display()
                 );
-                self.state = State::Failed(format!("Could not start a shell: {error}").into());
+                self.state = State::Failed(tr!("Could not start a shell: {error}").into());
             }
         }
     }
@@ -470,7 +472,7 @@ impl TerminalPanel {
                 div()
                     .font_weight(FontWeight::MEDIUM)
                     .text_color(theme.foreground)
-                    .child("Terminal"),
+                    .child(tr!("Terminal")),
             )
             .child(div().truncate().child(folder))
             .when_some(self.title.clone(), |this, title| {
@@ -483,8 +485,8 @@ impl TerminalPanel {
                     .quiet(cx)
                     .xsmall()
                     .icon(IconName::Close)
-                    .accessibility_label("Close terminal")
-                    .tooltip("Close terminal")
+                    .accessibility_label(tr!("Close terminal"))
+                    .tooltip(tr!("Close terminal"))
                     .on_click(cx.listener(|_, _, _, cx| cx.emit(TerminalPanelEvent::Closed))),
             )
     }

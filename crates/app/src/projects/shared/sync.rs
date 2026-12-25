@@ -4,6 +4,7 @@
 use super::join::{friendly, notify};
 use super::membership::{members, set_members};
 use super::*;
+use i18n::tr;
 
 /// Drive as the [`Remote`] a sync round works with.
 struct DriveRemote(Drive);
@@ -171,7 +172,7 @@ enum Failure {
 
 fn sync_one(drive: &Drive, job: &Job, me: &Account) -> anyhow::Result<(Round, Vec<Member>)> {
     if job.shared.artifacts_id.is_empty() {
-        anyhow::bail!("its folder in Google Drive is incomplete");
+        anyhow::bail!("{}", tr!("its folder in Google Drive is incomplete"));
     }
     let remote = DriveRemote(drive.clone());
     let round = run_round(
@@ -255,7 +256,7 @@ fn synced(results: Vec<Outcome>, cx: &mut App) {
                 // Said once, when the project starts failing; the sidebar shows it until a
                 // round succeeds.
                 if new && let Some(project) = cx.global::<Projects>().get(&id) {
-                    let text = format!("Couldn't sync \"{}\": {problem}", project.name);
+                    let text = tr!("Couldn't sync \"{}\": {problem}", project.name);
                     notify(cx, Notification::warning(text));
                 }
             }
@@ -272,9 +273,9 @@ fn synced(results: Vec<Outcome>, cx: &mut App) {
 /// Why a sync round failed, said plainly.
 pub(super) fn sync_problem(error: &anyhow::Error) -> String {
     if google::is_signed_out(error) {
-        "Google signed you out. Sign in again to sync.".into()
+        tr!("Google signed you out. Sign in again to sync.").into()
     } else if google::is_unreachable(error) {
-        "Can't reach Google Drive. Pistachio keeps trying.".into()
+        tr!("Can't reach Google Drive. Pistachio keeps trying.").into()
     } else {
         friendly(error)
     }

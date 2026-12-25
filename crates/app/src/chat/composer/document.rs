@@ -1,6 +1,7 @@
 //! Files whose text goes along with the message of a chat: documents (PDF, Office and others), as a
 //! helper process reads them, and plain text.
 
+use i18n::mark;
 use std::borrow::Cow;
 use std::path::{Path, PathBuf};
 
@@ -94,7 +95,7 @@ impl AttachedDocument {
         path: &Path,
         stopped: &Stopped,
     ) -> Result<Self, String> {
-        let exe = exe.ok_or("the app's own executable could not be found")?;
+        let exe = exe.ok_or(mark!("the app's own executable could not be found"))?;
         let reply = client::read(exe, dir, path, stopped)?;
         Ok(Self {
             text: excerpt::Document::new(reply.markdown),
@@ -104,17 +105,17 @@ impl AttachedDocument {
 
     /// The plain text file at `path`. Blocks.
     pub fn read_plain(path: &Path) -> Result<Self, &'static str> {
-        const UNREADABLE: &str = "could not be read";
+        const UNREADABLE: &str = mark!("could not be read");
         let meta = std::fs::metadata(path).map_err(|_| UNREADABLE)?;
         // Not a folder, or a pipe that would never end.
         if !meta.is_file() {
             return Err(UNREADABLE);
         }
         if meta.len() > MAX_TEXT_FILE {
-            return Err("larger than 16 MB");
+            return Err(mark!("larger than 16 MB"));
         }
         let bytes = std::fs::read(path).map_err(|_| UNREADABLE)?;
-        let text = documents::plain::decode(bytes).ok_or("not a text file")?;
+        let text = documents::plain::decode(bytes).ok_or(mark!("not a text file"))?;
         Ok(Self::plain(path, text))
     }
 

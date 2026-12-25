@@ -6,6 +6,7 @@ use gpui_kit::component::input::InputEvent;
 use gpui_kit::component::{ActiveTheme as _, Icon, IconName, Sizable as _, h_flex, v_flex};
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
+use i18n::tr;
 use remote::{HostId, Target};
 
 use super::host_form::{HostFields, HostForm};
@@ -158,14 +159,16 @@ impl AddHost {
             return div()
                 .text_sm()
                 .text_color(muted)
-                .child("Reading your SSH config…")
+                .child(tr!("Reading your SSH config…"))
                 .into_any_element();
         };
         if discovered.is_empty() {
             return div()
                 .text_sm()
                 .text_color(muted)
-                .child("No hosts found in ~/.ssh/config. Add a custom connection instead.")
+                .child(tr!(
+                    "No hosts found in ~/.ssh/config. Add a custom connection instead."
+                ))
                 .into_any_element();
         }
         let rows = discovered.iter().map(|host| {
@@ -202,7 +205,7 @@ impl AddHost {
                 )
                 .when(added, |this| {
                     let alias = host.alias.clone();
-                    this.child(div().text_xs().text_color(muted).child("Added"))
+                    this.child(div().text_xs().text_color(muted).child(tr!("Added")))
                         .child(
                             Button::new(ElementId::Name(
                                 format!("remove-host:{}", host.alias).into(),
@@ -210,8 +213,8 @@ impl AddHost {
                             .quiet(cx)
                             .xsmall()
                             .icon(IconName::Delete)
-                            .accessibility_label("Remove this connection")
-                            .tooltip("Remove this connection")
+                            .accessibility_label(tr!("Remove this connection"))
+                            .tooltip(tr!("Remove this connection"))
                             .on_click(
                                 cx.listener(move |this, _, _, cx| this.remove_alias(&alias, cx)),
                             ),
@@ -225,7 +228,7 @@ impl AddHost {
                     .pb_1()
                     .text_xs()
                     .text_color(muted)
-                    .child("From ~/.ssh/config"),
+                    .child(tr!("From ~/.ssh/config")),
             )
             .child(
                 div()
@@ -246,7 +249,7 @@ impl AddHost {
                     Button::new("add-custom-host")
                         .form_action(cx)
                         .icon(IconName::Plus)
-                        .label("Add connection")
+                        .label(tr!("Add connection"))
                         .on_click(cx.listener(|this, _, _, cx| this.add_custom(cx))),
                 ),
             )
@@ -266,7 +269,7 @@ impl Render for AddHost {
                     Button::new("custom-host")
                         .quiet(cx)
                         .icon(IconName::Plus)
-                        .label("Custom connection…")
+                        .label(tr!("Custom connection…"))
                         .on_click(cx.listener(|this, _, window, cx| this.show_custom(window, cx))),
                 )
                 .into_any_element(),

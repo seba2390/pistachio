@@ -1,5 +1,6 @@
 //! EPUB books: their chapters, in order.
 
+use i18n::mark;
 use std::collections::HashMap;
 
 use super::html;
@@ -13,7 +14,7 @@ pub fn read(bytes: Vec<u8>) -> Result<String, String> {
         .descendants()
         .find(|node| node.tag_name().name() == "rootfile")
         .and_then(|root| attribute(root, "full-path"))
-        .ok_or("it is damaged")?
+        .ok_or(mark!("it is damaged"))?
         .to_owned();
     let folder = main.rsplit_once('/').map_or("", |(folder, _)| folder);
     let text = package.needed(&main)?;
@@ -42,9 +43,9 @@ pub fn read(bytes: Vec<u8>) -> Result<String, String> {
     if read > 0 {
         Ok(out.finish())
     } else if package.has("META-INF/encryption.xml") {
-        Err("it is protected against copying".into())
+        Err(mark!("it is protected against copying").into())
     } else {
-        Err("there is no text in it".into())
+        Err(mark!("there is no text in it").into())
     }
 }
 

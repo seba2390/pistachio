@@ -5,6 +5,7 @@ use gpui_kit::component::button::Button;
 use gpui_kit::component::{self, ActiveTheme as _, Icon, IconName, h_flex, v_flex};
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
+use i18n::tr;
 use updates::notes::{Kind, Section};
 use widgets::{AppIcon, QuietButton as _};
 
@@ -68,7 +69,7 @@ pub(super) fn header(
                 .text_color(palette.info)
                 .cursor_pointer()
                 .hover(|style| style.underline())
-                .child("Release notes ↗")
+                .child(tr!("Release notes ↗"))
                 .on_click(move |_, _, cx| cx.open_url(&page))
         }))
 }

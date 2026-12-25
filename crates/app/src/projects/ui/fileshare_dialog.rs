@@ -2,6 +2,7 @@
 //! another device, picked from one's saved SSH hosts (or added), as when hosting a model; the
 //! file server is then installed and started there (see [`crate::projects::hosted`]).
 
+use i18n::tr;
 use std::rc::Rc;
 
 use gpui_kit::component::button::Button;
@@ -65,14 +66,14 @@ fn limits(max_file: &str, trash_days: &str) -> Result<(u64, u64), &'static str> 
         .parse::<f64>()
         .ok()
         .filter(|gb| gb.is_finite() && *gb >= 0.001 && *gb <= 1024.)
-        .ok_or("Give the largest file in GB, like 4 or 0.5.")?;
+        .ok_or(tr!("Give the largest file in GB, like 4 or 0.5."))?;
     let trash_days = trash_days
         .trim()
         .trim_end_matches(|c: char| c.is_alphabetic() || c == ' ')
         .parse::<u64>()
         .ok()
         .filter(|days| (1..=3650).contains(days))
-        .ok_or("Keep deleted files for 1 to 3650 days.")?;
+        .ok_or(tr!("Keep deleted files for 1 to 3650 days."))?;
     #[allow(
         clippy::cast_possible_truncation,
         clippy::cast_sign_loss,
@@ -292,9 +293,9 @@ impl FileshareDialog {
         };
         setup.step = Some(
             if host.is_some() {
-                "Connecting"
+                tr!("Connecting")
             } else {
-                "Starting file sharing"
+                tr!("Starting file sharing")
             }
             .into(),
         );
@@ -384,7 +385,7 @@ impl FileshareDialog {
                     .quiet(cx)
                     .small()
                     .icon(IconName::ArrowLeft)
-                    .accessibility_label("Back")
+                    .accessibility_label(tr!("Back"))
                     .on_click(cx.listener(|this, _, _, cx| this.back(cx))),
             )
             .child(
@@ -419,22 +420,24 @@ impl FileshareDialog {
                     .child(card(
                         "fileshare-this",
                         AppIcon::Server,
-                        "This device",
-                        "Where Pistachio runs",
+                        tr!("This device"),
+                        tr!("Where Pistachio runs"),
                         false,
                     ))
                     .child(card(
                         "fileshare-other",
                         AppIcon::Globe,
-                        "Another device",
-                        "One of your devices",
+                        tr!("Another device"),
+                        tr!("One of your devices"),
                         true,
                     )),
             )
             .child(note(
-                "The project's files are kept on the device you choose, and reach the people \
+                tr!(
+                    "The project's files are kept on the device you choose, and reach the people \
                  you invite directly, encrypted. Pistachio sets up a small file server there \
-                 that can only reach its own folder.",
+                 that can only reach its own folder."
+                ),
                 cx,
             ))
             .into_any_element()
@@ -451,7 +454,7 @@ impl FileshareDialog {
         });
         v_flex()
             .gap_3()
-            .child(Self::render_top("Another device", cx))
+            .child(Self::render_top(tr!("Another device"), cx))
             .child(device_list(
                 self.known.as_deref(),
                 |device| device.label.clone(),
@@ -461,8 +464,8 @@ impl FileshareDialog {
                 cx,
             ))
             .child(note(
-                "A device you reach over SSH: a Linux or Mac computer, or Windows with Git Bash. \
-                 It should stay on, so the people you invite can reach the files.",
+                tr!("A device you reach over SSH: a Linux or Mac computer, or Windows with Git Bash. \
+                 It should stay on, so the people you invite can reach the files."),
                 cx,
             ))
             .into_any_element()
@@ -473,10 +476,10 @@ impl FileshareDialog {
         let (muted, foreground) = (theme.muted_foreground, theme.foreground);
         let palette = widgets::theme::palette(cx);
         let (light, state): (Hsla, &str) = match &setup.reach {
-            None => (muted, "Checking the device…"),
-            Some(Ok(Some(status))) if status.running => (palette.success, "File sharing runs"),
-            Some(Ok(_)) => (palette.success, "Device online"),
-            Some(Err(_)) => (palette.error, "Device offline"),
+            None => (muted, tr!("Checking the device…")),
+            Some(Ok(Some(status))) if status.running => (palette.success, tr!("File sharing runs")),
+            Some(Ok(_)) => (palette.success, tr!("Device online")),
+            Some(Err(_)) => (palette.error, tr!("Device offline")),
         };
         let status = h_flex()
             .flex_none()
@@ -503,20 +506,20 @@ impl FileshareDialog {
                         ),
                     )
             };
-        let folder = field("Keep the files in", &setup.folder, None);
+        let folder = field(tr!("Keep the files in"), &setup.folder, None);
         let limits = h_flex()
             .gap_3()
-            .child(field("Largest file", &setup.max_file, Some("GB")))
+            .child(field(tr!("Largest file"), &setup.max_file, Some("GB")))
             .child(field(
-                "Keep deleted files for",
+                tr!("Keep deleted files for"),
                 &setup.trash_days,
-                Some("days"),
+                Some(tr!("days")),
             ));
         let autostart = h_flex()
             .justify_between()
             .text_sm()
             .text_color(foreground)
-            .child("Start when the device starts")
+            .child(tr!("Start when the device starts"))
             .child(widgets::hover_switch(
                 "fileshare-autostart",
                 setup.autostart,
@@ -531,7 +534,7 @@ impl FileshareDialog {
                         });
                     }
                 },
-                Some("Start when the device starts".into()),
+                Some(tr!("Start when the device starts").into()),
                 cx,
             ));
         let action = match &setup.step {
@@ -546,9 +549,9 @@ impl FileshareDialog {
             None => Button::new("fileshare-set-up")
                 .quiet_outline(AppIcon::Server, cx)
                 .label(match &setup.reach {
-                    _ if setup.error.is_some() => "Try again",
-                    Some(Ok(Some(_))) => "Save and use this device",
-                    _ => "Set up file sharing",
+                    _ if setup.error.is_some() => tr!("Try again"),
+                    Some(Ok(Some(_))) => tr!("Save and use this device"),
+                    _ => tr!("Set up file sharing"),
                 })
                 .on_click(cx.listener(|this, _, _, cx| this.set_up(cx)))
                 .into_any_element(),
@@ -562,8 +565,8 @@ impl FileshareDialog {
             .child(Self::render_top(setup.device.label.clone(), cx).child(status))
             .when(setup.device.host.is_none(), |this| {
                 this.child(note(
-                    "File sharing runs on this computer apart from Pistachio, so the files stay \
-                     reachable while the computer is on, even when Pistachio is closed.",
+                    tr!("File sharing runs on this computer apart from Pistachio, so the files stay \
+                     reachable while the computer is on, even when Pistachio is closed."),
                     cx,
                 ))
             })
@@ -592,7 +595,7 @@ impl Render for FileshareDialog {
             Screen::Other => self.render_other(cx),
             Screen::AddDevice(add) => v_flex()
                 .gap_3()
-                .child(Self::render_top("Add device", cx))
+                .child(Self::render_top(tr!("Add device"), cx))
                 .child(add.clone())
                 .into_any_element(),
             Screen::Setup(setup) => self.render_setup(setup, cx),
@@ -608,7 +611,7 @@ impl Render for FileshareDialog {
 /// This computer, as a device to keep files on.
 fn this_device() -> Device {
     Device {
-        label: "This device".to_owned(),
+        label: tr!("This device").to_owned(),
         host: None,
         host_label: None,
         address: "localhost".to_owned(),

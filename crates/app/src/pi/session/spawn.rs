@@ -58,6 +58,11 @@ pub(super) fn spawn_options(
             pi_config::tools::TEXTS_ENV.into(),
             config.tools_dir.join(pi_config::tools::TEXTS_FILE).into(),
         ));
+        // What the sandbox's gate asks is for the user.
+        options.env.push((
+            sandbox::cli::LANGUAGE_ENV.into(),
+            i18n::current().id().into(),
+        ));
         if mode == Mode::Chat {
             chat_args(config, &mut options);
         } else {

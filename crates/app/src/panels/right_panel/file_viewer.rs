@@ -7,6 +7,7 @@
 //! [`workspace::viewer::MAX_VIEW_BYTES`] are read: a longer file opens cut, with a notice,
 //! and a binary file shows a notice instead of its bytes.
 
+use i18n::tr;
 use std::path::{Path, PathBuf};
 
 use gpui_kit::component::button::Button;
@@ -161,8 +162,8 @@ impl FileViewer {
                     .quiet(cx)
                     .xsmall()
                     .icon(IconName::ArrowLeft)
-                    .accessibility_label("Back to files")
-                    .tooltip("Back to files")
+                    .accessibility_label(tr!("Back to files"))
+                    .tooltip(tr!("Back to files"))
                     .on_click(cx.listener(|_, _, _, cx| cx.emit(FileViewerEvent::Close))),
             )
             .child(
@@ -200,11 +201,11 @@ impl FileViewer {
                     .quiet(cx)
                     .xsmall()
                     .icon(IconName::Plus)
-                    .label("Mention")
-                    .accessibility_label("Mention in chat")
-                    .tooltip(widgets::keys(
-                        "Mention this file in the chat (⌥-click in the tree)",
-                    ))
+                    .label(tr!("Mention"))
+                    .accessibility_label(tr!("Mention in chat"))
+                    .tooltip(widgets::keys(tr!(
+                        "Mention this file in the chat (⌥-click in the tree)"
+                    )))
                     .on_click(cx.listener(|this, _, _, cx| {
                         cx.emit(FileViewerEvent::Insert(this.path.clone()));
                     })),
@@ -217,7 +218,7 @@ fn format_size(size: u64) -> String {
     #[allow(clippy::cast_precision_loss)]
     let bytes = size as f64;
     if size < 1024 {
-        format!("{size} bytes")
+        tr!("{size} bytes")
     } else if bytes < 1024. * 1024. {
         format!("{:.0} KB", bytes / 1024.)
     } else if bytes < 1024. * 1024. * 1024. {
@@ -235,13 +236,15 @@ impl Render for FileViewer {
         let theme = cx.theme();
         let (muted, warning_bg) = (theme.muted_foreground, theme.muted);
         let body = match &self.phase {
-            Phase::Loading => placeholder("Opening…".into(), None, cx),
-            Phase::Failed(error) => {
-                placeholder("Could not open this file".into(), Some(error.clone()), cx)
-            }
+            Phase::Loading => placeholder(tr!("Opening…").into(), None, cx),
+            Phase::Failed(error) => placeholder(
+                tr!("Could not open this file").into(),
+                Some(error.clone()),
+                cx,
+            ),
             Phase::Binary { size } => placeholder(
-                "Binary file".into(),
-                Some(format!("{} · not shown as text", format_size(*size)).into()),
+                tr!("Binary file").into(),
+                Some(tr!("{} · not shown as text", format_size(*size)).into()),
                 cx,
             ),
             Phase::Text { truncated, size } => v_flex()
@@ -255,7 +258,7 @@ impl Render for FileViewer {
                             .bg(warning_bg)
                             .text_xs()
                             .text_color(muted)
-                            .child(format!(
+                            .child(tr!(
                                 "Large file ({}): showing the first {}.",
                                 format_size(*size),
                                 format_size(viewer::MAX_VIEW_BYTES as u64)

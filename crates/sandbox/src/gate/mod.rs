@@ -18,6 +18,8 @@
 //! the user: once, always for this project and remote ([`Rule`]), or not. The keys never enter
 //! the sandbox: only what the command prints comes back.
 
+use i18n::tr;
+
 pub mod config;
 pub mod gh;
 pub mod git;
@@ -92,14 +94,14 @@ impl Class {
     /// What the user allows, as the settings say it.
     pub fn label(self) -> &'static str {
         match self {
-            Self::Fetch => "Fetch and pull",
-            Self::Push => "Push",
-            Self::PushDefault => "Push to the default branch",
-            Self::Rewrite => "Force push and delete",
-            Self::Sign => "Sign",
-            Self::GhRead => "Read on GitHub",
-            Self::GhWrite => "Change on GitHub",
-            Self::Web => "Reach the website",
+            Self::Fetch => tr!("Fetch and pull"),
+            Self::Push => tr!("Push"),
+            Self::PushDefault => tr!("Push to the default branch"),
+            Self::Rewrite => tr!("Force push and delete"),
+            Self::Sign => tr!("Sign"),
+            Self::GhRead => tr!("Read on GitHub"),
+            Self::GhWrite => tr!("Change on GitHub"),
+            Self::Web => tr!("Reach the website"),
         }
     }
 }
@@ -263,10 +265,10 @@ fn site_plan(request: &Request) -> Option<Plan> {
         format!("{host}:{port}")
     };
     Some(Plan {
-        title: format!("Let commands reach {shown}"),
+        title: tr!("Let commands reach {shown}"),
         details: vec![
-            "For this conversation: downloads, installs and requests to this site.".to_owned(),
-            "Other sites are asked about separately.".to_owned(),
+            tr!("For this conversation: downloads, installs and requests to this site.").to_owned(),
+            tr!("Other sites are asked about separately.").to_owned(),
         ],
         warnings: Vec::new(),
         class: Class::Web,

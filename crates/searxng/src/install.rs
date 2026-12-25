@@ -1,5 +1,6 @@
 //! Downloading SearXNG and what it needs.
 
+use i18n::tr;
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::AtomicBool;
@@ -33,10 +34,10 @@ pub enum Stage {
 impl Stage {
     pub fn label(self) -> &'static str {
         match self {
-            Self::Installer => "the installer (uv)",
+            Self::Installer => tr!("the installer (uv)"),
             Self::Searxng => "SearXNG",
             Self::Python => "Python",
-            Self::Packages => "Python packages",
+            Self::Packages => tr!("Python packages"),
         }
     }
 }
@@ -116,7 +117,7 @@ pub fn install(
 ) -> Result<(), InstallError> {
     let Some(platform) = catalog::platform() else {
         return Err(InstallError::Failed(
-            "SearXNG does not run on this system.".into(),
+            tr!("SearXNG does not run on this system.").into(),
         ));
     };
     let partial = root.join("partial");

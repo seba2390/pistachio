@@ -4,6 +4,7 @@
 //! [`transcript::rate`]; what it learns about each model is kept by
 //! [`crate::pi::token_rates`].
 
+use i18n::tr;
 use std::time::{Duration, Instant};
 
 use gpui_kit::component::tooltip::Tooltip;
@@ -191,15 +192,15 @@ fn describe(view: &RateView) -> (bool, String, String) {
             let rate = per_second.round();
             let (text, tip) = match accuracy {
                 Accuracy::Exact => (
-                    format!("{rate} tok/s"),
-                    "Exact: the provider counts the tokens as the model writes.".to_owned(),
+                    tr!("{rate} tok/s"),
+                    tr!("Exact: the provider counts the tokens as the model writes.").to_owned(),
                 ),
                 Accuracy::Estimate {
                     typical_error,
                     replies: 0,
                 } => (
-                    format!("~{rate} tok/s"),
-                    format!(
+                    tr!("~{rate} tok/s"),
+                    tr!(
                         "Only an estimate, from the text as it streams. Still learning this \
                          model's tokenizer: expect it to be off by about ±{:.0}%. The exact \
                          figure is shown when the reply ends.",
@@ -210,8 +211,8 @@ fn describe(view: &RateView) -> (bool, String, String) {
                     typical_error,
                     replies,
                 } => (
-                    format!("~{rate} tok/s"),
-                    format!(
+                    tr!("~{rate} tok/s"),
+                    tr!(
                         "Only an estimate, from the text as it streams. For this model it has \
                          been off by ±{:.0}% on average (its last {replies} replies). The exact \
                          figure is shown when the reply ends.",
@@ -223,19 +224,21 @@ fn describe(view: &RateView) -> (bool, String, String) {
         }
         RateView::Done(done) if done.estimated => (
             false,
-            format!("avg. ~{} tok/s", done.per_second.round()),
-            format!(
+            tr!("avg. ~{} tok/s", done.per_second.round()),
+            tr!(
                 "The reply's average, estimated from its text: about {} tokens in {:.1} s. \
                  This model's server doesn't count them.",
-                done.tokens, done.seconds
+                done.tokens,
+                done.seconds
             ),
         ),
         RateView::Done(done) => (
             false,
-            format!("avg. {} tok/s", done.per_second.round()),
-            format!(
+            tr!("avg. {} tok/s", done.per_second.round()),
+            tr!(
                 "The reply's average, exact: {} tokens in {:.1} s, counted by the provider.",
-                done.tokens, done.seconds
+                done.tokens,
+                done.seconds
             ),
         ),
     }

@@ -7,7 +7,7 @@ use pretty_assertions::assert_eq;
 use remote::HostId;
 
 use super::probe::tests::{ollama, serve};
-use super::{ModelsDialog, Open, Place, Screen, count, grouped};
+use super::{ModelsDialog, Open, Place, Screen, grouped, models};
 use crate::app::config::AppConfig;
 use crate::hosts::{Hosts, HostsHandle};
 use crate::pi::place::PiPlace;
@@ -686,8 +686,8 @@ fn numbers_for_people() {
     assert_eq!(grouped(999), "999");
     assert_eq!(grouped(1000), "1,000");
     assert_eq!(grouped(1_048_576), "1,048,576");
-    assert_eq!(count(1, "model"), "1 model");
-    assert_eq!(count(1234, "model"), "1,234 models");
+    assert_eq!(models(1), "1 model");
+    assert_eq!(models(1234), "1,234 models");
 }
 
 #[test]

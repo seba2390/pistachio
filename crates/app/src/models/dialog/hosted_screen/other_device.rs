@@ -3,6 +3,7 @@
 
 use super::*;
 use crate::models::dialog::Screen;
+use i18n::tr;
 
 impl ModelsDialog {
     /// Saves another device as an SSH host, then opens it.
@@ -280,7 +281,7 @@ impl ModelsDialog {
             }
             _ => {
                 self.address_error =
-                    Some("Enter the port the server listens on, like 8000.".into());
+                    Some(tr!("Enter the port the server listens on, like 8000.").into());
                 cx.notify();
             }
         }
@@ -312,8 +313,10 @@ impl ModelsDialog {
             Some(Found::Missing) => {
                 // It may run by now.
                 scan.hint = server.help.map(|help| match device {
-                    Device::This => help.start.into(),
-                    Device::Other => format!("{} {}", help.start, help.share).into(),
+                    Device::This => i18n::of(help.start).into(),
+                    Device::Other => {
+                        format!("{} {}", i18n::of(help.start), i18n::of(help.share)).into()
+                    }
                 });
                 let host = scan.host.clone();
                 self.scan(device, host, cx);
@@ -329,16 +332,16 @@ impl ModelsDialog {
             .child(
                 h_flex()
                     .gap_2()
-                    .child(Input::new(&self.address).aria_label("Address"))
+                    .child(Input::new(&self.address).aria_label(tr!("Address")))
                     .child(connect_button(
                         "connect",
                         cx.listener(|this, _, window, cx| this.connect_to_address(window, cx)),
                     )),
             )
             .child(self.address_help(
-                "Without a port, Ollama, LM Studio, llama.cpp, MLX, vLLM and others are looked for \
+                tr!("Without a port, Ollama, LM Studio, llama.cpp, MLX, vLLM and others are looked for \
                  on their usual ports. With one, any server that speaks OpenAI's, Anthropic's or \
-                 Gemini's API.",
+                 Gemini's API."),
                 cx,
             ));
         v_flex()
@@ -385,9 +388,9 @@ impl ModelsDialog {
         let palette = widgets::theme::palette(cx);
         let muted = cx.theme().muted_foreground;
         let (color, state): (Hsla, SharedString) = match &screen.reach {
-            None => (muted, "Checking the device…".into()),
-            Some(Ok(())) => (palette.success, "Device online".into()),
-            Some(Err(_)) => (palette.error, "Device offline".into()),
+            None => (muted, tr!("Checking the device…").into()),
+            Some(Ok(())) => (palette.success, tr!("Device online").into()),
+            Some(Err(_)) => (palette.error, tr!("Device offline").into()),
         };
         let status = h_flex()
             .flex_none()
@@ -398,7 +401,7 @@ impl ModelsDialog {
             .child(state)
             .into_any_element();
         let title = if screen.deploying {
-            format!("Deploy new model on {}", screen.device.label)
+            tr!("Deploy new model on {}", screen.device.label)
         } else {
             screen.device.label.clone()
         };
@@ -430,7 +433,7 @@ impl ModelsDialog {
                             Button::new("deploy-on-device")
                                 .form_other(cx)
                                 .icon(Icon::from(AppIcon::Download).text_color(accent))
-                                .label("Deploy new model")
+                                .label(tr!("Deploy new model"))
                                 .on_click(cx.listener(move |this, _, window, cx| {
                                     this.open_device(device.clone(), true, window, cx);
                                 })),
@@ -475,18 +478,18 @@ impl ModelsDialog {
                 let (name, end): (SharedString, _) = match *found {
                     Found::Running { kind, models } => (
                         kind.label().map_or_else(
-                            || format!("Server on port {}", server.port).into(),
+                            || tr!("Server on port {}", server.port).into(),
                             Into::into,
                         ),
                         available(models, cx),
                     ),
                     Found::Checking => (
                         server.label.into(),
-                        label("Looking…", cx).flex_none().into_any_element(),
+                        label(tr!("Looking…"), cx).flex_none().into_any_element(),
                     ),
                     Found::Missing => (
                         server.label.into(),
-                        label("Not running", cx).flex_none().into_any_element(),
+                        label(tr!("Not running"), cx).flex_none().into_any_element(),
                     ),
                 };
                 let selector = format!("{prefix}:{}", server.label);
@@ -512,8 +515,8 @@ impl ModelsDialog {
             })
             .collect();
         let title = match device {
-            Device::This => "On this device".to_owned(),
-            Device::Other => format!("On {}", scan.host),
+            Device::This => tr!("On this device").to_owned(),
+            Device::Other => tr!("On {}", scan.host),
         };
         v_flex()
             .gap_1p5()
@@ -522,7 +525,7 @@ impl ModelsDialog {
             .children(scan.hint.clone().map(|hint| label(hint, cx)))
             .when(device == Device::Other && scan.nothing(), |this| {
                 this.child(label(
-                    format!(
+                    tr!(
                         "Nothing answers on the usual ports. If the server listens on another \
                          one, enter it too, like {}:8888.",
                         scan.host
@@ -541,7 +544,7 @@ pub(super) fn connect_button(
     div()
         .flex_none()
         .debug_selector(|| id.into())
-        .child(Button::new(id).label("Connect").on_click(on_click))
+        .child(Button::new(id).label(tr!("Connect")).on_click(on_click))
 }
 
 /// The line between one's devices and an address: "or by address", between two rules.
@@ -553,6 +556,6 @@ fn or_by_address(cx: &App) -> Div {
         .text_xs()
         .text_color(theme.muted_foreground)
         .child(rule())
-        .child("or by address")
+        .child(tr!("or by address"))
         .child(rule())
 }

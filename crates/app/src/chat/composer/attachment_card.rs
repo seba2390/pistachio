@@ -1,6 +1,7 @@
 //! What is attached to the next prompt, as cards above the message box: a small picture of the
 //! file with its extension on it, its name, and what is going on with it.
 
+use i18n::tr;
 use std::path::PathBuf;
 use std::sync::Arc;
 
@@ -100,7 +101,7 @@ impl Card {
             )
             .child(
                 Button::new("remove")
-                    .accessibility_label(format!("Remove {}", self.name))
+                    .accessibility_label(tr!("Remove {}", self.name))
                     .quiet(cx)
                     .xsmall()
                     .icon(IconName::Close)

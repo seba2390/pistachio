@@ -1,6 +1,7 @@
 //! The parsers, and what is downloaded for each: locked packages and models, with checksums.
 //! `script/update-parsers.sh` moves the pins (the files in `locks/`).
 
+use i18n::tr;
 use python_env::catalog::{PYTHON_VERSION, Platform};
 use python_env::fetch::{Pinned, sha256};
 use serde::{Deserialize, Serialize};
@@ -45,7 +46,7 @@ impl Parser {
 
     pub fn label(self) -> &'static str {
         match self {
-            Self::Builtin => "Built-in",
+            Self::Builtin => tr!("Built-in"),
             Self::Pymupdf4llm => "PyMuPDF4LLM",
             Self::Docling => "Docling",
             Self::Mineru => "MinerU",
@@ -55,7 +56,7 @@ impl Parser {
     /// As in a sentence.
     pub fn name(self) -> &'static str {
         match self {
-            Self::Builtin => "the built-in reader",
+            Self::Builtin => tr!("the built-in reader"),
             other => other.label(),
         }
     }
@@ -64,20 +65,28 @@ impl Parser {
     pub fn strengths(self) -> &'static str {
         match self {
             Self::Builtin => {
-                "The text of PDFs, page by page, and of Word, PowerPoint, Excel, OpenDocument and EPUB \
+                tr!(
+                    "The text of PDFs, page by page, and of Word, PowerPoint, Excel, OpenDocument and EPUB \
                  files. Fast, and nothing to download."
+                )
             }
             Self::Pymupdf4llm => {
-                "Fast. Headings, columns and tables of PDFs made on a computer. No scans or \
+                tr!(
+                    "Fast. Headings, columns and tables of PDFs made on a computer. No scans or \
                  formulas."
+                )
             }
             Self::Docling => {
-                "Complex layouts, reading order, tables and scans. Also for Word, PowerPoint and \
+                tr!(
+                    "Complex layouts, reading order, tables and scans. Also for Word, PowerPoint and \
                  Excel files in chats."
+                )
             }
             Self::Mineru => {
-                "Academic papers: formulas as LaTeX, dense columns, long tables and scans. The \
+                tr!(
+                    "Academic papers: formulas as LaTeX, dense columns, long tables and scans. The \
                  slowest."
+                )
             }
         }
     }
@@ -96,14 +105,18 @@ impl Parser {
         match self {
             Self::Builtin => "",
             Self::Pymupdf4llm => {
-                "AGPL-3.0, or a commercial license from Artifex. Pistachio runs it as a separate \
+                tr!(
+                    "AGPL-3.0, or a commercial license from Artifex. Pistachio runs it as a separate \
                  program and does not include it."
+                )
             }
-            Self::Docling => "MIT. Its models are Apache-2.0 and CDLA-Permissive-2.0.",
+            Self::Docling => tr!("MIT. Its models are Apache-2.0 and CDLA-Permissive-2.0."),
             Self::Mineru => {
-                "Apache-2.0 with added terms: a company with more than 100 million monthly users \
+                tr!(
+                    "Apache-2.0 with added terms: a company with more than 100 million monthly users \
                  or 20 million US dollars of monthly revenue needs a commercial license, and online \
                  services built on it must say so."
+                )
             }
         }
     }
@@ -177,16 +190,16 @@ impl Parser {
     /// What is downloaded for it on this computer, or why it cannot be.
     pub fn download(self) -> Result<Download, &'static str> {
         let Some(platform) = python_env::catalog::platform() else {
-            return Err("Not available on this system");
+            return Err(tr!("Not available on this system"));
         };
         if macos_version().is_some_and(|version| version < OLDEST_MACOS) {
-            return Err("Needs macOS 14 or newer");
+            return Err(tr!("Needs macOS 14 or newer"));
         }
         let Some(lock) = self.lock(platform.target) else {
             return Err(if platform.target == "x86_64-apple-darwin" {
-                "Not supported on Macs with an Intel processor"
+                tr!("Not supported on Macs with an Intel processor")
             } else {
-                "Not available on this system"
+                tr!("Not available on this system")
             });
         };
         Ok(Download {

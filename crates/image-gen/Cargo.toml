@@ -9,6 +9,7 @@ license.workspace = true
 repository.workspace = true
 
 [dependencies]
+i18n.workspace = true
 fastrand.workspace = true
 local-models.workspace = true
 log.workspace = true

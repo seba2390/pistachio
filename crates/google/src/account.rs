@@ -1,6 +1,7 @@
 //! The signed-in Google account: saved (its refresh token, readable only by the user) so that
 //! Pistachio stays signed in, and a [`Session`] that hands out access tokens.
 
+use i18n::tr;
 use std::io;
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
@@ -152,8 +153,11 @@ impl Session {
         let tokens = oauth::exchange(&client, &grant)?;
         if !tokens.granted(oauth::DRIVE_SCOPE) {
             bail!(
-                "Google Drive access wasn't allowed, and Pistachio shares projects through it. \
+                "{}",
+                tr!(
+                    "Google Drive access wasn't allowed, and Pistachio shares projects through it. \
                  Sign in again and allow it."
+                )
             );
         }
         let refresh_token = tokens
@@ -190,9 +194,12 @@ impl Session {
         let user = oauth::user_info(&tokens.access_token)?;
         if !user.email.eq_ignore_ascii_case(&self.account.email) {
             bail!(
-                "Google answered for {}, not {}",
-                user.email,
-                self.account.email
+                "{}",
+                tr!(
+                    "Google answered for {}, not {}",
+                    user.email,
+                    self.account.email
+                )
             );
         }
         let account = Account {

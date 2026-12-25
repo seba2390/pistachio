@@ -3,6 +3,7 @@
 
 use super::join::{friendly, notify};
 use super::*;
+use i18n::tr;
 
 pub(crate) fn set_members(cx: &mut App, id: &str, members: Vec<Member>) {
     let Some(mut shared) = cx
@@ -137,7 +138,7 @@ fn change_member(
     change: impl FnOnce(&Drive, &str, &str) -> anyhow::Result<()> + Send + 'static,
 ) {
     let Some(drive) = cx.global::<Google>().drive() else {
-        done(Err("Sign in with Google first.".into()), cx);
+        done(Err(tr!("Sign in with Google first.").into()), cx);
         return;
     };
     let Some(shared) = cx
@@ -162,7 +163,7 @@ fn change_member(
                             .as_deref()
                             == Some(email.as_str())
                     })
-                    .ok_or_else(|| anyhow::anyhow!("{email} isn't in the project"))?;
+                    .ok_or_else(|| anyhow::anyhow!("{}", tr!("{email} isn't in the project")))?;
                 change(&drive, &shared.folder_id, &permission.id)?;
                 members(&drive, &shared)
             })
@@ -195,14 +196,14 @@ pub fn invite(
     let (Some(drive), Some(session), Some(client)) =
         (google.drive(), google.session(), google.client())
     else {
-        done(Err("Sign in with Google first.".into()), cx);
+        done(Err(tr!("Sign in with Google first.").into()), cx);
         return;
     };
     let Some(project) = cx.global::<Projects>().get(id).cloned() else {
         return;
     };
     let Some(shared) = project.shared.clone() else {
-        done(Err("This project isn't shared.".into()), cx);
+        done(Err(tr!("This project isn't shared.").into()), cx);
         return;
     };
     let id = id.to_owned();
@@ -299,7 +300,7 @@ async fn gmail_session(
         notify(
             cx,
             Notification::info(
-                "To send your invitation from your Gmail, allow it on Google's page in your browser.",
+                tr!("To send your invitation from your Gmail, allow it on Google's page in your browser."),
             ),
         );
     });

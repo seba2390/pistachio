@@ -2,6 +2,7 @@
 //! trashing them, grouping by folder, by age and by SSH host.
 
 use super::*;
+use i18n::tr;
 
 impl Sidebar {
     pub(super) fn is_active(&self, host: Option<&HostId>, path: &Path) -> bool {
@@ -247,11 +248,11 @@ impl Sidebar {
         if sessions.is_empty() && remote.is_empty() {
             if self.loaded {
                 let text = match (searching, self.mode, in_projects.is_empty()) {
-                    (true, _, _) => "No matches",
-                    (false, Mode::Chat, true) => "No chats yet",
-                    (false, Mode::Code, true) => "No coding sessions yet",
-                    (false, Mode::Chat, false) => "Every chat is in a project",
-                    (false, Mode::Code, false) => "Every coding session is in a project",
+                    (true, _, _) => tr!("No matches"),
+                    (false, Mode::Chat, true) => tr!("No chats yet"),
+                    (false, Mode::Code, true) => tr!("No coding sessions yet"),
+                    (false, Mode::Chat, false) => tr!("Every chat is in a project"),
+                    (false, Mode::Code, false) => tr!("Every coding session is in a project"),
                 };
                 list = list.child(div().px_2().pt_4().text_sm().text_color(muted).child(text));
             }
@@ -342,9 +343,9 @@ impl Sidebar {
                 let hosts = crate::hosts::hosts(cx);
                 let hosts = hosts.read(cx);
                 let text = match (hosts.sessions_loaded(&host), hosts.sessions_error(&host)) {
-                    (_, Some(error)) => format!("Could not list sessions: {error}"),
-                    (false, None) if status.is_connected() => "Loading sessions…".to_owned(),
-                    _ => "No sessions on this host yet".to_owned(),
+                    (_, Some(error)) => tr!("Could not list sessions: {error}"),
+                    (false, None) if status.is_connected() => tr!("Loading sessions…").to_owned(),
+                    _ => tr!("No sessions on this host yet").to_owned(),
                 };
                 list = list.child(
                     div()
@@ -429,11 +430,11 @@ fn bucket(modified: SystemTime, now: SystemTime) -> &'static str {
         .unwrap_or(Duration::ZERO)
         .as_secs();
     match age {
-        0..86_400 => "Today",
-        86_400..172_800 => "Yesterday",
-        172_800..604_800 => "Previous 7 days",
-        604_800..2_592_000 => "Previous 30 days",
-        _ => "Older",
+        0..86_400 => tr!("Today"),
+        86_400..172_800 => tr!("Yesterday"),
+        172_800..604_800 => tr!("Previous 7 days"),
+        604_800..2_592_000 => tr!("Previous 30 days"),
+        _ => tr!("Older"),
     }
 }
 

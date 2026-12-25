@@ -6,6 +6,8 @@
 //! only what was added. See pi's `docs/models.md` and `docs/models-configuration.md` for the
 //! format: `{"providers": {"<id>": {baseUrl, api, apiKey, models: [{id, …}]}}}`.
 
+use i18n::tr;
+
 pub mod available;
 pub mod providers;
 pub mod server;
@@ -128,7 +130,7 @@ impl ModelsFile {
         })?;
         let Value::Object(doc) = value else {
             return Err(ConfigError::Invalid(
-                "models.json must be a JSON object, like {\"providers\": {…}}.".into(),
+                tr!("models.json must be a JSON object, like {{\"providers\": {{…}}}}.").into(),
             ));
         };
         let this = Self { doc };
@@ -144,12 +146,12 @@ impl ModelsFile {
         };
         let Some(providers) = providers.as_object() else {
             return Err(ConfigError::Invalid(
-                "\"providers\" must be an object.".into(),
+                tr!("\"providers\" must be an object.").into(),
             ));
         };
         for (id, provider) in providers {
             let Some(provider) = provider.as_object() else {
-                return Err(ConfigError::Invalid(format!(
+                return Err(ConfigError::Invalid(tr!(
                     "Provider \"{id}\" must be an object."
                 )));
             };
@@ -162,7 +164,7 @@ impl ModelsFile {
                             .and_then(Value::as_str)
                             .is_some_and(|id| !id.trim().is_empty());
                         if !has_id {
-                            return Err(ConfigError::Invalid(format!(
+                            return Err(ConfigError::Invalid(tr!(
                                 "Model {} of provider \"{id}\" needs an \"id\".",
                                 index + 1
                             )));
@@ -170,7 +172,7 @@ impl ModelsFile {
                     }
                 }
                 Some(_) => {
-                    return Err(ConfigError::Invalid(format!(
+                    return Err(ConfigError::Invalid(tr!(
                         "\"models\" of provider \"{id}\" must be a list."
                     )));
                 }
@@ -215,7 +217,7 @@ impl ModelsFile {
             .entry("providers")
             .or_insert_with(|| Value::Object(Map::new()))
             .as_object_mut()
-            .ok_or_else(|| ConfigError::Invalid("\"providers\" must be an object.".into()))
+            .ok_or_else(|| ConfigError::Invalid(tr!("\"providers\" must be an object.").into()))
     }
 
     fn provider_mut(&mut self, id: &str) -> Result<&mut Map<String, Value>, ConfigError> {
@@ -223,7 +225,7 @@ impl ModelsFile {
             .get_mut(id)
             .and_then(Value::as_object_mut)
             .ok_or_else(|| {
-                ConfigError::Invalid(format!("There is no provider \"{id}\" in models.json."))
+                ConfigError::Invalid(tr!("There is no provider \"{id}\" in models.json."))
             })
     }
 
@@ -232,16 +234,18 @@ impl ModelsFile {
         let id = id.trim();
         if id.is_empty() || id.chars().any(char::is_whitespace) || id.contains('/') {
             return Err(ConfigError::Invalid(
-                "The provider ID must be a single word, like \"ollama\".".into(),
+                tr!("The provider ID must be a single word, like \"ollama\".").into(),
             ));
         }
         if self.providers_mut()?.contains_key(id) {
-            return Err(ConfigError::Invalid(format!(
+            return Err(ConfigError::Invalid(tr!(
                 "There already is a provider \"{id}\". Choose another ID."
             )));
         }
         if spec.base_url.trim().is_empty() {
-            return Err(ConfigError::Invalid("Enter the server's address.".into()));
+            return Err(ConfigError::Invalid(
+                tr!("Enter the server's address.").into(),
+            ));
         }
         self.providers_mut()?
             .insert(id.to_owned(), Value::Object(Map::new()));
@@ -260,7 +264,7 @@ impl ModelsFile {
             || base_url.starts_with("https://"))
         {
             return Err(ConfigError::Invalid(
-                "The address must start with http:// or https://.".into(),
+                tr!("The address must start with http:// or https://.").into(),
             ));
         }
         let provider = self.provider_mut(id)?;
@@ -279,7 +283,7 @@ impl ModelsFile {
             .entry(id)
             .or_insert_with(|| Value::Object(Map::new()))
             .as_object_mut()
-            .ok_or_else(|| ConfigError::Invalid(format!("Provider \"{id}\" must be an object.")))?;
+            .ok_or_else(|| ConfigError::Invalid(tr!("Provider \"{id}\" must be an object.")))?;
         set_text(provider, "apiKey", key);
         if provider.is_empty() {
             providers.shift_remove(id);
@@ -299,7 +303,7 @@ impl ModelsFile {
     pub fn set_model(&mut self, provider: &str, model: &ModelSpec) -> Result<(), ConfigError> {
         let id = model.id.trim();
         if id.is_empty() {
-            return Err(ConfigError::Invalid("Enter the model ID.".into()));
+            return Err(ConfigError::Invalid(tr!("Enter the model ID.").into()));
         }
         let models = self
             .provider_mut(provider)?
@@ -307,9 +311,7 @@ impl ModelsFile {
             .or_insert_with(|| Value::Array(Vec::new()))
             .as_array_mut()
             .ok_or_else(|| {
-                ConfigError::Invalid(format!(
-                    "\"models\" of provider \"{provider}\" must be a list."
-                ))
+                ConfigError::Invalid(tr!("\"models\" of provider \"{provider}\" must be a list."))
             })?;
         let existing = models
             .iter_mut()
@@ -368,7 +370,7 @@ impl ModelsFile {
             })
             .and_then(Value::as_object)
             .ok_or_else(|| {
-                ConfigError::Invalid(format!("Provider \"{provider}\" has no model \"{id}\"."))
+                ConfigError::Invalid(tr!("Provider \"{provider}\" has no model \"{id}\"."))
             })
     }
 
@@ -390,7 +392,7 @@ impl ModelsFile {
             })
             .and_then(Value::as_object_mut)
             .ok_or_else(|| {
-                ConfigError::Invalid(format!("Provider \"{provider}\" has no model \"{id}\"."))
+                ConfigError::Invalid(tr!("Provider \"{provider}\" has no model \"{id}\"."))
             })?;
         match value {
             Some(value) => {

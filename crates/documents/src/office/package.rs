@@ -1,5 +1,6 @@
 //! Files that are a zip archive of XML.
 
+use i18n::mark;
 use std::collections::HashMap;
 use std::io::{Cursor, Read as _};
 
@@ -22,7 +23,7 @@ pub struct Package {
 impl Package {
     pub fn open(bytes: Vec<u8>) -> Result<Self, String> {
         let zip = ZipArchive::new(Cursor::new(bytes))
-            .map_err(|_| "it is damaged, or not what its name says")?;
+            .map_err(|_| mark!("it is damaged, or not what its name says"))?;
         Ok(Self { zip, left: MAX_ALL })
     }
 
@@ -36,18 +37,18 @@ impl Package {
             Ok(part) => part,
             Err(ZipError::FileNotFound) => return Ok(None),
             Err(ZipError::UnsupportedArchive(ZipError::PASSWORD_REQUIRED)) => {
-                return Err("it is protected with a password".into());
+                return Err(mark!("it is protected with a password").into());
             }
-            Err(_) => return Err("it is damaged".into()),
+            Err(_) => return Err(mark!("it is damaged").into()),
         };
         let max = MAX_PART.min(self.left);
         let mut bytes = Vec::new();
         part.take(max + 1)
             .read_to_end(&mut bytes)
-            .map_err(|_| "it is damaged")?;
+            .map_err(|_| mark!("it is damaged"))?;
         let len = bytes.len() as u64;
         if len > max {
-            return Err("there is too much in it".into());
+            return Err(mark!("there is too much in it").into());
         }
         self.left -= len;
         Ok(plain::decode(bytes))
@@ -91,7 +92,7 @@ pub fn parse(text: &str) -> Result<Document<'_>, String> {
         allow_dtd: false,
         ..ParsingOptions::default()
     };
-    Document::parse_with_options(text, options).map_err(|_| "it is damaged".into())
+    Document::parse_with_options(text, options).map_err(|_| mark!("it is damaged").into())
 }
 
 pub fn elements<'a, 'i>(node: Node<'a, 'i>) -> impl Iterator<Item = Node<'a, 'i>> {

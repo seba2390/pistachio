@@ -2,6 +2,7 @@
 //! draws, it shows each step's preview sharpening, with a progress bar and Stop; then the
 //! finished picture, which opens in the viewer.
 
+use i18n::tr;
 use std::path::PathBuf;
 use std::rc::Rc;
 use std::sync::Arc;
@@ -106,10 +107,10 @@ pub fn render(tool: &ToolBlock, cx: &CardContext<'_>) -> AnyElement {
         .unwrap_or_default()
         .to_owned();
     let title = match tool.status {
-        ToolStatus::Done => "Made a picture",
-        ToolStatus::Failed => "Could not make the picture",
-        ToolStatus::Cancelled => "Picture stopped",
-        _ => "Making a picture",
+        ToolStatus::Done => tr!("Made a picture"),
+        ToolStatus::Failed => tr!("Could not make the picture"),
+        ToolStatus::Cancelled => tr!("Picture stopped"),
+        _ => tr!("Making a picture"),
     };
     #[allow(clippy::cast_precision_loss)]
     let aspect = if progress.width > 0 && progress.height > 0 {
@@ -177,7 +178,7 @@ pub fn render(tool: &ToolBlock, cx: &CardContext<'_>) -> AnyElement {
         let fraction = progress.fraction();
         let elapsed = format_duration(std::time::Duration::from_millis(progress.elapsed_ms));
         let status = if tool.output.trim().is_empty() {
-            "Starting…".to_owned()
+            tr!("Starting…").to_owned()
         } else {
             tool.output.trim().to_owned()
         };
@@ -195,7 +196,7 @@ pub fn render(tool: &ToolBlock, cx: &CardContext<'_>) -> AnyElement {
                     .child(elapsed)
                     .child(
                         Button::new("image-card-stop")
-                            .label("Stop")
+                            .label(tr!("Stop"))
                             .ghost()
                             .xsmall()
                             .on_click(move |_, _, cx| {
@@ -213,7 +214,7 @@ pub fn render(tool: &ToolBlock, cx: &CardContext<'_>) -> AnyElement {
             facts.push(progress.model.clone());
         }
         if let Some(seed) = progress.seed {
-            facts.push(format!("seed {seed}"));
+            facts.push(tr!("seed {seed}"));
         }
         if let Some(ms) = tool.duration_ms {
             facts.push(format_duration(std::time::Duration::from_millis(ms)));
@@ -267,10 +268,10 @@ fn request(tool: &ToolBlock, prompt: &str, cx: &CardContext<'_>) -> AnyElement {
     };
     let mut facts = Vec::new();
     if let Some(shape) = arg("shape") {
-        facts.push(format!("Shape: {shape}"));
+        facts.push(tr!("Shape: {shape}"));
     }
     if let Some(path) = arg("path") {
-        facts.push(format!("Save to: {path}"));
+        facts.push(tr!("Save to: {path}"));
     }
     let theme = cx.app.theme();
     v_flex()
@@ -287,13 +288,13 @@ fn request(tool: &ToolBlock, prompt: &str, cx: &CardContext<'_>) -> AnyElement {
                 .gap_2()
                 .text_xs()
                 .text_color(cx.muted)
-                .child(div().flex_1().child("The prompt the model sent"))
+                .child(div().flex_1().child(tr!("The prompt the model sent")))
                 .child(
                     widgets::CopyButton::new(
                         ElementId::Name(format!("{:?}-copy-prompt", cx.id).into()),
                         prompt.to_owned(),
                     )
-                    .tooltip("Copy the prompt"),
+                    .tooltip(tr!("Copy the prompt")),
                 ),
         )
         .child(
@@ -428,7 +429,7 @@ fn finished(
         .cursor_pointer()
         .hover(move |style| style.border_color(hover.opacity(0.8)))
         .tooltip(|window, cx| {
-            component::tooltip::Tooltip::new("Open in the viewer").build(window, cx)
+            component::tooltip::Tooltip::new(tr!("Open in the viewer")).build(window, cx)
         })
         .on_click(move |_, window, cx| open(&file, window, cx))
         .child(

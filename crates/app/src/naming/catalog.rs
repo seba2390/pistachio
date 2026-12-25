@@ -6,6 +6,7 @@
 //! quantizations of their makers, run by candle on the CPU (see [`titles::local`]). The
 //! GGUF repositories hold no `tokenizer.json`, so it comes from the original model's.
 
+use i18n::mark;
 use titles::local::Arch;
 
 use crate::models::store::{Downloadable, Fetch, ModelFile};
@@ -83,8 +84,8 @@ pub static MODELS: &[Model] = &[
         id: "qwen2.5-0.5b",
         name: "Qwen2.5 0.5B",
         maker: "Qwen (Alibaba)",
-        languages: "Many languages",
-        note: "Recommended: good names in about a second.",
+        languages: mark!("Many languages"),
+        note: mark!("Recommended: good names in about a second."),
         license: "Apache 2.0",
         arch: Arch::Qwen2,
         weights: Pinned {
@@ -106,8 +107,8 @@ pub static MODELS: &[Model] = &[
         id: "smollm2-360m",
         name: "SmolLM2 360M",
         maker: "Hugging Face",
-        languages: "English",
-        note: "Smallest download; names English conversations only.",
+        languages: mark!("English"),
+        note: mark!("Smallest download; names English conversations only."),
         license: "Apache 2.0",
         arch: Arch::Llama,
         weights: Pinned {
@@ -133,8 +134,8 @@ pub static MODELS: &[Model] = &[
         id: "qwen2.5-1.5b",
         name: "Qwen2.5 1.5B",
         maker: "Qwen (Alibaba)",
-        languages: "Many languages",
-        note: "The best names; a larger download and a few seconds per name.",
+        languages: mark!("Many languages"),
+        note: mark!("The best names; a larger download and a few seconds per name."),
         license: "Apache 2.0",
         arch: Arch::Qwen2,
         weights: Pinned {

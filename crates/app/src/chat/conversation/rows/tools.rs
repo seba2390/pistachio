@@ -3,9 +3,10 @@
 
 use super::assistant::render_assistant;
 use super::tool_output::{
-    diff_box, diff_styles, file_styles, output_box, plural, preview, tool_language,
+    diff_box, diff_styles, file_styles, output_box, preview, steps, tool_language,
 };
 use super::*;
+use i18n::tr;
 
 /// A run of exploration calls as one row: "Explored · 5 steps" and a line per call;
 /// expanded, every thought and call of the run as usual.
@@ -39,15 +40,15 @@ pub(super) fn render_group(group: &Group, cx: &RowContext<'_>) -> AnyElement {
     } else {
         ToolStatus::Done
     };
-    let mut detail = plural(tools.len(), "step");
+    let mut detail = steps(tools.len());
     if failed > 0 {
-        let _ = write!(detail, ", {failed} failed");
+        let _ = write!(detail, "{}", tr!(", {failed} failed"));
     }
 
     let header = h_flex()
         .id(element_id("explored", key))
         .role(Role::Button)
-        .aria_label(SharedString::from(format!("Explored, {detail}")))
+        .aria_label(SharedString::from(tr!("Explored, {detail}")))
         .aria_expanded(expanded)
         .items_start()
         .gap_2()
@@ -65,7 +66,11 @@ pub(super) fn render_group(group: &Group, cx: &RowContext<'_>) -> AnyElement {
                         .flex_none()
                         .font_weight(FontWeight::MEDIUM)
                         .text_color(cx.muted)
-                        .child(if active { "Exploring" } else { "Explored" }),
+                        .child(if active {
+                            tr!("Exploring")
+                        } else {
+                            tr!("Explored")
+                        }),
                 )
                 .child(div().text_color(cx.muted).child(detail))
                 .child(chevron(expanded).text_color(cx.muted)),
@@ -184,7 +189,7 @@ pub(super) fn render_tool(key: BlockKey, tool: &ToolBlock, cx: &RowContext<'_>) 
             line,
         });
     // A labelled bash call shows its command when expanded.
-    let labelled = tool.name == "bash" && header.title != "Bash";
+    let labelled = tool.name == "bash" && header.title != tool::BASH;
     let diff = tool::diff_lines(tool);
 
     let nested_steps = tool
@@ -207,21 +212,21 @@ pub(super) fn render_tool(key: BlockKey, tool: &ToolBlock, cx: &RowContext<'_>) 
     // The collapsed preview of a file the tool read is colored like the expanded output.
     let preview_language = tool_language(tool).filter(|_| tool.name == "read");
     let summary: Option<SharedString> = match tool.status {
-        ToolStatus::Streaming | ToolStatus::Pending => Some("Preparing…".into()),
+        ToolStatus::Streaming | ToolStatus::Pending => Some(tr!("Preparing…").into()),
         ToolStatus::Running if !expanded && live_step.is_some() => Some(
             format!(
                 "{} · {}",
-                plural(nested_steps, "step"),
+                steps(nested_steps),
                 live_step.unwrap_or_default()
             )
             .into(),
         ),
-        ToolStatus::Running if output.is_empty() => Some("Running…".into()),
-        ToolStatus::Cancelled => Some("Interrupted".into()),
+        ToolStatus::Running if output.is_empty() => Some(tr!("Running…").into()),
+        ToolStatus::Cancelled => Some(tr!("Interrupted").into()),
         _ if expanded => None,
         // A labelled call reads as what it did; its output shows only when expanded.
         _ if labelled => None,
-        _ if nested_steps > 0 => Some(plural(nested_steps, "step").into()),
+        _ if nested_steps > 0 => Some(steps(nested_steps).into()),
         _ => tool::result_summary(tool).map(Into::into).or_else(|| {
             (!output.trim().is_empty() && diff.is_none()).then(|| preview(output).into())
         }),
@@ -415,7 +420,7 @@ pub(super) fn render_tool(key: BlockKey, tool: &ToolBlock, cx: &RowContext<'_>) 
                     .pl(px(15.))
                     .text_xs()
                     .text_color(cx.muted)
-                    .child("(no output)")
+                    .child(tr!("(no output)"))
                     .into_any_element(),
             };
             this.when(!tool.nested.is_empty(), |this| {
@@ -442,22 +447,22 @@ pub(super) fn output_limit_note(model_id: &str, cx: &RowContext<'_>) -> AnyEleme
         .as_ref()
         .map(|model| model.max_tokens)
         .filter(|tokens| *tokens > 0)
-        .map_or_default(|tokens| format!(" ({} tokens)", crate::models::dialog::grouped(tokens)));
+        .map_or_default(|tokens| tr!(" ({} tokens)", crate::models::dialog::grouped(tokens)));
     let model = model.filter(|model| pi_config::providers::built_in(&model.provider).is_none());
     let text = if model.is_some() {
-        format!(
+        tr!(
             "The model ran out of room for its answer: it hit its longest answer{limit}. \
              Raise it in the model's settings, then ask again."
         )
     } else {
-        format!(
+        tr!(
             "The model ran out of room for its answer: it hit its longest answer{limit}. \
              Ask for less at a time, or lower the thinking level."
         )
     };
     let button = model.map(|model| {
         Button::new(SharedString::from(format!("output-limit-{}", cx.row)))
-            .label("Raise the longest answer…")
+            .label(tr!("Raise the longest answer…"))
             .xsmall()
             .outline()
             .on_click(move |_, window, cx| {
@@ -511,9 +516,9 @@ fn sandbox_footer(tool: &ToolBlock, cx: &RowContext<'_>) -> Option<AnyElement> {
     });
     let allow = folders.into_iter().enumerate().map(|(index, offer)| {
         let label = if offer.write {
-            format!("Allow changes in {}", offer.path)
+            tr!("Allow changes in {}", offer.path)
         } else {
-            format!("Allow reading {}", offer.path)
+            tr!("Allow reading {}", offer.path)
         };
         Button::new(SharedString::from(format!(
             "sandbox-allow-{}-{index}",
@@ -540,7 +545,7 @@ fn sandbox_footer(tool: &ToolBlock, cx: &RowContext<'_>) -> Option<AnyElement> {
                 h_flex()
                     .gap_1()
                     .child(Icon::from(AppIcon::ShieldCheck).xsmall())
-                    .child("Blocked by the sandbox"),
+                    .child(tr!("Blocked by the sandbox")),
             )
             .children(allow)
             .child(
@@ -548,7 +553,7 @@ fn sandbox_footer(tool: &ToolBlock, cx: &RowContext<'_>) -> Option<AnyElement> {
                     "sandbox-settings-{}",
                     tool.call_id
                 )))
-                .label("Sandboxing & Security settings…")
+                .label(tr!("Sandboxing & Security settings…"))
                 .xsmall()
                 .ghost()
                 .on_click(|_, window, cx| {

@@ -1,5 +1,6 @@
 //! Settings → pi & models: the providers in models.json, and whether their servers answer.
 
+use i18n::tr;
 use std::collections::HashMap;
 
 use gpui_kit::component::button::Button;
@@ -65,9 +66,9 @@ impl Group {
 
     fn title(self) -> &'static str {
         match self {
-            Self::ThisDevice => "This device",
-            Self::OtherDevices => "Other devices",
-            Self::Api => "API connections",
+            Self::ThisDevice => tr!("This device"),
+            Self::OtherDevices => tr!("Other devices"),
+            Self::Api => tr!("API connections"),
         }
     }
 }
@@ -206,7 +207,7 @@ fn read(cx: &App) -> Result<ModelsFile, String> {
     };
     let text = place.read(&place.agent_path("models.json"))?;
     ModelsFile::parse(&text.unwrap_or_default())
-        .map_err(|error| format!("models.json has a problem. {error}"))
+        .map_err(|error| tr!("models.json has a problem. {error}"))
 }
 
 /// Where a provider's models are: its address, and those of models that have their own.
@@ -285,7 +286,7 @@ pub(super) fn rows(weak: &WeakEntity<SettingsView>, cx: &mut App) -> AnyElement 
                 div()
                     .text_sm()
                     .text_color(muted)
-                    .child("Nothing is connected here yet.")
+                    .child(tr!("Nothing is connected here yet."))
             }),
         )
         .child(
@@ -294,14 +295,14 @@ pub(super) fn rows(weak: &WeakEntity<SettingsView>, cx: &mut App) -> AnyElement 
                     Button::new("settings-add-models")
                         .form_other(cx)
                         .icon(Icon::from(IconName::Plus).text_color(accent))
-                        .label("Add models…")
+                        .label(tr!("Add models…"))
                         .on_click(open(Open::Start)),
                 )
                 .child(
                     Button::new("settings-edit-models")
                         .form_other(cx)
                         .icon(Icon::from(AppIcon::SquarePen).text_color(accent))
-                        .label("Edit models.json…")
+                        .label(tr!("Edit models.json…"))
                         .on_click(open(Open::Json)),
                 ),
         )
@@ -323,32 +324,32 @@ fn row(
     let device = connected.device_online.get(&provider.id).copied();
     let (color, state): (Option<Hsla>, String) =
         match (&run, device, connected.online.get(&provider.id)) {
-            (Some((_, RunState::Running)), ..) => (Some(palette.success), "Running".into()),
-            (Some((_, RunState::Starting)), ..) => (Some(palette.warning), "Starting…".into()),
-            (Some((_, RunState::Stopped)), ..) => (Some(muted), "Stopped".into()),
+            (Some((_, RunState::Running)), ..) => (Some(palette.success), tr!("Running").into()),
+            (Some((_, RunState::Starting)), ..) => (Some(palette.warning), tr!("Starting…").into()),
+            (Some((_, RunState::Stopped)), ..) => (Some(muted), tr!("Stopped").into()),
             (None, Some(online), _) => {
                 let models = provider.models.len();
                 let up = connected.up.get(&provider.id).map(|up| {
                     if models == 1 {
                         if *up == 1 {
-                            " · running"
+                            tr!(" · running")
                         } else {
-                            " · not running"
+                            tr!(" · not running")
                         }
                         .to_owned()
                     } else {
-                        format!(" · {up} of {models} running")
+                        tr!(" · {up} of {models} running")
                     }
                 });
                 let (color, word) = if online {
-                    (palette.success, "Online")
+                    (palette.success, tr!("Online"))
                 } else {
-                    (palette.error, "Offline")
+                    (palette.error, tr!("Offline"))
                 };
                 (Some(color), format!("{word}{}", up.unwrap_or_default()))
             }
-            (None, None, Some(true)) => (Some(palette.success), "Online".into()),
-            (None, None, Some(false)) => (Some(palette.error), "Offline".into()),
+            (None, None, Some(true)) => (Some(palette.success), tr!("Online").into()),
+            (None, None, Some(false)) => (Some(palette.error), tr!("Offline").into()),
             (None, None, None) => (None, String::new()),
         };
     let id = provider.id.clone();
@@ -407,7 +408,7 @@ fn row(
                     .quiet(cx)
                     .small()
                     .icon(Icon::from(AppIcon::Trash).text_color(muted))
-                    .accessibility_label(format!("Remove {}", provider.label()))
+                    .accessibility_label(tr!("Remove {}", provider.label()))
                     .disabled(connected.busy)
                     .on_click(move |_, _, cx| {
                         let _ = weak.update(cx, |view, cx| {
@@ -420,9 +421,9 @@ fn row(
     let play = run.map(|(url, state)| {
         let label = provider.label().to_owned();
         let (icon, name): (Icon, String) = match state {
-            RunState::Running => (Icon::new(IconName::Pause), format!("Stop {label}")),
-            RunState::Starting => (Icon::new(IconName::Loader), format!("{label} is starting")),
-            RunState::Stopped => (AppIcon::Play.into(), format!("Start {label}")),
+            RunState::Running => (Icon::new(IconName::Pause), tr!("Stop {label}")),
+            RunState::Starting => (Icon::new(IconName::Loader), tr!("{label} is starting")),
+            RunState::Stopped => (AppIcon::Play.into(), tr!("Start {label}")),
         };
         let selector = format!("run:{id}");
         div().flex_none().debug_selector(|| selector.clone()).child(
@@ -472,8 +473,8 @@ fn confirm(
     let label = provider.label();
     let models = match provider.models.len() {
         0 => String::new(),
-        1 => " and its model".to_owned(),
-        n => format!(" and its {n} models"),
+        1 => tr!(" and its model").to_owned(),
+        n => tr!(" and its {n} models"),
     };
     let (question, yes) = match (&installed, Group::of(provider)) {
         (Some(installed), _) => {
@@ -484,36 +485,34 @@ fn confirm(
                 .map(String::as_str)
                 .collect();
             let question = if what.is_empty() {
-                format!("Remove {label} from pi? Its files stay: another local model uses them.")
+                tr!("Remove {label} from pi? Its files stay: another local model uses them.")
             } else {
                 let size = if installed.size > 0 {
-                    format!(
+                    tr!(
                         ", about {}",
                         crate::ui::download::size_label(installed.size)
                     )
                 } else {
                     String::new()
                 };
-                format!(
+                tr!(
                     "Remove {label} from pi and delete {} from this device{size}?",
-                    what.join(" and ")
+                    what.join(tr!(" and "))
                 )
             };
-            (question, "Delete")
+            (question, tr!("Delete"))
         }
         (None, Group::ThisDevice) => (
-            format!(
-                "Remove {label}{models} from pi? The server and its models stay on this device."
-            ),
-            "Remove",
+            tr!("Remove {label}{models} from pi? The server and its models stay on this device."),
+            tr!("Remove"),
         ),
         (None, Group::OtherDevices) => (
-            format!("Remove {label}{models} from pi? Nothing changes on that device."),
-            "Remove",
+            tr!("Remove {label}{models} from pi? Nothing changes on that device."),
+            tr!("Remove"),
         ),
         (None, Group::Api) => (
-            format!("Remove {label}{models} and its API key from pi?"),
-            "Remove",
+            tr!("Remove {label}{models} and its API key from pi?"),
+            tr!("Remove"),
         ),
     };
     let id = provider.id.clone();
@@ -552,7 +551,7 @@ fn confirm(
         .child(
             Button::new(SharedString::from(format!("keep:{id}")))
                 .form_other(cx)
-                .label("Keep")
+                .label(tr!("Keep"))
                 .disabled(connected.busy)
                 .on_click(keep),
         )
@@ -602,7 +601,7 @@ fn remove(view: &mut SettingsView, id: &str, cx: &mut Context<SettingsView>) {
                 let path = place.agent_path("models.json");
                 let text = place.read(&path)?.unwrap_or_default();
                 let mut file = ModelsFile::parse(&text)
-                    .map_err(|error| format!("models.json has a problem. {error}"))?;
+                    .map_err(|error| tr!("models.json has a problem. {error}"))?;
                 file.remove_provider(&id);
                 place.write(&path, &file.to_text(), true)
             })
@@ -632,9 +631,9 @@ fn remove(view: &mut SettingsView, id: &str, cx: &mut Context<SettingsView>) {
                     view.models_changed(cx);
                     let label = provider.label();
                     let note = if deleted {
-                        format!("Removed {label} and deleted its files.")
+                        tr!("Removed {label} and deleted its files.")
                     } else {
-                        format!("Removed {label}.")
+                        tr!("Removed {label}.")
                     };
                     cx.emit(SettingsEvent::ModelsRemoved(note.into()));
                 }

@@ -12,6 +12,7 @@
 //!
 //! The scripts print lines that the `parse_*` functions here read; the app runs them.
 
+use i18n::tr;
 use std::collections::BTreeMap;
 use std::fmt::Write as _;
 
@@ -261,7 +262,7 @@ fn graphics_note(gpus: &[&str], nvsmi: &[&str]) -> Option<GraphicsNote> {
                 model.to_owned()
             }
             Some(model) => format!("{vendor} {model}"),
-            None => format!("An {vendor} card"),
+            None => tr!("An {vendor} card"),
         })
     };
     let first = |name: String| {
@@ -271,11 +272,11 @@ fn graphics_note(gpus: &[&str], nvsmi: &[&str]) -> Option<GraphicsNote> {
         })
     };
     if let Some(card) = named("NVIDIA", "0x10de") {
-        let then = "Then scan again. Until then, models run on the processor.";
+        let then = tr!("Then scan again. Until then, models run on the processor.");
         return match nvsmi.first().map(|line| line.trim()) {
             Some("missing") => Some(GraphicsNote {
-                title: "An NVIDIA card is there, but its driver isn't installed".to_owned(),
-                body: format!(
+                title: tr!("An NVIDIA card is there, but its driver isn't installed").to_owned(),
+                body: tr!(
                     "{}. Pistachio reads NVIDIA cards with nvidia-smi, which comes with \
                      NVIDIA's driver. Install the driver (on Ubuntu: sudo ubuntu-drivers \
                      install) and restart the device. {then}",
@@ -287,8 +288,8 @@ fn graphics_note(gpus: &[&str], nvsmi: &[&str]) -> Option<GraphicsNote> {
                 let said = nvsmi[1..].join(" ");
                 let said = said.trim();
                 Some(GraphicsNote {
-                    title: "An NVIDIA card is there, but its driver doesn't answer".to_owned(),
-                    body: format!(
+                    title: tr!("An NVIDIA card is there, but its driver doesn't answer").to_owned(),
+                    body: tr!(
                         "{}. {}This usually means the driver was updated without a restart, \
                          or doesn't match the system's kernel: restart the device, and if that \
                          doesn't help, update or reinstall NVIDIA's driver. {then}",
@@ -296,7 +297,7 @@ fn graphics_note(gpus: &[&str], nvsmi: &[&str]) -> Option<GraphicsNote> {
                         if said.is_empty() {
                             String::new()
                         } else {
-                            format!("nvidia-smi says: \u{201c}{said}\u{201d}. ")
+                            tr!("nvidia-smi says: \u{201c}{said}\u{201d}. ")
                         }
                     ),
                     fixable: true,
@@ -309,10 +310,12 @@ fn graphics_note(gpus: &[&str], nvsmi: &[&str]) -> Option<GraphicsNote> {
         .or_else(|| named("Intel", "0x8086"))
         .or_else(|| named("ATI", "0x1002"))?;
     Some(GraphicsNote {
-        title: format!("{} isn't used for models", first(other)),
-        body: "On another device, Pistachio runs models on an NVIDIA card or an Apple chip; \
+        title: tr!("{} isn't used for models", first(other)),
+        body: tr!(
+            "On another device, Pistachio runs models on an NVIDIA card or an Apple chip; \
                with other graphics they run on the processor."
-            .to_owned(),
+        )
+        .to_owned(),
         fixable: false,
     })
 }

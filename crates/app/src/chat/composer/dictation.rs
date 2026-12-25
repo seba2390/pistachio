@@ -1,6 +1,7 @@
 //! Dictation: the microphone button, the shortcut, and what was heard.
 
 use super::*;
+use i18n::tr;
 
 impl Composer {
     /// The microphone button: starts or stops dictation; the first time, offers to
@@ -20,7 +21,7 @@ impl Composer {
         }
         if let Some(download) = crate::stt::models::models(cx).read(cx).download() {
             use gpui_kit::component::notification::Notification;
-            let message = format!(
+            let message = tr!(
                 "{} is still downloading ({:.0}%). You can keep typing meanwhile.",
                 download.model.name,
                 download.fraction() * 100.
@@ -110,10 +111,8 @@ impl Composer {
                 if self.dictation.take().is_some() {
                     self.focus_handle(cx).focus(window, cx);
                 }
-                window.push_notification(
-                    Notification::error(format!("Dictation stopped: {error}")),
-                    cx,
-                );
+                window
+                    .push_notification(Notification::error(tr!("Dictation stopped: {error}")), cx);
             }
         }
         cx.notify();
@@ -126,10 +125,10 @@ impl Composer {
         let downloading = crate::stt::models::models(cx).read(cx).download().is_some()
             && crate::stt::session_config(cx).is_none();
         let tooltip: String = match status {
-            SpeechStatus::Connecting => "Loading the speech model…".into(),
-            _ if active => "Stop dictation (Enter)".into(),
-            _ if downloading => "Speech model is downloading…".into(),
-            _ => format!(
+            SpeechStatus::Connecting => tr!("Loading the speech model…").into(),
+            _ if active => tr!("Stop dictation (Enter)").into(),
+            _ if downloading => tr!("Speech model is downloading…").into(),
+            _ => tr!(
                 "Dictate (hold {} to talk, tap to toggle)",
                 crate::stt::shortcut::LABEL
             ),
@@ -169,9 +168,9 @@ impl Composer {
         };
         let placeholder = match status {
             SpeechStatus::Connecting => crate::stt::models::active_model(cx)
-                .map_or_default(|model| format!("Loading {}…", model.name)),
-            SpeechStatus::Stopping => "Finishing…".to_owned(),
-            _ => "Listening… speak now".to_owned(),
+                .map_or_default(|model| tr!("Loading {}…", model.name)),
+            SpeechStatus::Stopping => tr!("Finishing…").to_owned(),
+            _ => tr!("Listening… speak now").to_owned(),
         };
         let shown_transcript = if dictation.transcript.is_empty() {
             placeholder
@@ -219,7 +218,7 @@ impl Composer {
                         div()
                             .text_xs()
                             .text_color(muted)
-                            .child("Enter to finish · Esc to discard"),
+                            .child(tr!("Enter to finish · Esc to discard")),
                     ),
             )
             .into_any_element()

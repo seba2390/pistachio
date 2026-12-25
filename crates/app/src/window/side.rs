@@ -11,6 +11,7 @@ use gpui_kit::component::{
 };
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
+use i18n::tr;
 
 use super::{MainWindow, focus_chat, full, keeps_working, session_key, set_draft, take_draft};
 use crate::app::actions::OpenSideChat;
@@ -253,7 +254,7 @@ impl MainWindow {
         let session = chat.read(cx).session().read(cx);
         let title = session
             .display_title()
-            .unwrap_or_else(|| "Side chat".to_owned());
+            .unwrap_or_else(|| tr!("Side chat").to_owned());
         let theme = cx.theme();
         let header = self.drag.apply(
             h_flex()
@@ -275,7 +276,7 @@ impl MainWindow {
                         .bg(theme.secondary)
                         .text_xs()
                         .text_color(theme.muted_foreground)
-                        .child("Side chat"),
+                        .child(tr!("Side chat")),
                 )
                 .child(
                     div()
@@ -292,8 +293,8 @@ impl MainWindow {
                         .quiet(cx)
                         .compact()
                         .child(widgets::top_bar_icon(IconName::ArrowLeft))
-                        .accessibility_label("Show in the main column")
-                        .tooltip("Show in the main column")
+                        .accessibility_label(tr!("Show in the main column"))
+                        .tooltip(tr!("Show in the main column"))
                         .on_click(cx.listener(|this, _, window, cx| {
                             this.promote_side_chat(window, cx);
                         })),
@@ -303,8 +304,8 @@ impl MainWindow {
                         .quiet(cx)
                         .compact()
                         .child(widgets::top_bar_icon(IconName::Close))
-                        .accessibility_label("Close the side chat (it stays in the sidebar)")
-                        .tooltip("Close the side chat (it stays in the sidebar)")
+                        .accessibility_label(tr!("Close the side chat (it stays in the sidebar)"))
+                        .tooltip(tr!("Close the side chat (it stays in the sidebar)"))
                         .on_click(cx.listener(|this, _, window, cx| {
                             this.set_side(None, window, cx);
                         })),
@@ -344,12 +345,12 @@ impl MainWindow {
             theme.foreground,
         );
         let tip = if opening {
-            "Opening the side chat…".into()
+            tr!("Opening the side chat…").into()
         } else {
-            widgets::keys(
+            widgets::keys(tr!(
                 "Start a new chat from this point in the conversation, with everything so far \
-                 (⌘⇧N or /side)",
-            )
+                 (⌘⇧N or /side)"
+            ))
         };
         Some(
             div()

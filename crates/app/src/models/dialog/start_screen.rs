@@ -5,11 +5,12 @@ use gpui_kit::component::button::Button;
 use gpui_kit::component::menu::{DropdownMenu as _, PopupMenuItem};
 use gpui_kit::component::{ActiveTheme as _, Icon, IconName, Sizable as _, h_flex, v_flex};
 use gpui_kit::*;
+use i18n::tr;
 use pi_config::ProviderInfo;
 use pi_config::providers::{BEST_KNOWN, BUILT_IN, SERVICES};
 use pi_config::server;
 
-use super::{ModelsDialog, Screen, card, count, label};
+use super::{ModelsDialog, Screen, card, label};
 use widgets::{AppIcon, FadingText, QuietButton as _, light};
 
 /// Where the back button of a screen with one server or provider goes.
@@ -39,16 +40,16 @@ impl ModelsDialog {
         let hosted = choice(
             "start:hosted",
             AppIcon::Server,
-            "Locally hosted model",
-            "Ollama, LM Studio or another server, on this device or another one",
+            tr!("Locally hosted model"),
+            tr!("Ollama, LM Studio or another server, on this device or another one"),
             cx,
         )
         .on_click(cx.listener(|this, _, _, cx| this.show(Screen::Hosted, cx)));
         let provider = choice(
             "start:provider",
             AppIcon::Key,
-            "API provider model",
-            "Anthropic, OpenAI, Google Gemini, OpenRouter and more, with an API key or a sign-in",
+            tr!("API provider model"),
+            tr!("Anthropic, OpenAI, Google Gemini, OpenRouter and more, with an API key or a sign-in"),
             cx,
         )
         .on_click(cx.listener(|this, _, _, cx| this.show(Screen::Providers, cx)));
@@ -78,7 +79,7 @@ impl ModelsDialog {
                             .quiet(cx)
                             .small()
                             .icon(Icon::from(AppIcon::SquarePen).text_color(muted))
-                            .label("Edit models.json")
+                            .label(tr!("Edit models.json"))
                             .on_click(cx.listener(|this, _, _, cx| this.show(Screen::Json, cx))),
                     ),
                 ),
@@ -135,7 +136,7 @@ impl ModelsDialog {
                 .pt_3()
                 .border_t_1()
                 .border_color(border)
-                .child(label("Connected", cx))
+                .child(label(tr!("Connected"), cx))
                 .child(
                     div()
                         .id("models-connected")
@@ -179,14 +180,14 @@ impl ModelsDialog {
         let more = Button::new("more-providers")
             .quiet(cx)
             .small()
-            .label("More providers")
+            .label(tr!("More providers"))
             .dropdown_caret(true)
             .dropdown_menu(move |menu, _, _| more_providers(menu, &weak));
         v_flex()
             .gap_3()
-            .child(Self::render_top("API provider model", None, cx))
+            .child(Self::render_top(tr!("API provider model"), None, cx))
             .child(label(
-                "With an API key, or a sign-in where the provider has one",
+                tr!("With an API key, or a sign-in where the provider has one"),
                 cx,
             ))
             .child(grid(cards))
@@ -275,8 +276,8 @@ pub(super) fn available(models: Option<usize>, cx: &App) -> AnyElement {
         .child(light(widgets::theme::palette(cx).success))
         .child(label(
             match models {
-                Some(models) => count(models, "model"),
-                None => "Wants a key".to_owned(),
+                Some(models) => super::models(models),
+                None => tr!("Wants a key").to_owned(),
             },
             cx,
         ))
@@ -291,12 +292,12 @@ pub fn describe(
 ) -> (Icon, String) {
     if provider.built_in().is_some() {
         let detail = match available.get(&provider.id) {
-            Some(models) => format!("API key · {}", count(*models, "model")),
-            None => "API key".to_owned(),
+            Some(models) => tr!("API key · {}", super::models(*models)),
+            None => tr!("API key").to_owned(),
         };
         return (AppIcon::Key.into(), detail);
     }
-    let models = count(provider.models.len(), "model");
+    let models = super::models(provider.models.len());
     match &provider.base_url {
         Some(url) => (
             AppIcon::Server.into(),

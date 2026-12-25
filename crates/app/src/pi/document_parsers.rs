@@ -1,6 +1,7 @@
 //! The document parsers (the [`documents`] crate): the chosen one, which are installed, and the
 //! download that may be running.
 
+use i18n::tr;
 use std::collections::HashMap;
 use std::path::PathBuf;
 use std::sync::Arc;
@@ -64,7 +65,7 @@ pub fn existing(cx: &App) -> Option<&DocumentParsers> {
 /// A notification when a download ended.
 pub fn notify(event: &DocumentParsersEvent, window: &mut Window, cx: &mut App) {
     let notification = match event {
-        DocumentParsersEvent::Ready(parser) => Notification::success(format!(
+        DocumentParsersEvent::Ready(parser) => Notification::success(tr!(
             "{} is ready. Documents are read with it now.",
             parser.label()
         )),
@@ -170,7 +171,7 @@ impl DocumentParsers {
             }
         });
         if let Err(error) = spawned {
-            let error = format!("{} could not be downloaded: {error}", parser.label());
+            let error = tr!("{} could not be downloaded: {error}", parser.label());
             return self.fail(parser, error, cx);
         }
         let task = cx.spawn(async move |this: WeakEntity<Self>, cx: &mut AsyncApp| {
@@ -238,7 +239,7 @@ impl DocumentParsers {
                 .await;
             if let Err(error) = result {
                 let _ = this.update(cx, |this, cx| {
-                    let error = format!("{} could not be removed: {error}", parser.label());
+                    let error = tr!("{} could not be removed: {error}", parser.label());
                     this.fail(parser, error, cx);
                 });
             }
