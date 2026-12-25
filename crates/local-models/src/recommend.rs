@@ -363,15 +363,13 @@ fn offloads(engine: &Engine) -> bool {
 fn prompt_speed(hardware: &Hardware, accel: Accel, model: &Model) -> f64 {
     let seven_b = match (accel, hardware.apple) {
         (Accel::Metal, Some(chip)) => {
-            let cores = hardware.gpu_cores.map_or_else(
-                || match chip.tier {
-                    AppleTier::Base => 10.,
-                    AppleTier::Pro => 18.,
-                    AppleTier::Max => 36.,
-                    AppleTier::Ultra => 72.,
-                },
-                f64::from,
-            );
+            let usual_cores = match chip.tier {
+                AppleTier::Base => 10.,
+                AppleTier::Pro => 18.,
+                AppleTier::Max => 36.,
+                AppleTier::Ultra => 72.,
+            };
+            let cores = hardware.gpu_cores.map_or(usual_cores, f64::from);
             let per_core = match chip.generation {
                 1 => 14.6,
                 2 => 18.,
