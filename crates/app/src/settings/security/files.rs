@@ -96,7 +96,7 @@ fn folder_rows(list: Folders, cx: &App) -> Vec<AnyElement> {
             let read = access(
                 id("read"),
                 Icon::new(IconName::Eye),
-                tr!("Read"),
+                tr!("Read" in "permission"),
                 read_on,
                 cx,
             )
@@ -114,7 +114,7 @@ fn folder_rows(list: Folders, cx: &App) -> Vec<AnyElement> {
             let write = access(
                 id("write"),
                 Icon::from(AppIcon::Pencil),
-                tr!("Write"),
+                tr!("Write" in "permission"),
                 write_on,
                 cx,
             )

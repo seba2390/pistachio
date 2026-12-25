@@ -154,12 +154,15 @@ impl MainWindow {
         };
         let when = std::time::UNIX_EPOCH + Duration::from_secs(report.time);
         let about = format!(
-            "Pistachio {} · {} ({}) · {} · {} ago",
+            "Pistachio {} · {} ({}) · {} · {}",
             report.version,
             system.trim(),
             std::env::consts::ARCH,
             crate::app::crash::installed(),
-            widgets::relative_time(when, std::time::SystemTime::now()),
+            tr!(
+                "{} ago",
+                widgets::relative_time(when, std::time::SystemTime::now())
+            ),
         );
         self.show_prompt(
             Prompt::Crash {

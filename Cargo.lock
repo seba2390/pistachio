@@ -5131,7 +5131,9 @@ version = "0.8.7"
 dependencies = [
  "i18n-macros",
  "pretty_assertions",
+ "proc-macro2",
  "serde_json",
+ "syn 2.0.119",
  "sys-locale",
 ]
 

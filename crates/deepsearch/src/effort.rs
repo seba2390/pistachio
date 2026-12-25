@@ -37,7 +37,7 @@ impl Effort {
 
     pub fn label(self) -> &'static str {
         match self {
-            Self::Light => tr!("Light"),
+            Self::Light => tr!("Light" in "effort"),
             Self::Standard => tr!("Standard"),
             Self::Thorough => tr!("Thorough"),
             Self::Max => tr!("Max"),

@@ -180,7 +180,7 @@ fn result(
         .clone()
         .filter(|_| matched(&text.title, words).is_empty() && matched(&line, words).is_empty());
     let index = text.index;
-    let id = SharedString::from(tr!("result: {place}: {}", text.title));
+    let id = SharedString::from(format!("result: {place}: {}", text.title));
     h_flex()
         .id(id.clone())
         .debug_selector(move || id.to_string())

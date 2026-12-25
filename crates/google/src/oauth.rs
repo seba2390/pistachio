@@ -489,7 +489,7 @@ pub fn user_info(access_token: &str) -> anyhow::Result<UserInfo> {
 }
 
 pub(crate) fn bearer(access_token: &str) -> String {
-    tr!("Bearer {access_token}")
+    format!("Bearer {access_token}")
 }
 
 #[cfg(test)]

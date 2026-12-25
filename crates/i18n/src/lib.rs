@@ -5,6 +5,9 @@
 //! in English. Values go in as with `format!`: `tr!("Remove {name}?")`. A translation names the
 //! same values, in the order its language needs; `{}` twice are `{0}` and `{1}` there.
 //!
+//! A word that other languages have two for says where it is: `tr!("Light" in "effort")`, with the
+//! key `Light|effort`.
+//!
 //! What the model reads or writes, the log and names of products are not translated. The test
 //! `translations` of the app checks that nothing else is left out, and that no translation is
 //! missing or left over.
@@ -151,6 +154,7 @@ mod tests {
         assert_eq!(tr!("{} of {total}", 1, total = 2), "1 of 2");
         assert_eq!(tr!("{:.1} GB {{x}}", 1.25), "1.2 GB {x}");
         assert_eq!(tr!("{{x}}"), "{x}");
+        assert_eq!(tr!("Light" in "effort"), "Light");
     }
 
     #[test]

@@ -8,6 +8,8 @@ use syn::{Expr, Ident, LitStr, Token, parse_macro_input};
 
 /// `tr!("Download")` is a `&'static str`; with values, `tr!("Remove {name}?")` or
 /// `tr!("{} of {}", done, total)` is a `String`, written like `format!`.
+///
+/// `tr!("Light" in "effort")` is a text that is another word elsewhere: its key is `Light|effort`.
 #[proc_macro]
 pub fn tr(input: proc_macro::TokenStream) -> proc_macro::TokenStream {
     let call = parse_macro_input!(input as Call);
@@ -18,12 +20,17 @@ pub fn tr(input: proc_macro::TokenStream) -> proc_macro::TokenStream {
 
 struct Call {
     text: LitStr,
+    context: Option<LitStr>,
     args: Vec<(Option<Ident>, Expr)>,
 }
 
 impl Parse for Call {
     fn parse(input: ParseStream<'_>) -> syn::Result<Self> {
         let text = input.parse()?;
+        let context = match input.parse::<Option<Token![in]>>()? {
+            Some(_) => Some(input.parse()?),
+            None => None,
+        };
         let mut args = Vec::new();
         if input.parse::<Option<Token![,]>>()?.is_some() {
             let parsed = Punctuated::<Arg, Token![,]>::parse_terminated(input)?;
@@ -32,7 +39,11 @@ impl Parse for Call {
                 .map(|arg| (arg.name, arg.value))
                 .collect();
         }
-        Ok(Self { text, args })
+        Ok(Self {
+            text,
+            context,
+            args,
+        })
     }
 }
 
@@ -68,7 +79,22 @@ impl Call {
                 &text.value().replace("{{", "{").replace("}}", "}"),
                 text.span(),
             );
-            return Ok(quote!(::i18n::text(#text, #plain)));
+            let key = self.context.as_ref().map_or_else(
+                || text.clone(),
+                |context| {
+                    LitStr::new(
+                        &format!("{}|{}", text.value(), context.value()),
+                        text.span(),
+                    )
+                },
+            );
+            return Ok(quote!(::i18n::text(#key, #plain)));
+        }
+        if let Some(context) = &self.context {
+            return Err(syn::Error::new(
+                context.span(),
+                "only a text without values can say where it is",
+            ));
         }
         let mut unnamed = 0;
         let mut values = Vec::new();

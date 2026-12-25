@@ -1,5 +1,6 @@
 //! Text formatting helpers for the views.
 
+use i18n::tr;
 use std::path::{MAIN_SEPARATOR, Path};
 use std::time::{Duration, SystemTime};
 
@@ -36,11 +37,11 @@ pub fn short_path(path: &Path, home: Option<&Path>) -> String {
 pub fn relative_time(then: SystemTime, now: SystemTime) -> String {
     let elapsed = now.duration_since(then).unwrap_or(Duration::ZERO).as_secs();
     match elapsed {
-        0..60 => "now".to_owned(),
-        60..3_600 => format!("{}m", elapsed / 60),
-        3_600..86_400 => format!("{}h", elapsed / 3_600),
-        86_400..604_800 => format!("{}d", elapsed / 86_400),
-        _ => format!("{}w", elapsed / 604_800),
+        0..60 => tr!("now").to_owned(),
+        60..3_600 => tr!("{}m", elapsed / 60),
+        3_600..86_400 => tr!("{}h", elapsed / 3_600),
+        86_400..604_800 => tr!("{}d", elapsed / 86_400),
+        _ => tr!("{}w", elapsed / 604_800),
     }
 }
 

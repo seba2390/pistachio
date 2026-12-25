@@ -15,6 +15,9 @@ sys-locale = "0.3.2"
 
 [dev-dependencies]
 pretty_assertions.workspace = true
+# Reading the sources for texts that are not translated (tests/translations.rs).
+proc-macro2 = "1"
+syn = { version = "2", features = ["full", "visit"] }
 
 [lints]
 workspace = true
