@@ -325,6 +325,12 @@ environment or programs, stopped after 5 seconds or 256 MB. The chat shows the c
 Turn it off under [Settings → General](#settings-general) → Chat mode or on
 [Tools](settings/tools.md).
 
+## MCP servers
+
+The plug in the message box turns [MCP servers](settings/mcp-servers.md) on and off: services and
+programs the model can use as tools, such as Hugging Face or a CAD app. In a chat they are off
+until you turn them on there. Before one changes something, you are asked.
+
 ## Image generation
 
 With the `generate_image` tool the model makes pictures on this computer, in chats, Code

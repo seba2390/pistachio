@@ -1,7 +1,8 @@
-//! MCP servers: online services and programs on this computer that give the model more tools
-//! (see [`mcp_servers`]). This module keeps the list, changes `mcp.json` and the settings, asks
-//! pi how each server is, and signs in; [`dialogs`] has the windows. Settings → MCP servers and
-//! the message box's plug button show it.
+//! MCP servers: services online and programs here that give the model more tools.
+//!
+//! This module keeps the list (see [`mcp_servers`]), changes `mcp.json` and the settings, asks pi
+//! how each server is, and signs in; [`dialogs`] has the windows. Settings → MCP servers and the
+//! message box's plug button show it.
 
 pub mod dialogs;
 mod login;
@@ -184,7 +185,7 @@ impl Mcp {
             .unwrap_or_default()
             .iter()
             .find(|(name, _)| name == "PATH")
-            .map(|(_, path)| path.clone().into())
+            .map(|(_, path)| path.clone())
             .or_else(|| std::env::var_os("PATH"));
         self.computer = Computer::new(path.as_deref(), config.home.as_deref());
         match self.read_file() {

@@ -12,6 +12,7 @@ paragraph of a folder's `mod.rs`, and run `UPDATE_MAP=1 cargo test -p pistachio 
 - `google/`: Signing in with Google, and the Drive and Gmail calls that shared projects make
 - `image-gen/`: Pictures made on this computer: the models, the stable-diffusion.cpp engine, the `generate_image` tool
 - `local-models/`: Models run on this computer: hardware scan, catalog, suggestions, downloads and servers
+- `mcp-servers/`: The MCP servers pi connects: which there are, where each is used, and the extension that connects them
 - `pi-config/`: Reading and editing pi's configuration: models.json, skills' front matter, the trust store
 - `pi-install/`: Finding pi on this computer, and installing it without administrator rights
 - `pi-rpc/`: Typed client for pi's JSONL RPC mode (`pi --mode rpc`)
@@ -40,6 +41,7 @@ paragraph of a folder's `mod.rs`, and run `UPDATE_MAP=1 cargo test -p pistachio 
 - `demo/`: Demo mode's storyboard and cursor, for recording videos of the real UI
 - `hosts/`: Saved SSH hosts: their connections, installing pi there, their sessions and dialogs
 - `imaging/`: Image generation: its models, its engine's server, and its settings
+- `mcp/`: MCP servers: services online and programs here that give the model more tools
 - `models/`: Models: the dialog that connects pi to them, and models run here or on one's own devices
 - `naming/`: Automatic conversation names (Settings → Conversation names, off by default)
 - `panels/`: Secondary panels: the right-hand panel (git diff, files) and the bottom terminal

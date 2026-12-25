@@ -39,7 +39,7 @@ Sandbox Code sessions
 : On by default. Every `bash` command the agent runs, and every command it
   [watches](tools.md#watching-commands-in-the-background), goes through the sandbox, and pi's file
   tools (`read`, `write`, `edit`, and `grep`, `find`, `ls` when turned on) keep to the same
-  rules. Not sandboxed: pi itself, its logins and model requests, MCP servers, other extensions,
+  rules. Not sandboxed: pi itself, its logins and model requests, [MCP servers](mcp-servers.md), other extensions,
   and the commands you run yourself with `!`.
 
 In a session, a shield next to the folder in the message box shows the sandbox ("Some sites",

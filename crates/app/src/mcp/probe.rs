@@ -34,8 +34,7 @@ impl Mcp {
                 let left = this
                     .asking
                     .remove(&question)
-                    .map(|(names, _)| names)
-                    .unwrap_or_default();
+                    .map_or_default(|(names, _)| names);
                 if let Err(error) = end {
                     log::warn!("could not ask pi about MCP servers: {error}");
                     for name in left {

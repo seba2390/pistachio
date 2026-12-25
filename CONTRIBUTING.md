@@ -222,7 +222,7 @@ checks scriptable:
   `stack-overflow`, `out-of-memory`, `hang` (then force-quit it), `thread-panic` or `panic`; with
   `PI_CODING_AGENT_DIR` pointing at an empty folder, your own settings and reports stay apart.
 - Skills page: `skills`, `new-skill`, `open-skill:<path>`; the Settings page: `settings`
-  (`settings-models`, `settings-web`, `settings-ssh`, `settings-file-sharing`, `settings-speech`, `settings-names`, `settings-documents`, `settings-security` and `settings-tools` open those pages, `settings-git` its Git and GitHub section, `settings-at:<page>:<section>` any page scrolled to a section, 0 being General, as for the documentation's screenshots (`settings-later:<page>:<section>` does the same 8 seconds later, once a page's lists have loaded, for a section further down); after `settings-web`,
+  (`settings-models`, `settings-web`, `settings-ssh`, `settings-file-sharing`, `settings-speech`, `settings-names`, `settings-documents`, `settings-security`, `settings-tools` and `settings-mcp` open those pages, `mcp-add` the Add server dialog, `settings-git` its Git and GitHub section, `settings-at:<page>:<section>` any page scrolled to a section, 0 being General, as for the documentation's screenshots (`settings-later:<page>:<section>` does the same 8 seconds later, once a page's lists have loaded, for a section further down); after `settings-web`,
   `web-advanced` opens its advanced sections,
   `searxng-setup` asks whether to download SearXNG and `searxng-get` downloads and runs it); `type-name:<text>` plays the
   sidebar's typing animation for the open session 2.5 s after start (nothing is saved).
