@@ -16,7 +16,7 @@ Thanks for helping! Bug reports, ideas and pull requests are all welcome.
 
 ## Setup
 
-You need [Rust](https://rustup.rs) (rustup installs the version in `rust-toolchain.toml`) and [pi](https://pi.dev) on your `PATH`.
+You need Rust (rustup installs the version in `rust-toolchain.toml`) and [pi](https://pi.dev) on your `PATH`.
 
 - **macOS:** Xcode command line tools (`xcode-select --install`).
 - **Linux (Debian/Ubuntu):**
