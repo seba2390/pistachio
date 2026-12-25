@@ -1,6 +1,7 @@
 //! The start screens: the welcome screen of Chat and Code, and a project's.
 
 use super::*;
+use i18n::tr;
 
 impl MainWindow {
     /// The start screen: logo and a button that starts a session (Code: in a recent folder,
@@ -12,15 +13,17 @@ impl MainWindow {
         let accent = widgets::theme::palette(cx).accent;
         let (headline, detail, label) = match mode {
             Mode::Code => (
-                "Start a coding session",
-                "Open a folder on this computer or an SSH host, or pick up a session from the \
-                 sidebar.",
-                "New session",
+                tr!("Start a coding session"),
+                tr!(
+                    "Open a folder on this computer or an SSH host, or pick up a session from the \
+                 sidebar."
+                ),
+                tr!("New session"),
             ),
             Mode::Chat => (
-                "Start a chat",
-                "A plain conversation, without access to your files.",
-                "New chat",
+                tr!("Start a chat"),
+                tr!("A plain conversation, without access to your files."),
+                tr!("New chat"),
             ),
         };
         let weak = cx.weak_entity();
@@ -134,7 +137,7 @@ impl MainWindow {
             let project = project.clone();
             Button::new("welcome-project-session")
                 .quiet_outline(AppIcon::SquarePen, cx)
-                .label("New session")
+                .label(tr!("New session"))
                 .child(
                     component::Icon::new(IconName::ChevronDown)
                         .small()
@@ -147,7 +150,7 @@ impl MainWindow {
         };
         let chat = Button::new("welcome-project-chat")
             .quiet_outline(AppIcon::SquarePen, cx)
-            .label("New chat")
+            .label(tr!("New chat"))
             .child(
                 div()
                     .text_sm()
@@ -175,15 +178,15 @@ impl MainWindow {
                     .gap(px(40.))
                     .child(column(
                         "session",
-                        "Start a coding session",
-                        "Works in a folder on this computer.",
+                        tr!("Start a coding session"),
+                        tr!("Works in a folder on this computer."),
                         session,
                     ))
                     .child(div().flex_none().w(px(1.)).bg(border))
                     .child(column(
                         "chat",
-                        "Start a chat",
-                        "A conversation; what it makes goes to Files.",
+                        tr!("Start a chat"),
+                        tr!("A conversation; what it makes goes to Files."),
                         chat,
                     )),
             )
@@ -210,7 +213,7 @@ fn welcome_menu(
         .collect();
     menu = menu.min_w(px(300.)).max_w(px(460.));
     if !recent.is_empty() {
-        menu = menu.label("Recent folders");
+        menu = menu.label(tr!("Recent folders"));
         for folder in recent {
             // Name, then its folder in muted text, cut with an ellipsis: long paths must not
             // stretch the menu.
@@ -261,7 +264,7 @@ fn welcome_menu(
     }
     let view = window_view.clone();
     menu = menu.item(
-        component::menu::PopupMenuItem::new("Choose a folder…")
+        component::menu::PopupMenuItem::new(tr!("Choose a folder…"))
             .icon(IconName::FolderOpen)
             .on_click({
                 let project = project.clone();
@@ -285,7 +288,7 @@ fn welcome_menu(
             .map(|host| (host.id.clone(), host.label.clone(), hosts.status(&host.id)))
             .collect()
     };
-    menu = menu.separator().label("On an SSH host");
+    menu = menu.separator().label(tr!("On an SSH host"));
     for (id, label, status) in hosts {
         let view = window_view.clone();
         menu = menu.item(
@@ -303,7 +306,7 @@ fn welcome_menu(
     }
     let view = window_view;
     menu.item(
-        component::menu::PopupMenuItem::new("Add SSH connection…")
+        component::menu::PopupMenuItem::new(tr!("Add SSH connection…"))
             .icon(IconName::Plus)
             .on_click(move |_, window, cx| {
                 let _ = view.update(cx, |this, cx| this.open_add_host(window, cx));

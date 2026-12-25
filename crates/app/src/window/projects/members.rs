@@ -2,6 +2,7 @@
 //! get beside them, the members below) and the members list it shares with the project
 //! settings.
 
+use i18n::{mark, tr};
 use std::cell::RefCell;
 use std::rc::Rc;
 
@@ -34,14 +35,14 @@ struct Invite {
 /// What access is called.
 pub(super) fn access_label(access: Access) -> &'static str {
     match access {
-        Access::Read => "Can view",
-        Access::Write => "Can edit",
+        Access::Read => tr!("Can view"),
+        Access::Write => tr!("Can edit"),
     }
 }
 
 const ACCESS: [(Access, &str); 2] = [
-    (Access::Write, "Adds and changes files too"),
-    (Access::Read, "Gets the files; shares nothing"),
+    (Access::Write, mark!("Adds and changes files too")),
+    (Access::Read, mark!("Gets the files; shares nothing")),
 ];
 
 /// A menu item's label and what it does.
@@ -144,7 +145,7 @@ pub(super) fn member_list(id: &str, window: &Window, cx: &App) -> AnyElement {
     for member in &shared.members {
         let you = me.as_deref() == Some(member.email.as_str());
         let name = if you {
-            format!("{} (you)", member.label())
+            tr!("{} (you)", member.label())
         } else {
             member.label().to_owned()
         };
@@ -161,9 +162,9 @@ pub(super) fn member_list(id: &str, window: &Window, cx: &App) -> AnyElement {
             let remove = {
                 let (id, email) = (id.clone(), email.clone());
                 let done = if waiting {
-                    "Invitation cancelled"
+                    tr!("Invitation cancelled")
                 } else {
-                    "Removed from the project"
+                    tr!("Removed from the project")
                 };
                 Rc::new(move |_: &mut Window, cx: &mut App| {
                     shared::remove_member(cx, &id, email.clone(), move |result, cx| {
@@ -182,7 +183,7 @@ pub(super) fn member_list(id: &str, window: &Window, cx: &App) -> AnyElement {
                                 SharedString::from(format!("copy:{email}")),
                                 link,
                             )
-                            .tooltip("Copy the invite link")
+                            .tooltip(tr!("Copy the invite link"))
                         }))
                         .child(
                             div()
@@ -191,7 +192,7 @@ pub(super) fn member_list(id: &str, window: &Window, cx: &App) -> AnyElement {
                                 .text_sm()
                                 .text_color(blue)
                                 .hover(|style| style.underline())
-                                .child("Cancel")
+                                .child(tr!("Cancel"))
                                 .on_click(move |_, window, cx| cancel(window, cx)),
                         )
                         .into_any_element(),
@@ -203,14 +204,14 @@ pub(super) fn member_list(id: &str, window: &Window, cx: &App) -> AnyElement {
                     MenuLook::Plain,
                     move |access, _, cx| {
                         shared::set_access(cx, &id, email.clone(), access, move |r, cx| {
-                            report(handle, r, "Access changed", cx);
+                            report(handle, r, tr!("Access changed"), cx);
                         });
                     },
                     Some((
                         if waiting {
-                            "Cancel the invitation"
+                            tr!("Cancel the invitation")
                         } else {
-                            "Remove from the project"
+                            tr!("Remove from the project")
                         },
                         remove,
                     )),
@@ -221,7 +222,7 @@ pub(super) fn member_list(id: &str, window: &Window, cx: &App) -> AnyElement {
             let text = if member.joined {
                 access_label(access)
             } else {
-                "Invited"
+                tr!("Invited")
             };
             Some(
                 div()
@@ -232,7 +233,7 @@ pub(super) fn member_list(id: &str, window: &Window, cx: &App) -> AnyElement {
             )
         };
         let subtitle = if member.owner {
-            Some("Owner".to_owned())
+            Some(tr!("Owner").to_owned())
         } else {
             subtitle(member, hosted, now)
         };
@@ -275,18 +276,18 @@ fn subtitle(member: &Member, hosted: bool, now: u64) -> Option<String> {
     if !member.joined {
         let days = member.expires.saturating_sub(now).div_ceil(DAY);
         return Some(match days {
-            0 => "Invitation expired".to_owned(),
-            1 => "Invited · 1 day left".to_owned(),
-            days => format!("Invited · {days} days left"),
+            0 => tr!("Invitation expired").to_owned(),
+            1 => tr!("Invited · 1 day left").to_owned(),
+            days => tr!("Invited · {days} days left"),
         });
     }
     if member.since == 0 {
         return None;
     }
     Some(match now.saturating_sub(member.since) / DAY {
-        0 => "Joined today".to_owned(),
-        1 => "Joined yesterday".to_owned(),
-        days => format!("Joined {days} days ago"),
+        0 => tr!("Joined today").to_owned(),
+        1 => tr!("Joined yesterday").to_owned(),
+        days => tr!("Joined {days} days ago"),
     })
 }
 
@@ -320,7 +321,7 @@ fn initial(
 fn report(handle: AnyWindowHandle, result: Result<(), String>, done: &'static str, cx: &mut App) {
     let notification = match result {
         Ok(()) => Notification::success(done),
-        Err(error) => Notification::error(format!("Couldn't change that: {error}")),
+        Err(error) => Notification::error(tr!("Couldn't change that: {error}")),
     };
     let _ = handle.update(cx, |_, window, cx| {
         window.push_notification(notification, cx);
@@ -353,7 +354,7 @@ fn take_addresses(invite: &mut Invite, text: &str, all: bool) -> String {
     }
     invite.problem = invalid
         .first()
-        .map(|word| format!("“{word}” isn't an email address."));
+        .map(|word| tr!("“{word}” isn't an email address."));
     match invalid.first() {
         // The wrong one stays to be fixed.
         Some(word) if !all || rest.is_empty() => format!("{word}{rest}"),
@@ -382,7 +383,7 @@ impl MainWindow {
             return;
         };
         let input = cx.new(|cx| {
-            InputState::new(window, cx).placeholder("Add people by email: ann@gmail.com")
+            InputState::new(window, cx).placeholder(tr!("Add people by email: ann@gmail.com"))
         });
         let invite: Rc<RefCell<Invite>> = Rc::default();
         let send: widgets::dialog::Submit = {
@@ -400,7 +401,7 @@ impl MainWindow {
                     (invite.chips.clone(), invite.access)
                 };
                 if emails.is_empty() {
-                    invite.borrow_mut().problem = Some("Enter an email address.".into());
+                    invite.borrow_mut().problem = Some(tr!("Enter an email address.").into());
                     window.refresh();
                     return;
                 }
@@ -408,9 +409,9 @@ impl MainWindow {
                 let handle = window.window_handle();
                 shared::invite(cx, &id, emails, access, move |result, cx| {
                     let notification = match result {
-                        Ok(1) => Notification::success("Invitation sent"),
-                        Ok(count) => Notification::success(format!("{count} invitations sent")),
-                        Err(error) => Notification::error(format!("Couldn't invite: {error}")),
+                        Ok(1) => Notification::success(tr!("Invitation sent")),
+                        Ok(count) => Notification::success(tr!("{count} invitations sent")),
+                        Err(error) => Notification::error(tr!("Couldn't invite: {error}")),
                     };
                     let _ = handle.update(cx, |_, window, cx| {
                         window.push_notification(notification, cx);
@@ -469,7 +470,7 @@ impl MainWindow {
                                 .quiet(cx)
                                 .xsmall()
                                 .icon(Icon::new(IconName::Close).xsmall())
-                                .accessibility_label(format!("Don't invite {email}"))
+                                .accessibility_label(tr!("Don't invite {email}"))
                                 .on_click(move |_, window, _| {
                                     invite.borrow_mut().chips.retain(|chip| chip != &email);
                                     window.refresh();
@@ -500,10 +501,10 @@ impl MainWindow {
             let hint = ACCESS
                 .iter()
                 .find(|(choice, _)| *choice == access)
-                .map_or("", |(_, hint)| *hint);
+                .map_or("", |(_, hint)| i18n::of(hint));
             let send = send.clone();
             dialog
-                .title(format!("Invite to “{name}”"))
+                .title(tr!("Invite to “{name}”"))
                 .w(px(480.))
                 .child(
                     v_flex()
@@ -520,7 +521,7 @@ impl MainWindow {
                                 .child(field)
                                 .child(div().flex_none().child(picker)),
                         )
-                        .child(div().text_xs().text_color(muted).child(format!(
+                        .child(div().text_xs().text_color(muted).child(tr!(
                             "{hint}. Google emails them a link that opens Pistachio."
                         )))
                         .children(
@@ -535,7 +536,7 @@ impl MainWindow {
                                 .border_color(border)
                                 .text_xs()
                                 .text_color(muted)
-                                .child("People with access"),
+                                .child(tr!("People with access")),
                         )
                         .child(member_list(&id, window, cx)),
                 )
@@ -546,16 +547,16 @@ impl MainWindow {
                         .gap_2()
                         .child(
                             Button::new("invite-cancel")
-                                .label("Cancel")
+                                .label(tr!("Cancel"))
                                 .on_click(|_, window, cx| window.close_dialog(cx)),
                         )
                         .child(
                             Button::new("invite-ok")
                                 .primary()
                                 .label(if count > 1 {
-                                    format!("Send {count} invites")
+                                    tr!("Send {count} invites")
                                 } else {
-                                    "Send invite".to_owned()
+                                    tr!("Send invite").to_owned()
                                 })
                                 .on_click(move |_, window, cx| send(window, cx)),
                         ),

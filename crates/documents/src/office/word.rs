@@ -1,5 +1,6 @@
 //! Word files.
 
+use i18n::mark;
 use std::collections::{BTreeMap, HashMap};
 
 use roxmltree::Node;
@@ -26,7 +27,7 @@ pub fn read(bytes: Vec<u8>) -> Result<String, String> {
     let notes = package.text("word/footnotes.xml")?;
     let ends = package.text("word/endnotes.xml")?;
     let xml = parse(&document)?;
-    let body = child(xml.root_element(), "body").ok_or("there is no text in it")?;
+    let body = child(xml.root_element(), "body").ok_or(mark!("there is no text in it"))?;
     let mut reader = Reader {
         out: Markdown::default(),
         links,

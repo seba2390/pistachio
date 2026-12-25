@@ -6,6 +6,7 @@
 //! Opening the picker checks again ([`check`]), unless a check is recent. Addresses are as pi
 //! sees them: for a session on an SSH host, its `models.json` and its network.
 
+use i18n::tr;
 use std::collections::{HashMap, HashSet};
 use std::time::{Duration, Instant};
 
@@ -38,9 +39,9 @@ impl Light {
 
     pub fn describe(self) -> &'static str {
         match self {
-            Self::Checking => "checking the connection",
-            Self::Answers => "connected",
-            Self::Silent => "not connected",
+            Self::Checking => tr!("checking the connection"),
+            Self::Answers => tr!("connected"),
+            Self::Silent => tr!("not connected"),
         }
     }
 }

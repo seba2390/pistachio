@@ -3,10 +3,12 @@
 
 use super::dictation::dictation_modifiers_held;
 use super::*;
+use i18n::tr;
 
 impl Composer {
     fn render_status(&self, cx: &mut Context<Self>) -> Option<impl IntoElement + use<>> {
-        // Deep search's status drives its toolbar button and the "Working…" line instead.
+        // Deep search's status drives its toolbar button and the "Working…" line instead, and
+        // that of MCP servers theirs.
         let statuses = self
             .session
             .read(cx)
@@ -17,6 +19,7 @@ impl Composer {
                     deepsearch::STATUS_KEY,
                     deepsearch::EFFORT_KEY,
                     deepsearch::PROGRESS_KEY,
+                    mcp_servers::STATUS_KEY,
                 ]
                 .contains(&key.as_str())
             })
@@ -52,15 +55,15 @@ impl Composer {
         // Typed but not handed to pi yet (it is starting, or busy with the last one); a local
         // model can take a while to load, so that is said.
         let waiting: SharedString = if session.starts_local_model() {
-            format!(
+            tr!(
                 "↳ Starting {} on this computer:",
                 session
                     .model()
-                    .map_or("the model", pi_rpc::protocol::Model::display_name)
+                    .map_or(tr!("the model"), pi_rpc::protocol::Model::display_name)
             )
             .into()
         } else {
-            "↳ Waiting to send:".into()
+            tr!("↳ Waiting to send:").into()
         };
         let pending_lines = pending
             .into_iter()
@@ -77,8 +80,8 @@ impl Composer {
                             .icon(IconName::Close)
                             .xsmall()
                             .ghost()
-                            .tooltip("Cancel (back to the message box)")
-                            .accessibility_label("Cancel waiting message")
+                            .tooltip(tr!("Cancel (back to the message box)"))
+                            .accessibility_label(tr!("Cancel waiting message"))
                             .on_click(cx.listener(move |this, _, _, cx| {
                                 this.session
                                     .update(cx, |session, cx| session.cancel_pending(index, cx));
@@ -88,12 +91,12 @@ impl Composer {
         let lines = queue
             .steering
             .iter()
-            .map(|text| ("Steering", text.clone()))
+            .map(|text| (tr!("Steering"), text.clone()))
             .chain(
                 queue
                     .follow_up
                     .iter()
-                    .map(|text| ("Follow-up", text.clone())),
+                    .map(|text| (tr!("Follow-up"), text.clone())),
             )
             .map(move |(kind, text)| {
                 h_flex()
@@ -120,7 +123,7 @@ impl Composer {
                         div()
                             .text_xs()
                             .text_color(muted)
-                            .child("alt+↑ to edit queued messages"),
+                            .child(tr!("alt+↑ to edit queued messages")),
                     )
                 }),
         )
@@ -218,7 +221,7 @@ impl Render for Composer {
                                         None => {
                                             let weak = cx.weak_entity();
                                             Textarea::new(&self.input)
-                                                .aria_label("Message")
+                                                .aria_label(tr!("Message"))
                                                 .appearance(false)
                                                 .on_paste(move |item, _, cx| {
                                                     weak.update(cx, |this, cx| this.paste(item, cx))
@@ -242,11 +245,13 @@ impl Render for Composer {
 pub(super) fn waiting_line(text: &str, images: usize) -> String {
     let prompt = prompt::split(text);
     let files = prompt.files.len();
-    let with: Vec<_> = [(files, "file(s)"), (images, "image(s)")]
-        .into_iter()
-        .filter(|(n, _)| *n > 0)
-        .map(|(n, what)| format!("{n} {what}"))
-        .collect();
+    let with: Vec<_> = [
+        (files > 0).then(|| tr!("{files} file(s)")),
+        (images > 0).then(|| tr!("{images} image(s)")),
+    ]
+    .into_iter()
+    .flatten()
+    .collect();
     match (prompt.text, with.join(", ")) {
         (text, with) if with.is_empty() => text.to_owned(),
         ("", with) => format!("[{with}]"),

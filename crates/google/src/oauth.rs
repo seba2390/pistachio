@@ -3,6 +3,7 @@
 //! moment, with a code Pistachio trades for tokens (with PKCE, so a code caught on the way is
 //! useless to anyone else).
 
+use i18n::tr;
 use std::io::{BufRead as _, BufReader, Write as _};
 use std::net::{TcpListener, TcpStream};
 use std::time::{Duration, Instant};
@@ -68,7 +69,7 @@ pub struct Cancelled;
 
 impl std::fmt::Display for Cancelled {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.write_str("sign-in was cancelled")
+        f.write_str(tr!("sign-in was cancelled"))
     }
 }
 
@@ -159,8 +160,11 @@ impl SignIn {
             }
             if Instant::now() >= deadline {
                 bail!(
-                    "Google didn't answer within {} minutes",
-                    timeout.as_secs() / 60
+                    "{}",
+                    tr!(
+                        "Google didn't answer within {} minutes",
+                        timeout.as_secs() / 60
+                    )
                 );
             }
             match self.listener.accept() {
@@ -199,8 +203,8 @@ impl SignIn {
             .any(|(key, value)| key == "state" && value == self.state)
         {
             let page = page(
-                "Not Pistachio's sign-in",
-                "This page isn't from Google's sign-in.",
+                tr!("Not Pistachio's sign-in"),
+                tr!("This page isn't from Google's sign-in."),
             );
             respond(&mut stream, "400 Bad Request", &page);
             return None;
@@ -225,22 +229,22 @@ impl SignIn {
         }
         let page = match &result {
             Ok(_) if !self.drive => page(
-                "Pistachio can send your invitations",
-                "You can close this tab and go back to Pistachio.",
+                tr!("Pistachio can send your invitations"),
+                tr!("You can close this tab and go back to Pistachio."),
             ),
             Ok(_) => page(
-                "You're signed in",
-                "You can close this tab and go back to Pistachio.",
+                tr!("You're signed in"),
+                tr!("You can close this tab and go back to Pistachio."),
             ),
             Err(error) if error.is::<Cancelled>() && !self.drive => page(
-                "Google Drive sends your invitations instead",
-                "You can close this tab and go back to Pistachio.",
+                tr!("Google Drive sends your invitations instead"),
+                tr!("You can close this tab and go back to Pistachio."),
             ),
             Err(error) if error.is::<Cancelled>() => page(
-                "Sign-in cancelled",
-                "You can close this tab and go back to Pistachio.",
+                tr!("Sign-in cancelled"),
+                tr!("You can close this tab and go back to Pistachio."),
             ),
-            Err(error) => page("Sign-in didn't work", &error.to_string()),
+            Err(error) => page(tr!("Sign-in didn't work"), &error.to_string()),
         };
         respond(&mut stream, "200 OK", &page);
         Some(result)
@@ -324,17 +328,20 @@ pub fn redirect_result(url: &url::Url, state: &str) -> anyhow::Result<String> {
             .map(|(_, value)| value.into_owned())
     };
     if get("state").as_deref() != Some(state) {
-        bail!("this answer isn't for Pistachio's sign-in; please try again");
+        bail!(
+            "{}",
+            tr!("this answer isn't for Pistachio's sign-in; please try again")
+        );
     }
     if let Some(error) = get("error") {
         if error == "access_denied" {
             return Err(Cancelled.into());
         }
-        bail!("Google said: {error}");
+        bail!("{}", tr!("Google said: {error}"));
     }
     get("code")
         .filter(|code| !code.is_empty())
-        .context("Google's answer had no code")
+        .context(tr!("Google's answer had no code"))
 }
 
 /// The request line's target (`/?code=...`), having read the whole head, so that closing the
@@ -364,9 +371,11 @@ fn respond(stream: &mut TcpStream, status: &str, body: &str) {
 fn ask_again_page(url: &str) -> String {
     let link = url.replace('&', "&amp;").replace('"', "&quot;");
     page_html(
-        "One more step",
-        "Pistachio shares projects through your Google Drive, so it needs Google Drive access. \
-         Allow it on Google's page, then come back to Pistachio.",
+        tr!("One more step"),
+        tr!(
+            "Pistachio shares projects through your Google Drive, so it needs Google Drive access. \
+         Allow it on Google's page, then come back to Pistachio."
+        ),
         &format!("<p><a class=\"button\" href=\"{link}\">Allow Google Drive access</a></p>"),
     )
 }

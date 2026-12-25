@@ -9,6 +9,8 @@
 //! are listed (it will load them). pi reads skills only when it starts, so every
 //! change asks the window to restart pi on the same session ([`SkillsEvent::Changed`]).
 
+use i18n::tr;
+
 pub mod builtin;
 mod look;
 mod render;
@@ -211,12 +213,12 @@ impl SkillsView {
             on_request: HashSet::new(),
             looked_at: Vec::new(),
             selection: Selection::None,
-            name: cx.new(|cx| InputState::new(window, cx).placeholder("e.g. release-notes")),
+            name: cx.new(|cx| InputState::new(window, cx).placeholder(tr!("e.g. release-notes"))),
             description: cx.new(|cx| {
-                InputState::new(window, cx).placeholder(
+                InputState::new(window, cx).placeholder(tr!(
                     "What it does and when to use it, e.g. \"Write release notes from git \
-                     history. Use when preparing a release.\"",
-                )
+                     history. Use when preparing a release.\""
+                ))
             }),
             instructions: cx.new(|cx| EditorState::new(window, cx).language("markdown")),
             new_scope: NewScope::Personal,
@@ -383,7 +385,7 @@ impl SkillsView {
             files: false,
             directories: true,
             multiple: false,
-            prompt: Some("Choose folder".into()),
+            prompt: Some(tr!("Choose folder").into()),
         });
         let task = cx.spawn(async move |this, cx| {
             if let Ok(Ok(Some(mut paths))) = paths.await
@@ -409,9 +411,10 @@ impl SkillsView {
             return;
         }
         let Some(place) = self.place.clone() else {
-            self.scan = Some(Err(
-                "Connect to the host first: pi's folders there are not known yet.".into(),
-            ));
+            self.scan = Some(Err(tr!(
+                "Connect to the host first: pi's folders there are not known yet."
+            )
+            .into()));
             return;
         };
         let cwd = self.cwd(cx);
@@ -622,7 +625,7 @@ impl SkillsView {
             return;
         }
         if self.is_changed(cx) {
-            self.detail_error = Some("Save or discard your changes first.".into());
+            self.detail_error = Some(tr!("Save or discard your changes first.").into());
             cx.notify();
             return;
         }
@@ -656,11 +659,11 @@ impl SkillsView {
                 .background_executor()
                 .spawn(async move {
                     if missing && let Err(error) = builtin::install(&dir) {
-                        return Err(format!("Could not write {path}: {error}"));
+                        return Err(tr!("Could not write {path}: {error}"));
                     }
                     place
                         .read(&path)
-                        .and_then(|text| text.ok_or_else(|| format!("{path} no longer exists.")))
+                        .and_then(|text| text.ok_or_else(|| tr!("{path} no longer exists.")))
                 })
                 .await;
             let _ = this.update(cx, |this, cx| {
@@ -744,8 +747,9 @@ impl SkillsView {
             return;
         }
         if body.trim() == TEMPLATE.trim() {
-            self.form_error =
-                Some("The instructions are still the template: write what pi should do.".into());
+            self.form_error = Some(
+                tr!("The instructions are still the template: write what pi should do.").into(),
+            );
             cx.notify();
             return;
         }
@@ -754,7 +758,7 @@ impl SkillsView {
             NewScope::Personal => (place.agent_path(&format!("skills/{name}/SKILL.md")), None),
             NewScope::Project => {
                 let Some(project) = self.chosen_project(cx) else {
-                    self.form_error = Some("Choose the folder first.".into());
+                    self.form_error = Some(tr!("Choose the folder first.").into());
                     cx.notify();
                     return;
                 };
@@ -769,7 +773,7 @@ impl SkillsView {
                 if Some(&project) != self.session_project(cx).as_ref() =>
             {
                 Some(
-                    format!(
+                    tr!(
                         "Created. pi loads it in sessions in {}.",
                         self.describe(&project, cx)
                     )
@@ -783,7 +787,7 @@ impl SkillsView {
         self.run(
             move |place| {
                 if place.read(&path)?.is_some() {
-                    return Err(format!("A skill named {name} already exists there."));
+                    return Err(tr!("A skill named {name} already exists there."));
                 }
                 place.write(&path, &text, false)?;
                 if let Some(folder) = trust_folder {
@@ -813,7 +817,7 @@ impl SkillsView {
             return;
         }
         self.detail_error = None;
-        self.notice = Some("Saved. pi restarts to load the change.".into());
+        self.notice = Some(tr!("Saved. pi restarts to load the change.").into());
         self.writing = Some(text.clone());
         self.run(
             move |place| place.write(&path, &text, false).map(|()| None),

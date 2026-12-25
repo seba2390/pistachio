@@ -5,6 +5,7 @@
 //! the time limit, and opened windows); whatever cannot be read is left out, never guessed as
 //! more.
 
+use i18n::tr;
 use std::ffi::OsStr;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
@@ -97,13 +98,13 @@ pub enum Fact {
 impl Fact {
     pub fn label(self) -> &'static str {
         match self {
-            Self::Chip => "Processor",
-            Self::Memory => "Memory",
-            Self::Graphics => "Graphics",
-            Self::ForModels => "For models",
-            Self::Disk => "Disk",
-            Self::System => "System",
-            Self::Tools => "Build tools",
+            Self::Chip => tr!("Processor"),
+            Self::Memory => tr!("Memory"),
+            Self::Graphics => tr!("Graphics"),
+            Self::ForModels => tr!("For models"),
+            Self::Disk => tr!("Disk"),
+            Self::System => tr!("System"),
+            Self::Tools => tr!("Build tools"),
         }
     }
 }
@@ -216,17 +217,13 @@ impl Hardware {
             None => vec![self.cpu.clone()],
         };
         let memory = if self.apple.is_some() {
-            "unified memory"
+            tr!("unified memory")
         } else {
             "memory"
         };
-        parts.push(format!("{:.0} GB {memory}", self.ram as f64 / MEMORY_GB));
+        parts.push(tr!("{:.0} GB {memory}", self.ram as f64 / MEMORY_GB));
         if let Some(gpu) = &self.gpu {
-            parts.push(format!(
-                "{} ({:.0} GB)",
-                gpu.name,
-                gpu.vram as f64 / MEMORY_GB
-            ));
+            parts.push(tr!("{} ({:.0} GB)", gpu.name, gpu.vram as f64 / MEMORY_GB));
         }
         let os = match self.os {
             Os::Macos => "macOS",
@@ -247,31 +244,31 @@ impl Hardware {
         let memory_gb = |bytes: u64| format!("{:.0} GB", bytes as f64 / MEMORY_GB);
         let chip = match self.apple {
             Some(chip) => chip.label(),
-            None if self.cpu.is_empty() => "Unknown".to_owned(),
+            None if self.cpu.is_empty() => tr!("Unknown").to_owned(),
             None => self.cpu.clone(),
         };
         let memory = if self.apple.is_some() {
-            format!("{} unified memory", memory_gb(self.ram))
+            tr!("{} unified memory", memory_gb(self.ram))
         } else {
             memory_gb(self.ram)
         };
         let graphics = match (self.apple, &self.gpu) {
-            (Some(chip), _) if self.os == Os::Macos => format!(
+            (Some(chip), _) if self.os == Os::Macos => tr!(
                 "{} GPU with Metal · ~{:.0} GB/s",
                 chip.label(),
                 apple_bandwidth(chip)
             ),
-            (_, Some(gpu)) => format!(
+            (_, Some(gpu)) => tr!(
                 "{} · {} · ~{:.0} GB/s",
                 gpu.name,
                 memory_gb(gpu.vram),
                 gpu_bandwidth(gpu)
             ),
-            _ => "None that models can use: they run on the processor".to_owned(),
+            _ => tr!("None that models can use: they run on the processor").to_owned(),
         };
         let for_models = self.platforms().first().map_or_else(
-            || "Unknown".to_owned(),
-            |(_, accel)| format!("Up to about {} for a model", gb(self.budget(*accel))),
+            || tr!("Unknown").to_owned(),
+            |(_, accel)| tr!("Up to about {} for a model", gb(self.budget(*accel))),
         );
         let os = match self.os {
             Os::Macos => "macOS",
@@ -284,7 +281,7 @@ impl Hardware {
         };
         let arch = if self.arm64 { "arm64" } else { "x86-64" };
         let tools = if self.tools.is_empty() {
-            "None found".to_owned()
+            tr!("None found").to_owned()
         } else {
             self.tools.join(", ")
         };
@@ -295,8 +292,10 @@ impl Hardware {
             (Fact::ForModels, for_models),
             (
                 Fact::Disk,
-                self.free_disk
-                    .map_or_else(|| "Unknown".to_owned(), |free| format!("{} free", gb(free))),
+                self.free_disk.map_or_else(
+                    || tr!("Unknown").to_owned(),
+                    |free| tr!("{} free", gb(free)),
+                ),
             ),
             (Fact::System, format!("{os} · {arch}")),
             (Fact::Tools, tools),

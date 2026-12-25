@@ -2,6 +2,7 @@
 //! user changed, and how each tool is offered to the model.
 
 use super::*;
+use i18n::tr;
 
 /// How long pi may take to start and report.
 const TIMEOUT: Duration = Duration::from_secs(30);
@@ -283,14 +284,14 @@ async fn probe(
 ) -> Result<(Vec<Tool>, String), String> {
     let dir = &config.tools_dir;
     let probe = pi_config::tools::install_probe(dir)
-        .map_err(|error| format!("Could not write {}: {error}", dir.display()))?;
+        .map_err(|error| tr!("Could not write {}: {error}", dir.display()))?;
     let mut options = crate::pi::session::probe_options(config, mode);
     switches.apply(mode, &mut options);
     options
         .extra_args
         .extend(["--extension".into(), probe.into()]);
-    let (process, events) = pi_rpc::PiProcess::spawn(&options)
-        .map_err(|error| format!("Could not start pi: {error}"))?;
+    let (process, events) =
+        pi_rpc::PiProcess::spawn(&options).map_err(|error| tr!("Could not start pi: {error}"))?;
     // Dropping the process stops pi: when it answered, or when it took too long.
     let process = Arc::new(Mutex::new(Some(process)));
     let timed_out = Arc::new(AtomicBool::new(false));
@@ -319,12 +320,12 @@ async fn probe(
                 {
                     break parse(&text)
                         .map(|tools| (tools, text))
-                        .ok_or_else(|| "pi's answer could not be read.".to_owned());
+                        .ok_or_else(|| tr!("pi's answer could not be read.").to_owned());
                 }
             }
             Ok(ClientEvent::Disconnected) | Err(_) => {
                 if timed_out.load(Ordering::Relaxed) {
-                    break Err("pi did not answer in time.".to_owned());
+                    break Err(tr!("pi did not answer in time.").to_owned());
                 }
                 let tail = process
                     .lock()
@@ -334,7 +335,7 @@ async fn probe(
                 let detail = tail
                     .last()
                     .map_or_else(String::new, |line| format!(": {line}"));
-                break Err(format!("pi stopped before it answered{detail}"));
+                break Err(tr!("pi stopped before it answered{detail}"));
             }
             Ok(_) => {}
         }
@@ -495,29 +496,37 @@ pub(super) fn mode_id(mode: Mode) -> &'static str {
 /// model.
 pub(super) fn summary(tool: &Tool) -> String {
     let known = match tool.name.as_str() {
-        "read" => "Reads a file, or looks at an image, in the folder.",
-        "bash" => "Runs a shell command in the folder.",
-        "edit" => "Changes part of a file by replacing exact text.",
-        "write" => "Creates a file, or replaces all of its content.",
-        "grep" => "Searches the contents of files, faster and tidier than grep in bash.",
-        "find" => "Finds files by name pattern.",
-        "ls" => "Lists a folder's contents.",
+        "read" => tr!("Reads a file, or looks at an image, in the folder."),
+        "bash" => tr!("Runs a shell command in the folder."),
+        "edit" => tr!("Changes part of a file by replacing exact text."),
+        "write" => tr!("Creates a file, or replaces all of its content."),
+        "grep" => tr!("Searches the contents of files, faster and tidier than grep in bash."),
+        "find" => tr!("Finds files by name pattern."),
+        "ls" => tr!("Lists a folder's contents."),
         "codemode" => {
-            "Writes a short script that calls several tools at once and keeps only what matters."
+            tr!(
+                "Writes a short script that calls several tools at once and keeps only what matters."
+            )
         }
         sandbox::help::TOOL => {
-            "Asks you to do a step the sandbox blocks (it runs nothing) and tells the model your answer."
+            tr!(
+                "Asks you to do a step the sandbox blocks (it runs nothing) and tells the model your answer."
+            )
         }
         sandbox::monitor::TOOL => {
-            "Watches a command in the background (CI, builds, servers) and wakes the model when its output needs it."
+            tr!(
+                "Watches a command in the background (CI, builds, servers) and wakes the model when its output needs it."
+            )
         }
         image_gen::TOOL => {
-            "Makes a picture on this computer with the model from Settings → Image generation."
+            tr!("Makes a picture on this computer with the model from Settings → Image generation.")
         }
-        "powershell" => "Runs a PowerShell command.",
-        "web_search" => "Searches the web: titles, links and short snippets.",
-        "web_fetch" => "Reads a web page or PDF as text.",
-        "python" => "Runs short Python programs in a sealed sandbox: maths, text, dates, checks.",
+        "powershell" => tr!("Runs a PowerShell command."),
+        "web_search" => tr!("Searches the web: titles, links and short snippets."),
+        "web_fetch" => tr!("Reads a web page or PDF as text."),
+        "python" => {
+            tr!("Runs short Python programs in a sealed sandbox: maths, text, dates, checks.")
+        }
         _ => "",
     };
     if !known.is_empty() {
@@ -540,7 +549,7 @@ pub(super) fn list(names: &[&str]) -> String {
     match names {
         [] => String::new(),
         [one] => (*one).to_owned(),
-        [rest @ .., last] => format!("{} and {last}", rest.join(", ")),
+        [rest @ .., last] => tr!("{} and {last}", rest.join(", ")),
     }
 }
 

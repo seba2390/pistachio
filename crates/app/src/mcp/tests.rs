@@ -1,0 +1,216 @@
+//! The store and its windows, against a folder of their own and no pi.
+
+use std::path::Path;
+
+use gpui_kit::{Entity, TestAppContext, VisualTestContext};
+use mcp_servers::file::Edited;
+use mcp_servers::{Known, State, Tool};
+use pretty_assertions::assert_eq;
+use shell_env::ChildEnv;
+use widgets::dialog::testing::{click, draw, is_open, press, window};
+
+use super::{Mcp, Settings, Status, dialogs, mcp};
+use crate::app::config::AppConfig;
+
+fn start(cx: &mut TestAppContext) -> (tempfile::TempDir, Entity<Mcp>) {
+    let dir = tempfile::tempdir().unwrap();
+    let mut config = AppConfig::for_tests("/nonexistent/pi".into());
+    config.mcp_dir = dir.path().to_owned();
+    // The programs of this computer: only Node.js.
+    let bin = dir.path().join("bin");
+    std::fs::create_dir(&bin).unwrap();
+    let node = if cfg!(windows) { "node.exe" } else { "node" };
+    std::fs::write(bin.join(node), "").unwrap();
+    config.child_env = ChildEnv::resolve(move || vec![("PATH".into(), bin.into())]);
+    // They are there from the start.
+    config.child_env.vars();
+    let mcp = cx.update(|cx| {
+        cx.set_global(config);
+        mcp(cx)
+    });
+    (dir, mcp)
+}
+
+fn file(dir: &tempfile::TempDir) -> serde_json::Value {
+    let text = std::fs::read_to_string(dir.path().join("agent/mcp.json")).unwrap_or_default();
+    serde_json::from_str::<serde_json::Value>(&text).unwrap_or_default()["mcpServers"].take()
+}
+
+fn connected(mcp: &mut Mcp, id: &str) {
+    let tools = [("search_pages", true), ("delete_page", false)]
+        .map(|(name, reads)| Tool {
+            name: name.into(),
+            reads,
+        })
+        .to_vec();
+    mcp.asking.clear();
+    mcp.known.insert(
+        id.into(),
+        Known {
+            state: State::Connected,
+            tools,
+            error: None,
+        },
+    );
+}
+
+#[gpui_kit::test]
+fn a_built_in_server_is_written_once_it_is_used(cx: &mut TestAppContext) {
+    let (dir, mcp) = start(cx);
+    mcp.update(cx, |mcp, cx| {
+        let server = mcp.server("context7").unwrap().clone();
+        assert_eq!(mcp.status(&server), Status::Off);
+        assert_eq!(file(&dir), serde_json::Value::Null);
+
+        // For chats only: pi leaves it alone elsewhere.
+        mcp.set_chat("context7", true, cx).unwrap();
+        assert_eq!(file(&dir)["context7"]["enabled"], false);
+        let server = mcp.server("context7").unwrap().clone();
+        assert_eq!(server.used_in(), Some("Chat only"));
+        assert_eq!(mcp.status(&server), Status::Connecting);
+
+        mcp.set_code("context7", true, cx).unwrap();
+        assert_eq!(file(&dir)["context7"].get("enabled"), None);
+        connected(mcp, "context7");
+        let server = mcp.server("context7").unwrap().clone();
+        assert_eq!(server.used_in(), Some("Chat and Code"));
+        assert_eq!(mcp.status(&server), Status::Connected);
+
+        // Off in one folder.
+        let (here, there) = (Path::new("/here"), Path::new("/there"));
+        mcp.set_in_folder(here, "context7", false, cx).unwrap();
+        assert!(!mcp.on_in(here, &server) && mcp.on_in(there, &server));
+    });
+}
+
+#[gpui_kit::test]
+fn adding_editing_and_removing(cx: &mut TestAppContext) {
+    let (dir, mcp) = start(cx);
+    mcp.update(cx, |mcp, cx| {
+        assert!(mcp.add("", cx).is_err());
+        assert_eq!(mcp.add("mcp.notion.com/mcp", cx).unwrap(), ["notion"]);
+        assert_eq!(mcp.add("uvx blender-mcp", cx).unwrap(), ["blender"]);
+        let used = |mcp: &Mcp, id: &str| mcp.server(id).unwrap().used_in();
+        assert_eq!(used(mcp, "notion"), Some("Chat and Code"));
+        assert_eq!(used(mcp, "blender"), Some("Code only"));
+
+        let mut edited = Edited::of(
+            "notion",
+            mcp.server("notion").unwrap().config.as_ref().unwrap(),
+        );
+        edited.name = "work".into();
+        mcp.edit("notion", &edited, cx).unwrap();
+        assert_eq!(used(mcp, "work"), Some("Chat and Code"));
+        assert!(mcp.server("notion").is_none());
+
+        mcp.remove("work", cx).unwrap();
+        mcp.remove("sculta", cx).unwrap();
+        assert!(mcp.server("work").is_none() && mcp.server("sculta").is_none());
+        assert!(file(&dir).get("work").is_none() && file(&dir).get("blender").is_some());
+        // Settings opened anew: it stays out of the list.
+        assert!(!Settings::load(dir.path()).chat("work"));
+        assert!(Settings::load(dir.path()).hidden("sculta"));
+    });
+}
+
+#[gpui_kit::test]
+fn a_broken_file_is_never_replaced(cx: &mut TestAppContext) {
+    let (dir, mcp) = start(cx);
+    let path = dir.path().join("agent/mcp.json");
+    std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+    std::fs::write(&path, "{ oops").unwrap();
+    mcp.update(cx, |mcp, cx| {
+        mcp.reload(cx);
+        assert!(mcp.file_error().unwrap().contains("mcp.json has a problem"));
+        assert!(mcp.add("mcp.notion.com/mcp", cx).is_err());
+        assert!(mcp.set_code("context7", true, cx).is_err());
+    });
+    assert_eq!(std::fs::read_to_string(&path).unwrap(), "{ oops");
+}
+
+#[gpui_kit::test]
+fn without_pi_a_server_says_why(cx: &mut TestAppContext) {
+    let (_dir, mcp) = start(cx);
+    mcp.update(cx, |mcp, cx| mcp.set_code("context7", true, cx).unwrap());
+    cx.run_until_parked();
+    mcp.read_with(cx, |mcp, _| {
+        let server = mcp.server("context7").unwrap();
+        let Status::Failed(error) = mcp.status(server) else {
+            panic!("{:?}", mcp.status(server));
+        };
+        assert!(error.contains("Could not start pi"), "{error}");
+    });
+}
+
+fn open(cx: &mut VisualTestContext, id: &'static str) {
+    cx.update(|window, cx| dialogs::open_server(id, window, cx));
+    draw(cx);
+}
+
+#[gpui_kit::test]
+fn the_window_of_a_server(cx: &mut TestAppContext) {
+    let (_dir, mcp) = start(cx);
+    mcp.update(cx, |mcp, cx| {
+        mcp.set_code("context7", true, cx).unwrap();
+        connected(mcp, "context7");
+    });
+    let cx = window(cx);
+    open(cx, "context7");
+    assert!(is_open(cx));
+    click("mcp-chat", cx);
+    click("mcp-ask", cx);
+    let tools = cx.debug_bounds("mcp-tools").unwrap().center();
+    let height = |cx: &mut VisualTestContext| cx.debug_bounds("mcp-edit").unwrap().origin.y;
+    let folded = height(cx);
+    cx.simulate_click(tools, gpui_kit::Modifiers::none());
+    draw(cx);
+    assert!(height(cx) > folded);
+    mcp.read_with(cx, |mcp, _| {
+        let server = mcp.server("context7").unwrap();
+        assert!(server.chat && server.code && !server.ask);
+    });
+    // Its fields, saved with Enter.
+    click("mcp-edit", cx);
+    click("mcp-save", cx);
+    assert!(is_open(cx));
+    // A program has no switch for chats.
+    cx.update(|window, cx| {
+        use gpui_kit::component::WindowExt as _;
+        window.close_dialog(cx);
+    });
+    open(cx, "sculta");
+    assert!(cx.debug_bounds("mcp-chat").is_none());
+}
+
+#[gpui_kit::test]
+fn adding_from_the_window(cx: &mut TestAppContext) {
+    let (_dir, mcp) = start(cx);
+    let cx = window(cx);
+    cx.update(dialogs::open_add);
+    draw(cx);
+    // Nothing pasted yet: it says so and stays.
+    press("enter", cx);
+    assert!(is_open(cx));
+    cx.simulate_input("mcp.linear.app/mcp");
+    press("enter", cx);
+    mcp.read_with(cx, |mcp, _| assert!(mcp.server("linear").is_some()));
+}
+
+#[gpui_kit::test]
+fn a_removed_sculta_can_be_downloaded_again(cx: &mut TestAppContext) {
+    let (dir, mcp) = start(cx);
+    let script = dir.path().join("sculta/app/bin/sculta-mcp.mjs");
+    std::fs::create_dir_all(script.parent().unwrap()).unwrap();
+    std::fs::write(&script, "").unwrap();
+    mcp.update(cx, |mcp, cx| {
+        mcp.reload(cx);
+        mcp.set_code("sculta", true, cx).unwrap();
+        assert_eq!(file(&dir)["sculta"]["command"], "node");
+
+        mcp.remove("sculta", cx).unwrap();
+        assert!(!dir.path().join("sculta").exists());
+        assert!(file(&dir).get("sculta").is_none());
+        let server = mcp.server("sculta").expect("it stays in the list");
+        assert!(server.off() && !mcp.has_downloaded_sculta());
+    });
+}

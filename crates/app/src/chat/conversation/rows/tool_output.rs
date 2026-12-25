@@ -2,6 +2,7 @@
 //! the colors of the file's language.
 
 use super::*;
+use i18n::tr;
 
 /// First lines of `output` plus a "+N lines" note.
 pub(super) fn preview(output: &str) -> String {
@@ -13,7 +14,7 @@ pub(super) fn preview(output: &str) -> String {
         .collect::<Vec<_>>()
         .join("\n");
     if lines.len() > PREVIEW_LINES {
-        format!(
+        tr!(
             "{shown}\n… +{} lines (ctrl+o to expand)",
             lines.len() - PREVIEW_LINES
         )
@@ -77,8 +78,12 @@ pub(super) fn file_styles(
     )
 }
 
-pub(super) fn plural(count: usize, noun: &str) -> String {
-    format!("{count} {noun}{}", if count == 1 { "" } else { "s" })
+pub(super) fn steps(count: usize) -> String {
+    if count == 1 {
+        tr!("1 step").to_owned()
+    } else {
+        tr!("{count} steps")
+    }
 }
 
 /// Tool or shell output in a scrolling box, with syntax colors for a file that was read
@@ -98,7 +103,11 @@ pub(super) fn output_box(
     let highlights = code_highlight::overlay(&syntax, &find);
     let mut text = shown.into_owned();
     if total > MAX_OUTPUT_LINES {
-        let _ = write!(text, "\n… {} more lines", total - MAX_OUTPUT_LINES);
+        let _ = write!(
+            text,
+            "\n{}",
+            tr!("… {} more lines", total - MAX_OUTPUT_LINES)
+        );
     }
     // With the current find match inside, the box shows everything so the match is visible.
     let full = cx.chat.find_current_in(key);

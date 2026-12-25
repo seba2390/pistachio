@@ -28,8 +28,9 @@ pub(crate) fn probe_options(config: &AppConfig, mode: Mode) -> SpawnOptions {
 
 /// How to launch pi for a session in `cwd`. Chat sessions get only the web tools
 /// (`--tools web_search,web_fetch`, which the extension keeps off until the chat turns web
-/// search on) and `python` (Monty: no files or network), no MCP, and no built-in tools: a chat
-/// can never read or change files. An explicit `--tools` list wins over the tool set pi recorded
+/// search on), `python` (Monty: no files or network) and the tools of the MCP servers turned on in
+/// it (online ones only, see [`mcp_args`]), and no built-in tools: a chat can never read or change
+/// files. An explicit `--tools` list wins over the tool set pi recorded
 /// in the session, also for chats started with `--no-tools` before web search existed. If the
 /// extension cannot be written, chats fall back to `--no-tools`.
 ///
@@ -57,6 +58,11 @@ pub(super) fn spawn_options(
             pi_config::tools::TEXTS_ENV.into(),
             config.tools_dir.join(pi_config::tools::TEXTS_FILE).into(),
         ));
+        // What the sandbox's gate asks is for the user.
+        options.env.push((
+            sandbox::cli::LANGUAGE_ENV.into(),
+            i18n::current().id().into(),
+        ));
         if mode == Mode::Chat {
             chat_args(config, &mut options);
         } else {
@@ -65,6 +71,7 @@ pub(super) fn spawn_options(
             sandbox_args(config, &mut options);
         }
         image_args(config, mode, &mut options);
+        mcp_args(config, mode, cwd, &mut options);
         return (options, mode);
     };
     let argv: Vec<String> = std::iter::once(host.pi_command().to_owned())
@@ -265,6 +272,29 @@ pub(super) fn image_args(config: &AppConfig, mode: Mode, options: &mut SpawnOpti
     }
 }
 
+/// The extension that connects MCP servers where they are used and asks before a tool changes
+/// something ([`mcp_servers::EXTENSION_SOURCE`]). It takes the place of pi's own MCP support, which
+/// connects all of them everywhere and doesn't ask.
+pub(super) fn mcp_args(config: &AppConfig, mode: Mode, cwd: &Path, options: &mut SpawnOptions) {
+    match mcp_servers::install_extension(&config.mcp_dir) {
+        Ok(extension) => {
+            options
+                .extra_args
+                .extend(["--extension".into(), extension.into()]);
+            let mode = if mode == Mode::Chat { "chat" } else { "code" };
+            options.env.extend([
+                (mcp_servers::DIR_ENV.into(), config.mcp_dir.clone().into()),
+                (mcp_servers::MODE_ENV.into(), mode.into()),
+                (mcp_servers::FOLDER_ENV.into(), cwd.into()),
+            ]);
+        }
+        Err(error) => log::warn!(
+            "MCP servers are not connected: could not write their extension to {}: {error}",
+            config.mcp_dir.display()
+        ),
+    }
+}
+
 /// Where the helper finds the settings of document parsing.
 pub(super) fn document_dir_env(config: &AppConfig, options: &mut SpawnOptions) {
     options.env.push((
@@ -312,6 +342,8 @@ pub(super) fn chat_args(config: &AppConfig, options: &mut SpawnOptions) {
         .chain(python.is_some().then_some(python_tool::TOOL_NAME))
         // Offered only while its switch is on (its extension decides).
         .chain([image_gen::TOOL])
+        // Those of the servers turned on in the chat (the same goes for them).
+        .chain(["mcp__*"])
         .collect::<Vec<_>>()
         .join(",");
     options.extra_args.extend([

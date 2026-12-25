@@ -2,6 +2,8 @@
 //! the host manager, the saved connections in Settings and ssh's password / passphrase prompts.
 //! The connection logic itself lives in [`crate::hosts`] and the `remote` crate.
 
+use i18n::tr;
+
 mod add_host;
 mod connect;
 mod edit_host;
@@ -66,27 +68,27 @@ pub fn failure_notice(
         .small()
         .outline()
         .icon(widgets::AppIcon::RotateCcw)
-        .label("Connect again")
+        .label(tr!("Connect again"))
         .on_click(move |_, window, cx| retry(window, cx));
     if let Some(detail) = remote::local_network_detail(message) {
-        return widgets::Notice::warning("macOS may be blocking the local network")
+        return widgets::Notice::warning(tr!("macOS may be blocking the local network"))
             .icon(widgets::AppIcon::WifiOff)
-            .body(format!(
+            .body(tr!(
                 "Pistachio couldn't reach {label} ({detail}). If it is on, allow Pistachio to \
                  find devices on your local network, then connect again."
             ))
             .path([
-                "System Settings",
-                "Privacy & Security",
-                "Local Network",
-                "Pistachio on",
+                tr!("System Settings"),
+                tr!("Privacy & Security"),
+                tr!("Local Network"),
+                tr!("Pistachio on"),
             ])
             .action(
                 Button::new(SharedString::from(format!("{id}-settings")))
                     .small()
                     .outline()
                     .icon(widgets::AppIcon::ExternalLink)
-                    .label("Open Local Network settings")
+                    .label(tr!("Open Local Network settings"))
                     .on_click(|_, _, cx| cx.open_url(LOCAL_NETWORK_SETTINGS)),
             )
             .action(again);
@@ -99,9 +101,7 @@ pub fn failure_notice(
                 detail.to_owned(),
             )
         }
-        None => {
-            widgets::Notice::error(format!("Couldn't connect to {label}")).body(message.to_owned())
-        }
+        None => widgets::Notice::error(tr!("Couldn't connect to {label}")).body(message.to_owned()),
     };
     notice.action(again).center_actions()
 }
@@ -112,38 +112,48 @@ fn unreachable_words(label: &str, why: &remote::Unreachable) -> (String, String)
     let name = |host: &Option<String>| host.clone().unwrap_or_else(|| label.to_owned());
     match why {
         Why::NotFound { host } => (
-            format!("Can't find {}", name(host)),
-            "Your Mac can't look up this address. If the device is on a VPN or another \
+            tr!("Can't find {}", name(host)),
+            tr!(
+                "Your Mac can't look up this address. If the device is on a VPN or another \
              network, connect to it first."
-                .into(),
+            )
+            .into(),
         ),
         Why::NoAnswer { host } => (
-            format!("{} didn't answer", name(host)),
-            "It may be off, asleep, or on another network. Check that it's on, and that you're \
+            tr!("{} didn't answer", name(host)),
+            tr!(
+                "It may be off, asleep, or on another network. Check that it's on, and that you're \
              on its network or VPN."
-                .into(),
+            )
+            .into(),
         ),
         Why::Refused { host } => (
-            format!("SSH isn't open on {}", name(host)),
-            "The device answered, but nothing on it takes SSH connections. Check that SSH \
+            tr!("SSH isn't open on {}", name(host)),
+            tr!(
+                "The device answered, but nothing on it takes SSH connections. Check that SSH \
              (Remote Login on a Mac) is turned on."
-                .into(),
+            )
+            .into(),
         ),
         Why::NoRoute { host } => (
-            format!("No way to reach {}", name(host)),
-            "Your Mac has no network path to it. Check your connection, or connect to its \
+            tr!("No way to reach {}", name(host)),
+            tr!(
+                "Your Mac has no network path to it. Check your connection, or connect to its \
              network or VPN first."
-                .into(),
+            )
+            .into(),
         ),
         Why::Closed { host } => (
-            format!("{} closed the connection", name(host)),
-            "It hung up before SSH could start. It may be busy or turning connections away; \
+            tr!("{} closed the connection", name(host)),
+            tr!(
+                "It hung up before SSH could start. It may be busy or turning connections away; \
              try again in a moment."
-                .into(),
+            )
+            .into(),
         ),
         Why::Other => (
-            format!("Couldn't connect to {label}"),
-            "Pistachio couldn't reach it.".into(),
+            tr!("Couldn't connect to {label}"),
+            tr!("Pistachio couldn't reach it.").into(),
         ),
     }
 }
@@ -151,14 +161,14 @@ fn unreachable_words(label: &str, why: &remote::Unreachable) -> (String, String)
 /// A one-line explanation of a status, for tooltips.
 pub fn status_text(status: &HostStatus) -> SharedString {
     match status {
-        HostStatus::Idle => "Not connected".into(),
-        HostStatus::Connecting => "Connecting…".into(),
-        HostStatus::Connected => "Connected".into(),
-        HostStatus::NeedsTrust { .. } => "Unknown host key: confirm it to connect".into(),
-        HostStatus::Installing { step } => format!("Setting up pi: {step}…").into(),
-        HostStatus::KeyChanged => "The host key has changed: check it to connect".into(),
+        HostStatus::Idle => tr!("Not connected").into(),
+        HostStatus::Connecting => tr!("Connecting…").into(),
+        HostStatus::Connected => tr!("Connected").into(),
+        HostStatus::NeedsTrust { .. } => tr!("Unknown host key: confirm it to connect").into(),
+        HostStatus::Installing { step } => tr!("Setting up pi: {step}…").into(),
+        HostStatus::KeyChanged => tr!("The host key has changed: check it to connect").into(),
         HostStatus::MissingPi { error: None } => {
-            "Connected; pi will be installed when you use it".into()
+            tr!("Connected; pi will be installed when you use it").into()
         }
         HostStatus::MissingPi { error: Some(error) } => error.clone(),
         HostStatus::Failed(message) => message.clone(),

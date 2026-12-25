@@ -1,6 +1,7 @@
 //! ssh's questions (passwords, key passphrases, one-time codes) as an in-app dialog. The
 //! answer goes straight back to ssh through the askpass socket; it is never stored.
 
+use i18n::tr;
 use std::cell::RefCell;
 use std::rc::Rc;
 
@@ -43,9 +44,9 @@ pub fn open_prompt(prompt: Prompt, window: &mut Window, cx: &mut App) {
                     .gap_2()
                     .child(div().text_sm().child(text.clone()))
                     .child(Input::new(&input))
-                    .child(div().text_xs().text_color(muted).child(
-                        "Sent only to ssh for this connection; Pistachio does not store it.",
-                    )),
+                    .child(div().text_xs().text_color(muted).child(tr!(
+                        "Sent only to ssh for this connection; Pistachio does not store it."
+                    ))),
             )
             .on_close(move |_, _, _| closed(None))
             .footer(
@@ -53,7 +54,7 @@ pub fn open_prompt(prompt: Prompt, window: &mut Window, cx: &mut App) {
                     .w_full()
                     .justify_end()
                     .gap_2()
-                    .child(Button::new("prompt-cancel").label("Cancel").on_click(
+                    .child(Button::new("prompt-cancel").label(tr!("Cancel")).on_click(
                         move |_, window, cx| {
                             cancel(None);
                             window.close_dialog(cx);
@@ -62,7 +63,7 @@ pub fn open_prompt(prompt: Prompt, window: &mut Window, cx: &mut App) {
                     .child(
                         Button::new("prompt-ok")
                             .primary()
-                            .label("Continue")
+                            .label(tr!("Continue"))
                             .on_click(move |_, window, cx| submit(window, cx)),
                     ),
             )

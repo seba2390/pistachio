@@ -5,6 +5,7 @@
 //! `setWidget` ([`KEY`]) whose one line is [`MARK`] and a [`State`] as JSON, and stops one when
 //! the app runs [`stop_command`].
 
+use i18n::tr;
 use serde::Deserialize;
 
 /// The tool's name, and the name of the command that stops a watcher.
@@ -98,22 +99,22 @@ impl Watcher {
         Some(match self.status {
             Status::Running => return None,
             Status::Exited => match self.code {
-                Some(0) => "Finished".to_owned(),
-                Some(code) => format!("Exited with code {code}"),
-                None => "Ended by a signal".to_owned(),
+                Some(0) => tr!("Finished").to_owned(),
+                Some(code) => tr!("Exited with code {code}"),
+                None => tr!("Ended by a signal").to_owned(),
             },
-            Status::Stopped => "Stopped".to_owned(),
-            Status::TimedOut => "Reached its time limit".to_owned(),
-            Status::Failed => "Couldn't run".to_owned(),
-            Status::Unknown => "Ended".to_owned(),
+            Status::Stopped => tr!("Stopped").to_owned(),
+            Status::TimedOut => tr!("Reached its time limit").to_owned(),
+            Status::Failed => tr!("Couldn't run").to_owned(),
+            Status::Unknown => tr!("Ended").to_owned(),
         })
     }
 
     /// When it wakes the model, in a few words.
     pub fn wakes_when(&self) -> String {
         match &self.wake_on {
-            Some(pattern) => format!("Wakes on /{pattern}/ or when it ends"),
-            None => "Wakes when it ends".to_owned(),
+            Some(pattern) => tr!("Wakes on /{pattern}/ or when it ends"),
+            None => tr!("Wakes when it ends").to_owned(),
         }
     }
 }

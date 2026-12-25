@@ -1,6 +1,8 @@
 //! Rendering of transcript rows: user prompts, assistant blocks (thinking, text,
 //! tool calls), notices, and per-turn "Worked for" summaries.
 
+use i18n::tr;
+
 mod actions;
 mod assistant;
 mod error;
@@ -214,22 +216,25 @@ fn render_inherited(items: &[TranscriptItem], cx: &RowContext<'_>) -> AnyElement
     let first = prompts
         .next()
         .and_then(|user| user.title())
-        .unwrap_or("The conversation")
+        .unwrap_or(tr!("The conversation"))
         .to_owned();
     let more = prompts.count();
     let replies = items
         .iter()
         .filter(|item| matches!(item.kind, ItemKind::Assistant(_)))
         .count();
-    let mut summary = format!(
-        "{replies} {}",
-        if replies == 1 { "reply" } else { "replies" }
-    );
+    let mut summary = if replies == 1 {
+        tr!("1 reply").to_owned()
+    } else {
+        tr!("{replies} replies")
+    };
     if more > 0 {
-        summary = format!(
-            "{more} more {} · {summary}",
-            if more == 1 { "prompt" } else { "prompts" }
-        );
+        let prompts = if more == 1 {
+            tr!("1 more prompt").to_owned()
+        } else {
+            tr!("{more} more prompts")
+        };
+        summary = format!("{prompts} · {summary}");
     }
     let theme = cx.app.theme();
     let (hover, muted, foreground, accent) = (
@@ -242,7 +247,7 @@ fn render_inherited(items: &[TranscriptItem], cx: &RowContext<'_>) -> AnyElement
     v_flex()
         .id("side-chat-history")
         .role(Role::Button)
-        .aria_label(format!(
+        .aria_label(tr!(
             "Show the conversation this side chat continues: {first}"
         ))
         .w_full()
@@ -263,7 +268,7 @@ fn render_inherited(items: &[TranscriptItem], cx: &RowContext<'_>) -> AnyElement
                 .text_xs()
                 .text_color(muted)
                 .child(Icon::from(AppIcon::GitBranch).xsmall().text_color(accent))
-                .child("Continues the conversation"),
+                .child(tr!("Continues the conversation")),
         )
         .child(
             div()
@@ -278,7 +283,7 @@ fn render_inherited(items: &[TranscriptItem], cx: &RowContext<'_>) -> AnyElement
                 .text_xs()
                 .text_color(muted)
                 .child(SharedString::from(summary))
-                .child("· Show")
+                .child(tr!("· Show"))
                 .child(Icon::new(IconName::ChevronDown).xsmall()),
         )
         .into_any_element()
@@ -300,7 +305,7 @@ fn render_fold_bar(cx: &RowContext<'_>) -> AnyElement {
             let _ = weak.update(cx, |chat, cx| chat.toggle_inherited(cx));
         })
         .child(Icon::new(IconName::ChevronUp).xsmall())
-        .child("Hide the conversation this side chat continues")
+        .child(tr!("Hide the conversation this side chat continues"))
         .into_any_element()
 }
 
@@ -388,9 +393,9 @@ fn render_item(item: &TranscriptItem, cx: &RowContext<'_>, bubble: Hsla, app: &A
         }
         ItemKind::TurnSummary(summary) => {
             let label = if summary.aborted {
-                format!("Interrupted after {}", format_duration(summary.duration))
+                tr!("Interrupted after {}", format_duration(summary.duration))
             } else {
-                format!("Worked for {}", format_duration(summary.duration))
+                tr!("Worked for {}", format_duration(summary.duration))
             };
             h_flex()
                 .w_full()
@@ -471,9 +476,9 @@ fn render_bash(id: ItemId, bash: &BashItem, cx: &RowContext<'_>) -> AnyElement {
         } => None,
         BashStatus::Done {
             exit_code: Some(code),
-        } => Some((error, format!("exit {code}"))),
-        BashStatus::Cancelled => Some((cx.muted, "Cancelled".to_owned())),
-        BashStatus::Failed => Some((error, "Failed".to_owned())),
+        } => Some((error, tr!("exit {code}"))),
+        BashStatus::Cancelled => Some((cx.muted, tr!("Cancelled").to_owned())),
+        BashStatus::Failed => Some((error, tr!("Failed").to_owned())),
     };
     let output = bash.shown_output();
     v_flex()
@@ -503,7 +508,7 @@ fn render_bash(id: ItemId, bash: &BashItem, cx: &RowContext<'_>) -> AnyElement {
                 div()
                     .text_xs()
                     .text_color(cx.muted)
-                    .child(format!("Only the end is shown. All of it: {path}")),
+                    .child(tr!("Only the end is shown. All of it: {path}")),
             )
         })
         .when_some(
@@ -524,7 +529,7 @@ fn render_bash_running(since: Instant, cx: &RowContext<'_>) -> impl IntoElement 
     let hint = if cx.session.read(cx.app).shows_working() {
         elapsed
     } else {
-        format!("{elapsed} · esc to stop")
+        tr!("{elapsed} · esc to stop")
     };
     h_flex()
         .items_center()
@@ -537,7 +542,7 @@ fn render_bash_running(since: Instant, cx: &RowContext<'_>) -> impl IntoElement 
         ))
         .child(widgets::spinner::working_label(
             style,
-            "Running…".into(),
+            tr!("Running…").into(),
             cx.palette.accent,
         ))
         .child(div().text_color(cx.muted).child(hint))

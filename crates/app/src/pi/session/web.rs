@@ -1,6 +1,7 @@
 //! Web search in a chat: its mode and the effort of deep search.
 
 use super::*;
+use i18n::tr;
 
 impl PiSession {
     /// How this chat uses the web (as its pi extension reports).
@@ -63,7 +64,7 @@ impl PiSession {
                     this.show_web_mode(previous, cx);
                     this.push_notice(
                         NoticeKind::Error,
-                        "Web search is not available in this chat.",
+                        tr!("Web search is not available in this chat."),
                         cx,
                     );
                 }

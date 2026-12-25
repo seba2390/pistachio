@@ -3,6 +3,7 @@
 //! first shown, again on Refresh; hosts are asked only while connected (asking connects with
 //! `BatchMode`, so nothing prompts).
 
+use i18n::tr;
 use std::collections::HashMap;
 
 use gpui_kit::{App, AppContext as _, Global};
@@ -174,7 +175,7 @@ pub fn control(
         None => Box::new(move || {
             use fileshare::local;
             let program = local::Program::this_app().map_err(|error| error.to_string())?;
-            let base = local::base_dir().ok_or("there is no home folder")?;
+            let base = local::base_dir().ok_or(tr!("there is no home folder"))?;
             match action {
                 FileshareAction::Stop => {
                     local::stop_server(&base);
@@ -213,23 +214,27 @@ pub fn control(
 pub fn summary(look: Option<&Look>, connected: bool, projects: usize) -> String {
     let shared = match projects {
         0 => String::new(),
-        1 => " · 1 project".to_owned(),
-        n => format!(" · {n} projects"),
+        1 => tr!(" · 1 project").to_owned(),
+        n => tr!(" · {n} projects"),
     };
     match look {
         // What was found before it disconnected still holds.
         _ if !connected && !matches!(look, Some(Look::Found(_))) => {
             if projects == 0 {
-                "Connect to see whether file sharing runs here".to_owned()
+                tr!("Connect to see whether file sharing runs here").to_owned()
             } else {
-                format!("Not connected{shared}")
+                tr!("Not connected{shared}")
             }
         }
-        None | Some(Look::Looking) => "Looking…".to_owned(),
-        Some(Look::Failed(error)) => format!("Couldn't ask: {error}"),
-        Some(Look::Found(None)) => "File sharing isn't set up here".to_owned(),
+        None | Some(Look::Looking) => tr!("Looking…").to_owned(),
+        Some(Look::Failed(error)) => tr!("Couldn't ask: {error}"),
+        Some(Look::Found(None)) => tr!("File sharing isn't set up here").to_owned(),
         Some(Look::Found(Some(status))) => {
-            let state = if status.running { "Running" } else { "Paused" };
+            let state = if status.running {
+                tr!("Running")
+            } else {
+                tr!("Paused")
+            };
             let folder = if status.folder.is_empty() {
                 String::new()
             } else {

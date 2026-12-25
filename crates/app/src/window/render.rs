@@ -192,6 +192,7 @@ impl Render for MainWindow {
             .on_action(cx.listener(Self::open_login))
             .on_action(cx.listener(Self::open_settings))
             .on_action(cx.listener(Self::open_security_settings))
+            .on_action(cx.listener(Self::open_mcp_settings))
             .on_action(cx.listener(Self::open_model_limits))
             .on_action(cx.listener(|this, _: &CheckForUpdates, window, cx| {
                 this.check_for_updates(true, window, cx);

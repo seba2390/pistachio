@@ -3,6 +3,7 @@
 use super::tools::{output_limit_note, render_tool};
 use super::working::{render_thinking, render_working_text};
 use super::*;
+use i18n::tr;
 
 pub(super) fn render_assistant(
     item: &TranscriptItem,
@@ -48,7 +49,7 @@ pub(super) fn render_assistant(
                             .text_size(ACTIVITY_TEXT)
                             .text_color(cx.palette.warning)
                             .child(Icon::new(IconName::TriangleAlert).small())
-                            .child("Not checked"),
+                            .child(tr!("Not checked")),
                     );
                 }
                 column = column.child(match cx.chat.markdown(key) {

@@ -12,6 +12,8 @@
 //! SSH host when pi there uses the host's own models. pi only reads it when it starts, so
 //! after saving the window restarts pi on the same session and selects the new model.
 
+use i18n::tr;
+
 mod hosted_screen;
 mod key_screen;
 pub(crate) mod probe;
@@ -200,10 +202,11 @@ impl ModelsDialog {
             pi,
         });
         let address = cx.new(|cx| {
-            InputState::new(window, cx)
-                .placeholder("192.168.1.89, 192.168.1.89:8888 or https://example.com/v1")
+            InputState::new(window, cx).placeholder(tr!(
+                "192.168.1.89, 192.168.1.89:8888 or https://example.com/v1"
+            ))
         });
-        let port = cx.new(|cx| InputState::new(window, cx).placeholder("Port, like 8000"));
+        let port = cx.new(|cx| InputState::new(window, cx).placeholder(tr!("Port, like 8000")));
         let enter = cx.subscribe_in(
             &address,
             window,
@@ -287,9 +290,10 @@ impl ModelsDialog {
 
     fn load(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let Some(place) = self.place.clone() else {
-            self.loaded = Some(Err(
-                "Connect to the host first: pi's settings there are not known yet.".into(),
-            ));
+            self.loaded = Some(Err(tr!(
+                "Connect to the host first: pi's settings there are not known yet."
+            )
+            .into()));
             return;
         };
         self.loaded = None;
@@ -308,7 +312,7 @@ impl ModelsDialog {
                             Ok(file) => this.file_loaded(file, window, cx),
                             Err(error) => {
                                 // Still editable as text.
-                                this.loaded = Some(Err(format!(
+                                this.loaded = Some(Err(tr!(
                                     "models.json has a problem; fix it in its text. {error}"
                                 )
                                 .into()));
@@ -537,8 +541,8 @@ impl ModelsDialog {
                     .child(Editor::new(&self.editor).size_full()),
             )
             .child(div().text_xs().text_color(muted).child(
-                "Format: {\"providers\": {\"<id>\": {\"baseUrl\", \"api\", \"apiKey\", \"models\": [{\"id\"}]}}}. \
-                 See pi's docs/models.md. The previous file is kept as models.json.bak-pistachio.",
+                tr!("Format: {{\"providers\": {{\"<id>\": {{\"baseUrl\", \"api\", \"apiKey\", \"models\": [{{\"id\"}}]}}}}}}. \
+                 See pi's docs/models.md. The previous file is kept as models.json.bak-pistachio."),
             ))
             .child(
                 h_flex()
@@ -550,7 +554,7 @@ impl ModelsDialog {
                     .child(
                         Button::new("revert-json")
                             .quiet(cx)
-                            .label("Revert")
+                            .label(tr!("Revert"))
                             .on_click(cx.listener(|this, _, window, cx| {
                                 this.json_error = None;
                                 this.load(window, cx);
@@ -559,7 +563,7 @@ impl ModelsDialog {
                     .child(
                         Button::new("save-json")
                             .primary()
-                            .label(if self.saving { "Saving…" } else { "Save" })
+                            .label(if self.saving { tr!("Saving…") } else { tr!("Save") })
                             .disabled(self.saving)
                             .on_click(cx.listener(|this, _, _, cx| this.save_json(cx))),
                     ),
@@ -582,7 +586,7 @@ impl ModelsDialog {
                         .quiet(cx)
                         .small()
                         .icon(IconName::ArrowLeft)
-                        .accessibility_label("Back")
+                        .accessibility_label(tr!("Back"))
                         .on_click(cx.listener(|this, _, window, cx| this.back(window, cx))),
                 ),
             )
@@ -603,7 +607,7 @@ impl Render for ModelsDialog {
             (None, _) => div()
                 .text_sm()
                 .text_color(cx.theme().muted_foreground)
-                .child("Reading models.json…")
+                .child(tr!("Reading models.json…"))
                 .into_any_element(),
             (Some(_), Screen::Json) if self.place.is_some() => self.render_json(cx),
             (Some(Err(error)), _) => div()
@@ -619,7 +623,7 @@ impl Render for ModelsDialog {
             (Some(Ok(_)), Screen::Device(screen)) => self.render_device(screen, cx),
             (Some(Ok(_)), Screen::AddDevice(add, _)) => v_flex()
                 .gap_3()
-                .child(Self::render_top("Add device", None, cx))
+                .child(Self::render_top(tr!("Add device"), None, cx))
                 .child(add.clone())
                 .into_any_element(),
             (Some(Ok(_)), Screen::Json) => self.render_json(cx),
@@ -684,10 +688,10 @@ pub(crate) fn grouped(number: u64) -> String {
 }
 
 /// "1 model", "2 models".
-fn count(number: usize, what: &str) -> String {
-    format!(
-        "{} {what}{}",
-        grouped(number as u64),
-        if number == 1 { "" } else { "s" }
-    )
+fn models(number: usize) -> String {
+    if number == 1 {
+        tr!("1 model").to_owned()
+    } else {
+        tr!("{} models", grouped(number as u64))
+    }
 }

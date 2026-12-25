@@ -9,6 +9,7 @@
 //!
 //! Live events and history take the same path, so a chat looks the same when it is opened again.
 
+use i18n::tr;
 use pi_rpc::protocol::StopReason;
 use serde_json::Value;
 
@@ -115,7 +116,11 @@ impl Transcript {
     /// The run is over, also if the extension had no time to say so.
     pub(crate) fn end_research(&mut self) {
         if self.researching.is_some() && self.resolve(false, 0) {
-            self.push_check(false, "This report was not checked: it was stopped.", None);
+            self.push_check(
+                false,
+                tr!("This report was not checked: it was stopped."),
+                None,
+            );
         }
     }
 

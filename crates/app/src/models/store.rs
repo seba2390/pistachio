@@ -9,6 +9,7 @@
 //! place, so a half-finished or corrupt download is never taken for an installed model. Files
 //! that already verified in `.partial` are kept, so a cancelled download resumes file by file.
 
+use i18n::tr;
 use std::collections::HashSet;
 use std::fs;
 use std::io::{Read, Write as _};
@@ -144,7 +145,7 @@ impl<M: Downloadable> ModelStore<M> {
         let Some(dir) = self.dir.clone() else {
             cx.emit(StoreEvent::Failed(
                 model.id(),
-                "No folder for models (pi's agent folder is unknown).".into(),
+                tr!("No folder for models (pi's agent folder is unknown).").into(),
             ));
             return;
         };
@@ -249,7 +250,7 @@ fn download_model(
     progress: &dyn Fn(u64),
 ) -> Result<(), String> {
     let partial = dir.join(format!("{}.partial", model.id()));
-    fs::create_dir_all(&partial).map_err(|e| format!("creating {}: {e}", partial.display()))?;
+    fs::create_dir_all(&partial).map_err(|e| tr!("creating {}: {e}", partial.display()))?;
     let agent = ureq::Agent::config_builder()
         .timeout_connect(Some(Duration::from_secs(20)))
         .timeout_recv_response(Some(Duration::from_secs(30)))
@@ -273,12 +274,12 @@ fn download_model(
         done += file.size;
     }
     fs::write(partial.join(VERIFIED), model.revision())
-        .map_err(|e| format!("writing the marker: {e}"))?;
+        .map_err(|e| tr!("writing the marker: {e}"))?;
     let target = dir.join(model.id());
     if target.exists() {
         let _ = fs::remove_dir_all(&target);
     }
-    fs::rename(&partial, &target).map_err(|e| format!("installing the model: {e}"))?;
+    fs::rename(&partial, &target).map_err(|e| tr!("installing the model: {e}"))?;
     Ok(())
 }
 
@@ -292,14 +293,14 @@ fn download_file(
     let mut response = agent
         .get(&file.url)
         .call()
-        .map_err(|e| format!("downloading {}: {e}", file.name))?;
+        .map_err(|e| tr!("downloading {}: {e}", file.name))?;
     let mut reader = response
         .body_mut()
         .with_config()
         .limit(file.size + 1)
         .reader();
     let tmp = path.with_extension("download");
-    let mut out = fs::File::create(&tmp).map_err(|e| format!("creating {}: {e}", tmp.display()))?;
+    let mut out = fs::File::create(&tmp).map_err(|e| tr!("creating {}: {e}", tmp.display()))?;
     let mut hasher = Sha256::new();
     let mut buffer = vec![0u8; 256 * 1024];
     let mut received = 0u64;
@@ -312,12 +313,12 @@ fn download_file(
         }
         let n = reader
             .read(&mut buffer)
-            .map_err(|e| format!("downloading {}: {e}", file.name))?;
+            .map_err(|e| tr!("downloading {}: {e}", file.name))?;
         if n == 0 {
             break;
         }
         out.write_all(&buffer[..n])
-            .map_err(|e| format!("writing {}: {e}", tmp.display()))?;
+            .map_err(|e| tr!("writing {}: {e}", tmp.display()))?;
         hasher.update(&buffer[..n]);
         received += n as u64;
         if reported.elapsed() >= Duration::from_millis(100) {
@@ -326,18 +327,18 @@ fn download_file(
         }
     }
     out.flush()
-        .map_err(|e| format!("writing {}: {e}", tmp.display()))?;
+        .map_err(|e| tr!("writing {}: {e}", tmp.display()))?;
     drop(out);
     progress(received);
     let hash = hex(&hasher.finalize());
     if received != file.size || hash != file.sha256 {
         let _ = fs::remove_file(&tmp);
-        return Err(format!(
+        return Err(tr!(
             "{} did not match its checksum (got {received} bytes); try again",
             file.name
         ));
     }
-    fs::rename(&tmp, path).map_err(|e| format!("saving {}: {e}", file.name))
+    fs::rename(&tmp, path).map_err(|e| tr!("saving {}: {e}", file.name))
 }
 
 fn sha256_file(path: &Path) -> std::io::Result<String> {

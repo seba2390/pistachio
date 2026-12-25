@@ -9,6 +9,7 @@ license.workspace = true
 repository.workspace = true
 
 [dependencies]
+i18n.workspace = true
 gpui-kit.workspace = true
 log.workspace = true
 serde.workspace = true

@@ -18,6 +18,7 @@ serde.workspace = true
 serde_json.workspace = true
 log.workspace = true
 env_logger.workspace = true
+platform.workspace = true
 sandbox.workspace = true
 # Connections by public key through routers, end to end encrypted (n0's relays and lookup).
 iroh = "1.7"

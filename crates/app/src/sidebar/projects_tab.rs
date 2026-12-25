@@ -2,6 +2,7 @@
 //! again in the background and while a shared project's files go to Drive.
 
 use super::*;
+use i18n::tr;
 
 impl Sidebar {
     /// Reads every project's newest files again, in the background.
@@ -239,7 +240,7 @@ impl Sidebar {
                 if artifacts.total > artifacts.recent.len() {
                     list = list.child(rows::all_files_row(&project.id, artifacts.total, cx));
                 } else if artifacts.total == 0 {
-                    list = list.child(hint("No files yet").pl(px(52.)));
+                    list = list.child(hint(tr!("No files yet")).pl(px(52.)));
                 }
             }
             // Teammates' conversations, read only, under one's own.
@@ -254,7 +255,7 @@ impl Sidebar {
                 .collect();
             if sessions.is_empty() && theirs.is_empty() {
                 if !searching {
-                    list = list.child(hint("No conversations yet"));
+                    list = list.child(hint(tr!("No conversations yet")));
                 }
                 continue;
             }
@@ -285,7 +286,7 @@ impl Sidebar {
                     .pt_4()
                     .text_sm()
                     .text_color(muted)
-                    .child("No matches"),
+                    .child(tr!("No matches")),
             );
         }
         if projects.is_empty() {
@@ -296,7 +297,9 @@ impl Sidebar {
                     .pb_2()
                     .text_sm()
                     .text_color(muted)
-                    .child("Keep related chats, coding sessions and files together in a project."),
+                    .child(tr!(
+                        "Keep related chats, coding sessions and files together in a project."
+                    )),
             );
         }
         list

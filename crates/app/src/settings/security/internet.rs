@@ -2,6 +2,7 @@
 
 use super::lists::{add_button, list_card, remove_button};
 use super::*;
+use i18n::tr;
 
 /// A choice that is on or off: an icon and a word, green while on.
 fn chip(id: SharedString, icon: Icon, label: &'static str, on: bool, cx: &App) -> Stateful<Div> {
@@ -63,15 +64,19 @@ pub(super) fn network_choice(cx: &mut App) -> AnyElement {
     };
     let description = match network {
         Network::Off => {
-            "Commands reach a website only once you allow it: the first time one is used, you're \
+            tr!(
+                "Commands reach a website only once you allow it: the first time one is used, you're \
              asked in the conversation. Tools that don't use a proxy get none (most do: curl, git, \
              npm, pip, cargo)."
+            )
         }
-        Network::On => "Commands can reach every website.",
+        Network::On => tr!("Commands can reach every website."),
         Network::Custom => {
-            "Commands reach the websites below without asking; for others you're asked in the \
+            tr!(
+                "Commands reach the websites below without asking; for others you're asked in the \
              conversation. Tools that don't use a proxy get none (most do: curl, git, npm, pip, \
              cargo)."
+            )
         }
     };
     v_flex()
@@ -87,18 +92,22 @@ pub(super) fn network_choice(cx: &mut App) -> AnyElement {
                         .flex_1()
                         .text_sm()
                         .font_weight(FontWeight::MEDIUM)
-                        .child("Allowed websites"),
+                        .child(tr!("Allowed websites")),
                 )
                 .child(
                     h_flex()
                         .flex_none()
                         .gap_1()
-                        .child(option(Network::Off, Icon::from(AppIcon::GlobeOff), "None"))
-                        .child(option(Network::On, Icon::from(AppIcon::Globe), "All"))
+                        .child(option(
+                            Network::Off,
+                            Icon::from(AppIcon::GlobeOff),
+                            tr!("None"),
+                        ))
+                        .child(option(Network::On, Icon::from(AppIcon::Globe), tr!("All")))
                         .child(option(
                             Network::Custom,
                             Icon::from(AppIcon::GlobeLock),
-                            "Custom",
+                            tr!("Custom"),
                         )),
                 ),
         )
@@ -110,9 +119,9 @@ pub(super) fn network_choice(cx: &mut App) -> AnyElement {
         )
         .when(network != Network::On && !blockable, |this| {
             this.child(div().text_xs().text_color(warning).child(if cfg!(windows) {
-                "Windows can't limit the network for the sandbox: commands can reach any site."
+                tr!("Windows can't limit the network for the sandbox: commands can reach any site.")
             } else {
-                "This system can't limit the network (Landlock needs Linux 6.7)."
+                tr!("This system can't limit the network (Landlock needs Linux 6.7).")
             }))
         })
         .into_any_element()
@@ -167,7 +176,7 @@ pub(super) fn sites(input: &Entity<InputState>, window: &mut Window, cx: &mut Ap
                             .border_color(border)
                             .text_xs()
                             .text_color(muted)
-                            .child("and subdomains"),
+                            .child(tr!("and subdomains")),
                     )
                 })
                 .child(div().flex_1())
@@ -197,9 +206,9 @@ pub(super) fn sites(input: &Entity<InputState>, window: &mut Window, cx: &mut Ap
         Some(Err(why)) => Some((IconName::CircleX, error, why.clone())),
         Some(Ok(parsed)) => {
             let allows = if parsed.site.subdomains {
-                format!("Allows {} and its subdomains", parsed.site.host)
+                tr!("Allows {} and its subdomains", parsed.site.host)
             } else {
-                format!("Allows {}", parsed.site.host)
+                tr!("Allows {}", parsed.site.host)
             };
             let found = check
                 .as_ref()
@@ -209,21 +218,17 @@ pub(super) fn sites(input: &Entity<InputState>, window: &mut Window, cx: &mut Ap
                 (Some(false), _) => (
                     IconName::TriangleAlert,
                     warning,
-                    format!("No site by that name answers (typo?). {allows}."),
+                    tr!("No site by that name answers (typo?). {allows}."),
                 ),
                 (_, Some(note)) => (IconName::Info, warning, format!("{note}.")),
-                (None, None) => (
-                    IconName::LoaderCircle,
-                    muted,
-                    format!("{allows} · checking…"),
-                ),
+                (None, None) => (IconName::LoaderCircle, muted, tr!("{allows} · checking…")),
                 (Some(true), None) => (IconName::CircleCheck, success, format!("{allows}.")),
             })
         }
     };
     let valid = matches!(parsed, Some(Ok(_)));
     let field = input.clone();
-    let add = add_button("site-add", "Add the site")
+    let add = add_button("site-add", tr!("Add the site"))
         .disabled(!valid)
         .on_click(move |_, window, cx| add_site(&field, window, cx));
     let _ = window;
@@ -251,11 +256,13 @@ pub(super) fn sites(input: &Entity<InputState>, window: &mut Window, cx: &mut Ap
         .into_any_element();
     list_card(
         "sandbox-sites",
-        "Websites",
-        "A website is allowed as a whole: pages can't be told apart over HTTPS. Add /* for its \
-         subdomains too, like github.com/* for api.github.com.",
+        tr!("Websites"),
+        tr!(
+            "A website is allowed as a whole: pages can't be told apart over HTTPS. Add /* for its \
+         subdomains too, like github.com/* for api.github.com."
+        ),
         rows,
-        "No websites yet: commands reach none",
+        tr!("No websites yet: commands reach none"),
         footer,
         cx,
     )

@@ -71,15 +71,18 @@ patch once upstream GPUI paces frames this way.
 
 ## gpui-component 0.11.0
 
-gpui-kit's `gpui-component` (Apache-2.0). Changed in `src/setting/` only (search for
-`Pistachio:`):
+gpui-kit's `gpui-component` (Apache-2.0). Changed in `src/setting/` and
+`src/menu/popup_menu.rs` (search for `Pistachio:`), and one file added in `locales/`:
 
+- **The app's languages** that upstream's `ui.yml` lacks: `locales/pistachio.yml`, for the widgets
+  the app uses.
 - **Group titles are centred**, and the one picked in the Settings sidebar glows for a moment
   (`GroupFlash`: its letters, and the line above it, brighten to white with a faint
   haze), to show where the page went. The glow
   follows the clock and asks for frames itself: GPUI's animations jump to their end when the
   system reduces motion, and this one only fades.
 - **A thin line between groups** of a page.
+- **`PopupMenu::inset_separators`** (`src/menu/`) draws separators that end where the items do.
 - **A description runs up to its field.** Upstream stops a setting's text at three fifths of the
   row (`max_w_3_5`), so next to a switch it wrapped halfway across.
 - **The app can do the search** (`search.rs`, `Settings::search`). It gets the texts of every page,

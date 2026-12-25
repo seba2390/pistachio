@@ -1,5 +1,6 @@
 //! Settings → Web search: the sections few people change, behind a title that opens them.
 
+use i18n::tr;
 use std::ops::RangeInclusive;
 use std::rc::Rc;
 
@@ -57,8 +58,8 @@ pub fn search_group(advanced: &Advanced, weak: &WeakEntity<SettingsView>) -> Set
     let weak = weak.clone();
     let title = title(
         "web-search-options",
-        "Advanced search options",
-        "What a quick search may do, and how much of each page the model gets.",
+        tr!("Advanced search options"),
+        tr!("What a quick search may do, and how much of each page the model gets."),
         open,
         move |cx| toggle(&weak, |advanced| &mut advanced.search, cx),
     )
@@ -70,7 +71,7 @@ pub fn search_group(advanced: &Advanced, weak: &WeakEntity<SettingsView>) -> Set
         "Text per page",
     ]);
     let group = SettingGroup::new()
-        .search_title("Advanced search options")
+        .search_title(tr!("Advanced search options"))
         .item(title)
         .topics([
             "limit",
@@ -91,24 +92,24 @@ pub fn search_group(advanced: &Advanced, weak: &WeakEntity<SettingsView>) -> Set
     }
     group
         .item(number(
-            "Searches",
-            "At most, per message. Then the model answers with what it found.",
+            tr!("Searches"),
+            tr!("At most, per message. Then the model answers with what it found."),
             Number::new("search-searches", 1..=50, |config| {
                 config.modes.search.max_searches
             })
             .set(|config, value| config.modes.search.max_searches = value),
         ))
         .item(number(
-            "Pages read",
-            "At most, per message.",
+            tr!("Pages read"),
+            tr!("At most, per message."),
             Number::new("search-pages", 0..=50, |config| {
                 config.modes.search.max_fetches
             })
             .set(|config, value| config.modes.search.max_fetches = value),
         ))
         .item(number(
-            "Text per page",
-            "Characters, about four to a token. Lower it for models with a small context window.",
+            tr!("Text per page"),
+            tr!("Characters, about four to a token. Lower it for models with a small context window."),
             Number::new("text-per-page", 1..=100, |config| {
                 u32::try_from(config.fetch.max_chars / 1000).unwrap_or(u32::MAX)
             })
@@ -123,8 +124,8 @@ pub fn deep_group(advanced: &Advanced, weak: &WeakEntity<SettingsView>) -> Setti
     let toggle_weak = weak.clone();
     let title = title(
         "deep-search-options",
-        "Advanced deep search settings",
-        "How much work each effort level does, and how its report is checked.",
+        tr!("Advanced deep search settings"),
+        tr!("How much work each effort level does, and how its report is checked."),
         open,
         move |cx| toggle(&toggle_weak, |advanced| &mut advanced.deep, cx),
     )
@@ -138,7 +139,7 @@ pub fn deep_group(advanced: &Advanced, weak: &WeakEntity<SettingsView>) -> Setti
         "Time per question",
     ]);
     let group = SettingGroup::new()
-        .search_title("Advanced deep search settings")
+        .search_title(tr!("Advanced deep search settings"))
         .item(title)
         .topics([
             "research",
@@ -171,20 +172,20 @@ pub fn deep_group(advanced: &Advanced, weak: &WeakEntity<SettingsView>) -> Setti
     let claims = |budget: &DeepBudget| u32::try_from(budget.max_claims).unwrap_or(u32::MAX);
     group
         .item(levels(level, weak))
-        .item(heading("At most"))
+        .item(heading(tr!("At most")))
         .item(number(
-            "Searches",
-            "Per message.",
+            tr!("Searches"),
+            tr!("Per message."),
             deep("deep-searches", 1..=300, |b| b.max_searches, |b, v| b.max_searches = v),
         ))
         .item(number(
-            "Pages read",
-            "Per message.",
+            tr!("Pages read"),
+            tr!("Per message."),
             deep("deep-pages", 1..=300, |b| b.max_fetches, |b, v| b.max_fetches = v),
         ))
         .item(number(
-            "Results per search",
-            "More are more to choose from, and more to read through.",
+            tr!("Results per search"),
+            tr!("More are more to choose from, and more to read through."),
             deep(
                 "deep-results",
                 1..=20,
@@ -192,15 +193,15 @@ pub fn deep_group(advanced: &Advanced, weak: &WeakEntity<SettingsView>) -> Setti
                 |b, v| b.max_results = v as usize,
             ),
         ))
-        .item(heading("At least"))
+        .item(heading(tr!("At least")))
         .item(number(
-            "Sub-questions",
-            "A broad question is split into at most this many. Each asks for the searches and pages below.",
+            tr!("Sub-questions"),
+            tr!("A broad question is split into at most this many. Each asks for the searches and pages below."),
             deep("deep-questions", 1..=20, |b| b.max_questions, |b, v| b.max_questions = v),
         ))
         .item(number(
-            "Searches per sub-question",
-            "With less the model is sent back to its research.",
+            tr!("Searches per sub-question"),
+            tr!("With less the model is sent back to its research."),
             deep(
                 "deep-question-searches",
                 0..=8,
@@ -209,8 +210,8 @@ pub fn deep_group(advanced: &Advanced, weak: &WeakEntity<SettingsView>) -> Setti
             ),
         ))
         .item(number(
-            "Pages per sub-question",
-            "The same for pages it read.",
+            tr!("Pages per sub-question"),
+            tr!("The same for pages it read."),
             deep(
                 "deep-question-pages",
                 0..=8,
@@ -219,24 +220,24 @@ pub fn deep_group(advanced: &Advanced, weak: &WeakEntity<SettingsView>) -> Setti
             ),
         ))
         .item(number(
-            "Different sites",
-            "So that not all of it comes from one.",
+            tr!("Different sites"),
+            tr!("So that not all of it comes from one."),
             deep("deep-sites", 1..=30, |b| b.min_sites, |b, v| b.min_sites = v),
         ))
         .item(number(
-            "Sent back",
-            "How often the model is sent back to its research. Then its report is taken as it is.",
+            tr!("Sent back"),
+            tr!("How often the model is sent back to its research. Then its report is taken as it is."),
             deep("deep-rounds", 0..=20, |b| b.max_rounds, |b, v| b.max_rounds = v),
         ))
-        .item(heading("Checking the report"))
+        .item(heading(tr!("Checking the report")))
         .item(number(
-            "Claims checked",
-            "Against their sources; those with numbers first. With 0, only links are checked.",
+            tr!("Claims checked"),
+            tr!("Against their sources; those with numbers first. With 0, only links are checked."),
             deep("deep-claims", 0..=200, claims, |b, v| b.max_claims = v as usize),
         ))
         .item(number(
-            "Claims per question",
-            "How many are judged at once. Fewer is slower and more careful.",
+            tr!("Claims per question"),
+            tr!("How many are judged at once. Fewer is slower and more careful."),
             deep(
                 "deep-claims-per-check",
                 1..=10,
@@ -245,28 +246,28 @@ pub fn deep_group(advanced: &Advanced, weak: &WeakEntity<SettingsView>) -> Setti
             ),
         ))
         .item(number(
-            "Revisions",
-            "How often the report is written again because of what the check found.",
+            tr!("Revisions"),
+            tr!("How often the report is written again because of what the check found."),
             deep("deep-revisions", 0..=6, |b| b.max_revisions, |b, v| b.max_revisions = v),
         ))
-        .item(heading("For every level"))
+        .item(heading(tr!("For every level")))
         .item(number(
-            "Time per question",
-            "How long the model may take to judge a claim before the check gives up.",
+            tr!("Time per question"),
+            tr!("How long the model may take to judge a claim before the check gives up."),
             Number::new("check-timeout", 1..=20, |config| secs(config.check.timeout_secs, 30))
                 .set(|config, value| config.check.timeout_secs = u64::from(value) * 30)
                 .shown(|value| duration(value * 30)),
         ))
         .item(number(
-            "Time per check",
-            "How long checking one report may take.",
+            tr!("Time per check"),
+            tr!("How long checking one report may take."),
             Number::new("check-total", 1..=60, |config| secs(config.check.total_secs, 60))
                 .set(|config, value| config.check.total_secs = u64::from(value) * 60)
                 .shown(|value| duration(value * 60)),
         ))
         .item(number(
-            "Answer length",
-            "Tokens the model may write for one question, its thinking included.",
+            tr!("Answer length"),
+            tr!("Tokens the model may write for one question, its thinking included."),
             Number::new("check-tokens", 1..=32, |config| config.check.max_tokens / 1024)
                 .set(|config, value| config.check.max_tokens = value * 1024)
                 .shown(|value| format!("{}", value * 1024)),
@@ -280,8 +281,8 @@ fn secs(value: u64, step: u64) -> u32 {
 fn duration(secs: u32) -> String {
     match (secs / 60, secs % 60) {
         (0, secs) => format!("{secs} s"),
-        (minutes, 0) => format!("{minutes} min"),
-        (minutes, secs) => format!("{minutes} min {secs} s"),
+        (minutes, 0) => tr!("{minutes} min"),
+        (minutes, secs) => tr!("{minutes} min {secs} s"),
     }
 }
 
@@ -387,8 +388,8 @@ fn levels(level: Effort, weak: WeakEntity<SettingsView>) -> SettingItem {
                         .quiet(cx)
                         .small()
                         .icon(Icon::from(widgets::AppIcon::RotateCcw))
-                        .label("Reset")
-                        .tooltip(SharedString::from(format!(
+                        .label(tr!("Reset"))
+                        .tooltip(SharedString::from(tr!(
                             "{} and the settings for every level, as they come",
                             level.label()
                         )))

@@ -9,6 +9,7 @@ use gpui_kit::component::{
 };
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
+use i18n::tr;
 
 use super::web_advanced::{Number, number};
 use crate::pi::document_parsers::{DocumentParsers, document_parsers, existing};
@@ -19,13 +20,13 @@ use widgets::theme::palette;
 use widgets::{AppIcon, QuietButton as _};
 
 pub(super) fn page() -> SettingPage {
-    SettingPage::new("Document parsing")
+    SettingPage::new(tr!("Document parsing"))
         .icon(AppIcon::Files).topics(["attachment", "attach", "upload", "file", "book", "paper", "convert", "read", "essay", "article", "report", "documents", "books", "novel", "ebook", "scanned", "files", "letter", "pages", "statement", "thesis", "homework"])
         .description(
-            "How documents are read: the ones you attach to a chat, PDF files that chats find on \
-             the web, and those that pi reads in Code sessions on this computer.",
+            tr!("How documents are read: the ones you attach to a chat, PDF files that chats find on \
+             the web, and those that pi reads in Code sessions on this computer."),
         )
-        .group(SettingGroup::new().title("Parser").about("What reads PDF and Office files: the built-in reader, or one you download.").topics(["spreadsheet", "CSV", "slides", "presentation", "docx", "OCR", "handwriting", "table", "textbook", "Markdown", "convert", "extract", "invoice", "receipt", "contract", "scan", "ODT", "RTF", "EPUB", "scanned", "photo of a page", "tables", "formulas", "form", "bank statement", "letter", "thesis", "HTML", "text recognition", "xlsx", "pptx", "keynote"]).item(
+        .group(SettingGroup::new().title(tr!("Parser")).about(tr!("What reads PDF and Office files: the built-in reader, or one you download.")).topics(["spreadsheet", "CSV", "slides", "presentation", "docx", "OCR", "handwriting", "table", "textbook", "Markdown", "convert", "extract", "invoice", "receipt", "contract", "scan", "ODT", "RTF", "EPUB", "scanned", "photo of a page", "tables", "formulas", "form", "bank statement", "letter", "thesis", "HTML", "text recognition", "xlsx", "pptx", "keynote"]).item(
             SettingItem::render(|_, _, cx| {
                 crate::app::online::refresh(cx);
                 rows(cx)
@@ -42,13 +43,13 @@ pub(super) fn page() -> SettingPage {
             ]),
         ))
         .group(
-            SettingGroup::new().title("Long files in chats").item(
+            SettingGroup::new().title(tr!("Long files in chats")).item(
                 number(
-                    "Send whole up to",
-                    "Longer text goes to the model shortened: its start, its outline and the parts \
+                    tr!("Send whole up to"),
+                    tr!("Longer text goes to the model shortened: its start, its outline and the parts \
                      that match your message. Text that does not fit in what is left of the model's \
                      context is always shortened. Everything that is sent counts again with each \
-                     later message: 256 KB are about 65,000 tokens.",
+                     later message: 256 KB are about 65,000 tokens."),
                     whole_text(),
                 )
                 .keywords(["limit", "size", "length", "tokens", "shorten", "context"]).topics(["big", "large", "maximum", "truncate", "cost", "attachment", "document", "cut off", "truncated", "huge", "too long", "too big", "file size", "megabytes", "whole file", "summarize", "chunk"]),
@@ -75,7 +76,7 @@ fn whole_text() -> Number {
     .shown(|stop| match WHOLE_TEXT.get(stop as usize) {
         Some(kb) if *kb < 1024 => format!("{kb} KB"),
         Some(kb) => format!("{} MB", kb / 1024),
-        None => "All that fits".into(),
+        None => tr!("All that fits").into(),
     })
 }
 
@@ -147,11 +148,11 @@ impl Action {
 
     fn label(self) -> &'static str {
         match self {
-            Self::Use => "Use",
-            Self::Download => "Download",
-            Self::Update => "Update",
-            Self::Cancel => "Cancel",
-            Self::Remove => "Remove…",
+            Self::Use => tr!("Use"),
+            Self::Download => tr!("Download"),
+            Self::Update => tr!("Update"),
+            Self::Cancel => tr!("Cancel"),
+            Self::Remove => tr!("Remove…"),
         }
     }
 }
@@ -159,7 +160,7 @@ impl Action {
 fn state(parsers: &DocumentParsers, parser: Parser) -> State {
     let chosen = parsers.chosen() == parser;
     let mut state = State {
-        facts: format!("Comes with Pistachio · License: {}", parser.license()),
+        facts: tr!("Comes with Pistachio · License: {}", parser.license()),
         problem: parsers.error(parser).map(str::to_owned),
         progress: None,
         in_use: chosen,
@@ -176,14 +177,14 @@ fn state(parsers: &DocumentParsers, parser: Parser) -> State {
     state.in_use = chosen && installed != Installed::No;
     let download = parser.download();
     state.facts = match &download {
-        Ok(download) => format!(
+        Ok(download) => tr!(
             "{} · {} download, {} on disk · License: {}",
             download.version(),
             size_label(download.size()),
             size_label(download.disk_size()),
             parser.license()
         ),
-        Err(_) => format!("License: {}", parser.license()),
+        Err(_) => tr!("License: {}", parser.license()),
     };
     if let Some((downloading, progress)) = parsers.downloading()
         && downloading == parser
@@ -191,7 +192,7 @@ fn state(parsers: &DocumentParsers, parser: Parser) -> State {
         state.progress = Some((
             progress.map_or(0, |progress| progress.done),
             progress.map_or(0, |progress| progress.total),
-            progress.map_or("Downloading", |progress| progress.stage.label()),
+            progress.map_or(tr!("Downloading"), |progress| progress.stage.label()),
         ));
         state.actions.push(Action::Cancel);
         return state;
@@ -205,7 +206,7 @@ fn state(parsers: &DocumentParsers, parser: Parser) -> State {
             }
         }
         if chosen && state.problem.is_none() {
-            state.problem = Some("Not downloaded: the built-in reader is used instead".into());
+            state.problem = Some(tr!("Not downloaded: the built-in reader is used instead").into());
         }
         return state;
     }
@@ -331,7 +332,7 @@ fn row(parser: Parser, state: State, busy: bool, cx: &App) -> Div {
                             .text_xs()
                             .text_color(accent)
                             .debug_selector(move || format!("parser-in-use-{}", parser.id()))
-                            .child("In use"),
+                            .child(tr!("In use")),
                     )
                 })
                 .children(buttons),
@@ -360,15 +361,15 @@ fn details(parser: Parser) -> Option<Details> {
         link: None,
         icon: AppIcon::Package.into(),
         name: format!("{} {}", parser.label(), download.version()),
-        note: "The parser and the Python packages it is built on".into(),
+        note: tr!("The parser and the Python packages it is built on").into(),
         size: download.packages_size(),
     }];
     if download.models_size() > 0 {
         parts.push(Part {
             link: None,
             icon: AppIcon::Brain.into(),
-            name: "Models".into(),
-            note: "From Hugging Face; they run on this computer".into(),
+            name: tr!("Models").into(),
+            note: tr!("From Hugging Face; they run on this computer").into(),
             size: download.models_size(),
         });
     }
@@ -376,14 +377,14 @@ fn details(parser: Parser) -> Option<Details> {
         link: None,
         icon: AppIcon::CodeXml.into(),
         name: format!("Python {}", python_env::catalog::PYTHON_VERSION),
-        note: "A private copy; your own Python is not touched".into(),
+        note: tr!("A private copy; your own Python is not touched").into(),
         size: download.platform.python_size,
     });
     parts.push(Part {
         link: None,
         icon: AppIcon::Wrench.into(),
         name: format!("uv {}", python_env::catalog::UV_VERSION),
-        note: "Installs the rest, and is deleted afterwards".into(),
+        note: tr!("Installs the rest, and is deleted afterwards").into(),
         size: download.platform.uv_size,
     });
     Some(Details {
@@ -392,7 +393,7 @@ fn details(parser: Parser) -> Option<Details> {
         parts,
         size: download.size(),
         disk_size: download.disk_size(),
-        note: format!(
+        note: tr!(
             "It goes into Pistachio's own folder, reads documents without using the network, and \
              you can remove it at any time. License: {}",
             parser.license_note()
@@ -404,7 +405,7 @@ fn cancel_button(id: &'static str, cx: &App) -> Button {
     Button::new(id)
         .form_other(cx)
         .icon(IconName::Close)
-        .label("Cancel")
+        .label(tr!("Cancel"))
         .on_click(|_, window, cx| window.close_dialog(cx))
 }
 
@@ -413,20 +414,20 @@ fn ask_to_remove(parser: Parser, window: &mut Window, cx: &mut App) {
     open_form_dialog(None, window, cx, move |dialog, _, cx| {
         let size = parser
             .download()
-            .map_or_default(|download| format!(" (about {})", size_label(download.disk_size())));
+            .map_or_default(|download| tr!(" (about {})", size_label(download.disk_size())));
         let instead = if existing(cx).is_some_and(|parsers| parsers.chosen() == parser) {
-            " Documents are read with the built-in reader instead."
+            tr!(" Documents are read with the built-in reader instead.")
         } else {
             ""
         };
         dialog
-            .title(format!("Remove {}?", parser.label()))
+            .title(tr!("Remove {}?", parser.label()))
             .w(px(420.))
             .child(
                 div()
                     .text_sm()
                     .text_color(cx.theme().muted_foreground)
-                    .child(format!(
+                    .child(tr!(
                         "Everything that was downloaded for it is deleted{size}.{instead}"
                     )),
             )
@@ -440,7 +441,7 @@ fn ask_to_remove(parser: Parser, window: &mut Window, cx: &mut App) {
                         Button::new("parser-remove")
                             .form_danger(cx)
                             .icon(AppIcon::Trash)
-                            .label("Remove")
+                            .label(tr!("Remove"))
                             .on_click(move |_, window, cx| {
                                 window.close_dialog(cx);
                                 document_parsers(cx)

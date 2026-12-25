@@ -9,6 +9,7 @@ use gpui_kit::component::{
 };
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
+use i18n::tr;
 use transcript::{AboutReport, CheckItem, ClaimCounts, Problem, ProblemKind};
 
 use widgets::QuietButton as _;
@@ -21,9 +22,9 @@ const HEIGHT: f32 = 0.7;
 /// Opens what is known about a report.
 pub fn symbol(id: u64, check: &CheckItem, cx: &App) -> impl IntoElement + use<> {
     let (icon, label) = if check.checked {
-        (IconName::Info, "How this report was checked")
+        (IconName::Info, tr!("How this report was checked"))
     } else {
-        (IconName::TriangleAlert, "This report was not checked")
+        (IconName::TriangleAlert, tr!("This report was not checked"))
     };
     let color = if check.checked {
         cx.theme().muted_foreground
@@ -43,9 +44,9 @@ pub fn symbol(id: u64, check: &CheckItem, cx: &App) -> impl IntoElement + use<> 
 pub fn open(check: CheckItem, window: &mut Window, cx: &mut App) {
     window.open_dialog(cx, move |dialog, window, cx| {
         let title = if check.checked {
-            "How this report was checked"
+            tr!("How this report was checked")
         } else {
-            "This report was not checked"
+            tr!("This report was not checked")
         };
         dialog.title(title).w(WIDTH).child(
             // As tall as what is in it, up to where it scrolls.
@@ -72,10 +73,10 @@ fn render_about(about: &AboutReport, cx: &App) -> impl IntoElement + use<> {
         .map_or_else(|| about.effort.clone(), |effort| effort.label().to_owned());
     let count = |value: u32, label: &str| (value.to_string(), label.to_owned());
     let tiles = [
-        (effort, "effort".to_owned()),
-        count(about.searches, "searches"),
-        count(about.pages, "pages read"),
-        count(about.sites, "different sites"),
+        (effort, tr!("effort").to_owned()),
+        count(about.searches, tr!("searches")),
+        count(about.pages, tr!("pages read")),
+        count(about.sites, tr!("different sites")),
     ]
     .map(|(value, label)| {
         v_flex()
@@ -120,12 +121,16 @@ fn render_about(about: &AboutReport, cx: &App) -> impl IntoElement + use<> {
         .when(about.links.total > 0, |this| {
             let links = &about.links;
             let state = match (links.broken, links.unread) {
-                (0, 0) => "all of them read".to_owned(),
-                (broken, 0) => format!("{broken} broken"),
-                (0, unread) => format!("{unread} not read"),
-                (broken, unread) => format!("{broken} broken, {unread} not read"),
+                (0, 0) => tr!("all of them read").to_owned(),
+                (broken, 0) => tr!("{broken} broken"),
+                (0, unread) => tr!("{unread} not read"),
+                (broken, unread) => tr!("{broken} broken, {unread} not read"),
             };
-            this.child(heading("Links", format!("{}, {state}", links.total), cx))
+            this.child(heading(
+                tr!("Links"),
+                format!("{}, {state}", links.total),
+                cx,
+            ))
         })
         .children(
             about
@@ -158,17 +163,17 @@ fn heading(title: &str, detail: String, cx: &App) -> Div {
 fn render_claims(claims: &ClaimCounts, cx: &App) -> impl IntoElement + use<> {
     let colors = palette(cx);
     let parts: Vec<(u32, &str, Hsla)> = [
-        (claims.backed, "backed by their source", colors.accent),
-        (claims.partly, "only partly", colors.warning),
-        (claims.unbacked, "not backed", colors.error),
+        (claims.backed, tr!("backed by their source"), colors.accent),
+        (claims.partly, tr!("only partly"), colors.warning),
+        (claims.unbacked, tr!("not backed"), colors.error),
         (
             claims.unsourced,
-            "without a source",
+            tr!("without a source"),
             colors.error.opacity(0.5),
         ),
         (
             claims.unchecked,
-            "not checked",
+            tr!("not checked"),
             cx.theme().muted_foreground.opacity(0.4),
         ),
     ]
@@ -203,7 +208,7 @@ fn render_claims(claims: &ClaimCounts, cx: &App) -> impl IntoElement + use<> {
     });
     v_flex()
         .gap_2()
-        .child(heading("Claims", claims.total.to_string(), cx))
+        .child(heading(tr!("Claims"), claims.total.to_string(), cx))
         .when(!parts.is_empty(), |this| {
             this.child(
                 h_flex()

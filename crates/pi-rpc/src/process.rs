@@ -248,7 +248,9 @@ impl Drop for PiProcess {
     }
 }
 
-/// Kills the process group led by `pid` (pi and anything its tools left running).
+/// Kills the process group led by `pid` (pi and anything its tools left running); on Windows
+/// `pid` and everything it started: it is `pi.cmd`'s cmd.exe, and killing only that would leave
+/// Node.js running.
 fn kill_group(pid: u32) {
     #[cfg(unix)]
     {
@@ -259,7 +261,16 @@ fn kill_group(pid: u32) {
             .stderr(Stdio::null())
             .status();
     }
-    #[cfg(not(unix))]
+    #[cfg(windows)]
+    {
+        let _ = platform::command("taskkill")
+            .args(["/f", "/t", "/pid", &pid.to_string()])
+            .stdin(Stdio::null())
+            .stdout(Stdio::null())
+            .stderr(Stdio::null())
+            .status();
+    }
+    #[cfg(not(any(unix, windows)))]
     let _ = pid;
 }
 

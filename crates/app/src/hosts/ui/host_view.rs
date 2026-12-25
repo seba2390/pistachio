@@ -9,6 +9,7 @@ use gpui_kit::component::{
 };
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
+use i18n::tr;
 use remote::{HostId, Target};
 
 use super::edit_host::{HostEdit, config_entry};
@@ -37,11 +38,11 @@ enum Field {
 impl Field {
     fn label(self) -> &'static str {
         match self {
-            Self::Name => "Name",
-            Self::Host => "Host",
-            Self::User => "User",
-            Self::Port => "Port",
-            Self::Key => "Key",
+            Self::Name => tr!("Name"),
+            Self::Host => tr!("Host"),
+            Self::User => tr!("User"),
+            Self::Port => tr!("Port"),
+            Self::Key => tr!("Key"),
         }
     }
 
@@ -192,7 +193,7 @@ impl HostView {
                     target
                 };
                 match hosts(cx).read(cx).other_with_target(&saved.id, &target) {
-                    Some(other) => Err(format!("“{}” already connects there.", other.label).into()),
+                    Some(other) => Err(tr!("“{}” already connects there.", other.label).into()),
                     None => Ok((label, target)),
                 }
             });
@@ -235,7 +236,7 @@ impl Render for HostView {
         let hosts = hosts(cx);
         let Some(saved) = hosts.read(cx).get(&self.host).cloned() else {
             return div()
-                .child("This connection was removed.")
+                .child(tr!("This connection was removed."))
                 .into_any_element();
         };
         let status = hosts.read(cx).status(&self.host);
@@ -252,20 +253,20 @@ impl Render for HostView {
             HostStatus::Failed(_) | HostStatus::NeedsTrust { .. } | HostStatus::KeyChanged
         );
         let state = match &status {
-            HostStatus::Idle => "Not connected",
-            HostStatus::Connecting => "Connecting…",
-            _ if failed => "Can't connect",
-            _ => "Connected",
+            HostStatus::Idle => tr!("Not connected"),
+            HostStatus::Connecting => tr!("Connecting…"),
+            _ if failed => tr!("Can't connect"),
+            _ => tr!("Connected"),
         };
         let pi = match &status {
-            HostStatus::Connecting | HostStatus::Installing { .. } => "Connecting…".to_owned(),
-            HostStatus::MissingPi { .. } => "Not installed".to_owned(),
+            HostStatus::Connecting | HostStatus::Installing { .. } => tr!("Connecting…").to_owned(),
+            HostStatus::MissingPi { .. } => tr!("Not installed").to_owned(),
             HostStatus::Connected => hosts
                 .read(cx)
                 .probe(&self.host)
                 .and_then(|probe| probe.pi_version.as_deref())
-                .map_or_else(|| "Unknown".to_owned(), version),
-            _ => "Not connected".to_owned(),
+                .map_or_else(|| tr!("Unknown").to_owned(), version),
+            _ => tr!("Not connected").to_owned(),
         };
         let fields = HostFields::of(&saved.label, &saved.target, self.config.as_ref());
 
@@ -370,7 +371,7 @@ impl Render for HostView {
                 .text_sm()
                 .border_t_1()
                 .border_color(border)
-                .child(div().text_color(muted).child("pi version"))
+                .child(div().text_color(muted).child(tr!("pi version")))
                 .child(value(pi))
                 .into_any_element(),
         );
@@ -393,7 +394,7 @@ impl Render for HostView {
         let remove = Button::new("host-view-remove")
             .form_danger(cx)
             .icon(Icon::from(AppIcon::Trash))
-            .label("Remove connection…")
+            .label(tr!("Remove connection…"))
             .on_click(cx.listener(move |_, _, _, cx| {
                 cx.emit(HostViewEvent::Remove(host.clone()));
             }));
@@ -401,7 +402,7 @@ impl Render for HostView {
         let terminal = Button::new("host-view-terminal")
             .form_other(cx)
             .icon(IconName::SquareTerminal)
-            .label("Open in Terminal")
+            .label(tr!("Open in Terminal"))
             .disabled(!status.is_connected())
             .on_click(cx.listener(move |_, _, _, cx| {
                 cx.emit(HostViewEvent::OpenTerminal(host.clone()));

@@ -1,5 +1,6 @@
 //! Transcript data types. Plain data: the reducer mutates, views read.
 
+use i18n::tr;
 use std::ops::Range;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
@@ -301,12 +302,12 @@ impl ProblemKind {
 
     pub fn label(self) -> &'static str {
         match self {
-            Self::Unbacked => "Not backed by their source",
-            Self::Partly => "Only partly backed",
-            Self::Unsourced => "Without a source that was read",
-            Self::Broken => "Broken links",
-            Self::Unread => "Cited, but not read",
-            Self::Other => "Other",
+            Self::Unbacked => tr!("Not backed by their source"),
+            Self::Partly => tr!("Only partly backed"),
+            Self::Unsourced => tr!("Without a source that was read"),
+            Self::Broken => tr!("Broken links"),
+            Self::Unread => tr!("Cited, but not read"),
+            Self::Other => tr!("Other"),
         }
     }
 }

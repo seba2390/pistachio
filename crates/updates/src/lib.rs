@@ -2,6 +2,8 @@
 //! or installed here: when there is one, the app asks, and [`install`] installs it on a yes.
 //! [`whats_new`] says what changed since the version that ran before.
 
+use i18n::tr;
+
 pub mod install;
 pub mod notes;
 pub mod whats_new;
@@ -109,7 +111,7 @@ pub fn platform() -> &'static str {
 /// Parses GitHub's `releases/latest` answer; drafts and pre-releases are not offered.
 pub fn parse_latest(json: &str, platform: &str) -> Result<Option<Release>, String> {
     let release: GithubRelease =
-        serde_json::from_str(json).map_err(|error| format!("unexpected answer: {error}"))?;
+        serde_json::from_str(json).map_err(|error| tr!("unexpected answer: {error}"))?;
     if release.draft || release.prerelease {
         return Ok(None);
     }
@@ -157,16 +159,16 @@ pub fn fetch_latest() -> Result<Option<Release>, String> {
         .get(LATEST_URL)
         .header("Accept", "application/vnd.github+json")
         .call()
-        .map_err(|error| format!("could not reach GitHub: {error}"))?;
+        .map_err(|error| tr!("could not reach GitHub: {error}"))?;
     let status = response.status().as_u16();
     if status == 404 {
         return Ok(None); // no release published yet
     }
     if status != 200 {
-        return Err(format!("GitHub answered with status {status}"));
+        return Err(tr!("GitHub answered with status {status}"));
     }
     let (bytes, _) = deepsearch::http::read_body(response.body_mut(), MAX_RESPONSE)
-        .map_err(|error| format!("could not read GitHub's answer: {error}"))?;
+        .map_err(|error| tr!("could not read GitHub's answer: {error}"))?;
     parse_latest(&String::from_utf8_lossy(&bytes), platform())
 }
 

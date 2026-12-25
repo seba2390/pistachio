@@ -14,6 +14,8 @@
 //!
 //! Very short first messages ("Fix the login bug") are their own name.
 
+use i18n::tr;
+
 pub mod catalog;
 pub mod ui;
 
@@ -54,8 +56,8 @@ impl Namer {
 
     pub fn label(self) -> &'static str {
         match self {
-            Self::Conversation => "The conversation's model",
-            Self::Local => "A small model on this computer",
+            Self::Conversation => tr!("The conversation's model"),
+            Self::Local => tr!("A small model on this computer"),
         }
     }
 

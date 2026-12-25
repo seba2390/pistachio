@@ -4,11 +4,14 @@
 //! pumps its events into the [`Transcript`] reducer, and exposes pi's commands as
 //! methods. Views observe it and render; they never hold protocol state.
 
+use i18n::tr;
+
 mod branches;
 mod commands;
 mod events;
 #[cfg(all(test, unix))]
 mod fake_pi_tests;
+mod mcp;
 mod outgoing;
 mod preview;
 mod prompts;
@@ -737,7 +740,7 @@ impl PiSession {
         F: AsyncFnOnce(PiClient) -> Result<(), RpcError> + 'static,
     {
         let Some(client) = self.client.clone() else {
-            self.push_notice(NoticeKind::Error, "pi is not running.", cx);
+            self.push_notice(NoticeKind::Error, tr!("pi is not running."), cx);
             return;
         };
         cx.spawn(async move |this, cx| {
@@ -763,13 +766,13 @@ impl PiSession {
 /// shouldn't send the user looking for pi.
 fn start_error(options: &SpawnOptions, error: &std::io::Error) -> String {
     if !options.cwd.is_dir() {
-        return format!(
+        return tr!(
             "This session's folder, {}, no longer exists: it was moved or deleted. Start a new \
              session in another folder, or put the folder back and restart pi.",
             options.cwd.display()
         );
     }
-    format!(
+    tr!(
         "Could not start `{}`: {error}. Is pi installed and on your PATH? \
          (Set PISTACHIO_PI_BIN to override.)",
         options.program.display()

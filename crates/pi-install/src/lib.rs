@@ -9,6 +9,7 @@
 //!   Linux with the same script as on SSH hosts ([`remote::install_script`]), on Windows with
 //!   Windows' own `curl.exe` and `tar.exe`. Removing that folder undoes it.
 
+use i18n::tr;
 use std::ffi::{OsStr, OsString};
 use std::io::{BufRead as _, BufReader, Read as _};
 use std::path::{Path, PathBuf};
@@ -233,17 +234,14 @@ pub fn check(program: &Path, envs: &[(OsString, OsString)]) -> Result<String, St
         .stdout(Stdio::piped())
         .stderr(Stdio::piped());
     let output = run(command, CHECK_TIMEOUT, &mut |_| {})
-        .map_err(|error| format!("{} could not be started: {error}", program.display()))?;
+        .map_err(|error| tr!("{} could not be started: {error}", program.display()))?;
     if !output.success {
         let all = format!("{}{}", output.stdout, output.stderr);
         let detail = all
             .lines()
             .rfind(|line| !line.trim().is_empty())
-            .unwrap_or("it failed");
-        return Err(format!(
-            "{} is not a working pi: {detail}",
-            program.display()
-        ));
+            .unwrap_or(tr!("it failed"));
+        return Err(tr!("{} is not a working pi: {detail}", program.display()));
     }
     let version = output
         .stdout
@@ -253,7 +251,7 @@ pub fn check(program: &Path, envs: &[(OsString, OsString)]) -> Result<String, St
         .trim();
     // pi prints its version (`0.73.1`), perhaps after a line or two of Node.js warnings.
     if version.is_empty() || !version.starts_with(|c: char| c.is_ascii_digit()) {
-        return Err(format!(
+        return Err(tr!(
             "{} does not look like pi (it says \"{version}\" when asked for its version).",
             program.display()
         ));
@@ -293,7 +291,7 @@ fn install_with_sh(on_step: &mut dyn FnMut(&str)) -> Result<PathBuf, String> {
             installed = Some(PathBuf::from(path.trim()));
         }
     })
-    .map_err(|error| format!("Could not run the installer: {error}"))?;
+    .map_err(|error| tr!("Could not run the installer: {error}"))?;
     match installed {
         Some(path) if output.success => Ok(path),
         _ => Err(failure(&format!("{}{}", output.stdout, output.stderr))),
@@ -308,7 +306,7 @@ fn failure(text: &str) -> String {
         .collect();
     let tail = tail[tail.len().saturating_sub(6)..].join("\n");
     if tail.is_empty() {
-        "The installer stopped without saying why.".to_owned()
+        tr!("The installer stopped without saying why.").to_owned()
     } else {
         tail
     }

@@ -2,6 +2,8 @@
 //! of downloading and starting it.
 
 use super::*;
+use crate::models::thinking_notes::level_name;
+use i18n::tr;
 
 impl ModelsDialog {
     /// Models are suggested where pi runs on this computer: they run here.
@@ -33,9 +35,9 @@ impl ModelsDialog {
                 Button::new("scan-hardware")
                     .icon(Icon::new(IconName::Cpu).text_color(accent))
                     .label(match (facts.is_some(), here) {
-                        (true, _) => "Scan again",
-                        (false, true) => "Scan local hardware",
-                        (false, false) => "Scan its hardware",
+                        (true, _) => tr!("Scan again"),
+                        (false, true) => tr!("Scan local hardware"),
+                        (false, false) => tr!("Scan its hardware"),
                     })
                     .when(facts.is_some(), |button| button.outline().xsmall())
                     .when(facts.is_none(), |button| button.form_other(cx))
@@ -63,11 +65,13 @@ impl ModelsDialog {
                 .gap_3()
                 .child(label(
                     if here {
-                        "Pistachio looks at this device's processor, memory, graphics and free \
+                        tr!(
+                            "Pistachio looks at this device's processor, memory, graphics and free \
                          disk to suggest models that run well here. Nothing leaves this device."
-                            .to_owned()
+                        )
+                        .to_owned()
                     } else {
-                        format!(
+                        tr!(
                             "Pistachio looks at {place}'s processor, memory, graphics and free \
                              disk over SSH to suggest models that run well there. The model you \
                              pick is downloaded and run on {place}, and pi reaches it over your \
@@ -84,7 +88,7 @@ impl ModelsDialog {
                 .child(
                     h_flex()
                         .justify_between()
-                        .child(label(format!("Found on {place}"), cx))
+                        .child(label(tr!("Found on {place}"), cx))
                         .child(scan_button),
                 )
                 .child(crate::ui::hardware::render_facts(&facts, cx))
@@ -107,7 +111,7 @@ impl ModelsDialog {
                                 Button::new("suggest-models")
                                     .form_other(cx)
                                     .icon(Icon::from(AppIcon::Sparkles).text_color(accent))
-                                    .label("Suggest models")
+                                    .label(tr!("Suggest models"))
                                     .on_click(cx.listener(|this, _, _, cx| {
                                         this.deploy = DeployStep::Suggestions;
                                         cx.notify();
@@ -162,7 +166,7 @@ impl ModelsDialog {
         crate::app::online::refresh(cx);
         let body = if picks.is_empty() {
             label(
-                format!("No model Pistachio knows runs well enough on {place}."),
+                tr!("No model Pistachio knows runs well enough on {place}."),
                 cx,
             )
             .into_any_element()
@@ -177,7 +181,7 @@ impl ModelsDialog {
         let log = models.error_log(cx);
         v_flex()
             .gap_1p5()
-            .child(label(format!("Suggested for {place}"), cx))
+            .child(label(tr!("Suggested for {place}"), cx))
             .children(fewer.map(|(title, text)| Notice::info(title).body(text)))
             .child(body)
             .children(error.map(|error| div().pt_1().child(problem_notice(&error, log))))
@@ -221,9 +225,9 @@ impl ModelsDialog {
                         .text_color(muted),
                     )
                     .accessibility_label(if expanded {
-                        format!("Hide how {} runs", suggestion.model.name)
+                        tr!("Hide how {} runs", suggestion.model.name)
                     } else {
-                        format!("Show how {} runs", suggestion.model.name)
+                        tr!("Show how {} runs", suggestion.model.name)
                     })
                     .on_click(cx.listener(move |this, _, _, cx| {
                         if let Some(ix) = this.expanded.iter().position(|open| *open == tier) {
@@ -347,35 +351,35 @@ impl ModelsDialog {
         };
         let id = format!("local-{tier}-{role}");
         let speed = if choice.measured.is_some() {
-            "measured"
+            tr!("measured")
         } else {
-            "estimated"
+            tr!("estimated")
         };
         let mut notes = Vec::new();
         if choice.streams {
-            notes.push("Reads the model from the disk as it goes".to_owned());
+            notes.push(tr!("Reads the model from the disk as it goes").to_owned());
         }
         if choice.moe_cache.is_some() {
             notes.push(
-                "Its experts stay in the system's memory; the card keeps the ones in use"
+                tr!("Its experts stay in the system's memory; the card keeps the ones in use")
                     .to_owned(),
             );
         } else if choice.offloaded > 0 {
-            notes.push("Part of it stays in the system's memory, which is slower".to_owned());
+            notes.push(tr!("Part of it stays in the system's memory, which is slower").to_owned());
         }
         if choice.first_reply() >= 30. {
-            notes.push(format!(
+            notes.push(tr!(
                 "Takes about {} to read an agent's first message; later ones are quicker",
                 duration(choice.first_reply())
             ));
         }
         if specialized {
             notes.push(if choice.missing_tools.is_empty() {
-                "Faster engine, built on this computer".to_owned()
+                tr!("Faster engine, built on this computer").to_owned()
             } else {
-                format!(
+                tr!(
                     "Faster engine, built on this computer; needs {}",
-                    choice.missing_tools.join(" and ")
+                    choice.missing_tools.join(tr!(" and "))
                 )
             });
         }
@@ -398,31 +402,31 @@ impl ModelsDialog {
         let quant = format!("{} {}", choice.build.quant, choice.build.format_label());
         let gb = |bytes: u64| bytes as f64 / 1e9;
         let memory = match choice.accel {
-            _ if choice.offloaded > 0 => format!(
+            _ if choice.offloaded > 0 => tr!(
                 "~{:.1} GB on the graphics card, ~{:.1} GB of RAM",
                 gb(choice.memory.saturating_sub(choice.offloaded)),
                 gb(choice.offloaded)
             ),
             Accel::Cuda | Accel::Vulkan => {
-                format!("~{:.1} GB of graphics memory", gb(choice.memory))
+                tr!("~{:.1} GB of graphics memory", gb(choice.memory))
             }
-            Accel::Metal | Accel::Cpu => format!("~{:.1} GB of RAM", gb(choice.memory)),
+            Accel::Metal | Accel::Cpu => tr!("~{:.1} GB of RAM", gb(choice.memory)),
         };
-        let tps = format!("~{:.0} tokens/s ({speed})", choice.tps);
+        let tps = tr!("~{:.0} tokens/s ({speed})", choice.tps);
         let tokens = |n: u64| format!("{}K", n / 1024);
         let context = if choice.context < choice.model.context {
-            format!(
+            tr!(
                 "{} tokens (the model takes up to {})",
                 tokens(choice.context),
                 tokens(choice.model.context)
             )
         } else {
-            format!("{} tokens", tokens(choice.context))
+            tr!("{} tokens", tokens(choice.context))
         };
         let images = if choice.model.vision {
-            "Yes"
+            tr!("Yes")
         } else {
-            "No, text only"
+            tr!("No, text only")
         }
         .to_owned();
         let mut levels = local_models::thinking::levels(choice.model, choice.engine);
@@ -433,11 +437,14 @@ impl ModelsDialog {
             *off = "lowest";
         }
         let thinking = match choice.model.reasoning {
-            Some(true) if levels.is_empty() => format!("Not with {}", choice.engine.name),
-            Some(true) if levels == ["off", "high"] => "Yes · on or off".to_owned(),
-            Some(true) => format!("Yes · {}", levels.join(", ")),
-            Some(false) => "No".to_owned(),
-            None => "Unknown".to_owned(),
+            Some(true) if levels.is_empty() => tr!("Not with {}", choice.engine.name),
+            Some(true) if levels == ["off", "high"] => tr!("Yes · on or off").to_owned(),
+            Some(true) => {
+                let levels: Vec<_> = levels.iter().map(|level| level_name(level)).collect();
+                tr!("Yes · {}", levels.join(", "))
+            }
+            Some(false) => tr!("No").to_owned(),
+            None => tr!("Unknown").to_owned(),
         };
         let fact = |icon: Icon, name: &'static str, value: AnyElement| {
             h_flex()
@@ -468,26 +475,46 @@ impl ModelsDialog {
                     .child(
                         h_flex()
                             .gap_2()
-                            .child(fact(AppIcon::Server.into(), "Inference engine", engine))
-                            .child(fact(AppIcon::Package.into(), "Quantization", text(quant))),
+                            .child(fact(
+                                AppIcon::Server.into(),
+                                tr!("Inference engine"),
+                                engine,
+                            ))
+                            .child(fact(
+                                AppIcon::Package.into(),
+                                tr!("Quantization"),
+                                text(quant),
+                            )),
                     )
                     .child(
                         h_flex()
                             .gap_2()
-                            .child(fact(AppIcon::MemoryStick.into(), "Memory", text(memory)))
-                            .child(fact(AppIcon::Gauge.into(), "Speed here", text(tps))),
+                            .child(fact(
+                                AppIcon::MemoryStick.into(),
+                                tr!("Memory"),
+                                text(memory),
+                            ))
+                            .child(fact(AppIcon::Gauge.into(), tr!("Speed here"), text(tps))),
                     )
                     .child(
                         h_flex()
                             .gap_2()
-                            .child(fact(AppIcon::ScrollText.into(), "Context", text(context)))
-                            .child(fact(AppIcon::Image.into(), "Image input", text(images))),
+                            .child(fact(
+                                AppIcon::ScrollText.into(),
+                                tr!("Context"),
+                                text(context),
+                            ))
+                            .child(fact(
+                                AppIcon::Image.into(),
+                                tr!("Image input"),
+                                text(images),
+                            )),
                     )
                     .child(
                         h_flex()
                             .gap_2()
-                            .child(fact(AppIcon::Brain.into(), "Thinking", text(thinking)))
-                            .child(fact(AppIcon::Link.into(), "Checkpoint", checkpoint)),
+                            .child(fact(AppIcon::Brain.into(), tr!("Thinking"), text(thinking)))
+                            .child(fact(AppIcon::Link.into(), tr!("Checkpoint"), checkpoint)),
                     )
                     .children((!notes.is_empty()).then(|| label(notes.join(" · "), cx))),
             )
@@ -524,7 +551,7 @@ impl ModelsDialog {
                     download_and_run_button(id.clone(), &name, size, cx)
                 } else {
                     Button::new(SharedString::from(id.clone()))
-                        .label("Set up")
+                        .label(tr!("Set up"))
                         .outline()
                         .xsmall()
                 };
@@ -538,7 +565,7 @@ impl ModelsDialog {
             Status::Installing(progress) => {
                 let models = models.clone();
                 let (stage, done, total) = match &progress {
-                    None => ("Starting the download…".to_owned(), 0, 0),
+                    None => (tr!("Starting the download…").to_owned(), 0, 0),
                     Some(progress) => (progress.stage.label(), progress.done, progress.total),
                 };
                 crate::ui::download::transfer(
@@ -556,18 +583,18 @@ impl ModelsDialog {
             Status::Installed => {
                 let (models, choice) = (models.clone(), choice.clone());
                 Button::new(SharedString::from(id.clone()))
-                    .label("Run")
+                    .label(tr!("Run"))
                     .outline()
                     .xsmall()
                     .on_click(move |_, _, cx| models.run(&choice, cx))
                     .into_any_element()
             }
-            Status::Starting => label("Starting…", cx).into_any_element(),
+            Status::Starting => label(tr!("Starting…"), cx).into_any_element(),
             Status::Running => {
                 let url = models.url(choice, cx).unwrap_or_default();
                 let here = matches!(models, Models::Here(_));
                 Button::new(SharedString::from(id.clone()))
-                    .label("Connect")
+                    .label(tr!("Connect"))
                     .outline()
                     .xsmall()
                     .on_click(cx.listener(move |this, _, window, cx| {
@@ -588,11 +615,11 @@ impl ModelsDialog {
 #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
 fn duration(seconds: f64) -> String {
     if seconds < 50. {
-        format!("{} seconds", (seconds / 10.).round() as u64 * 10)
+        tr!("{} seconds", (seconds / 10.).round() as u64 * 10)
     } else if seconds < 90. {
-        "a minute".to_owned()
+        tr!("a minute").to_owned()
     } else {
-        format!("{} minutes", (seconds / 60.).round() as u64)
+        tr!("{} minutes", (seconds / 60.).round() as u64)
     }
 }
 
@@ -620,7 +647,7 @@ fn problem_notice(error: &str, log: Option<String>) -> Notice {
                 .small()
                 .outline()
                 .icon(IconName::Copy)
-                .label("Copy engine log")
+                .label(tr!("Copy engine log"))
                 .on_click(move |_, _, cx| {
                     cx.write_to_clipboard(ClipboardItem::new_string(log.clone()));
                 }),

@@ -1,6 +1,7 @@
 //! Web search's settings (`config.json`) and choosing its service, SearXNG included: what
 //! the Web search page and its sections change.
 
+use i18n::tr;
 use std::path::PathBuf;
 
 use deepsearch::config::{BackendKind, Config as WebConfig};
@@ -148,7 +149,7 @@ pub(super) fn load_web_search(cx: &mut App) {
         Ok((config, _)) => (config, None),
         Err(error) => (
             WebConfig::default(),
-            Some(format!("{error}; changes are not saved.")),
+            Some(tr!("{error}; changes are not saved.")),
         ),
     };
     let dir = error.is_none().then_some(dir);

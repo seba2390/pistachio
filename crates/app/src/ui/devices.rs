@@ -2,6 +2,7 @@
 //! a choice card ("This device", "Another device") and the list of one's other devices, which
 //! ends with adding another.
 
+use i18n::tr;
 use std::rc::Rc;
 
 use gpui_kit::component::button::Button;
@@ -79,7 +80,7 @@ pub fn device_list<T: Clone + 'static>(
                 .py_2()
                 .text_sm()
                 .text_color(muted)
-                .child("Looking for your devices…")
+                .child(tr!("Looking for your devices…"))
                 .into_any_element(),
         ),
         Some(known) => {
@@ -131,13 +132,13 @@ pub fn device_list<T: Clone + 'static>(
             .text_sm()
             .text_color(blue)
             .child(Icon::new(IconName::Plus).small().text_color(blue))
-            .child("Add device")
+            .child(tr!("Add device"))
             .on_click(move |_, window, cx| on_add(window, cx))
             .into_any_element(),
     );
     v_flex()
         .gap_1p5()
-        .child(div().text_xs().text_color(muted).child("Your devices"))
+        .child(div().text_xs().text_color(muted).child(tr!("Your devices")))
         .child(
             v_flex()
                 .border_1()

@@ -6,6 +6,7 @@
 //! and add a row to [`REPLACEMENTS`].
 
 use gpui_kit::{App, BorrowAppContext as _, Global};
+use i18n::mark;
 
 use crate::app::settings::AppSettings;
 use crate::app::ui_state::UiState;
@@ -37,13 +38,13 @@ pub static REPLACEMENTS: &[Replacement] = &[
         kind: Kind::Speech,
         old: "parakeet-v3",
         new: "parakeet-ultra",
-        why: "Fewer mistakes in all 25 languages, at the same size.",
+        why: mark!("Fewer mistakes in all 25 languages, at the same size."),
     },
     Replacement {
         kind: Kind::Image,
         old: "qwen-image-2512",
         new: "flux3-klein",
-        why: "A third of the size. Free for business below US $5M yearly revenue.",
+        why: mark!("A third of the size. Free for business below US $5M yearly revenue."),
     },
 ];
 

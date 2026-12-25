@@ -2,6 +2,7 @@
 
 use super::lists::{add_button, list_card, remove_button};
 use super::*;
+use i18n::tr;
 
 /// What a folder may be used for: an icon and its word, greyed out while off. A click turns it
 /// on or off.
@@ -35,9 +36,9 @@ fn access(id: SharedString, icon: Icon, label: &'static str, on: bool, cx: &App)
         .child(label)
         .tooltip(move |window, cx| {
             let tip = if on {
-                format!("{label}: on (click to turn off)")
+                tr!("{label}: on (click to turn off)")
             } else {
-                format!("{label}: off (click to turn on)")
+                tr!("{label}: off (click to turn on)")
             };
             component::tooltip::Tooltip::new(tip).build(window, cx)
         })
@@ -92,23 +93,28 @@ fn folder_rows(list: Folders, cx: &App) -> Vec<AnyElement> {
             let id = |what: &str| SharedString::from(format!("{}-{index}-{what}", list.key()));
             let read_on = entry.read;
             let write_on = entry.write && entry.read;
-            let read = access(id("read"), Icon::new(IconName::Eye), "Read", read_on, cx).on_click(
-                move |_, _, cx| {
-                    list.change(cx, |entries| {
-                        if let Some(entry) = entries.get_mut(index) {
-                            entry.read = !read_on;
-                            // No reading, no writing.
-                            if read_on {
-                                entry.write = false;
-                            }
+            let read = access(
+                id("read"),
+                Icon::new(IconName::Eye),
+                tr!("Read" in "permission"),
+                read_on,
+                cx,
+            )
+            .on_click(move |_, _, cx| {
+                list.change(cx, |entries| {
+                    if let Some(entry) = entries.get_mut(index) {
+                        entry.read = !read_on;
+                        // No reading, no writing.
+                        if read_on {
+                            entry.write = false;
                         }
-                    });
-                },
-            );
+                    }
+                });
+            });
             let write = access(
                 id("write"),
                 Icon::from(AppIcon::Pencil),
-                "Write",
+                tr!("Write" in "permission"),
                 write_on,
                 cx,
             )
@@ -154,8 +160,8 @@ fn folder_rows(list: Folders, cx: &App) -> Vec<AnyElement> {
 
 /// The centred "+" that asks for folders to add to `list` (readable; Write is a click away).
 fn add_folders(list: Folders, id: &'static str) -> AnyElement {
-    let add = add_button(id, "Add a folder").on_click(move |_, _, cx| {
-        pick(false, "Add", cx, move |paths, cx| {
+    let add = add_button(id, tr!("Add a folder")).on_click(move |_, _, cx| {
+        pick(false, tr!("Add"), cx, move |paths, cx| {
             list.change(cx, |entries| {
                 for path in paths {
                     crate::pi::security::add_to(entries, sandbox::Allowed::new(path, false));
@@ -178,11 +184,13 @@ pub(super) fn tool_folders(cx: &mut App) -> AnyElement {
     let rows = folder_rows(Folders::Tools, cx);
     list_card(
         "sandbox-tools",
-        "Tool folders",
-        "Found on this computer. Caches can be written, so builds and installs work; programs and \
-         settings only read. git's settings (~/.gitconfig, ~/.config/git) are always readable.",
+        tr!("Tool folders"),
+        tr!(
+            "Found on this computer. Caches can be written, so builds and installs work; programs and \
+         settings only read. git's settings (~/.gitconfig, ~/.config/git) are always readable."
+        ),
         rows,
-        "No tool folders",
+        tr!("No tool folders"),
         add_folders(Folders::Tools, "tools-add"),
         cx,
     )
@@ -193,12 +201,14 @@ pub(super) fn allowed_folders(cx: &mut App) -> AnyElement {
     let rows = folder_rows(Folders::Allowed, cx);
     list_card(
         "sandbox-allowed",
-        "Allowed folders",
-        "Folders outside the session's folder the agent may read, or also write. Keys and logins \
+        tr!("Allowed folders"),
+        tr!(
+            "Folders outside the session's folder the agent may read, or also write. Keys and logins \
          (~/.ssh, ~/.aws, ~/.gnupg, pi's own and others) stay hidden even inside an allowed \
-         folder.",
+         folder."
+        ),
         rows,
-        "No folders yet",
+        tr!("No folders yet"),
         add_folders(Folders::Allowed, "allowed-add"),
         cx,
     )

@@ -296,7 +296,7 @@ function startGate(project: () => string, ui: () => any): string | undefined {
       if (!decision.approved) {
         const dialog = ui();
         if (!dialog?.select) {
-          return finish(1, `[Pistachio] This needs the user's OK, and no one can be asked: ${plan.title}.`);
+          return finish(1, `[Pistachio] This needs the user's OK, and no one can be asked.`);
         }
         const text = [GATE_MARK + plan.class, plan.title, ...plan.details.map((line: string) => `· ${line}`), ...plan.warnings.map((line: string) => `⚠ ${line}`)].join("\n");
         // With several GitHub accounts, each answer says which one it acts as.
@@ -319,7 +319,7 @@ function startGate(project: () => string, ui: () => any): string | undefined {
         }
         const chosen = choices.find((choice) => choice.label === answer);
         if (!chosen) {
-          return finish(1, `[Pistachio] The user didn't allow this: ${plan.title}. Don't try another way; ask them if it is needed.`);
+          return finish(1, `[Pistachio] The user didn't allow this. Don't try another way; ask them if it is needed.`);
         }
         request.account = chosen.account;
         if (chosen.always) {

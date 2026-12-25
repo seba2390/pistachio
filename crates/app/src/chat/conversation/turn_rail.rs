@@ -7,6 +7,7 @@
 use gpui_kit::component::ActiveTheme as _;
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
+use i18n::tr;
 use transcript::{ItemKind, TranscriptItem};
 
 use crate::chat::ChatView;
@@ -216,9 +217,9 @@ impl Render for TurnRail {
 fn card(turn: &Turn, index: usize, count: usize, colors: (Hsla, Hsla, Hsla, Hsla)) -> Div {
     let (popover, border, foreground, muted) = colors;
     let heading = match turn.attached {
-        0 => format!("Turn {} of {count}", index + 1),
-        1 => format!("Turn {} of {count} · 1 file attached", index + 1),
-        files => format!("Turn {} of {count} · {files} files attached", index + 1),
+        0 => tr!("Turn {} of {count}", index + 1),
+        1 => tr!("Turn {} of {count} · 1 file attached", index + 1),
+        files => tr!("Turn {} of {count} · {files} files attached", index + 1),
     };
     div()
         .absolute()
@@ -238,7 +239,7 @@ fn card(turn: &Turn, index: usize, count: usize, colors: (Hsla, Hsla, Hsla, Hsla
         .child(div().text_xs().text_color(muted).child(heading))
         .child(div().text_sm().text_color(foreground).line_clamp(4).child(
             if turn.prompt.is_empty() {
-                "(no text)".to_owned()
+                tr!("(no text)").to_owned()
             } else {
                 turn.prompt.clone()
             },

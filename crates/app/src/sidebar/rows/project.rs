@@ -2,6 +2,7 @@
 //! conversation.
 
 use super::*;
+use i18n::{mark, tr};
 
 /// The "Projects" label above the projects, with "+" (new project).
 /// A project's header: chevron, icon, name, how many conversations it has; on hover a new
@@ -20,11 +21,11 @@ pub(in crate::sidebar) fn project_row(
     );
     let project_id = project.id.clone();
     let id = SharedString::from(format!("project:{project_id}"));
-    let accessible_name = SharedString::from(format!(
-        "Project {}, {count} conversation{}",
-        project.name,
-        if count == 1 { "" } else { "s" }
-    ));
+    let accessible_name = SharedString::from(if count == 1 {
+        tr!("Project {}, 1 conversation", project.name)
+    } else {
+        tr!("Project {}, {count} conversations", project.name)
+    });
     let toggle = project_id.clone();
     let project_id_for_tip = project_id.clone();
     let problem = crate::projects::shared::problem(project, cx);
@@ -59,35 +60,35 @@ pub(in crate::sidebar) fn project_row(
         .child(button(
             "new-chat-in-project",
             Icon::from(AppIcon::MessageSquare),
-            "New chat in this project",
+            tr!("New chat in this project"),
             SidebarEvent::NewInProject(project.id.clone(), pi_sessions::Mode::Chat),
             cx,
         ))
         .child(button(
             "new-session-in-project",
             Icon::from(AppIcon::CodeXml),
-            "New coding session in this project",
+            tr!("New coding session in this project"),
             SidebarEvent::NewInProject(project.id.clone(), pi_sessions::Mode::Code),
             cx,
         ))
         .child(button(
             "rename-project",
             Icon::from(AppIcon::SquarePen),
-            "Rename project",
+            tr!("Rename project"),
             SidebarEvent::RenameProject(project.id.clone()),
             cx,
         ))
         .child(button(
             "project-settings",
             Icon::new(IconName::Settings),
-            "Project settings",
+            tr!("Project settings"),
             SidebarEvent::ProjectSettings(project.id.clone()),
             cx,
         ))
         .child(button(
             "delete-project",
             Icon::new(IconName::Delete),
-            "Move project to trash",
+            tr!("Move project to trash"),
             SidebarEvent::DeleteProject(project.id.clone()),
             cx,
         ));
@@ -169,8 +170,8 @@ pub(in crate::sidebar) fn sync_problem_row(
     use crate::projects::shared::Fix;
     let warning = widgets::theme::palette(cx).warning;
     let label = match problem.fix {
-        Fix::SignIn => "Sign in",
-        Fix::TryAgain => "Try again",
+        Fix::SignIn => tr!("Sign in"),
+        Fix::TryAgain => tr!("Try again"),
     };
     let fix = problem.fix;
     h_flex()
@@ -225,9 +226,9 @@ pub(in crate::sidebar) fn members_row(
     let faces = members.into_iter().enumerate().map(move |(index, member)| {
         let hue = face_hue(&member.email);
         let tip = SharedString::from(match (member.owner, member.joined) {
-            (true, _) => format!("{} · owner", member.label()),
+            (true, _) => tr!("{} · owner", member.label()),
             (false, true) => member.label().to_owned(),
-            (false, false) => format!("{} · invited", member.label()),
+            (false, false) => tr!("{} · invited", member.label()),
         });
         div()
             .id(ElementId::Name(
@@ -278,7 +279,7 @@ pub(in crate::sidebar) fn members_row(
             div()
                 .id(ElementId::Name(format!("invite:{}", project.id).into()))
                 .role(Role::Button)
-                .aria_label("Invite people")
+                .aria_label(tr!("Invite people"))
                 .flex_none()
                 .size(px(21.))
                 .rounded_full()
@@ -292,7 +293,7 @@ pub(in crate::sidebar) fn members_row(
                 .cursor_pointer()
                 .hover(move |style| style.text_color(foreground).border_color(muted))
                 .tooltip(|window, cx| {
-                    component::tooltip::Tooltip::new("Invite people").build(window, cx)
+                    component::tooltip::Tooltip::new(tr!("Invite people")).build(window, cx)
                 })
                 .on_click(cx.listener(move |_, _, window, cx| {
                     window.prevent_default();
@@ -418,10 +419,11 @@ pub(in crate::sidebar) fn files_row(
     h_flex()
         .id(ElementId::Name(format!("project-files:{project}").into()))
         .role(Role::Button)
-        .aria_label(SharedString::from(format!(
-            "Files, {total} file{}",
-            if total == 1 { "" } else { "s" }
-        )))
+        .aria_label(SharedString::from(if total == 1 {
+            tr!("Files, 1 file").to_owned()
+        } else {
+            tr!("Files, {total} files")
+        }))
         .aria_expanded(open)
         .group("files-row")
         .relative()
@@ -451,7 +453,7 @@ pub(in crate::sidebar) fn files_row(
                 .truncate()
                 .text_sm()
                 .text_color(foreground)
-                .child("Files"),
+                .child(tr!("Files")),
         )
         .child(
             div()
@@ -476,8 +478,8 @@ pub(in crate::sidebar) fn files_row(
                         .quiet(cx)
                         .xsmall()
                         .icon(IconName::FolderOpen)
-                        .accessibility_label(OPEN_FOLDER)
-                        .tooltip(OPEN_FOLDER)
+                        .accessibility_label(i18n::of(OPEN_FOLDER))
+                        .tooltip(i18n::of(OPEN_FOLDER))
                         .on_click(cx.listener(move |_, _, window, cx| {
                             window.prevent_default();
                             cx.stop_propagation();
@@ -489,9 +491,9 @@ pub(in crate::sidebar) fn files_row(
 
 /// What the button that opens a project's files folder says.
 const OPEN_FOLDER: &str = if cfg!(target_os = "macos") {
-    "Open in Finder"
+    mark!("Open in Finder")
 } else {
-    "Open folder"
+    mark!("Open folder")
 };
 
 /// A teammate's conversation in a shared project: its title, their initial and its age;
@@ -521,9 +523,7 @@ pub(in crate::sidebar) fn their_session_row(
     h_flex()
         .id(ElementId::Name(format!("theirs:{id}").into()))
         .role(Role::Button)
-        .aria_label(SharedString::from(format!(
-            "{title}, {author}'s, read only"
-        )))
+        .aria_label(SharedString::from(tr!("{title}, {author}'s, read only")))
         .w_full()
         .h(px(ROW_HEIGHT))
         .gap_2()
@@ -534,7 +534,7 @@ pub(in crate::sidebar) fn their_session_row(
         .when(active, |this| this.bg(active_bg))
         .hover(|style| style.bg(hover_bg))
         .tooltip(move |window, cx| {
-            component::tooltip::Tooltip::new(format!("{author}'s conversation · read only"))
+            component::tooltip::Tooltip::new(tr!("{author}'s conversation · read only"))
                 .build(window, cx)
         })
         .on_click(cx.listener(move |_, _, _, cx| cx.emit(open.clone())))

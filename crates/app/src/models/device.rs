@@ -5,6 +5,7 @@
 //! One [`DeviceModels`] per saved host, kept while the app runs, so a download goes on when the
 //! Models dialog closes.
 
+use i18n::tr;
 use std::collections::HashMap;
 use std::io::{BufRead as _, BufReader};
 use std::process::{Child, Stdio};
@@ -176,7 +177,7 @@ fn run_script(
         (None, Some(Ok(status))) if status.code() == Some(255) => {
             Err(remote::classify(last.as_deref().unwrap_or_default()).to_string())
         }
-        (None, Some(_)) => Err(last.unwrap_or_else(|| "it stopped".to_owned())),
+        (None, Some(_)) => Err(last.unwrap_or_else(|| tr!("it stopped").to_owned())),
         // Stopped from here.
         (None, None) => Err(String::new()),
     }
@@ -264,10 +265,10 @@ impl DeviceModels {
                     Ok(scan) => {
                         let suggestions = device::suggest(&scan.hardware, catalog());
                         if !scan.missing_tools.is_empty() {
-                            this.error = Some(format!(
+                            this.error = Some(tr!(
                                 "{} needs {} to download models.",
                                 this.label,
-                                scan.missing_tools.join(" and ")
+                                scan.missing_tools.join(tr!(" and "))
                             ));
                         }
                         this.state = scan.state;
@@ -279,7 +280,7 @@ impl DeviceModels {
                     }
                     Err(error) => {
                         this.scan = Scan::NotYet;
-                        this.error = Some(format!("Could not look at {}: {error}", this.label));
+                        this.error = Some(tr!("Could not look at {}: {error}", this.label));
                     }
                 }
                 cx.notify();
@@ -328,9 +329,11 @@ impl DeviceModels {
             return;
         }
         let details = details(&models.label, &models.address, choice, parts);
-        let name = format!(
+        let name = tr!(
             "{} with {} on {}",
-            choice.model.name, choice.engine.name, models.label
+            choice.model.name,
+            choice.engine.name,
+            models.label
         );
         let (this, choice) = (this.downgrade(), choice.clone());
         ask_to_download_and_run(
@@ -354,7 +357,7 @@ impl DeviceModels {
             Ok(script) => script,
             Err(error) => {
                 return self.fail(
-                    format!("{} could not be set up: {error}", choice.model.name),
+                    tr!("{} could not be set up: {error}", choice.model.name),
                     cx,
                 );
             }
@@ -379,7 +382,7 @@ impl DeviceModels {
             });
         if let Err(error) = spawned {
             return self.fail(
-                format!("{} could not be downloaded: {error}", choice.model.name),
+                tr!("{} could not be downloaded: {error}", choice.model.name),
                 cx,
             );
         }
@@ -414,7 +417,7 @@ impl DeviceModels {
         match result {
             Ok(()) => self.record(choice, cx),
             Err(error) => self.fail(
-                format!("{} could not be set up: {error}", choice.model.name),
+                tr!("{} could not be set up: {error}", choice.model.name),
                 cx,
             ),
         }
@@ -456,7 +459,7 @@ impl DeviceModels {
                         this.state = state;
                         this.start(&key, cx);
                     }
-                    Err(error) => this.fail(format!("The model could not be set up: {error}"), cx),
+                    Err(error) => this.fail(tr!("The model could not be set up: {error}"), cx),
                 }
             });
         })
@@ -486,7 +489,7 @@ impl DeviceModels {
         };
         let script = match device::run_script(catalog(), &setup) {
             Ok(script) => script,
-            Err(error) => return self.fail(format!("The model could not start: {error}"), cx),
+            Err(error) => return self.fail(tr!("The model could not start: {error}"), cx),
         };
         self.error = None;
         self.error_log = None;
@@ -515,19 +518,19 @@ impl DeviceModels {
                     Err(failure) => {
                         let label = this.label.clone();
                         let why = match failure.stopped {
-                            Some(Stopped::PortTaken) => format!(
+                            Some(Stopped::PortTaken) => tr!(
                                 "the ports Pistachio tried there are taken by other programs \
                                  ({})",
                                 failure.ports
                             ),
-                            Some(Stopped::OutOfMemory) => format!(
-                                "it ran out of memory. Close other programs on {label}, or \
-                                 pick a smaller model"
-                            ),
+                            Some(Stopped::OutOfMemory) => {
+                                tr!("it ran out of memory. Close other programs on {label}, or \
+                                 pick a smaller model")
+                            }
                             Some(Stopped::Said(said)) => said,
                             None => failure.message,
                         };
-                        this.fail(format!("The model could not start on {label}: {why}"), cx);
+                        this.fail(tr!("The model could not start on {label}: {why}"), cx);
                         this.error_log = failure.log;
                     }
                 }
@@ -591,7 +594,7 @@ impl DeviceModels {
                     run_script(&ssh, &script, &Running::default(), &mut |_| {})
                 })
                 .await
-                .map_err(|error| format!("Could not delete it on {label}: {error}"));
+                .map_err(|error| tr!("Could not delete it on {label}: {error}"));
             if result.is_ok() {
                 let _ = this.update(cx, |this, cx| {
                     this.state.setups.retain(|other| other.port != setup.port);
@@ -622,7 +625,7 @@ fn free_port(ssh: &Ssh, taken: &[u16]) -> Result<u16, String> {
             Some(Line::Port(port)) => Some(port),
             _ => None,
         })
-        .ok_or_else(|| "no free port on the device".to_owned())
+        .ok_or_else(|| tr!("no free port on the device").to_owned())
 }
 
 /// Why starting a model on the device failed.
@@ -689,7 +692,7 @@ fn start_on_device(
             let script = device::run_script(catalog(), &setup).map_err(other)?;
             once(&script)
                 .map_err(|failure| StartFailure {
-                    ports: format!("{first} and {port}"),
+                    ports: tr!("{first} and {port}"),
                     ..failure
                 })
                 .map(|()| (setup, Some(setups)))
@@ -706,7 +709,7 @@ fn parts(state: &State, choice: &Choice) -> Vec<DownloadPart> {
         let note = match &engine.install {
             catalog::Install::Archive { assets, .. } => assets
                 .get(&choice.platform)
-                .map_or_else(String::new, |asset| format!("{}, from GitHub", asset.name)),
+                .map_or_else(String::new, |asset| tr!("{}, from GitHub", asset.name)),
             _ => String::new(),
         };
         parts.push(DownloadPart {
@@ -721,11 +724,12 @@ fn parts(state: &State, choice: &Choice) -> Vec<DownloadPart> {
         let build = choice.build;
         let note = match (&build.note, build.files.len()) {
             (Some(note), _) => note.clone(),
-            (None, 1) => format!(
+            (None, 1) => tr!(
                 "{}, from Hugging Face ({})",
-                build.files[0].name, build.repo
+                build.files[0].name,
+                build.repo
             ),
-            (None, n) => format!("{n} files from Hugging Face ({})", build.repo),
+            (None, n) => tr!("{n} files from Hugging Face ({})", build.repo),
         };
         parts.push(DownloadPart {
             icon: AppIcon::Brain.into(),
@@ -743,13 +747,14 @@ fn parts(state: &State, choice: &Choice) -> Vec<DownloadPart> {
 fn details(label: &str, address: &str, choice: &Choice, parts: Vec<DownloadPart>) -> Details {
     let size: u64 = parts.iter().map(|part| part.size).sum();
     let speed = match choice.measured {
-        Some(speed) => format!(
+        Some(speed) => tr!(
             "about {:.0} tokens a second (measured on {})",
-            choice.tps, speed.hardware
+            choice.tps,
+            speed.hardware
         ),
-        None => format!("about {:.0} tokens a second there (estimated)", choice.tps),
+        None => tr!("about {:.0} tokens a second there (estimated)", choice.tps),
     };
-    let mut intro = format!(
+    let mut intro = tr!(
         "{} ({} {}) run by {} on {label}: {speed}, using about {:.1} GB of memory. It is \
          downloaded on {label} and runs there until {label} restarts; pi reaches it at {address}, \
          as can anyone on your network.",
@@ -760,17 +765,17 @@ fn details(label: &str, address: &str, choice: &Choice, parts: Vec<DownloadPart>
         choice.memory as f64 / 1e9,
     );
     if choice.streams {
-        intro.push_str(
+        intro.push_str(tr!(
             " The model is larger than the memory: the engine reads parts of it from the disk as \
-             it goes.",
-        );
+             it goes."
+        ));
     }
     Details {
         intro,
         parts,
         size,
         disk_size: size,
-        note: format!(
+        note: tr!(
             "Into ~/{} on {label}. License: {} for the model, {} for {}.",
             device::ROOT,
             choice.model.license,

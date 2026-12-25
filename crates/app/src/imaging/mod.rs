@@ -8,6 +8,8 @@
 //! archives to `images/engines/<id>/`, each file pinned and checked. A model's download also
 //! fetches the engine when it is missing; both run at once.
 
+use i18n::tr;
+
 pub mod ui;
 
 use std::path::PathBuf;
@@ -460,7 +462,7 @@ impl Imaging {
             let started = cx
                 .background_spawn(async move {
                     let bin = image_gen::engine::unpack(&engine_dir, build)
-                        .map_err(|error| format!("unpacking the engine: {error}"))?;
+                        .map_err(|error| tr!("unpacking the engine: {error}"))?;
                     Server::start(&bin, model, &model_dir, &images)
                 })
                 .await;

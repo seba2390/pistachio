@@ -1,6 +1,7 @@
 //! The pages that cover the chat (Skills, Settings), and checking for updates.
 
 use super::*;
+use i18n::tr;
 
 impl MainWindow {
     /// Shows (or hides) the Skills page for the visible Code session.
@@ -200,6 +201,21 @@ impl MainWindow {
         }
     }
 
+    /// Settings → MCP servers (from the message box's plug button).
+    pub(super) fn open_mcp_settings(
+        &mut self,
+        _: &crate::app::actions::OpenMcpSettings,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        if self.settings.is_none() {
+            self.toggle_settings(window, cx);
+            if let Some(settings) = self.settings.as_ref().map(|s| s.0.clone()) {
+                settings.update(cx, |settings, _| settings.start_on_mcp());
+            }
+        }
+    }
+
     pub(super) fn on_settings_event(
         &mut self,
         _: &Entity<SettingsView>,
@@ -247,7 +263,7 @@ impl MainWindow {
     /// Says that updates are looked for, until [`Self::update_check_done`].
     pub(super) fn show_update_check(window: &mut Window, cx: &mut App) {
         let checking = Notification::new()
-            .message("Checking for updates…")
+            .message(tr!("Checking for updates…"))
             .id::<UpdateCheck>()
             .autohide(false);
         window.push_notification(checking, cx);
@@ -274,14 +290,12 @@ impl MainWindow {
                 }
             }
             Ok(_) if manual => window.push_notification(
-                Notification::success(format!(
-                    "You have the latest version (Pistachio {current})."
-                ))
-                .id::<UpdateCheck>(),
+                Notification::success(tr!("You have the latest version (Pistachio {current})."))
+                    .id::<UpdateCheck>(),
                 cx,
             ),
             Err(error) if manual => window.push_notification(
-                Notification::error(format!("Could not check for updates: {error}"))
+                Notification::error(tr!("Could not check for updates: {error}"))
                     .id::<UpdateCheck>(),
                 cx,
             ),

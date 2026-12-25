@@ -1,6 +1,8 @@
 //! Projects in the window: making, renaming and trashing them, starting a conversation in one,
 //! and moving conversations in and out (see [`crate::projects`]).
 
+use i18n::tr;
+
 pub mod link_invite;
 pub mod members;
 pub mod settings;
@@ -45,7 +47,7 @@ impl MainWindow {
         ));
         open_form_dialog(None, window, cx, move |dialog_view, _, _| {
             dialog_view
-                .title("Host file sharing")
+                .title(tr!("Host file sharing"))
                 .w(px(600.))
                 .child(dialog.clone())
         });
@@ -89,7 +91,7 @@ impl MainWindow {
                     }
                     if let Some(error) = error {
                         window.push_notification(
-                            Notification::error(format!(
+                            Notification::error(tr!(
                                 "Made the project on this computer, but couldn't share it: \
                                  {error}"
                             )),
@@ -134,7 +136,7 @@ impl MainWindow {
         };
         let input = cx.new(|cx| {
             let mut input = InputState::new(window, cx)
-                .placeholder("Project name")
+                .placeholder(tr!("Project name"))
                 .default_value(current);
             input.select_all(window, cx);
             input
@@ -150,7 +152,7 @@ impl MainWindow {
         open_form_dialog(Some(focus), window, cx, move |dialog, _, _| {
             let submit = submit.clone();
             dialog
-                .title("Rename project")
+                .title(tr!("Rename project"))
                 .w(px(420.))
                 .child(Input::new(&input))
                 .footer(
@@ -160,13 +162,13 @@ impl MainWindow {
                         .gap_2()
                         .child(
                             Button::new("project-name-cancel")
-                                .label("Cancel")
+                                .label(tr!("Cancel"))
                                 .on_click(|_, window, cx| window.close_dialog(cx)),
                         )
                         .child(
                             Button::new("project-name-ok")
                                 .primary()
-                                .label("Rename")
+                                .label(tr!("Rename"))
                                 .on_click(move |_, window, cx| submit(window, cx)),
                         ),
                 )
@@ -190,18 +192,18 @@ impl MainWindow {
         window.open_alert_dialog(cx, move |alert, _, _| {
             let id = id.clone();
             alert
-                .title(format!("Move “{name}” to the trash?"))
-                .description(
+                .title(tr!("Move “{name}” to the trash?"))
+                .description(tr!(
                     "The project and the files in its artifacts folder go to the trash. Its \
-                     conversations are kept: they are listed under Chat and Code again.",
-                )
+                     conversations are kept: they are listed under Chat and Code again."
+                ))
                 .confirm()
-                .ok_text("Move to trash")
+                .ok_text(tr!("Move to trash"))
                 .ok_variant(component::button::ButtonVariant::Danger)
                 .on_ok(move |_, window, cx| {
                     if let Err(error) = Projects::trash(cx, &id) {
                         window.push_notification(
-                            Notification::error(format!(
+                            Notification::error(tr!(
                                 "Could not move the project to the trash: {error}"
                             )),
                             cx,
@@ -228,27 +230,29 @@ impl MainWindow {
                 .as_ref()
                 .map(|hosted| hosted.device.clone())
                 .filter(|device| !device.is_empty())
-                .unwrap_or_else(|| "its device".to_owned());
+                .unwrap_or_else(|| tr!("its device").to_owned());
             Some((project.name.clone(), shared.is_mine(), device))
         }) else {
             return;
         };
         let (title, description, ok) = if mine {
             (
-                format!("Stop sharing “{name}”?"),
-                format!(
+                tr!("Stop sharing “{name}”?"),
+                tr!(
                     "It is deleted from {device} for everyone in it. It stays on this computer \
                      as a local project, with its files and conversations."
                 ),
-                "Stop sharing",
+                tr!("Stop sharing"),
             )
         } else {
             (
-                format!("Leave “{name}”?"),
-                "Its files stop coming here, and the project goes to the trash on this \
+                tr!("Leave “{name}”?"),
+                tr!(
+                    "Its files stop coming here, and the project goes to the trash on this \
                  computer. Your conversations are kept. Its owner can invite you again."
-                    .to_owned(),
-                "Leave",
+                )
+                .to_owned(),
+                tr!("Leave"),
             )
         };
         window.open_alert_dialog(cx, move |alert, _, _| {
@@ -272,9 +276,11 @@ impl MainWindow {
                             }
                         });
                         let notification = match result {
-                            Ok(()) if mine => Notification::success("Stopped sharing the project"),
-                            Ok(()) => Notification::success("Left the project"),
-                            Err(error) => Notification::error(format!("Couldn't do that: {error}")),
+                            Ok(()) if mine => {
+                                Notification::success(tr!("Stopped sharing the project"))
+                            }
+                            Ok(()) => Notification::success(tr!("Left the project")),
+                            Err(error) => Notification::error(tr!("Couldn't do that: {error}")),
                         };
                         let _ = handle.update(cx, |_, window, cx| {
                             window.push_notification(notification, cx);
@@ -301,18 +307,20 @@ impl MainWindow {
             return;
         };
         let description = if shared {
-            "It is no longer shared: it goes to the trash in Google Drive (kept there 30 days), \
+            tr!(
+                "It is no longer shared: it goes to the trash in Google Drive (kept there 30 days), \
              also for the other members. The file on this computer stays where it is."
+            )
         } else {
-            "It leaves the project's files. The file on this computer stays where it is."
+            tr!("It leaves the project's files. The file on this computer stays where it is.")
         };
         window.open_alert_dialog(cx, move |alert, _, _| {
             let (id, name) = (id.clone(), name.clone());
             alert
-                .title(format!("Remove “{name}” from the project?"))
+                .title(tr!("Remove “{name}” from the project?"))
                 .description(description)
                 .confirm()
-                .ok_text("Remove")
+                .ok_text(tr!("Remove"))
                 .ok_variant(component::button::ButtonVariant::Danger)
                 .on_ok(move |_, _, cx| {
                     crate::projects::files::remove(cx, &id, name.clone());
@@ -436,7 +444,7 @@ impl MainWindow {
             files: false,
             directories: true,
             multiple: false,
-            prompt: Some("Open".into()),
+            prompt: Some(tr!("Open").into()),
         });
         cx.spawn_in(window, async move |this, cx| {
             if let Ok(Ok(Some(mut paths))) = paths.await

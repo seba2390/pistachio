@@ -1,6 +1,8 @@
 //! The built-in readers of Office, OpenDocument and EPUB files: their text as Markdown, with
 //! headings, lists and tables.
 
+use i18n::mark;
+
 mod book;
 mod html;
 mod markdown;
@@ -20,7 +22,7 @@ const COMPOUND: &[u8] = b"\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1";
 /// The text of a file of `kind`, which is no PDF.
 pub fn read(kind: Kind, bytes: Vec<u8>) -> Result<String, String> {
     if kind != Kind::Xls && bytes.starts_with(COMPOUND) {
-        return Err("it is protected with a password, or of an older program".into());
+        return Err(mark!("it is protected with a password, or of an older program").into());
     }
     match kind {
         Kind::Docx => word::read(bytes),
@@ -29,6 +31,6 @@ pub fn read(kind: Kind, bytes: Vec<u8>) -> Result<String, String> {
         Kind::Odp => opendocument::slides(bytes),
         Kind::Xlsx | Kind::Xlsb | Kind::Xls | Kind::Ods => sheets::read(kind, bytes),
         Kind::Epub => book::read(bytes),
-        Kind::Pdf => Err("it is not read like this".into()),
+        Kind::Pdf => Err(mark!("it is not read like this").into()),
     }
 }

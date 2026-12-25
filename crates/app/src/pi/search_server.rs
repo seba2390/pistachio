@@ -1,6 +1,7 @@
 //! SearXNG on this computer (the [`searxng`] crate): downloading it, running it while chats need
 //! it, and whether the one at the address in the settings can be used.
 
+use i18n::tr;
 use std::path::PathBuf;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -102,9 +103,9 @@ pub fn start_if_used(cx: &mut App) {
 /// A notification when the download ended or SearXNG could not start.
 pub fn notify(event: &SearchServerEvent, window: &mut Window, cx: &mut App) {
     let notification = match event {
-        SearchServerEvent::Ready => {
-            Notification::success("SearXNG is running on this computer. Chats search with it now.")
-        }
+        SearchServerEvent::Ready => Notification::success(tr!(
+            "SearXNG is running on this computer. Chats search with it now."
+        )),
         SearchServerEvent::Failed(error) => Notification::error(error.clone()),
         SearchServerEvent::Cancelled => return,
     };
@@ -211,7 +212,7 @@ impl SearchServer {
             }
         });
         if let Err(error) = spawned {
-            return self.fail(format!("SearXNG could not be downloaded: {error}"), cx);
+            return self.fail(tr!("SearXNG could not be downloaded: {error}"), cx);
         }
         let task = cx.spawn(async move |this: WeakEntity<Self>, cx: &mut AsyncApp| {
             while let Ok(message) = rx.recv().await {
@@ -289,7 +290,7 @@ impl SearchServer {
                 }
                 Err(error) => {
                     this.running = Running::No;
-                    this.fail(format!("SearXNG could not start: {error}"), cx);
+                    this.fail(tr!("SearXNG could not start: {error}"), cx);
                 }
             });
         })
@@ -316,7 +317,7 @@ impl SearchServer {
                 .await;
             if let Err(error) = result {
                 let _ = this.update(cx, |this, cx| {
-                    this.fail(format!("SearXNG could not be removed: {error}"), cx);
+                    this.fail(tr!("SearXNG could not be removed: {error}"), cx);
                 });
             }
         })

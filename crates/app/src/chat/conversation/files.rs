@@ -6,6 +6,7 @@ use gpui_kit::component::tooltip::Tooltip;
 use gpui_kit::component::{ActiveTheme as _, WindowExt as _, v_flex};
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
+use i18n::tr;
 use pi_sessions::prompt::AttachedFile;
 
 use crate::app::config::AppConfig;
@@ -64,10 +65,7 @@ fn page(id: SharedString, file: &AttachedFile, dir: &std::path::Path, cx: &App) 
                 Some(path) if Kind::of(&path).is_some() => cx.open_with_system(&path),
                 Some(path) => viewers::text::open(path, window, cx),
                 None => {
-                    window.push_notification(
-                        format!("{name} is not where it was attached from."),
-                        cx,
-                    );
+                    window.push_notification(tr!("{name} is not where it was attached from."), cx);
                 }
             }
         })

@@ -3,6 +3,7 @@
 //! from npm into that folder, where npm's `pi.cmd` starts it with that Node.js. Downloads and
 //! unpacking use the `curl.exe` and `tar.exe` that come with Windows 10 and 11.
 
+use i18n::tr;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 
@@ -13,9 +14,9 @@ const NODE: &str = "https://nodejs.org/dist/latest-v22.x";
 const PACKAGE: &str = "@earendil-works/pi-coding-agent";
 
 pub(crate) fn install(on_step: &mut dyn FnMut(&str)) -> Result<PathBuf, String> {
-    let home = dirs::home_dir().ok_or("Your user folder is unknown.")?;
+    let home = dirs::home_dir().ok_or(tr!("Your user folder is unknown."))?;
     let root = home.join(".pistachio").join("server");
-    std::fs::create_dir_all(&root).map_err(|e| format!("Creating {}: {e}", root.display()))?;
+    std::fs::create_dir_all(&root).map_err(|e| tr!("Creating {}: {e}", root.display()))?;
     let node_dir = root.join("node");
     let node = node_dir.join("node.exe");
     on_step("Looking for Node.js");
@@ -26,7 +27,7 @@ pub(crate) fn install(on_step: &mut dyn FnMut(&str)) -> Result<PathBuf, String> 
     npm_install(&node_dir, &["--min-release-age=0"]).or_else(|_| npm_install(&node_dir, &[]))?;
     let pi = node_dir.join("pi.cmd");
     if !pi.is_file() {
-        return Err("npm did not install pi.".into());
+        return Err(tr!("npm did not install pi.").into());
     }
     on_step("Checking pi");
     crate::check(&pi, &[])?;
@@ -60,13 +61,13 @@ fn download_node(
     let downloads = root.join("download");
     let _ = std::fs::remove_dir_all(&downloads);
     std::fs::create_dir_all(&downloads)
-        .map_err(|e| format!("Creating {}: {e}", downloads.display()))?;
+        .map_err(|e| tr!("Creating {}: {e}", downloads.display()))?;
     on_step("Downloading Node.js");
     let sums = downloads.join("SHASUMS256.txt");
     fetch(&format!("{NODE}/SHASUMS256.txt"), &sums)?;
     let sums = std::fs::read_to_string(&sums).map_err(|e| e.to_string())?;
     let (name, want) = crate::node_zip(&sums, arch)
-        .ok_or_else(|| format!("No Node.js build is available for Windows on {arch}."))?;
+        .ok_or_else(|| tr!("No Node.js build is available for Windows on {arch}."))?;
     let zip = downloads.join(&name);
     fetch(&format!("{NODE}/{name}"), &zip)?;
     on_step("Verifying Node.js");
@@ -79,7 +80,7 @@ fn download_node(
             hex
         });
     if got != want.to_ascii_lowercase() {
-        return Err("The Node.js download is damaged (checksum mismatch).".into());
+        return Err(tr!("The Node.js download is damaged (checksum mismatch).").into());
     }
     on_step("Unpacking Node.js");
     let unpacked = root.join("node.new");
@@ -95,16 +96,16 @@ fn download_node(
         .stdout(Stdio::null())
         .stderr(Stdio::null())
         .status()
-        .map_err(|e| format!("Could not run tar.exe: {e}"))?;
+        .map_err(|e| tr!("Could not run tar.exe: {e}"))?;
     if !status.success() {
-        return Err("Unpacking Node.js failed.".into());
+        return Err(tr!("Unpacking Node.js failed.").into());
     }
     let folder = unpacked.join(name.trim_end_matches(".zip"));
     if !folder.join("node.exe").is_file() {
-        return Err("The Node.js download holds no node.exe.".into());
+        return Err(tr!("The Node.js download holds no node.exe.").into());
     }
     let _ = std::fs::remove_dir_all(node_dir);
-    std::fs::rename(&folder, node_dir).map_err(|e| format!("Moving Node.js in place: {e}"))?;
+    std::fs::rename(&folder, node_dir).map_err(|e| tr!("Moving Node.js in place: {e}"))?;
     let _ = std::fs::remove_dir_all(&unpacked);
     let _ = std::fs::remove_dir_all(&downloads);
     Ok(())
@@ -128,12 +129,12 @@ fn fetch(url: &str, to: &Path) -> Result<(), String> {
         .stdout(Stdio::null())
         .stderr(Stdio::piped())
         .output()
-        .map_err(|e| format!("Could not run curl.exe: {e}"))?;
+        .map_err(|e| tr!("Could not run curl.exe: {e}"))?;
     if output.status.success() {
         Ok(())
     } else {
         let error = String::from_utf8_lossy(&output.stderr).trim().to_owned();
-        Err(format!("Downloading {url} failed: {error}"))
+        Err(tr!("Downloading {url} failed: {error}"))
     }
 }
 
@@ -169,7 +170,7 @@ fn npm_install(node_dir: &Path, extra: &[&str]) -> Result<(), String> {
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
         .output()
-        .map_err(|e| format!("Could not run npm: {e}"))?;
+        .map_err(|e| tr!("Could not run npm: {e}"))?;
     if output.status.success() {
         Ok(())
     } else {

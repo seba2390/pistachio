@@ -2,6 +2,7 @@
 //! text behind Details, with a button to copy it.
 
 use super::*;
+use i18n::tr;
 
 /// The block key of an error's details: no block of the item uses it.
 const DETAILS: usize = usize::MAX - 1;
@@ -27,7 +28,7 @@ pub(super) fn render_error(item: ItemId, text: &str, cx: &RowContext<'_>) -> Any
             .custom(quiet)
             .xsmall()
             .icon(chevron(open))
-            .label("Details")
+            .label(tr!("Details"))
             .on_click(toggle_handler(cx, key))
     });
     let raw = match error.raw.char_indices().nth(LONGEST_RAW) {
@@ -65,8 +66,8 @@ pub(super) fn render_error(item: ItemId, text: &str, cx: &RowContext<'_>) -> Any
                 .child(
                     h_flex().mt_1().ml(px(-6.)).gap_1().children(details).child(
                         CopyButton::new(element_id("error-copy", key), error.raw.clone())
-                            .label("Copy", cx.muted)
-                            .tooltip("Copy the error"),
+                            .label(tr!("Copy"), cx.muted)
+                            .tooltip(tr!("Copy the error")),
                     ),
                 )
                 .when(open, |this| {

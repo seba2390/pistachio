@@ -1,6 +1,8 @@
 //! The Settings page, shown in the chat column: General, pi & models, Web search, SSH
-//! connections, File sharing, Speech to text, Conversation names, Document parsing, Sandboxing & Security and
-//! Tools. Every change is saved right away.
+//! connections, File sharing, Speech to text, Conversation names, Document parsing, Sandboxing & Security,
+//! Tools and MCP servers. Every change is saved right away.
+
+use i18n::tr;
 
 mod general_page;
 mod pi_page;
@@ -114,21 +116,16 @@ impl SettingsView {
                 config.tavily.api_key.clone().unwrap_or_default(),
             )
         };
-        let key_input = |value: String, placeholder: &str, window: &mut Window, cx: &mut App| {
-            let placeholder = placeholder.to_owned();
+        let key_input = |value: String, window: &mut Window, cx: &mut App| {
             cx.new(|cx| {
                 InputState::new(window, cx)
                     .masked(true)
-                    .placeholder(placeholder)
                     .default_value(value)
             })
         };
-        let brave_key = key_input(brave, "From BRAVE_API_KEY if empty", window, cx);
-        let site_input = cx.new(|cx| {
-            InputState::new(window, cx)
-                .placeholder("github.com, or github.com/* with its subdomains")
-        });
-        let tavily_key = key_input(tavily, "From TAVILY_API_KEY if empty", window, cx);
+        let brave_key = key_input(brave, window, cx);
+        let tavily_key = key_input(tavily, window, cx);
+        let site_input = cx.new(|cx| InputState::new(window, cx));
         let parsers = document_parsers(cx);
         parsers.update(cx, DocumentParsers::refresh);
         let imaging = crate::imaging::try_imaging(cx);
@@ -154,6 +151,10 @@ impl SettingsView {
                 }
             }),
             cx.observe(&crate::hosts::hosts(cx), |_, _, cx| cx.notify()),
+            // The language may be another.
+            cx.observe_global_in::<AppSettings>(window, |this, window, cx| {
+                this.set_placeholders(window, cx);
+            }),
             // The Google account row.
             cx.observe_global::<crate::projects::google::Google>(|_, cx| cx.notify()),
             // The chosen search service's field.
@@ -186,6 +187,10 @@ impl SettingsView {
         let mut subscriptions = subscriptions;
         subscriptions.push(cx.observe(&security, |_, _, cx| cx.notify()));
         subscriptions.push(cx.observe(&tools, |_, _, cx| cx.notify()));
+        // Settings → MCP servers too.
+        let mcp = crate::mcp::mcp(cx);
+        mcp.update(cx, |mcp, _| mcp.mark_stale());
+        subscriptions.push(cx.observe(&mcp, |_, _, cx| cx.notify()));
         // Local models start and stop from the list of connected models.
         if let Some(models) = crate::models::local::local_models(cx) {
             subscriptions.push(cx.observe(&models, |_, _, cx| cx.notify()));
@@ -229,10 +234,25 @@ impl SettingsView {
             indicator_ticking: std::rc::Rc::default(),
             _subscriptions: subscriptions,
         };
+        this.set_placeholders(window, cx);
         this.probe_pi_version(cx);
         this.update_models();
         this.list_models(cx);
         this
+    }
+
+    /// The fields' hints, in the current language.
+    fn set_placeholders(&self, window: &mut Window, cx: &mut App) {
+        for (input, hint) in [
+            (&self.brave_key, tr!("From BRAVE_API_KEY if empty")),
+            (&self.tavily_key, tr!("From TAVILY_API_KEY if empty")),
+            (
+                &self.site_input,
+                tr!("github.com, or github.com/* with its subdomains"),
+            ),
+        ] {
+            input.update(cx, |input, cx| input.set_placeholder(hint, window, cx));
+        }
     }
 
     /// models.json was saved.
@@ -364,6 +384,11 @@ impl SettingsView {
         self.start_page = 10;
     }
 
+    /// Opens on the MCP servers page (before the first render).
+    pub fn start_on_mcp(&mut self) {
+        self.start_page = 11;
+    }
+
     /// Opens on page `page`, scrolled to its section `group` (before the first render; for
     /// scripted screenshots, `PISTACHIO_OPEN=settings-at:<page>:<group>`).
     pub fn start_on(&mut self, page: usize, group: Option<usize>) {
@@ -392,6 +417,7 @@ impl SettingsView {
             crate::imaging::ui::page(),
             super::security::page(self.site_input.clone()),
             super::tools::page(),
+            super::mcp::page(),
         ]
     }
 }

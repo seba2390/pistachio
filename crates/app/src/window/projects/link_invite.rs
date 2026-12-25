@@ -3,6 +3,7 @@
 //! that works once, for one device, for 7 days; the people in the project and the invitations
 //! waiting are below, where waiting ones can be copied again or cancelled.
 
+use i18n::{mark, tr};
 use std::cell::RefCell;
 use std::rc::Rc;
 
@@ -30,7 +31,7 @@ struct LinkInvite {
 }
 
 /// How long a link works, as the dialog says it.
-const WORKS: &str = "Works once, for 7 days.";
+const WORKS: &str = mark!("Works once, for 7 days.");
 
 impl MainWindow {
     /// The invite dialog of project `id`, on a device of one's own.
@@ -47,7 +48,7 @@ impl MainWindow {
         else {
             return;
         };
-        let input = cx.new(|cx| InputState::new(window, cx).placeholder("Their name"));
+        let input = cx.new(|cx| InputState::new(window, cx).placeholder(tr!("Their name")));
         let state: Rc<RefCell<LinkInvite>> = Rc::default();
         let make: widgets::dialog::Submit = {
             let (state, input, id) = (state.clone(), input.clone(), id.clone());
@@ -57,7 +58,7 @@ impl MainWindow {
                 }
                 let who = input.read(cx).value().trim().to_owned();
                 if who.is_empty() {
-                    state.borrow_mut().problem = Some("Enter their name.".into());
+                    state.borrow_mut().problem = Some(tr!("Enter their name.").into());
                     window.refresh();
                     return;
                 }
@@ -85,8 +86,7 @@ impl MainWindow {
                                     state.made = Some((who, link));
                                 }
                                 Err(error) => {
-                                    state.problem =
-                                        Some(format!("Couldn't make the link: {error}"));
+                                    state.problem = Some(tr!("Couldn't make the link: {error}"));
                                 }
                             }
                         }
@@ -146,7 +146,11 @@ impl MainWindow {
                 Button::new("link-invite-create")
                     .outline()
                     .icon(Icon::from(AppIcon::Link))
-                    .label(if making { "Making…" } else { "Create link" })
+                    .label(if making {
+                        tr!("Making…")
+                    } else {
+                        tr!("Create link")
+                    })
                     .disabled(making)
                     .on_click(move |_, window, cx| make(window, cx))
             };
@@ -172,17 +176,17 @@ impl MainWindow {
                             )
                             .child(
                                 CopyButton::new("link-invite-copy", link)
-                                    .tooltip("Copy the invite link"),
+                                    .tooltip(tr!("Copy the invite link")),
                             ),
                     )
                     .child(
                         div()
                             .text_sm()
                             .text_color(muted)
-                            .child(format!("For {who} only. {WORKS}")),
+                            .child(tr!("For {who} only. {works}", works = i18n::of(WORKS))),
                     )
             });
-            dialog.title(format!("Invite to {name}")).w(px(520.)).child(
+            dialog.title(tr!("Invite to {name}")).w(px(520.)).child(
                 v_flex()
                     .gap_3()
                     .child(
@@ -198,7 +202,13 @@ impl MainWindow {
                     .children(link)
                     .child(
                         v_flex()
-                            .child(div().pb_2().text_sm().text_color(muted).child("People"))
+                            .child(
+                                div()
+                                    .pb_2()
+                                    .text_sm()
+                                    .text_color(muted)
+                                    .child(tr!("People")),
+                            )
                             .child(member_list(&id, window, cx)),
                     ),
             )

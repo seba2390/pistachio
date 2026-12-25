@@ -4,6 +4,7 @@
 //! pi found somewhere other than the `PATH` (a Node.js version manager's folder, Pistachio's
 //! own install) becomes Settings → pi's program, quietly.
 
+use i18n::tr;
 use std::ffi::OsString;
 use std::path::{Path, PathBuf};
 
@@ -55,13 +56,13 @@ fn look(program: &Path, path: Option<&OsString>) -> Found {
 /// The installer's steps as the card shows them.
 fn step_label(step: &str) -> &'static str {
     match step {
-        "Looking for Node.js" => "Looking for Node.js…",
-        "Downloading Node.js" => "Downloading Node.js…",
-        "Verifying Node.js" => "Verifying Node.js…",
-        "Unpacking Node.js" => "Unpacking Node.js…",
-        "Installing pi" => "Installing pi from npm…",
-        "Checking pi" => "Checking pi…",
-        _ => "Installing…",
+        "Looking for Node.js" => tr!("Looking for Node.js…"),
+        "Downloading Node.js" => tr!("Downloading Node.js…"),
+        "Verifying Node.js" => tr!("Verifying Node.js…"),
+        "Unpacking Node.js" => tr!("Unpacking Node.js…"),
+        "Installing pi" => tr!("Installing pi from npm…"),
+        "Checking pi" => tr!("Checking pi…"),
+        _ => tr!("Installing…"),
     }
 }
 
@@ -159,7 +160,7 @@ impl MainWindow {
         if self.pi_working() {
             return;
         }
-        self.set_pi_state(PiState::Working("Starting…"), cx);
+        self.set_pi_state(PiState::Working(tr!("Starting…")), cx);
         let (steps, progress) = async_channel::unbounded::<String>();
         let task = cx.background_executor().spawn(async move {
             pi_install::install(&mut |step| {
@@ -179,7 +180,7 @@ impl MainWindow {
             let _ = this.update_in(cx, |this, window, cx| match result {
                 Ok(path) => {
                     log::info!("installed pi at {}", path.display());
-                    this.pi_ready(&path, "pi is installed.".to_owned(), window, cx);
+                    this.pi_ready(&path, tr!("pi is installed.").to_owned(), window, cx);
                 }
                 Err(error) => {
                     log::warn!("installing pi failed: {error}");
@@ -199,7 +200,7 @@ impl MainWindow {
             files: true,
             directories: true,
             multiple: false,
-            prompt: Some("Use This pi".into()),
+            prompt: Some(tr!("Use This pi").into()),
         });
         let env = cx.global::<AppConfig>().child_env.clone();
         cx.spawn_in(window, async move |this, cx| {
@@ -210,14 +211,14 @@ impl MainWindow {
                 return;
             };
             let _ = this.update(cx, |this, cx| {
-                this.set_pi_state(PiState::Working("Checking pi…"), cx);
+                this.set_pi_state(PiState::Working(tr!("Checking pi…")), cx);
             });
             let checked = cx
                 .background_executor()
                 .spawn(async move {
                     let program = if chosen.is_dir() {
                         pi_install::on_path(chosen.as_os_str())
-                            .ok_or_else(|| format!("There is no pi in {}.", chosen.display()))?
+                            .ok_or_else(|| tr!("There is no pi in {}.", chosen.display()))?
                     } else {
                         chosen
                     };
@@ -227,7 +228,7 @@ impl MainWindow {
                 .await;
             let _ = this.update_in(cx, |this, window, cx| match checked {
                 Ok((program, version)) => {
-                    let message = format!("Using pi {version} at {}.", program.display());
+                    let message = tr!("Using pi {version} at {}.", program.display());
                     this.pi_ready(&program, message, window, cx);
                 }
                 Err(error) => this.set_pi_state(PiState::Failed(error.into()), cx),
@@ -253,7 +254,7 @@ impl MainWindow {
             PiState::Offer => div()
                 .text_xs()
                 .text_color(muted)
-                .child(format!(
+                .child(tr!(
                     "Install pi downloads it from npm, with Node.js if this computer has no \
                      recent one, into {place}: nothing else changes and no administrator \
                      rights are needed. If pi is already installed somewhere Pistachio did not \
@@ -279,7 +280,11 @@ impl MainWindow {
         };
         crate::app::online::refresh(cx);
         let install = crate::ui::download::offline_aware(
-            Button::new("pi-install").label(if failed { "Try again" } else { "Install pi" }),
+            Button::new("pi-install").label(if failed {
+                tr!("Try again")
+            } else {
+                tr!("Install pi")
+            }),
             cx,
         )
         .primary()
@@ -295,8 +300,8 @@ impl MainWindow {
             .gap_4()
             .child(header(
                 AppIcon::PiLogo,
-                "pi isn't installed".to_owned(),
-                "Pistachio runs the pi coding agent, and it wasn't found on this computer."
+                tr!("pi isn't installed").to_owned(),
+                tr!("Pistachio runs the pi coding agent, and it wasn't found on this computer.")
                     .to_owned(),
                 cx,
             ))
@@ -307,18 +312,21 @@ impl MainWindow {
                     .justify_between()
                     .gap_2()
                     .child(div().when(!working, |this| {
-                        this.child(Button::new("pi-later").quiet(cx).label("Not now").on_click(
-                            cx.listener(|this, _, _, cx| {
-                                this.dismiss_update_prompt(cx);
-                            }),
-                        ))
+                        this.child(
+                            Button::new("pi-later")
+                                .quiet(cx)
+                                .label(tr!("Not now"))
+                                .on_click(cx.listener(|this, _, _, cx| {
+                                    this.dismiss_update_prompt(cx);
+                                })),
+                        )
                     }))
                     .child(
                         h_flex()
                             .gap_2()
                             .child(
                                 Button::new("pi-find")
-                                    .label("Find pi…")
+                                    .label(tr!("Find pi…"))
                                     .disabled(working)
                                     .on_click(cx.listener(|this, _, window, cx| {
                                         this.find_pi(window, cx);

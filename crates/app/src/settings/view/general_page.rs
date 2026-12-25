@@ -1,29 +1,47 @@
 //! Settings → General: theme, text size, Code colors, notifications, updates and the log file.
 
 use super::*;
+use i18n::tr;
 
 impl SettingsView {
     pub(super) fn general_page(&self, weak: &WeakEntity<Self>) -> SettingPage {
         let weak = weak.clone();
-        SettingPage::new("General")
+        SettingPage::new(tr!("General"))
             .icon(IconName::Settings)
             .topics(["preferences", "options"])
             .default_open(true)
             .group(
                 SettingGroup::new()
-                    .title("Appearance")
+                    .title(tr!("Appearance"))
                     .topics(["look", "design", "style", "display", "screen"])
                     .item(
+                        SettingItem::new(tr!("Language"), crate::settings::language::field())
+                            .topics([
+                                "translation",
+                                "locale",
+                                "Español",
+                                "Português",
+                                "Français",
+                                "Deutsch",
+                                "日本語",
+                                "中文",
+                                "हिन्दी",
+                                "Bahasa Indonesia",
+                                "বাংলা",
+                                "العربية",
+                            ]),
+                    )
+                    .item(
                         SettingItem::new(
-                            "Theme",
+                            tr!("Theme"),
                             if widgets::marks::enabled() {
                                 demo_theme_field()
                             } else {
                                 SettingField::dropdown(
                                     options(&[
-                                        ("system", "Follow system"),
-                                        ("light", "Light"),
-                                        ("dark", "Dark"),
+                                        ("system", tr!("Follow system")),
+                                        ("light", tr!("Light")),
+                                        ("dark", tr!("Dark")),
                                     ]),
                                     |cx| {
                                         match cx.global::<AppSettings>().theme {
@@ -63,11 +81,11 @@ impl SettingsView {
                         ]),
                     )
                     .item(
-                        SettingItem::new("Code colors", code_colors_field(weak.clone()))
-                            .description(
+                        SettingItem::new(tr!("Code colors"), code_colors_field(weak.clone()))
+                            .description(tr!(
                                 "Syntax colors for code in chat, skills and models.json. \
-                             Each has a light and a dark variant.",
-                            )
+                             Each has a light and a dark variant."
+                            ))
                             .topics([
                                 "syntax highlighting",
                                 "palette",
@@ -92,10 +110,10 @@ impl SettingsView {
                         }
                     }))
                     .item(
-                        SettingItem::new("Working indicator", indicator_field(weak.clone()))
-                            .description(
-                                "How a working agent is shown in the chat and the sidebar.",
-                            )
+                        SettingItem::new(tr!("Working indicator"), indicator_field(weak.clone()))
+                            .description(tr!(
+                                "How a working agent is shown in the chat and the sidebar."
+                            ))
                             .topics([
                                 "spinner",
                                 "loading",
@@ -116,7 +134,7 @@ impl SettingsView {
                     }))
                     .item(
                         SettingItem::new(
-                            "Text size",
+                            tr!("Text size"),
                             SettingField::dropdown(
                                 options(&TextSize::ALL.map(|size| (size.id(), size.label()))),
                                 |cx| cx.global::<AppSettings>().text_size.id().into(),
@@ -129,7 +147,7 @@ impl SettingsView {
                                 },
                             ),
                         )
-                        .description("Scales the whole interface.")
+                        .description(tr!("Scales the whole interface."))
                         .topics([
                             "font size",
                             "zoom",
@@ -153,17 +171,19 @@ impl SettingsView {
                     ),
             )
             .group(
-                SettingGroup::new().title("Start").item(
+                SettingGroup::new().title(tr!("Start")).item(
                     SettingItem::new(
-                        "Reopen the last session",
+                        tr!("Reopen the last session"),
                         hover_switch(
                             "settings-switch-1",
-                            "Reopen the last session",
+                            tr!("Reopen the last session"),
                             |cx| cx.global::<AppSettings>().reopen_last_session,
                             |on, cx| AppSettings::update(cx, |s| s.reopen_last_session = on),
                         ),
                     )
-                    .description("Instead of the welcome screen, also for sessions on SSH hosts.")
+                    .description(tr!(
+                        "Instead of the welcome screen, also for sessions on SSH hosts."
+                    ))
                     .topics([
                         "startup",
                         "launch",
@@ -183,12 +203,12 @@ impl SettingsView {
                 ),
             )
             .group(
-                SettingGroup::new().title("Chat mode").item(
+                SettingGroup::new().title(tr!("Chat mode")).item(
                     SettingItem::new(
-                        "Compute with Python",
+                        tr!("Compute with Python"),
                         hover_switch(
                             "settings-switch-python",
-                            "Compute with Python",
+                            tr!("Compute with Python"),
                             |cx| python_tool::enabled(&cx.global::<AppConfig>().python_dir),
                             |on, cx| {
                                 let dir = cx.global::<AppConfig>().python_dir.clone();
@@ -201,12 +221,12 @@ impl SettingsView {
                             },
                         ),
                     )
-                    .description(
+                    .description(tr!(
                         "The model works numbers out in Python instead of estimating them, and \
                              uses it for other small jobs like counting or reformatting text. The \
                              code runs in Monty, a sealed interpreter: no files, network or \
-                             programs. Applies from the next message, also in open chats.",
-                    )
+                             programs. Applies from the next message, also in open chats."
+                    ))
                     .topics([
                         "calculator",
                         "arithmetic",
@@ -229,22 +249,22 @@ impl SettingsView {
             )
             .group(
                 SettingGroup::new()
-                    .title("Background chats")
+                    .title(tr!("Background chats"))
                     .item(
                         SettingItem::new(
-                            "Notifications",
+                            tr!("Notifications"),
                             hover_switch(
                                 "settings-switch-2",
-                                "Notifications",
+                                tr!("Notifications"),
                                 |cx| cx.global::<AppSettings>().background_notifications,
                                 |on, cx| {
                                     AppSettings::update(cx, |s| s.background_notifications = on);
                                 },
                             ),
                         )
-                        .description(
-                            "When a chat working in the background finishes or asks something.",
-                        )
+                        .description(tr!(
+                            "When a chat working in the background finishes or asks something."
+                        ))
                         .topics([
                             "alert",
                             "sound",
@@ -272,22 +292,22 @@ impl SettingsView {
                     .item(
                         SettingItem::new(
                             if cfg!(target_os = "macos") {
-                                "Bounce the Dock icon"
+                                tr!("Bounce the Dock icon")
                             } else {
-                                "Flash the window"
+                                tr!("Flash the window")
                             },
                             hover_switch(
                                 "settings-switch-3",
                                 if cfg!(target_os = "macos") {
-                                    "Bounce the Dock icon"
+                                    tr!("Bounce the Dock icon")
                                 } else {
-                                    "Flash the window"
+                                    tr!("Flash the window")
                                 },
                                 |cx| cx.global::<AppSettings>().request_attention,
                                 |on, cx| AppSettings::update(cx, |s| s.request_attention = on),
                             ),
                         )
-                        .description("When that happens while Pistachio is not in front.")
+                        .description(tr!("When that happens while Pistachio is not in front."))
                         .topics([
                             "alert",
                             "attention",
@@ -303,21 +323,21 @@ impl SettingsView {
             )
             .group(
                 SettingGroup::new()
-                    .title("Updates")
+                    .title(tr!("Updates"))
                     .item(
                         SettingItem::new(
-                            "Check for updates when Pistachio opens",
+                            tr!("Check for updates when Pistachio opens"),
                             hover_switch(
                                 "settings-switch-4",
-                                "Check for updates when Pistachio opens",
+                                tr!("Check for updates when Pistachio opens"),
                                 |cx| cx.global::<AppSettings>().check_for_updates,
                                 |on, cx| AppSettings::update(cx, |s| s.check_for_updates = on),
                             ),
                         )
-                        .description(
+                        .description(tr!(
                             "Asks GitHub for the latest release (no personal data is sent). \
-                             You are asked before anything is downloaded.",
-                        )
+                             You are asked before anything is downloaded."
+                        ))
                         .topics([
                             "upgrade",
                             "new version",
@@ -349,7 +369,7 @@ impl SettingsView {
                             .child(
                                 Button::new("check-updates-now")
                                     .small()
-                                    .label("Check now")
+                                    .label(tr!("Check now"))
                                     .on_click(move |_, _, cx| {
                                         let _ = weak.update(cx, |_, cx| {
                                             cx.emit(SettingsEvent::CheckForUpdates);
@@ -360,13 +380,13 @@ impl SettingsView {
             )
             .group(
                 SettingGroup::new()
-                    .title("Log file")
+                    .title(tr!("Log file"))
                     .item(
                         SettingItem::new(
-                            "Keep a log file",
+                            tr!("Keep a log file"),
                             hover_switch(
                                 "settings-switch-log",
-                                "Keep a log file",
+                                tr!("Keep a log file"),
                                 |cx| cx.global::<AppSettings>().keep_log,
                                 |on, cx| {
                                     AppSettings::update(cx, |s| s.keep_log = on);
@@ -374,12 +394,12 @@ impl SettingsView {
                                 },
                             ),
                         )
-                        .description(
+                        .description(tr!(
                             "Notes errors and events, like pi stopping or an SSH connection \
                              dropping, to help find out what went wrong. Never your messages, \
                              files or passwords. It stays on this computer: Pistachio sends it \
-                             nowhere. Turning it off deletes it.",
-                        )
+                             nowhere. Turning it off deletes it."
+                        ))
                         .topics([
                             "debug",
                             "crash",
@@ -424,7 +444,7 @@ impl SettingsView {
                             .child(
                                 Button::new("show-log-file")
                                     .small()
-                                    .label(crate::app::logfile::SHOW_LABEL)
+                                    .label(i18n::of(crate::app::logfile::SHOW_LABEL))
                                     .disabled(!cx.global::<AppSettings>().keep_log)
                                     .on_click(|_, _, cx| crate::app::logfile::reveal(cx)),
                             )

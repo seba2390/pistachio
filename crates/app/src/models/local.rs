@@ -4,6 +4,7 @@
 //! What was set up is started when a chat is about to send to it ([`ensure_running`]), and
 //! stopped when the app quits; nothing runs for a model no chat uses.
 
+use i18n::tr;
 use std::collections::HashMap;
 use std::ffi::OsString;
 use std::path::PathBuf;
@@ -434,7 +435,7 @@ impl LocalModels {
         }
         Some(cx.background_spawn(async move {
             install::uninstall(&root, catalog(), &setup, &others)
-                .map_err(|error| format!("Could not delete the model's files: {error}"))
+                .map_err(|error| tr!("Could not delete the model's files: {error}"))
         }))
     }
 
@@ -448,7 +449,7 @@ impl LocalModels {
             return;
         }
         let details = details(&root, choice, &parts);
-        let name = format!("{} with {}", choice.model.name, choice.engine.name);
+        let name = tr!("{} with {}", choice.model.name, choice.engine.name);
         let (this, choice) = (this.downgrade(), choice.clone());
         ask_to_download_and_run(
             &name,
@@ -489,7 +490,7 @@ impl LocalModels {
             });
         if let Err(error) = spawned {
             return self.fail(
-                format!("{} could not be downloaded: {error}", choice.model.name),
+                tr!("{} could not be downloaded: {error}", choice.model.name),
                 cx,
             );
         }
@@ -527,7 +528,7 @@ impl LocalModels {
                 let key = choice.key();
                 if self.setup(&key).is_none() {
                     let Some(port) = setups::free_port(&self.setups) else {
-                        return self.fail("No free port for the model.".into(), cx);
+                        return self.fail(tr!("No free port for the model.").into(), cx);
                     };
                     self.setups.push(Setup::of(choice, port));
                     if let Err(error) = setups::save(&self.root, &self.setups) {
@@ -539,7 +540,7 @@ impl LocalModels {
             Err(InstallError::Cancelled) => {}
             Err(InstallError::Failed(error)) => {
                 self.fail(
-                    format!("{} could not be set up: {error}", choice.model.name),
+                    tr!("{} could not be set up: {error}", choice.model.name),
                     cx,
                 );
             }
@@ -640,7 +641,7 @@ impl LocalModels {
                         }
                     }
                     Err(error) => {
-                        this.fail(format!("The local model could not start: {error}"), cx);
+                        this.fail(tr!("The local model could not start: {error}"), cx);
                     }
                 }
                 for waiter in waiters {
@@ -664,13 +665,14 @@ impl LocalModels {
 fn details(root: &std::path::Path, choice: &Choice, parts: &[Part]) -> Details {
     let size: u64 = parts.iter().map(|part| part.size).sum();
     let speed = match choice.measured {
-        Some(speed) => format!(
+        Some(speed) => tr!(
             "about {:.0} tokens a second (measured on {})",
-            choice.tps, speed.hardware
+            choice.tps,
+            speed.hardware
         ),
-        None => format!("about {:.0} tokens a second here (estimated)", choice.tps),
+        None => tr!("about {:.0} tokens a second here (estimated)", choice.tps),
     };
-    let mut intro = format!(
+    let mut intro = tr!(
         "{} ({} {}) run by {}: {speed}, using about {:.1} GB of memory. It runs on this computer \
          only, and Pistachio starts it when a chat uses it.",
         choice.model.name,
@@ -680,16 +682,18 @@ fn details(root: &std::path::Path, choice: &Choice, parts: &[Part]) -> Details {
         choice.memory as f64 / 1e9,
     );
     if choice.streams {
-        intro.push_str(" The model is larger than the memory: the engine reads parts of it from the disk as it goes.");
+        intro.push_str(tr!(" The model is larger than the memory: the engine reads parts of it from the disk as it goes."));
     }
     if !choice.is_easy() {
-        intro.push_str(
-            " The engine is built from source on this computer, which takes several minutes.",
-        );
+        intro.push_str(tr!(
+            " The engine is built from source on this computer, which takes several minutes."
+        ));
         if !choice.missing_tools.is_empty() {
-            intro.push_str(" It needs ");
-            intro.push_str(&choice.missing_tools.join(" and "));
-            intro.push_str(", which this computer does not have yet; install it first.");
+            intro.push_str(tr!(" It needs "));
+            intro.push_str(&choice.missing_tools.join(tr!(" and ")));
+            intro.push_str(tr!(
+                ", which this computer does not have yet; install it first."
+            ));
         }
     }
     let parts = parts
@@ -722,7 +726,7 @@ fn details(root: &std::path::Path, choice: &Choice, parts: &[Part]) -> Details {
         parts,
         size,
         disk_size,
-        note: format!(
+        note: tr!(
             "Into {}. License: {} for the model, {} for {}.",
             root.display(),
             choice.model.license,

@@ -2,6 +2,7 @@
 
 use super::catalog::{Offer, mode_id, thousands, tokens};
 use super::*;
+use i18n::tr;
 
 /// Each tool's color in the meter: shades of the accent, the largest the strongest; tools
 /// offered only sometimes faint, and those switched off without color.
@@ -92,14 +93,14 @@ pub(super) fn meter(mode: Mode, tools: &[(&Tool, Offer)], colors: &[Hsla], cx: &
             div()
                 .text_sm()
                 .text_color(muted)
-                .child("tokens with every message"),
+                .child(tr!("tokens with every message")),
         );
     let detail = if sometimes > 0 && mode == Mode::Chat {
-        format!("≈ {} with web search on", tokens(always + sometimes))
+        tr!("≈ {} with web search on", tokens(always + sometimes))
     } else if sometimes > 0 {
-        format!("≈ {} with the sandbox on", tokens(always + sometimes))
+        tr!("≈ {} with the sandbox on", tokens(always + sometimes))
     } else {
-        format!("{} characters", thousands(always))
+        tr!("{} characters", thousands(always))
     };
     v_flex()
         .w_full()
@@ -121,7 +122,7 @@ pub(super) fn meter(mode: Mode, tools: &[(&Tool, Offer)], colors: &[Hsla], cx: &
         )
         .child(bar)
         .child(legend)
-        .child(div().text_xs().text_color(muted).child(format!(
+        .child(div().text_xs().text_color(muted).child(tr!(
             "Counted from the text pi sends for each tool (description, parameters and \
              guidelines), at about {CHARS_PER_TOKEN} characters a token."
         )))

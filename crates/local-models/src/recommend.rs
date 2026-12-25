@@ -23,6 +23,7 @@ use crate::catalog::{
     Asset, Build, Catalog, Effort, Engine, Format, Install, Model, MoeCache, Speed,
 };
 use crate::hardware::{Accel, AppleTier, Hardware};
+use i18n::tr;
 
 const GB: f64 = 1e9;
 const MIB: f64 = 1_048_576.;
@@ -64,10 +65,10 @@ impl Tier {
 
     pub fn label(self) -> &'static str {
         match self {
-            Self::Tiny => "Tiny",
-            Self::Fast => "Fast",
-            Self::Balanced => "Balanced",
-            Self::Capable => "Most capable",
+            Self::Tiny => tr!("Tiny"),
+            Self::Fast => tr!("Fast"),
+            Self::Balanced => tr!("Balanced"),
+            Self::Capable => tr!("Most capable"),
         }
     }
 
@@ -362,15 +363,13 @@ fn offloads(engine: &Engine) -> bool {
 fn prompt_speed(hardware: &Hardware, accel: Accel, model: &Model) -> f64 {
     let seven_b = match (accel, hardware.apple) {
         (Accel::Metal, Some(chip)) => {
-            let cores = hardware.gpu_cores.map_or_else(
-                || match chip.tier {
-                    AppleTier::Base => 10.,
-                    AppleTier::Pro => 18.,
-                    AppleTier::Max => 36.,
-                    AppleTier::Ultra => 72.,
-                },
-                f64::from,
-            );
+            let usual_cores = match chip.tier {
+                AppleTier::Base => 10.,
+                AppleTier::Pro => 18.,
+                AppleTier::Max => 36.,
+                AppleTier::Ultra => 72.,
+            };
+            let cores = hardware.gpu_cores.map_or(usual_cores, f64::from);
             let per_core = match chip.generation {
                 1 => 14.6,
                 2 => 18.,
@@ -519,41 +518,36 @@ pub fn fewer_note(hardware: &Hardware, suggestions: &[Suggestion]) -> Option<(St
         .max_by(|a, b| a.max_first_reply().total_cmp(&b.max_first_reply()))?;
     let names: Vec<&str> = missing.iter().map(|tier| tier.label()).collect();
     let left_out = match names.as_slice() {
-        [one] => format!("{one} is"),
-        [a, b] => format!("{a} and {b} are"),
-        _ => format!("{} are", names.join(", ")),
+        [one] => tr!("{one} is"),
+        [a, b] => tr!("{a} and {b} are"),
+        _ => tr!("{} are", names.join(", ")),
     };
     let than = suggestions
         .iter()
         .find(|s| s.tier == Tier::Tiny)
-        .map_or_else(String::new, |tiny| {
-            format!(" better than {}", tiny.model.name)
-        });
+        .map_or_else(String::new, |tiny| tr!(" better than {}", tiny.model.name));
     let within = match loosest.max_first_reply() {
         seconds if seconds.is_infinite() => String::new(),
-        seconds if seconds <= 60. => format!(" within {seconds:.0} seconds"),
-        seconds => format!(" within {:.0} minutes", seconds / 60.),
+        seconds if seconds <= 60. => tr!(" within {seconds:.0} seconds"),
+        seconds => tr!(" within {:.0} minutes", seconds / 60.),
     };
     let processor = hardware.gpu.is_none() && hardware.apple.is_none();
-    let body = format!(
+    let body = tr!(
         "{}no model{than} reads an agent's first message{within} and writes at least {:.0} \
          tokens a second, so {left_out} left out.{}",
         if processor {
-            "With models running on the processor, "
+            tr!("With models running on the processor, ")
         } else {
-            "Here, "
+            tr!("Here, ")
         },
         loosest.min_tps(),
         if processor {
-            " Graphics that models can use would make room for them."
+            tr!(" Graphics that models can use would make room for them.")
         } else {
             ""
         }
     );
-    Some((
-        format!("{count} suggestions, not {}", Tier::ALL.len()),
-        body,
-    ))
+    Some((tr!("{count} suggestions, not {}", Tier::ALL.len()), body))
 }
 
 /// `model` for `tier`: the ways fast enough for it.

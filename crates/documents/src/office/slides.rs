@@ -1,5 +1,6 @@
 //! PowerPoint files.
 
+use i18n::mark;
 use roxmltree::Node;
 
 use super::markdown::{Markdown, link, squash};
@@ -13,7 +14,7 @@ pub fn read(bytes: Vec<u8>) -> Result<String, String> {
     let presentation = package.needed(MAIN)?;
     let relations = package.relations(MAIN)?;
     let xml = parse(&presentation)?;
-    let list = child(xml.root_element(), "sldIdLst").ok_or("there are no slides in it")?;
+    let list = child(xml.root_element(), "sldIdLst").ok_or(mark!("there are no slides in it"))?;
     let mut out = Markdown::default();
     for (index, slide) in elements(list).enumerate() {
         // It has an id of its own as well.

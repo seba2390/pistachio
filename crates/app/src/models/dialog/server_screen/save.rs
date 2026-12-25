@@ -2,6 +2,7 @@
 //! and removing it or a deployed model.
 
 use super::*;
+use i18n::tr;
 
 impl ModelsDialog {
     pub(super) fn save_server(&mut self, cx: &mut Context<Self>) {
@@ -87,7 +88,7 @@ impl ModelsDialog {
     /// models.json with the provider that shows as it is on the screen.
     fn server_text(&self, cx: &App) -> Result<ServerText, String> {
         let (Some(Ok(file)), Screen::Server(screen)) = (&self.loaded, &self.screen) else {
-            return Err("models.json is not read yet.".to_owned());
+            return Err(tr!("models.json is not read yet.").to_owned());
         };
         let mut file = file.clone();
         let typed = text(&screen.base_url, cx);
@@ -116,7 +117,7 @@ impl ModelsDialog {
         } else {
             let id = text(&screen.id, cx);
             if !screen.rows.iter().any(|row| row.ticked) {
-                return Err("Tick the models to add.".to_owned());
+                return Err(tr!("Tick the models to add.").to_owned());
             }
             file.add_provider(&id, &spec)
                 .map_err(|error| error.to_string())?;
@@ -220,7 +221,7 @@ impl ModelsDialog {
         let place = models.read(cx).label().to_owned();
         let Some(deleting) = models.update(cx, |models, cx| models.remove(&url, cx)) else {
             screen.deleting = None;
-            screen.error = Some(format!("{model} is no longer set up on {place}.").into());
+            screen.error = Some(tr!("{model} is no longer set up on {place}.").into());
             cx.notify();
             return;
         };
@@ -250,7 +251,7 @@ impl ModelsDialog {
                     .is_none_or(|saved| saved.models.is_empty());
                 if last {
                     file.remove_provider(&provider.id);
-                    let note = format!(
+                    let note = tr!(
                         "Deleted {model} on {place} and removed {}.",
                         provider.label()
                     );
@@ -279,7 +280,7 @@ impl ModelsDialog {
         }
         let mut file = file.clone();
         file.remove_provider(&existing.id);
-        let note = format!("Removed {}.", existing.label());
+        let note = tr!("Removed {}.", existing.label());
         self.save(file.to_text(), None, Some(note.into()), cx);
     }
 }

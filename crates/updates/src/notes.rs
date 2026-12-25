@@ -1,6 +1,8 @@
 //! Release notes as the update and what's-new cards show them: sections (New, Fixed…), each a
 //! list of changes with a title and what it does, read from the changelog's Markdown.
 
+use i18n::{mark, tr};
+
 /// What a section of the changelog is about.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Kind {
@@ -26,10 +28,10 @@ impl Kind {
     /// Its label: `NEW`, `FIXED`…
     pub fn label(&self) -> String {
         match self {
-            Self::New => "NEW".to_owned(),
-            Self::Changed => "CHANGED".to_owned(),
-            Self::Fixed => "FIXED".to_owned(),
-            Self::Security => "SECURITY".to_owned(),
+            Self::New => tr!("NEW").to_owned(),
+            Self::Changed => tr!("CHANGED").to_owned(),
+            Self::Fixed => tr!("FIXED").to_owned(),
+            Self::Security => tr!("SECURITY").to_owned(),
             Self::Other(heading) => heading.to_uppercase(),
         }
     }
@@ -48,7 +50,7 @@ impl Section {
     /// `NEW`, or `NEW IN 0.8.3` with a version.
     pub fn label(&self) -> String {
         match &self.version {
-            Some(version) => format!("{} IN {version}", self.kind.label()),
+            Some(version) => tr!("{kind} IN {version}", kind = self.kind.label()),
             None => self.kind.label(),
         }
     }
@@ -142,18 +144,18 @@ fn entry(text: &str) -> Entry {
 /// `2026-12-14` as `14 December 2026`; anything else as it is.
 pub fn long_date(date: &str) -> String {
     const MONTHS: [&str; 12] = [
-        "January",
-        "February",
-        "March",
-        "April",
-        "May",
-        "June",
-        "July",
-        "August",
-        "September",
-        "October",
-        "November",
-        "December",
+        mark!("January"),
+        mark!("February"),
+        mark!("March"),
+        mark!("April"),
+        mark!("May"),
+        mark!("June"),
+        mark!("July"),
+        mark!("August"),
+        mark!("September"),
+        mark!("October"),
+        mark!("November"),
+        mark!("December"),
     ];
     let mut parts = date.get(..10).unwrap_or(date).split('-');
     let (Some(year), Some(month), Some(day)) = (parts.next(), parts.next(), parts.next()) else {
@@ -163,7 +165,7 @@ pub fn long_date(date: &str) -> String {
         return date.to_owned();
     };
     match MONTHS.get(month.wrapping_sub(1)) {
-        Some(name) => format!("{day} {name} {year}"),
+        Some(month) => tr!("{day} {month} {year}", month = i18n::of(month)),
         None => date.to_owned(),
     }
 }

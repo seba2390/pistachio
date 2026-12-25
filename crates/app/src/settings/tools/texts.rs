@@ -2,6 +2,7 @@
 
 use super::catalog::{Listing, mode_id, tool_catalog};
 use super::*;
+use i18n::tr;
 
 /// A button inside the quote of what the model is told: transparent, with a hover tint of the
 /// text color, which shows on the quote's fill (the theme's own hover nearly matches it).
@@ -66,7 +67,7 @@ fn parameter_line(parameter: &pi_config::tools::Parameter) -> String {
         head = format!("{head}: {}", parameter.kind);
     }
     if parameter.required {
-        head.push_str(" (required)");
+        head.push_str(tr!(" (required)"));
     }
     if parameter.description.is_empty() {
         head
@@ -87,10 +88,10 @@ pub(super) fn model_text(tool: &Tool, edit_in: Option<Mode>, cx: &App) -> AnyEle
             tool.name
         )))
         .icon(Icon::from(AppIcon::Pencil))
-        .label("Edit")
+        .label(tr!("Edit"))
         .xsmall()
         .on_quote(cx)
-        .accessibility_label(format!("Edit what the model reads about {}", tool.name))
+        .accessibility_label(tr!("Edit what the model reads about {}", tool.name))
         .on_click(move |_, window, cx| {
             let name = name.clone();
             tool_catalog(cx).update(cx, |catalog, cx| {
@@ -113,24 +114,29 @@ pub(super) fn model_text(tool: &Tool, edit_in: Option<Mode>, cx: &App) -> AnyEle
                 .w_full()
                 .justify_between()
                 .items_start()
-                .child(quote_label("Description", true, cx))
+                .child(quote_label(tr!("Description"), true, cx))
                 .children(edit),
         )
         .child(quoted(tool.description.clone(), cx))
         .when(!tool.guidelines.is_empty(), |this| {
-            this.child(quote_label("Guidelines in the system prompt", false, cx))
-                .children(
-                    tool.guidelines
-                        .iter()
-                        .map(|line| quoted(format!("- {line}"), cx)),
-                )
+            this.child(quote_label(
+                tr!("Guidelines in the system prompt"),
+                false,
+                cx,
+            ))
+            .children(
+                tool.guidelines
+                    .iter()
+                    .map(|line| quoted(format!("- {line}"), cx)),
+            )
         })
         .when(!tool.parameters.is_empty(), |this| {
-            this.child(quote_label("Parameters", false, cx)).children(
-                tool.parameters
-                    .iter()
-                    .map(|parameter| quoted(parameter_line(parameter), cx)),
-            )
+            this.child(quote_label(tr!("Parameters"), false, cx))
+                .children(
+                    tool.parameters
+                        .iter()
+                        .map(|parameter| quoted(parameter_line(parameter), cx)),
+                )
         })
         .into_any_element()
 }
@@ -154,7 +160,7 @@ pub(super) fn editable_text(
     };
     let name = tool.name.clone();
     let reset = Button::new(SharedString::from(format!("tool-reset-{}", tool.name)))
-        .label("Use the original text")
+        .label(tr!("Use the original text"))
         .xsmall()
         .on_quote(cx)
         .disabled(!changed)
@@ -165,7 +171,7 @@ pub(super) fn editable_text(
     let done = {
         let name = tool.name.clone();
         Button::new(SharedString::from(format!("tool-done-{}", tool.name)))
-            .label("Done")
+            .label(tr!("Done"))
             .xsmall()
             .on_quote(cx)
             .border_1()
@@ -177,20 +183,21 @@ pub(super) fn editable_text(
     };
     quote(cx)
         .gap_0p5()
-        .child(quote_label("Description", true, cx))
+        .child(quote_label(tr!("Description"), true, cx))
         .child(field(&edit.description))
         .child(quote_label(
-            "Guidelines in the system prompt, one per line",
+            tr!("Guidelines in the system prompt, one per line"),
             false,
             cx,
         ))
         .child(field(&edit.guidelines))
         .when(!tool.parameters.is_empty(), |this| {
-            this.child(quote_label("Parameters", false, cx)).children(
-                tool.parameters
-                    .iter()
-                    .map(|parameter| quoted(parameter_line(parameter), cx)),
-            )
+            this.child(quote_label(tr!("Parameters"), false, cx))
+                .children(
+                    tool.parameters
+                        .iter()
+                        .map(|parameter| quoted(parameter_line(parameter), cx)),
+                )
         })
         .child(
             h_flex()
@@ -201,7 +208,9 @@ pub(super) fn editable_text(
                     div()
                         .text_xs()
                         .text_color(theme.muted_foreground)
-                        .child("Saved as you type; used by conversations started afterwards."),
+                        .child(tr!(
+                            "Saved as you type; used by conversations started afterwards."
+                        )),
                 )
                 .child(h_flex().gap_1().child(reset).child(done)),
         )

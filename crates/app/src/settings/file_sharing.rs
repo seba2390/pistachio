@@ -6,6 +6,7 @@ use gpui_kit::component::button::Button;
 use gpui_kit::component::setting::{SettingGroup, SettingItem, SettingPage};
 use gpui_kit::component::{ActiveTheme as _, Icon, IconName, Sizable as _, h_flex, v_flex};
 use gpui_kit::*;
+use i18n::tr;
 
 use super::view::{SettingsEvent, SettingsView};
 use crate::hosts::ui::SavedHostAction;
@@ -14,7 +15,7 @@ use widgets::{AppIcon, FadingText, QuietButton as _};
 
 pub(super) fn page(weak: &WeakEntity<SettingsView>) -> SettingPage {
     let weak = weak.clone();
-    SettingPage::new("Projects & file sharing")
+    SettingPage::new(tr!("Projects & file sharing"))
         .icon(AppIcon::Share)
         .topics([
             "collaborate",
@@ -49,13 +50,15 @@ pub(super) fn page(weak: &WeakEntity<SettingsView>) -> SettingPage {
             "OneDrive",
             "Dropbox",
         ])
-        .description(
-            "Shared projects keep their files on a device of yours, or in your Google Drive.",
-        )
+        .description(tr!(
+            "Shared projects keep their files on a device of yours, or in your Google Drive."
+        ))
         .group(
             SettingGroup::new()
-                .title("On your devices")
-                .about("This computer and your saved SSH connections, with file sharing on or off.")
+                .title(tr!("On your devices"))
+                .about(tr!(
+                    "This computer and your saved SSH connections, with file sharing on or off."
+                ))
                 .topics([
                     "ssh",
                     "remote",
@@ -81,8 +84,8 @@ pub(super) fn page(weak: &WeakEntity<SettingsView>) -> SettingPage {
         .group(
             SettingGroup::new()
                 .title("Google Drive")
-                .search_title("Google account")
-                .about(super::view::GOOGLE_ACCOUNT_ABOUT)
+                .search_title(tr!("Google account"))
+                .about(i18n::of(super::view::GOOGLE_ACCOUNT_ABOUT))
                 .keywords([
                     "google", "sign in", "sign out", "log out", "account", "drive",
                 ])
@@ -116,7 +119,7 @@ fn servers(weak: &WeakEntity<SettingsView>, cx: &mut App) -> AnyElement {
     cx.defer(|cx| FileServers::ask_all(cx, false));
     let hosts = crate::hosts::hosts(cx);
     let places: Vec<(Place, String, bool)> =
-        std::iter::once((None, "This computer".to_owned(), true))
+        std::iter::once((None, tr!("This computer").to_owned(), true))
             .chain(hosts.read(cx).hosts().iter().map(|host| {
                 let connected = hosts.read(cx).status(&host.id).is_connected();
                 (Some(host.id.clone()), host.label.clone(), connected)
@@ -139,7 +142,11 @@ fn servers(weak: &WeakEntity<SettingsView>, cx: &mut App) -> AnyElement {
                 Button::new("file-sharing-refresh")
                     .form_other(cx)
                     .icon(Icon::from(IconName::Redo).text_color(accent))
-                    .label(if looking { "Looking…" } else { "Refresh" })
+                    .label(if looking {
+                        tr!("Looking…")
+                    } else {
+                        tr!("Refresh")
+                    })
                     .on_click(|_, _, cx| FileServers::ask_all(cx, true)),
             ),
         )
@@ -160,10 +167,10 @@ fn server_row(
     let projects = projects_at(cx, &place);
     let line = summary(look.as_ref(), connected, projects.len());
     let (light, state) = match &look {
-        Some(Look::Found(Some(found))) if found.running => (Some(palette.success), "Running"),
-        Some(Look::Found(Some(_))) => (Some(muted), "Paused"),
+        Some(Look::Found(Some(found))) if found.running => (Some(palette.success), tr!("Running")),
+        Some(Look::Found(Some(_))) => (Some(muted), tr!("Paused")),
         Some(Look::Found(None)) => (None, ""),
-        Some(Look::Failed(_)) => (Some(palette.error), "Unreachable"),
+        Some(Look::Failed(_)) => (Some(palette.error), tr!("Unreachable")),
         Some(Look::Looking) | None => (None, ""),
     };
     let folder = match &look {

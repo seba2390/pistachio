@@ -1,6 +1,7 @@
 //! The full-window viewer of text files: with line numbers and the colors of the Code setting.
 //! Text can be selected, copied and searched, and not changed.
 
+use i18n::tr;
 use std::path::{Path, PathBuf};
 
 use gpui_kit::component::button::Button;
@@ -68,7 +69,7 @@ impl TextViewer {
                         });
                         State::Open { lines, cut }
                     }
-                    Err(reason) => State::Failed(format!("It cannot be shown: {reason}.").into()),
+                    Err(reason) => State::Failed(tr!("It cannot be shown: {reason}.").into()),
                 };
                 cx.notify();
             });
@@ -100,23 +101,28 @@ impl TextViewer {
             })
             .when(open, |this| {
                 this.child(
-                    dialog::button("text-wrap", AppIcon::TextWrap, "Wrap lines", cx)
+                    dialog::button("text-wrap", AppIcon::TextWrap, tr!("Wrap lines"), cx)
                         .selected(self.wrap)
                         .on_click(cx.listener(|this, _, window, cx| this.toggle_wrap(window, cx))),
                 )
             })
             .child(
-                dialog::button("text-elsewhere", IconName::FolderOpen, "Show in folder", cx)
-                    .on_click(cx.listener(|this, _, _, cx| cx.reveal_path(&this.path))),
+                dialog::button(
+                    "text-elsewhere",
+                    IconName::FolderOpen,
+                    tr!("Show in folder"),
+                    cx,
+                )
+                .on_click(cx.listener(|this, _, _, cx| cx.reveal_path(&this.path))),
             )
             .child(dialog::close(cx))
     }
 
     fn lines(&self) -> Option<SharedString> {
         match self.state {
-            State::Open { lines, cut: true } => Some(format!("First {lines} lines").into()),
-            State::Open { lines: 1, .. } => Some("1 line".into()),
-            State::Open { lines, .. } => Some(format!("{lines} lines").into()),
+            State::Open { lines, cut: true } => Some(tr!("First {lines} lines").into()),
+            State::Open { lines: 1, .. } => Some(tr!("1 line").into()),
+            State::Open { lines, .. } => Some(tr!("{lines} lines").into()),
             _ => None,
         }
     }
@@ -132,7 +138,7 @@ impl Render for TextViewer {
                 error.clone(),
                 Button::new("text-folder")
                     .form_other(cx)
-                    .label("Show in folder")
+                    .label(tr!("Show in folder"))
                     .on_click(cx.listener(|this, _, _, cx| cx.reveal_path(&this.path))),
                 cx,
             )
@@ -145,7 +151,7 @@ impl Render for TextViewer {
                     Editor::new(&self.editor)
                         .readonly(true)
                         .appearance(false)
-                        .aria_label("Text")
+                        .aria_label(tr!("Text"))
                         .size_full(),
                 )
                 .into_any_element(),

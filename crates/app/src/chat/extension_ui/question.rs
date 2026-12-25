@@ -6,6 +6,7 @@
 //! answer (←/→, ↑/↓ or Tab) or clicks one: an Enter meant for the message box never answers it.
 //! Esc declines.
 
+use i18n::{mark, tr};
 use std::rc::Rc;
 use std::time::Duration;
 
@@ -55,6 +56,8 @@ enum Topic {
     GitHub,
     /// A website a command wants to reach.
     Web,
+    /// A tool of an MCP server that may change something.
+    Mcp(mcp_servers::Symbol),
     /// Another extension's question.
     Other,
 }
@@ -70,11 +73,34 @@ impl Topic {
         };
         let (class, text) = rest.split_once('\n').unwrap_or((rest, ""));
         let topic = match class.trim() {
+            class if let Some(server) = class.strip_prefix(mcp_servers::QUESTION_KIND) => {
+                Self::Mcp(mcp_servers::catalog::symbol(server, ""))
+            }
             "web" => Self::Web,
             "gh-read" | "gh-write" => Self::GitHub,
             _ => Self::Git,
         };
         (topic, text)
+    }
+}
+
+/// An answer in the interface's language: the extensions ask in English, and get back what they
+/// offered.
+fn shown(answer: &str) -> String {
+    const ANSWERS: [&str; 4] = [
+        mark!("Allow"),
+        mark!("Always for this folder"),
+        mark!("Always for this tool"),
+        mark!("Don't allow"),
+    ];
+    if let Some(account) = answer.strip_prefix("Allow as ") {
+        tr!("Allow as {account}")
+    } else if let Some(account) = answer.strip_prefix("Always for this folder as ") {
+        tr!("Always for this folder as {account}")
+    } else if ANSWERS.contains(&answer) {
+        i18n::of(answer).to_owned()
+    } else {
+        answer.to_owned()
     }
 }
 
@@ -206,7 +232,10 @@ impl Question {
                 },
                 vec![
                     ("OK".to_owned(), ExtensionUiAnswer::Confirmed(true)),
-                    ("Cancel".to_owned(), ExtensionUiAnswer::Confirmed(false)),
+                    (
+                        tr!("Cancel").to_owned(),
+                        ExtensionUiAnswer::Confirmed(false),
+                    ),
                 ],
             ),
             _ => (String::new(), Vec::new()),
@@ -230,7 +259,7 @@ impl Question {
             .into_iter()
             .map(|(label, answer)| Choice {
                 kind: Kind::of(&label),
-                label: label.into(),
+                label: shown(&label).into(),
                 answer,
                 focus: cx.focus_handle().tab_stop(true),
             })
@@ -352,7 +381,7 @@ impl Question {
             Kind::Always if alone(Kind::Always) => button
                 .tinted(palette.info, cx)
                 .icon(Icon::from(AppIcon::Pin))
-                .label("Always")
+                .label(tr!("Always"))
                 .tooltip(label),
             Kind::Always => button
                 .tinted(palette.info, cx)
@@ -361,7 +390,7 @@ impl Question {
             Kind::Decline => button
                 .tinted(palette.error, cx)
                 .icon(Icon::from(AppIcon::Ban))
-                .tooltip(format!("{label} (Esc)"))
+                .tooltip(tr!("{label} (Esc)"))
                 .label(label),
             Kind::Other => button.outline().label(label),
         }
@@ -371,9 +400,9 @@ impl Question {
     fn render_expand(&self, cx: &Context<Self>) -> impl IntoElement + use<> {
         let surface = widgets::theme::palette(cx).surface;
         let (icon, tip) = if self.expanded {
-            (IconName::ChevronDown, "Fewer details")
+            (IconName::ChevronDown, tr!("Fewer details"))
         } else {
-            (IconName::ChevronUp, "More details")
+            (IconName::ChevronUp, tr!("More details"))
         };
         h_flex()
             .absolute()
@@ -427,6 +456,7 @@ impl Render for Question {
                     Icon::from(AppIcon::GitBranch).text_color(palette.git)
                 }
                 Topic::Web => Icon::from(AppIcon::Globe).text_color(palette.info),
+                Topic::Mcp(symbol) => crate::mcp::icon(symbol),
                 Topic::Other if permission => {
                     Icon::from(AppIcon::ShieldCheck).text_color(palette.accent)
                 }
@@ -444,7 +474,7 @@ impl Render for Question {
                 Line::About(text) => Some(text.clone()),
                 Line::Warning(_) => None,
             });
-        let waiting = format!("waiting {}", waited(self.asked.elapsed().as_secs()));
+        let waiting = tr!("waiting {}", waited(self.asked.elapsed().as_secs()));
         let second = h_flex()
             .min_w_0()
             .gap_1()
@@ -563,6 +593,8 @@ mod tests {
     use pi_rpc::protocol::{ExtensionUiAnswer, ExtensionUiMethod, ExtensionUiRequest};
     use pretty_assertions::assert_eq;
 
+    use mcp_servers::Symbol;
+
     use super::{Card, Docked, Kind, OnAnswer, Topic, waited};
     use widgets::dialog::testing::{draw, press};
 
@@ -653,6 +685,10 @@ mod tests {
         assert_eq!(
             Topic::of("pistachio-gate:rewrite\nForce push").0,
             Topic::Git
+        );
+        assert_eq!(
+            Topic::of("pistachio-gate:mcp:my-notion\nCreate page?\n· Notes"),
+            (Topic::Mcp(Symbol::Notion), "Create page?\n· Notes")
         );
         // Another extension's question stays as it is.
         assert_eq!(

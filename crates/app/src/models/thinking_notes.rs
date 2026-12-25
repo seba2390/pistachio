@@ -7,7 +7,23 @@ use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 
 use gpui_kit::{App, Global};
+use i18n::tr;
 use serde::{Deserialize, Serialize};
+
+/// A thinking level of pi as the interface calls it; pi's own name for one that is new.
+pub fn level_name(level: &str) -> &str {
+    match level {
+        "off" => tr!("off"),
+        "lowest" => tr!("lowest"),
+        "minimal" => tr!("minimal"),
+        "low" => tr!("low"),
+        "medium" => tr!("medium"),
+        "high" => tr!("high"),
+        "xhigh" => tr!("xhigh"),
+        "max" => tr!("max"),
+        other => other,
+    }
+}
 
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 #[serde(default, rename_all = "camelCase")]

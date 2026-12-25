@@ -2,6 +2,7 @@
 //! folder, and focusing the chat.
 
 use super::*;
+use i18n::tr;
 
 impl MainWindow {
     /// A new conversation in `mode`: a chat in the chat folder. A Code session never takes a
@@ -39,7 +40,7 @@ impl MainWindow {
             files: false,
             directories: true,
             multiple: false,
-            prompt: Some("Open".into()),
+            prompt: Some(tr!("Open").into()),
         });
         cx.spawn_in(window, async move |this, cx| {
             if let Ok(Ok(Some(mut paths))) = paths.await

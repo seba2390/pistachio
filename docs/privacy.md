@@ -13,6 +13,7 @@ pi, the way pi itself does, under those providers' own terms. Pistachio also con
 
 - GitHub, to check for new versions of Pistachio;
 - the search engines and web pages its web tools read, when you turn them on;
+- the MCP servers you turn on, which get what the model asks them;
 - the sites models and tools are downloaded from (such as Hugging Face), when you download
   them.
 

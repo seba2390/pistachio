@@ -4,7 +4,7 @@ What the model can use in each mode, and how much of its context that takes: eve
 description goes along with each message. Changes apply to conversations started afterwards.
 
 The page asks pi itself which tools a conversation of each mode gets, so your extensions' tools
-are listed too.
+are listed too. Those of [MCP servers](mcp-servers.md) are turned on and off there.
 
 ## Chat
 

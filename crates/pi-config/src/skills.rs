@@ -7,6 +7,7 @@
 //! values continued on indented lines. Anything else is kept as is when the file is changed.
 
 use crate::ConfigError;
+use i18n::tr;
 
 /// pi's limits.
 pub const MAX_NAME_LEN: usize = 64;
@@ -26,19 +27,23 @@ pub struct FrontMatter {
 pub fn validate_name(name: &str) -> Result<(), ConfigError> {
     let invalid = |message: &str| Err(ConfigError::Invalid(message.to_owned()));
     if name.is_empty() {
-        return invalid("Enter a name, like pdf-tools.");
+        return invalid(tr!("Enter a name, like pdf-tools."));
     }
     if name.len() > MAX_NAME_LEN {
-        return invalid("The name can have at most 64 characters.");
+        return invalid(tr!("The name can have at most 64 characters."));
     }
     if !name
         .chars()
         .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '-')
     {
-        return invalid("Use only lowercase letters, digits and hyphens, like pdf-tools.");
+        return invalid(tr!(
+            "Use only lowercase letters, digits and hyphens, like pdf-tools."
+        ));
     }
     if name.starts_with('-') || name.ends_with('-') || name.contains("--") {
-        return invalid("Hyphens go between words: no leading, trailing or double hyphens.");
+        return invalid(tr!(
+            "Hyphens go between words: no leading, trailing or double hyphens."
+        ));
     }
     Ok(())
 }
@@ -48,14 +53,16 @@ pub fn validate_description(description: &str) -> Result<(), ConfigError> {
     let description = description.trim();
     if description.is_empty() {
         return Err(ConfigError::Invalid(
-            "Describe what the skill does and when to use it: pi decides from this alone \
+            tr!(
+                "Describe what the skill does and when to use it: pi decides from this alone \
              when to load it."
-                .into(),
+            )
+            .into(),
         ));
     }
     if description.chars().count() > MAX_DESCRIPTION_LEN {
         return Err(ConfigError::Invalid(
-            "The description can have at most 1024 characters.".into(),
+            tr!("The description can have at most 1024 characters.").into(),
         ));
     }
     Ok(())
@@ -237,9 +244,11 @@ pub fn set_only_on_request(text: &str, only_on_request: bool) -> String {
 pub fn validate_skill_file(text: &str) -> Result<FrontMatter, ConfigError> {
     if front_matter_block(text).is_none() {
         return Err(ConfigError::Invalid(
-            "SKILL.md must start with front matter: a --- line, name: and description:, \
+            tr!(
+                "SKILL.md must start with front matter: a --- line, name: and description:, \
              then another --- line."
-                .into(),
+            )
+            .into(),
         ));
     }
     let front = parse_front_matter(text);

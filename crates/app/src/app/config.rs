@@ -27,6 +27,8 @@ pub struct AppConfig {
     /// Settings → Tools: the probe extension and the texts written for the model there
     /// (see [`pi_config::tools`]).
     pub tools_dir: PathBuf,
+    /// The settings of MCP servers and their pi extension (see [`mcp_servers`]).
+    pub mcp_dir: PathBuf,
     /// The sandbox's settings and pi extension (see [`sandbox`]).
     pub sandbox_dir: PathBuf,
     /// Image generation's models, engine, settings and pi extension (see [`image_gen`]).
@@ -75,6 +77,7 @@ impl AppConfig {
             documents_dir: std::env::temp_dir().join("pistachio-test-documents"),
             python_dir: std::env::temp_dir().join("pistachio-test-python"),
             tools_dir: std::env::temp_dir().join("pistachio-test-tools"),
+            mcp_dir: std::env::temp_dir().join("pistachio-test-mcp"),
             sandbox_dir: std::env::temp_dir().join("pistachio-test-sandbox"),
             images_dir: std::env::temp_dir().join("pistachio-test-images"),
             local_models_dir: std::env::temp_dir().join("pistachio-test-local-models"),
@@ -107,6 +110,10 @@ impl AppConfig {
             tools_dir: pi_sessions::app_dir().map_or_else(
                 || std::env::temp_dir().join("pistachio-tools"),
                 |dir| dir.join("tools"),
+            ),
+            mcp_dir: pi_sessions::app_dir().map_or_else(
+                || std::env::temp_dir().join("pistachio-mcp"),
+                |dir| dir.join("mcp"),
             ),
             sandbox_dir: sandbox::default_dir(),
             images_dir: image_gen::default_dir(pi_sessions::app_dir()),

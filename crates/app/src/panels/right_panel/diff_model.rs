@@ -5,6 +5,7 @@
 //! background executor); this model only tracks which patches are needed and accepts results,
 //! rejecting stale ones by token, like the file tree.
 
+use i18n::tr;
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
@@ -50,7 +51,7 @@ impl FileEntry {
             |name| name.to_string_lossy().into_owned(),
         );
         let detail = match &change.kind {
-            ChangeKind::Renamed { from } => format!("from {}", from.display()),
+            ChangeKind::Renamed { from } => tr!("from {}", from.display()),
             _ => change
                 .path
                 .parent()
@@ -106,9 +107,9 @@ impl Summary {
             .or(repo.head_short.as_deref())
             .unwrap_or("HEAD");
         let files = match repo.files.len() {
-            0 => "no changes".to_owned(),
-            1 => "1 file".to_owned(),
-            n => format!("{n} files"),
+            0 => tr!("no changes").to_owned(),
+            1 => tr!("1 file").to_owned(),
+            n => tr!("{n} files"),
         };
         let (additions, deletions) = repo.totals();
         Self {

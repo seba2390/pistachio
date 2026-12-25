@@ -2,10 +2,15 @@
 
 use super::web::web_status;
 use super::*;
+use i18n::tr;
 
 /// Extension statuses the composer shows, remembered with the conversation (see
 /// [`crate::pi::recall`]).
-const RECALLED_STATUS: [&str; 2] = [deepsearch::STATUS_KEY, deepsearch::EFFORT_KEY];
+const RECALLED_STATUS: [&str; 3] = [
+    deepsearch::STATUS_KEY,
+    deepsearch::EFFORT_KEY,
+    mcp_servers::STATUS_KEY,
+];
 
 /// Session files up to this size are read as the conversation opens (a few milliseconds),
 /// longer ones in the background.
@@ -301,18 +306,17 @@ impl PiSession {
 
     pub(super) fn exit_message(&self, error: &RpcError) -> String {
         let tail = self.process.as_ref().map_or_default(PiProcess::stderr_tail);
-        let detail = tail
+        let lines: Vec<&str> = tail
             .iter()
-            .rev()
-            .take(6)
-            .rev()
-            .cloned()
-            .collect::<Vec<_>>()
-            .join("\n");
+            .map(String::as_str)
+            // Not why it stopped: Pistachio's extension takes the place of pi's own on purpose.
+            .filter(|line| !line.contains("\"builtin:mcp\""))
+            .collect();
+        let detail = lines[lines.len().saturating_sub(6)..].join("\n");
         if detail.is_empty() {
-            format!("pi stopped: {error}")
+            tr!("pi stopped: {error}")
         } else {
-            format!("pi stopped: {error}\n{detail}")
+            tr!("pi stopped: {error}\n{detail}")
         }
     }
 
@@ -459,7 +463,7 @@ impl PiSession {
                     None => drop(self.extension_status.remove(status_key)),
                 }
                 if RECALLED_STATUS.contains(&status_key.as_str()) {
-                    self.early.web_reported = true;
+                    self.early.web_reported |= status_key != mcp_servers::STATUS_KEY;
                     if self.state.is_some() {
                         self.remember(false, cx);
                     }

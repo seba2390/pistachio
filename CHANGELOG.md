@@ -6,6 +6,30 @@ All notable changes to Pistachio are listed here. The format follows
 
 ## [Unreleased]
 
+## [0.8.8] - 2026-12-25
+
+### Added
+
+- **The interface in eleven languages.** **Settings → General → Language** has English, Spanish,
+  Portuguese (Brazil), French, German, Japanese, Simplified Chinese, Hindi, Indonesian, Bengali and
+  Danish. It follows your system until you pick one, and changes at once. What you and the model
+  write stays as it is (#119).
+- **MCP servers.** The model can use services and programs as tools: **Settings → MCP servers**
+  has Hugging Face, Context7, Sculta (3D models, a 1 MB download) and SolidCraft (CAD) ready to
+  turn on, and takes any other server. Choose where each is used, sign in, and see its tools. The
+  plug in the message box turns them on and off per chat or folder, and a question comes up before
+  a tool changes something.
+
+### Fixed
+
+- **On Windows, the buttons in the title bar work again.** Windows took a press on them for the
+  start of moving the window, so clicks were lost (#119).
+- **On Windows and Linux, tooltips name the keys you have:** `Ctrl+Shift+E` instead of `⌘⇧E`. A
+  picture's zoom keys (`Ctrl +`, `Ctrl -`, `Ctrl 0`) work there too.
+- **On Windows, stopping a session also stops the programs it started.** Only `pi.cmd` was ended
+  and the Node.js behind it could stay.
+- **On Windows, no console window flashes when file sharing starts or stops.**
+
 ## [0.8.7] - 2026-12-23
 
 ### Added
@@ -1624,7 +1648,8 @@ chats, skills and model management. Changes since the last private build:
 - A corrupt `hosts.json` is kept as a backup.
 - A remembered terminal height can no longer squeeze out the chat.
 
-[Unreleased]: https://github.com/seba2390/pistachio/compare/v0.8.7...HEAD
+[Unreleased]: https://github.com/seba2390/pistachio/compare/v0.8.8...HEAD
+[0.8.8]: https://github.com/seba2390/pistachio/compare/v0.8.7...v0.8.8
 [0.8.7]: https://github.com/seba2390/pistachio/compare/v0.8.6...v0.8.7
 [0.8.6]: https://github.com/seba2390/pistachio/compare/v0.8.5...v0.8.6
 [0.8.5]: https://github.com/seba2390/pistachio/compare/v0.8.4...v0.8.5

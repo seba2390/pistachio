@@ -5,6 +5,7 @@
 //! RPC calls. Extension commands, prompt templates and skills (`/skill:name`) are
 //! sent to pi unchanged, exactly as the terminal does.
 
+use i18n::{mark, tr};
 use std::collections::HashSet;
 
 use gpui_kit::component::WindowExt as _;
@@ -13,7 +14,7 @@ use pi_rpc::protocol::{Model, ThinkingLevel};
 use transcript::{ItemKind, NoticeKind};
 
 use crate::app::actions::{
-    NewChat, OpenLogin, OpenSettings, OpenSideChat, ReloadSession, ResumeSession,
+    NewChat, OpenLogin, OpenMcpSettings, OpenSettings, OpenSideChat, ReloadSession, ResumeSession,
 };
 use crate::chat::extension_ui::dialogs::{PickerItem, open_picker};
 use crate::pi::session::{AfterFork, Lifecycle, PiSession};
@@ -29,51 +30,55 @@ pub enum CommandOutcome {
 
 /// Built-in commands the GUI implements, with the help text shown in completion.
 pub const SUPPORTED: &[(&str, &str)] = &[
-    ("new", "Start a new chat"),
+    ("new", mark!("Start a new chat")),
     (
         "compact",
-        "Compact the conversation context (optional instructions)",
+        mark!("Compact the conversation context (optional instructions)"),
     ),
-    ("name", "Name this chat"),
-    ("model", "Switch model (provider/id or name)"),
-    ("thinking", "Set the thinking level"),
-    ("session", "Show session information"),
-    ("copy", "Copy the last assistant reply"),
+    ("name", mark!("Name this chat")),
+    ("model", mark!("Switch model (provider/id or name)")),
+    ("thinking", mark!("Set the thinking level")),
+    ("session", mark!("Show session information")),
+    ("copy", mark!("Copy the last assistant reply")),
     (
         "fork",
-        "Branch from an earlier message (opens in a new session)",
+        mark!("Branch from an earlier message (opens in a new session)"),
     ),
-    ("clone", "Continue in a copy of this conversation"),
+    ("clone", mark!("Continue in a copy of this conversation")),
     (
         "side",
-        "Open a side chat with everything here so far, next to this one",
+        mark!("Open a side chat with everything here so far, next to this one"),
     ),
-    ("resume", "Open an earlier session"),
-    ("export", "Export the conversation as HTML (optional path)"),
+    ("resume", mark!("Open an earlier session")),
+    (
+        "export",
+        mark!("Export the conversation as HTML (optional path)"),
+    ),
     (
         "share",
-        "Share the conversation as a secret GitHub gist (gh)",
+        mark!("Share the conversation as a secret GitHub gist (gh)"),
     ),
-    ("settings", "Open Settings"),
+    ("settings", mark!("Open Settings")),
+    ("mcp", mark!("Open the MCP servers in Settings")),
     (
         "login",
-        "Sign in to a provider in pi's terminal (optional provider)",
+        mark!("Sign in to a provider in pi's terminal (optional provider)"),
     ),
     (
         "logout",
-        "Sign out of a provider in pi's terminal (optional provider)",
+        mark!("Sign out of a provider in pi's terminal (optional provider)"),
     ),
     (
         "reload",
-        "Restart pi on this conversation (new sign-ins, extensions, skills)",
+        mark!("Restart pi on this conversation (new sign-ins, extensions, skills)"),
     ),
-    ("quit", "Quit"),
+    ("quit", mark!("Quit")),
 ];
 
 /// Built-ins without arguments: Enter on their row runs them right away, as in pi's terminal.
 /// `/share` (it uploads) and `/quit` are left out, so a half-typed name never runs them.
 const RUN_AT_ONCE: &[&str] = &[
-    "new", "session", "copy", "fork", "clone", "side", "resume", "settings", "reload",
+    "new", "session", "copy", "fork", "clone", "side", "resume", "settings", "mcp", "reload",
 ];
 
 /// One completion candidate for `/` input.
@@ -114,13 +119,17 @@ pub fn suggestions(text: &str, pi_commands: &[pi_rpc::protocol::SlashCommand]) -
         name: (*name).to_owned(),
         description: (*description).to_owned(),
     });
-    let from_pi = pi_commands.iter().map(|command| Suggestion {
-        name: command.name.clone(),
-        description: command
-            .description
-            .clone()
-            .unwrap_or_else(|| command.source.clone()),
-    });
+    // What the app itself runs stays out of the list.
+    let from_pi = pi_commands
+        .iter()
+        .filter(|command| command.name != mcp_servers::COMMAND)
+        .map(|command| Suggestion {
+            name: command.name.clone(),
+            description: command
+                .description
+                .clone()
+                .unwrap_or_else(|| command.source.clone()),
+        });
     let mut seen = HashSet::new();
     let (mut exact, mut starting, mut containing) = (Vec::new(), Vec::new(), Vec::new());
     for suggestion in builtins.chain(from_pi) {
@@ -267,7 +276,7 @@ const MODELS_LISTED: usize = 8;
 
 /// The notice for an ambiguous `/model`: the models it could mean, as the ids that select them.
 fn several_models(text: &str, models: &[&Model]) -> String {
-    let mut lines = vec![format!(
+    let mut lines = vec![tr!(
         "Several models match “{}”. Type more of the name, or one of:",
         text.trim()
     )];
@@ -278,7 +287,7 @@ fn several_models(text: &str, models: &[&Model]) -> String {
             .map(|model| model.qualified_id()),
     );
     if models.len() > MODELS_LISTED {
-        lines.push(format!("… and {} more", models.len() - MODELS_LISTED));
+        lines.push(tr!("… and {} more", models.len() - MODELS_LISTED));
     }
     lines.join("\n")
 }
@@ -366,7 +375,7 @@ pub fn handle(
             notice(
                 session,
                 NoticeKind::Info,
-                "Shell commands are not available in chat mode. Switch to Code to work in a folder."
+                tr!("Shell commands are not available in chat mode. Switch to Code to work in a folder.")
                     .to_owned(),
                 cx,
             );
@@ -375,9 +384,13 @@ pub fn handle(
         Parsed::Shell { .. } if *session.read(cx).lifecycle() != Lifecycle::Ready => {
             let message = match session.read(cx).lifecycle() {
                 Lifecycle::Exited { .. } => {
-                    "pi is not running, so the command was kept. Reconnect or start a new session."
+                    tr!(
+                        "pi is not running, so the command was kept. Reconnect or start a new session."
+                    )
                 }
-                _ => "pi is still starting, so the command was kept. Run it again in a moment.",
+                _ => {
+                    tr!("pi is still starting, so the command was kept. Run it again in a moment.")
+                }
             };
             window.push_notification(message, cx);
             CommandOutcome::Keep
@@ -418,13 +431,8 @@ fn builtin(
             let name = session
                 .read(cx)
                 .title()
-                .unwrap_or_else(|| "(unnamed)".to_owned());
-            notice(
-                session,
-                NoticeKind::Info,
-                format!("Session name: {name}"),
-                cx,
-            );
+                .unwrap_or_else(|| tr!("(unnamed)").to_owned());
+            notice(session, NoticeKind::Info, tr!("Session name: {name}"), cx);
         }
         "name" => {
             let name = args.to_owned();
@@ -441,6 +449,16 @@ fn builtin(
         "side" => window.dispatch_action(Box::new(OpenSideChat), cx),
         "resume" => window.dispatch_action(Box::new(ResumeSession), cx),
         "settings" => window.dispatch_action(Box::new(OpenSettings), cx),
+        "mcp" if session.read(cx).host().is_some() => {
+            notice(
+                session,
+                NoticeKind::Info,
+                tr!("pi on this host has MCP servers of its own: `pi mcp add` there adds one.")
+                    .to_owned(),
+                cx,
+            );
+        }
+        "mcp" => window.dispatch_action(Box::new(OpenMcpSettings), cx),
         "reload" => window.dispatch_action(Box::new(ReloadSession), cx),
         "login" | "logout" => return login(name == "logout", args, session, window, cx),
         "export" => {
@@ -451,10 +469,12 @@ fn builtin(
         "tree" => notice(
             session,
             NoticeKind::Info,
-            "Branches open as their own sessions in the GUI: use /fork, or Edit, Retry and \
+            tr!(
+                "Branches open as their own sessions in the GUI: use /fork, or Edit, Retry and \
              Branch from here on a message. Moving within one session's tree is only \
              available in pi's terminal."
-                .into(),
+            )
+            .into(),
             cx,
         ),
         "copy" => {
@@ -464,7 +484,7 @@ fn builtin(
                 None => notice(
                     session,
                     NoticeKind::Warning,
-                    "No assistant message to copy.".into(),
+                    tr!("No assistant message to copy.").into(),
                     cx,
                 ),
             }
@@ -472,7 +492,7 @@ fn builtin(
         other => notice(
             session,
             NoticeKind::Warning,
-            format!("/{other} is a pi terminal command that the GUI doesn't support yet."),
+            tr!("/{other} is a pi terminal command that the GUI doesn't support yet."),
             cx,
         ),
     }
@@ -494,7 +514,7 @@ fn login(
         notice(
             session,
             NoticeKind::Warning,
-            format!("Usage: /{name}, or /{name} <provider> (for example /{name} anthropic)"),
+            tr!("Usage: /{name}, or /{name} <provider> (for example /{name} anthropic)"),
             cx,
         );
         return CommandOutcome::Keep;
@@ -503,15 +523,22 @@ fn login(
         let provider = (!args.is_empty()).then(|| args.to_owned());
         window.dispatch_action(Box::new(OpenLogin { logout, provider }), cx);
     } else {
-        notice(session, NoticeKind::Info, CHAT_LOGIN.to_owned(), cx);
+        notice(
+            session,
+            NoticeKind::Info,
+            i18n::of(CHAT_LOGIN).to_owned(),
+            cx,
+        );
     }
     CommandOutcome::Handled
 }
 
-const CHAT_LOGIN: &str = "Signing in (and out) happens in pi's terminal, which chats don't have. \
+const CHAT_LOGIN: &str = mark!(
+    "Signing in (and out) happens in pi's terminal, which chats don't have. \
     Switch to Code and use /login in a session there, or run `pi` in a terminal and type /login. \
     For an API key or a model server of your own, choose “Add or change models…” in the model menu. \
-    Afterwards, /reload makes this chat use it.";
+    Afterwards, /reload makes this chat use it."
+);
 
 /// `/thinking <level>`: one of the levels pi accepts for the model (any of pi's while those are
 /// not known yet). The usage names the ones that differ, like the thinking menu.
@@ -534,7 +561,7 @@ fn set_thinking(args: &str, session: &Entity<PiSession>, cx: &mut App) -> Comman
     notice(
         session,
         NoticeKind::Warning,
-        format!("Usage: /thinking <{}>", shown.join(", ")),
+        tr!("Usage: /thinking <{}>", shown.join(", ")),
         cx,
     );
     CommandOutcome::Keep
@@ -547,8 +574,11 @@ fn set_model(args: &str, session: &Entity<PiSession>, cx: &mut App) -> CommandOu
         match find_model(args, session.models(), session.model()) {
             ModelMatch::One(model) => Ok(model.clone()),
             ModelMatch::Several(models) => Err(several_models(args, &models)),
-            ModelMatch::None if args.is_empty() => Err(MODEL_USAGE.to_owned()),
-            ModelMatch::None => Err(format!("No model matches “{args}”. {MODEL_USAGE}")),
+            ModelMatch::None if args.is_empty() => Err(i18n::of(MODEL_USAGE).to_owned()),
+            ModelMatch::None => Err(tr!(
+                "No model matches “{args}”. {usage}",
+                usage = i18n::of(MODEL_USAGE)
+            )),
         }
     };
     match found {
@@ -563,7 +593,7 @@ fn set_model(args: &str, session: &Entity<PiSession>, cx: &mut App) -> CommandOu
     }
 }
 
-const MODEL_USAGE: &str = "Usage: /model <provider/id or name> — or use the model picker.";
+const MODEL_USAGE: &str = mark!("Usage: /model <provider/id or name> — or use the model picker.");
 
 /// `/fork`: pick one of pi's user messages; the branch starts before it, with its text in
 /// the composer to edit and send.
@@ -572,7 +602,7 @@ fn pick_fork(session: &Entity<PiSession>, window: &mut Window, cx: &mut App) {
         notice(
             session,
             NoticeKind::Info,
-            "Wait for the current response to finish before branching.".into(),
+            tr!("Wait for the current response to finish before branching.").into(),
             cx,
         );
         return;
@@ -586,7 +616,7 @@ fn pick_fork(session: &Entity<PiSession>, window: &mut Window, cx: &mut App) {
                 Ok(messages) if messages.is_empty() => notice(
                     &session,
                     NoticeKind::Info,
-                    "There is no earlier message to branch from.".into(),
+                    tr!("There is no earlier message to branch from.").into(),
                     cx,
                 ),
                 Ok(messages) => {
@@ -600,7 +630,7 @@ fn pick_fork(session: &Entity<PiSession>, window: &mut Window, cx: &mut App) {
                         })
                         .collect();
                     open_picker(
-                        "Branch from a message",
+                        tr!("Branch from a message"),
                         items,
                         move |index, _, cx| {
                             let entry = messages[index].entry_id.clone();
@@ -630,21 +660,21 @@ fn first_line(text: &str) -> String {
 fn session_summary(session: &PiSession) -> String {
     let mut lines = Vec::new();
     if let Some(file) = session.session_file() {
-        lines.push(format!("File: {}", file.display()));
+        lines.push(tr!("File: {}", file.display()));
     }
-    lines.push(format!("Folder: {}", session.cwd().display()));
+    lines.push(tr!("Folder: {}", session.cwd().display()));
     if let Some(model) = session.model() {
-        lines.push(format!("Model: {}", model.qualified_id()));
+        lines.push(tr!("Model: {}", model.qualified_id()));
     }
     if let Some((used, window)) = session.context_usage() {
-        lines.push(format!(
+        lines.push(tr!(
             "Context: {} / {} tokens",
             transcript::format_tokens(used),
             transcript::format_tokens(window)
         ));
     }
     if let Some(cost) = session.total_cost() {
-        lines.push(format!("Cost: ${cost:.4}"));
+        lines.push(tr!("Cost: ${cost:.4}"));
     }
     lines.join("\n")
 }

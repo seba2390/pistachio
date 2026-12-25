@@ -16,7 +16,7 @@ Thanks for helping! Bug reports, ideas and pull requests are all welcome.
 
 ## Setup
 
-You need stable Rust (see `rust-toolchain.toml`) and [pi](https://pi.dev) on your `PATH`.
+You need Rust (rustup installs the version in `rust-toolchain.toml`) and [pi](https://pi.dev) on your `PATH`.
 
 - **macOS:** Xcode command line tools (`xcode-select --install`).
 - **Linux (Debian/Ubuntu):**
@@ -55,6 +55,12 @@ cargo test --workspace
   products, what goes wrong: "beep", "mute" for Notifications). Specific ones; "file" or "model"
   everywhere would find everything. Words a section draws itself (names in a list) go in
   `.keywords([…])`. A test fails for what has no topics.
+- **Every text the interface shows is written `tr!("Remove {name}?")`**, in English, and has a
+  translation in each file of `crates/i18n/locales/`, under that English text. A test fails for a
+  text without `tr!` and for a missing or leftover translation. What the model reads or writes, the
+  log and names stay English ([crates/i18n/src/lib.rs](crates/i18n/src/lib.rs) has the details).
+- **More than 10,000 new lines need the owner's yes.** The check "size" (`.github/workflows/size.yml`)
+  fails until they put the label `large change accepted` on the pull request.
 - Keep commits focused, with messages that say *why*.
 - Update [docs/FEATURES.md](docs/FEATURES.md) and [CHANGELOG.md](CHANGELOG.md) for
   user-visible changes, and the documentation site's page for it (`docs/general.md` or
@@ -222,7 +228,7 @@ checks scriptable:
   `stack-overflow`, `out-of-memory`, `hang` (then force-quit it), `thread-panic` or `panic`; with
   `PI_CODING_AGENT_DIR` pointing at an empty folder, your own settings and reports stay apart.
 - Skills page: `skills`, `new-skill`, `open-skill:<path>`; the Settings page: `settings`
-  (`settings-models`, `settings-web`, `settings-ssh`, `settings-file-sharing`, `settings-speech`, `settings-names`, `settings-documents`, `settings-security` and `settings-tools` open those pages, `settings-git` its Git and GitHub section, `settings-at:<page>:<section>` any page scrolled to a section, 0 being General, as for the documentation's screenshots (`settings-later:<page>:<section>` does the same 8 seconds later, once a page's lists have loaded, for a section further down); after `settings-web`,
+  (`settings-models`, `settings-web`, `settings-ssh`, `settings-file-sharing`, `settings-speech`, `settings-names`, `settings-documents`, `settings-security`, `settings-tools` and `settings-mcp` open those pages, `mcp-add` the Add server dialog, `settings-git` its Git and GitHub section, `settings-at:<page>:<section>` any page scrolled to a section, 0 being General, as for the documentation's screenshots (`settings-later:<page>:<section>` does the same 8 seconds later, once a page's lists have loaded, for a section further down); after `settings-web`,
   `web-advanced` opens its advanced sections,
   `searxng-setup` asks whether to download SearXNG and `searxng-get` downloads and runs it); `type-name:<text>` plays the
   sidebar's typing animation for the open session 2.5 s after start (nothing is saved).

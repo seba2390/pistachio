@@ -6,6 +6,7 @@
 //! running sessions from their next command. Checking the sandbox runs the app's own helper
 //! (`--sandbox-tool status`) in the background.
 
+use i18n::tr;
 use std::path::{Path, PathBuf};
 
 use gpui_kit::*;
@@ -36,9 +37,9 @@ impl TrustDefault {
 
     pub fn label(self) -> &'static str {
         match self {
-            Self::Ask => "Load only after I trust the folder",
-            Self::Always => "Always load",
-            Self::Never => "Never load",
+            Self::Ask => tr!("Load only after I trust the folder"),
+            Self::Always => tr!("Always load"),
+            Self::Never => tr!("Never load"),
         }
     }
 
@@ -161,7 +162,7 @@ impl Security {
             self.status = Some(Status {
                 backend: None,
                 network: false,
-                problem: Some("there is no sandbox on Windows yet".into()),
+                problem: Some(tr!("there is no sandbox on Windows yet").into()),
                 fix: None,
             });
             return;
@@ -170,7 +171,7 @@ impl Security {
             self.status = Some(Status {
                 backend: None,
                 network: false,
-                problem: Some("the app's own executable could not be found".into()),
+                problem: Some(tr!("the app's own executable could not be found").into()),
                 fix: None,
             });
             return;
@@ -387,7 +388,7 @@ impl Security {
         })();
         self.error = saved
             .err()
-            .map(|error| format!("Could not save pi's settings: {error}"));
+            .map(|error| tr!("Could not save pi's settings: {error}"));
         cx.notify();
     }
 
@@ -399,7 +400,7 @@ impl Security {
         let saved = write_trust(&agent, folder, None);
         self.error = saved
             .err()
-            .map(|error| format!("Could not save trust.json: {error}"));
+            .map(|error| tr!("Could not save trust.json: {error}"));
         self.load_trust();
         cx.notify();
     }
@@ -499,16 +500,16 @@ fn helper<T: serde::de::DeserializeOwned>(
     dir: &Path,
     command: &str,
 ) -> Result<T, String> {
-    let exe = exe.ok_or("the app's own executable could not be found")?;
+    let exe = exe.ok_or(tr!("the app's own executable could not be found"))?;
     let output = ::platform::command(exe)
         .args([sandbox::cli::FLAG, command])
         .env(sandbox::DIR_ENV, dir)
         .stdin(std::process::Stdio::null())
         .output()
-        .map_err(|error| format!("the sandbox could not be checked: {error}"))?;
+        .map_err(|error| tr!("the sandbox could not be checked: {error}"))?;
     let text = String::from_utf8_lossy(&output.stdout);
     serde_json::from_str(text.trim().lines().last().unwrap_or(""))
-        .map_err(|_| "the sandbox could not be checked".to_owned())
+        .map_err(|_| tr!("the sandbox could not be checked").to_owned())
 }
 
 /// Writes `text` to `path` whole (a new file moved over the old one, keeping its permissions).
@@ -534,7 +535,7 @@ fn write_trust(agent: &Path, folder: &str, decision: Option<bool>) -> Result<(),
     while std::fs::create_dir(&lock).is_err() {
         tries += 1;
         if tries > 50 {
-            return Err("trust.json is locked by another pi process".into());
+            return Err(tr!("trust.json is locked by another pi process").into());
         }
         std::thread::sleep(std::time::Duration::from_millis(100));
     }

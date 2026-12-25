@@ -1,6 +1,7 @@
 //! pi's commands: model, thinking, compaction, names, bash, notices.
 
 use super::*;
+use i18n::tr;
 
 impl PiSession {
     pub fn set_model(&mut self, model: &Model, cx: &mut Context<Self>) {
@@ -60,7 +61,7 @@ impl PiSession {
             Some(model) => self.set_model(&model, cx),
             None => self.push_notice(
                 NoticeKind::Error,
-                format!(
+                tr!(
                     "pi did not load {provider}/{id}. Check the provider's base URL and API key \
                      (pi lists only models it can authenticate)."
                 ),
@@ -100,11 +101,11 @@ impl PiSession {
     /// Prompts submitted meanwhile wait.
     pub fn compact(&mut self, instructions: Option<String>, cx: &mut Context<Self>) {
         let Some(client) = self.client.clone() else {
-            self.push_notice(NoticeKind::Error, "pi is not running.", cx);
+            self.push_notice(NoticeKind::Error, tr!("pi is not running."), cx);
             return;
         };
         if self.holds_prompts() {
-            let text = "The conversation is already being compacted.";
+            let text = tr!("The conversation is already being compacted.");
             self.push_notice(NoticeKind::Info, text, cx);
             return;
         }
@@ -158,7 +159,7 @@ impl PiSession {
         });
         cx.spawn(async move |this, cx| {
             let _observed = observed;
-            let gone = |_| "pi was stopped.".to_owned();
+            let gone = |_| tr!("pi was stopped.").to_owned();
             let client = loop {
                 let client = this
                     .update(cx, |this, _| match &this.lifecycle {
@@ -197,7 +198,7 @@ impl PiSession {
         cx: &mut Context<Self>,
     ) {
         let Some(client) = self.client.clone() else {
-            self.push_notice(NoticeKind::Error, "pi is not running.", cx);
+            self.push_notice(NoticeKind::Error, tr!("pi is not running."), cx);
             return;
         };
         let id = client.next_id();

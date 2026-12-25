@@ -1,6 +1,7 @@
 //! What a hardware scan shows while it runs and what it found: in Add models → This device →
 //! Deploy a new model, and in Settings → Image generation.
 
+use i18n::mark;
 use std::time::Duration;
 
 use gpui_kit::component::{ActiveTheme as _, Icon, IconName, Sizable as _, h_flex, v_flex};
@@ -30,11 +31,11 @@ pub fn scan_progress(elapsed: Duration, found: bool) -> f32 {
 /// saying what is looked at, beside a turning loader.
 pub fn render_scanning(since: std::time::Instant, found: bool, cx: &App) -> AnyElement {
     const STEPS: [&str; 5] = [
-        "Reading the processor…",
-        "Measuring the memory…",
-        "Looking for graphics…",
-        "Checking the free disk…",
-        "Looking for build tools…",
+        mark!("Reading the processor…"),
+        mark!("Measuring the memory…"),
+        mark!("Looking for graphics…"),
+        mark!("Checking the free disk…"),
+        mark!("Looking for build tools…"),
     ];
     let theme = cx.theme();
     let (border, muted) = (theme.border, theme.muted_foreground);
@@ -61,7 +62,7 @@ pub fn render_scanning(since: std::time::Instant, found: bool, cx: &App) -> AnyE
                 .gap_2()
                 .text_xs()
                 .child(turning_loader(fill).small())
-                .child(div().flex_1().child(STEPS[step]))
+                .child(div().flex_1().child(i18n::of(STEPS[step])))
                 .child(
                     div()
                         .text_color(muted)

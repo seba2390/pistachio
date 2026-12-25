@@ -237,7 +237,7 @@ fn chat_sessions_launch_with_only_web_and_python_tools() {
         chat.extra_args,
         [
             "--tools".into(),
-            "web_search,web_fetch,python,generate_image".into(),
+            "web_search,web_fetch,python,generate_image,mcp__*".into(),
             "--no-mcp".into(),
             "--extension".into(),
             std::ffi::OsString::from(&extension),
@@ -245,7 +245,13 @@ fn chat_sessions_launch_with_only_web_and_python_tools() {
             std::ffi::OsString::from(&python),
             "--extension".into(),
             config.images_dir.join("extension.ts").into(),
+            "--extension".into(),
+            config.mcp_dir.join("extension.ts").into(),
         ]
+    );
+    assert!(
+        chat.env
+            .contains(&(mcp_servers::MODE_ENV.into(), "chat".into()))
     );
     assert!(
         chat.env
@@ -288,8 +294,14 @@ fn chat_sessions_launch_with_only_web_and_python_tools() {
     expected.extend([
         "--extension".into(),
         config.images_dir.join("extension.ts").into(),
+        "--extension".into(),
+        config.mcp_dir.join("extension.ts").into(),
     ]);
     assert_eq!(code.extra_args, expected);
+    assert!(
+        code.env
+            .contains(&(mcp_servers::FOLDER_ENV.into(), project.clone().into()))
+    );
     assert!(
         code.env
             .contains(&(image_gen::MODE_ENV.into(), "code".into()))

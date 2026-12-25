@@ -6,6 +6,7 @@ use gpui_kit::component::button::Button;
 use gpui_kit::component::{ActiveTheme as _, Icon, IconName, Sizable as _, h_flex, v_flex};
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
+use i18n::tr;
 
 use crate::QuietButton as _;
 use crate::theme::palette;
@@ -127,7 +128,7 @@ impl RenderOnce for Notice {
                         } else {
                             IconName::ChevronDown
                         })
-                        .label("Details")
+                        .label(tr!("Details"))
                         .on_click(move |_, _, cx| {
                             open.update(cx, |open, cx| {
                                 *open = !*open;

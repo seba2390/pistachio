@@ -76,6 +76,18 @@ static EMBEDDED: &[(&str, &[u8])] = embedded![
     "icons/share-2.svg",
     "icons/log-out.svg",
     "icons/google-g.svg",
+    "icons/box.svg",
+    "icons/brand-blender.svg",
+    "icons/brand-figma.svg",
+    "icons/brand-gitlab.svg",
+    "icons/brand-hugging-face.svg",
+    "icons/brand-linear.svg",
+    "icons/brand-notion.svg",
+    "icons/brand-sentry.svg",
+    "icons/brand-slack.svg",
+    "icons/cone.svg",
+    "icons/github.svg",
+    "icons/library-big.svg",
     "google/sign-in-light.png",
     "google/sign-in-light@2x.png",
     "google/sign-in-light@3x.png",
@@ -126,6 +138,19 @@ mod tests {
         let theme = AppAssets::get("themes/pi.json").unwrap();
         let value: serde_json::Value = serde_json::from_slice(theme).unwrap();
         assert_eq!(value["themes"].as_array().unwrap().len(), 2);
+    }
+
+    /// An icon that is not in the list draws as nothing.
+    #[test]
+    fn every_icon_file_is_embedded() {
+        let icons = concat!(env!("CARGO_MANIFEST_DIR"), "/assets/icons");
+        for file in std::fs::read_dir(icons).unwrap() {
+            let file = file.unwrap().path();
+            if file.extension().is_some_and(|extension| extension == "svg") {
+                let path = format!("icons/{}", file.file_name().unwrap().display());
+                assert!(AppAssets::get(&path).is_some(), "{path} is not in EMBEDDED");
+            }
+        }
     }
 
     #[test]

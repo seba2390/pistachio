@@ -1,6 +1,7 @@
 //! The fields of an SSH connection (name, host, user, port, key file, jump host), shared by
 //! "Add SSH connection" and "Change".
 
+use i18n::tr;
 use std::path::{Path, PathBuf};
 
 use gpui_kit::component::input::{Input, InputState};
@@ -81,22 +82,22 @@ impl HostFields {
         };
         let host = self.host.trim().to_owned();
         if host.is_empty() {
-            return Err("Enter a host name or IP address.".into());
+            return Err(tr!("Enter a host name or IP address.").into());
         }
         // ssh would read a leading `-` as one of its own options.
         let starts_with_dash = [&self.host, &self.user, &self.jump]
             .into_iter()
             .any(|text| text.trim().starts_with('-'));
         if starts_with_dash || host.chars().any(char::is_whitespace) {
-            return Err(
+            return Err(tr!(
                 "Host, user and jump host cannot start with “-” (and the host has no spaces)."
-                    .into(),
-            );
+            )
+            .into());
         }
         let port = match optional(&self.port).map(|port| port.parse::<u16>()) {
             None => None,
             Some(Ok(port)) if port > 0 => Some(port),
-            Some(_) => return Err("The port must be a number between 1 and 65535.".into()),
+            Some(_) => return Err(tr!("The port must be a number between 1 and 65535.").into()),
         };
         let label = optional(&self.name).unwrap_or_else(|| host.clone());
         let user = optional(&self.user);
@@ -164,18 +165,18 @@ impl HostForm {
         let from_config = |value: Option<String>, otherwise: &str| {
             value.map_or_else(
                 || otherwise.to_owned(),
-                |value| format!("{value} (from ~/.ssh/config)"),
+                |value| tr!("{value} (from ~/.ssh/config)"),
             )
         };
-        let user = from_config(values.and_then(|v| v.user.clone()), "User (optional)");
-        let port = values.map_or_else(|| "Port (22)".to_owned(), |v| v.port.to_string());
+        let user = from_config(values.and_then(|v| v.user.clone()), tr!("User (optional)"));
+        let port = values.map_or_else(|| tr!("Port (22)").to_owned(), |v| v.port.to_string());
         let identity = from_config(
             values.and_then(|v| v.identity_file.clone()),
-            "Key file, e.g. ~/.ssh/id_ed25519 (optional)",
+            tr!("Key file, e.g. ~/.ssh/id_ed25519 (optional)"),
         );
         let jump = from_config(
             values.and_then(|v| v.proxy_jump.clone()),
-            "Jump host, e.g. user@bastion (optional)",
+            tr!("Jump host, e.g. user@bastion (optional)"),
         );
         let mut input = |placeholder: &str, value: &str| {
             let (placeholder, value) = (placeholder.to_owned(), value.to_owned());
@@ -186,8 +187,8 @@ impl HostForm {
             })
         };
         Self {
-            name: input("Name (e.g. Build server)", &fields.name),
-            host: input("Host name or IP address", &fields.host),
+            name: input(tr!("Name (e.g. Build server)"), &fields.name),
+            host: input(tr!("Host name or IP address"), &fields.host),
             user: input(&user, &fields.user),
             port: input(&port, &fields.port),
             identity: input(&identity, &fields.identity),
@@ -233,16 +234,16 @@ impl HostForm {
     pub fn render(&self, cx: &App) -> Div {
         v_flex()
             .gap_2()
-            .child(field("Name", &self.name, cx))
-            .child(field("Host", &self.host, cx))
+            .child(field(tr!("Name"), &self.name, cx))
+            .child(field(tr!("Host"), &self.host, cx))
             .child(
                 h_flex()
                     .gap_2()
-                    .child(div().flex_1().child(field("User", &self.user, cx)))
-                    .child(div().w(px(90.)).child(field("Port", &self.port, cx))),
+                    .child(div().flex_1().child(field(tr!("User"), &self.user, cx)))
+                    .child(div().w(px(90.)).child(field(tr!("Port"), &self.port, cx))),
             )
-            .child(field("Key file", &self.identity, cx))
-            .child(field("Jump host", &self.jump, cx))
+            .child(field(tr!("Key file"), &self.identity, cx))
+            .child(field(tr!("Jump host"), &self.jump, cx))
             .when_some(self.error.clone(), |this, error| {
                 this.child(
                     div()

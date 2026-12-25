@@ -1,0 +1,37 @@
+# Stops a pull request with more than 10,000 new lines until the repository's owner accepts it, by
+# putting the label "large change accepted" on it. The ruleset "Protect main" requires it.
+name: Size
+
+on:
+  pull_request:
+    types: [opened, reopened, synchronize, labeled, unlabeled]
+
+permissions:
+  pull-requests: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  size:
+    runs-on: ubuntu-latest
+    steps:
+      - name: At most 10,000 new lines, or accepted
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+          REPO: ${{ github.repository }}
+        run: |
+          # Asked for now, not taken from the event: a rerun would see the old state.
+          read -r added accepted < <(gh api "repos/$REPO/pulls/$PR" \
+            --jq '"\(.additions) \(any(.labels[]; .name == "large change accepted"))"')
+          echo "$added new lines, accepted: $accepted"
+          if ((added > 10000)) && [[ "$accepted" != true ]]; then
+            gh api --paginate "repos/$REPO/pulls/$PR/files" \
+              --jq '.[] | "\(.additions)\t\(.filename)"' | sort -rn > files.txt
+            echo "The largest files:"
+            head -15 files.txt
+            echo "::error::$added new lines (10,000 at most). The owner accepts it with the label \"large change accepted\"."
+            exit 1
+          fi

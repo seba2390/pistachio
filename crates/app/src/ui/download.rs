@@ -1,6 +1,7 @@
 //! Downloads that are asked for: the button that says how much it is, and the dialog that says
 //! what exactly is downloaded.
 
+use i18n::tr;
 use std::rc::Rc;
 
 use gpui_kit::component::button::{Button, ButtonVariants as _};
@@ -14,7 +15,7 @@ use gpui_kit::{
 
 use widgets::dialog::open_form_dialog;
 use widgets::theme::palette;
-use widgets::{AppIcon, QuietButton as _};
+use widgets::{AppIcon, QuietButton as _, buttons};
 
 /// `94 KB`, `639 MB`, `1.0 GB`.
 #[allow(clippy::cast_precision_loss)] // display only
@@ -111,17 +112,10 @@ impl Details {
                     .rounded_lg()
                     .border_1()
                     .border_color(theme.border)
-                    .child(
-                        div()
-                            .px_3()
-                            .pt_2()
-                            .text_xs()
-                            .text_color(muted)
-                            .child(format!(
-                                "Missing on {}",
-                                self.on.as_deref().unwrap_or("this computer")
-                            )),
-                    )
+                    .child(div().px_3().pt_2().text_xs().text_color(muted).child(tr!(
+                        "Missing on {}",
+                        self.on.as_deref().unwrap_or(tr!("this computer"))
+                    )))
                     .children(parts)
                     .child(
                         h_flex()
@@ -131,8 +125,8 @@ impl Details {
                             .border_t_1()
                             .border_color(theme.border)
                             .text_sm()
-                            .child(div().flex_1().child("Download"))
-                            .child(format!(
+                            .child(div().flex_1().child(tr!("Download")))
+                            .child(tr!(
                                 "{} · {} on disk",
                                 size_label(self.size),
                                 size_label(self.disk_size)
@@ -145,7 +139,7 @@ impl Details {
 
 /// What a button that downloads `size` bytes says.
 pub fn download_label(size: u64) -> String {
-    format!("Download {}", size_label(size))
+    tr!("Download {}", size_label(size))
 }
 
 /// The button in a list that downloads `name`, after asking; "No internet" while the internet
@@ -156,7 +150,7 @@ pub fn download_button(id: impl Into<SharedString>, name: &str, size: u64, cx: &
 
 /// What a button that downloads `size` bytes and then runs what it got says.
 pub fn download_and_run_label(size: u64) -> String {
-    format!("Download and run {}", size_label(size))
+    tr!("Download and run {}", size_label(size))
 }
 
 /// The button in a list that downloads `name` and runs it, after asking; "No internet" while the
@@ -188,12 +182,12 @@ pub fn offline_aware(button: Button, cx: &App) -> Button {
     if crate::app::online::is_offline(cx) {
         button
             .icon(AppIcon::WifiOff)
-            .label(crate::app::online::OFFLINE_LABEL)
-            .accessibility_label(format!(
+            .label(i18n::of(crate::app::online::OFFLINE_LABEL))
+            .accessibility_label(tr!(
                 "{}: nothing can be downloaded. Check again",
-                crate::app::online::OFFLINE_LABEL
+                i18n::of(crate::app::online::OFFLINE_LABEL)
             ))
-            .tooltip(crate::app::online::OFFLINE_NOTE)
+            .tooltip(i18n::of(crate::app::online::OFFLINE_NOTE))
     } else {
         button
     }
@@ -271,10 +265,10 @@ pub fn time_left(left: u64, bytes_per_second: f64) -> Option<String> {
     }
     let seconds = (left as f64 / bytes_per_second).ceil() as u64;
     Some(match seconds {
-        0..10 => "a few seconds left".to_owned(),
-        10..60 => format!("about {} s left", seconds.div_ceil(5) * 5),
-        60..3600 => format!("about {} min left", seconds.div_ceil(60)),
-        _ => format!(
+        0..10 => tr!("a few seconds left").to_owned(),
+        10..60 => tr!("about {} s left", seconds.div_ceil(5) * 5),
+        60..3600 => tr!("about {} min left", seconds.div_ceil(60)),
+        _ => tr!(
             "about {} h {} min left",
             seconds / 3600,
             (seconds % 3600) / 60
@@ -320,11 +314,11 @@ pub fn transfer(
         (done as f64 / total as f64).clamp(0., 1.) as f32
     };
     let amount = if total > 0 {
-        format!("{} of {}", size_label(done), size_label(total))
+        tr!("{} of {}", size_label(done), size_label(total))
     } else if done > 0 {
         size_label(done)
     } else {
-        "Starting…".to_owned()
+        tr!("Starting…").to_owned()
     };
     let rate = rate_text(key, done, total);
     let lines = v_flex()
@@ -375,8 +369,8 @@ pub fn transfer(
                     .icon(IconName::Close)
                     .ghost()
                     .xsmall()
-                    .tooltip("Cancel the download")
-                    .accessibility_label("Cancel the download")
+                    .tooltip(tr!("Cancel the download"))
+                    .accessibility_label(tr!("Cancel the download"))
                     .on_click(move |_, window, cx| cancel(window, cx)),
             )
         })
@@ -407,14 +401,7 @@ pub fn ask_to_download(
     cx: &mut App,
 ) {
     let label = download_label(details.size);
-    ask(
-        format!("Download {name}?"),
-        label,
-        details,
-        start,
-        window,
-        cx,
-    );
+    ask(tr!("Download {name}?"), label, details, start, window, cx);
 }
 
 /// Asks whether to download `name` and run it, showing what is downloaded; `start` is called on
@@ -428,7 +415,7 @@ pub fn ask_to_download_and_run(
 ) {
     let label = download_and_run_label(details.size);
     ask(
-        format!("Download and run {name}?"),
+        tr!("Download and run {name}?"),
         label,
         details,
         start,
@@ -467,21 +454,19 @@ fn open(
             .w(px(540.))
             .child(details.render(cx))
             .footer(
-                h_flex()
-                    .w_full()
-                    .justify_end()
-                    .gap_2()
+                buttons()
                     .child(
                         Button::new("download-cancel")
                             .form_other(cx)
                             .icon(IconName::Close)
-                            .label("Cancel")
+                            .label(tr!("Cancel"))
                             .on_click(|_, window, cx| window.close_dialog(cx)),
                     )
                     .child(
                         offline_aware(
                             Button::new("download-start")
-                                .form_action(cx)
+                                .green_outline(cx)
+                                .px_3()
                                 .icon(AppIcon::Download)
                                 .label(label.clone()),
                             cx,

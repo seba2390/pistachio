@@ -11,6 +11,7 @@
 //! agent's: the gate names the repository (`-R`), the branch, and reads body files in the
 //! sandbox.
 
+use i18n::tr;
 use std::fmt::Write as _;
 use std::path::Path;
 
@@ -805,29 +806,29 @@ fn plan_in_place(
     let (group, command) = (call.group.as_str(), call.command.as_str());
     let class = class_of(group, command).unwrap_or(Class::GhWrite);
     let title = match (group, command) {
-        ("pr", "create") => format!("Open a pull request on {target}"),
-        ("pr", "merge") => format!("Merge a pull request on {target}"),
-        ("pr" | "issue", "comment") => format!("Comment on {target}"),
-        ("pr", "close") => format!("Close a pull request on {target}"),
-        ("issue", "create") => format!("Open an issue on {target}"),
-        ("issue", "close") => format!("Close an issue on {target}"),
-        ("run", "rerun") => format!("Run a workflow again on {target}"),
-        ("workflow", "run") => format!("Start a workflow on {target}"),
-        _ if class == Class::GhRead => format!("Read {group}s on {target} (gh {group} {command})"),
-        _ => format!("gh {group} {command} on {target}"),
+        ("pr", "create") => tr!("Open a pull request on {target}"),
+        ("pr", "merge") => tr!("Merge a pull request on {target}"),
+        ("pr" | "issue", "comment") => tr!("Comment on {target}"),
+        ("pr", "close") => tr!("Close a pull request on {target}"),
+        ("issue", "create") => tr!("Open an issue on {target}"),
+        ("issue", "close") => tr!("Close an issue on {target}"),
+        ("run", "rerun") => tr!("Run a workflow again on {target}"),
+        ("workflow", "run") => tr!("Start a workflow on {target}"),
+        _ if class == Class::GhRead => tr!("Read {group}s on {target} (gh {group} {command})"),
+        _ => tr!("gh {group} {command} on {target}"),
     };
     let mut plan = gh_plan(request, title, class, target);
     if let Some(title) = call.value("title") {
         // One line of the question, whatever is in it.
         let title = title.replace(char::is_control, " ");
-        plan.details.push(format!("Title: {title}"));
+        plan.details.push(tr!("Title: {title}"));
     }
     if (group, command) == ("pr", "merge") {
         plan.warnings
-            .push("Merges into the pull request's base branch on GitHub.".to_owned());
+            .push(tr!("Merges into the pull request's base branch on GitHub.").to_owned());
         if call.has("admin") {
             plan.warnings
-                .push("--admin: also when its checks or reviews are missing.".to_owned());
+                .push(tr!("--admin: also when its checks or reviews are missing.").to_owned());
         }
     }
     let host = plan
@@ -855,7 +856,7 @@ fn logged_in(accounts: &dyn Accounts, host: &str) -> Result<Vec<String>, String>
 /// With one account, the question says which (with several, each answer does).
 fn name_the_account(plan: &mut Plan) {
     if let [account] = plan.accounts.as_slice() {
-        plan.title = format!("{} as {account}", plan.title);
+        plan.title = tr!("{} as {account}", plan.title);
     }
 }
 
@@ -924,19 +925,23 @@ fn repo_create(
     let target = format!("github.com/{name}");
     let mut plan = gh_plan(
         request,
-        format!("Create the {visibility} repository {name} on GitHub"),
+        match visibility {
+            "public" => tr!("Create the public repository {name} on GitHub"),
+            "internal" => tr!("Create the internal repository {name} on GitHub"),
+            _ => tr!("Create the private repository {name} on GitHub"),
+        },
         Class::GhWrite,
         target,
     );
     plan.rememberable = false;
     if visibility == "public" {
-        plan.warnings.push("Public: anyone can see it.".to_owned());
+        plan.warnings
+            .push(tr!("Public: anyone can see it.").to_owned());
     }
     // gh would add the remote itself, in the folder; that happens in the sandbox instead.
     if let Some(source) = source {
         let remote = call.value("remote").unwrap_or("origin").to_owned();
-        plan.details
-            .push(format!("Adds it as the remote {remote}."));
+        plan.details.push(tr!("Adds it as the remote {remote}."));
         plan.after = Some(After::AddRemote {
             dir: request.cwd.join(&source),
             remote,
@@ -947,7 +952,7 @@ fn repo_create(
         .retain(|(option, _)| option != "source" && option != "remote");
     if let Some(template) = call.value("template") {
         plan.details
-            .push(format!("With the files of the template {template}."));
+            .push(tr!("With the files of the template {template}."));
     }
     // Who may create it: for `owner/name`, that owner or its members; else any account (the
     // repository is then that account's).
@@ -978,7 +983,7 @@ fn repo_create(
         None => {
             for login in &logins {
                 plan.details
-                    .push(format!("As {login}: github.com/{login}/{name}"));
+                    .push(tr!("As {login}: github.com/{login}/{name}"));
             }
             logins
         }
@@ -1018,7 +1023,7 @@ fn repo_delete(
     };
     let mut plan = gh_plan(
         request,
-        format!("Delete the repository {target}"),
+        tr!("Delete the repository {target}"),
         Class::GhWrite,
         target.clone(),
     );
@@ -1026,12 +1031,12 @@ fn repo_delete(
     call.words = vec![shown];
     call.options = vec![("yes".to_owned(), None)];
     plan.warnings.push(
-        "Deletes it on GitHub for good, with its issues, pull requests and releases. This can't \
-         be undone."
+        tr!("Deletes it on GitHub for good, with its issues, pull requests and releases. This can't \
+         be undone.")
             .to_owned(),
     );
     plan.details
-        .push("The files in this folder stay as they are.".to_owned());
+        .push(tr!("The files in this folder stay as they are.").to_owned());
     // GitHub deletes only with the delete_repo permission: without it the user would allow it
     // for nothing. An account whose permissions gh doesn't say is offered.
     let logins = logged_in(accounts, host)?;

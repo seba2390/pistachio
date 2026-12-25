@@ -6,6 +6,8 @@
 //! "Desktop app" OAuth client of the Pistachio project in Google Cloud. A shared project is a
 //! folder in its owner's Drive, shared with the members it invites.
 
+use i18n::tr;
+
 pub mod account;
 pub mod drive;
 pub mod gmail;
@@ -67,7 +69,7 @@ pub struct SignedOut;
 
 impl std::fmt::Display for SignedOut {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.write_str("Google signed this account out; sign in again")
+        f.write_str(tr!("Google signed this account out; sign in again"))
     }
 }
 

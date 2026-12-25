@@ -31,6 +31,8 @@ turn more on in [Settings → Tools](https://seba2390.github.io/pistachio/settin
 
 - **Easy to use and polished.** A clean, intuitive interface built to the standard of the
   Claude Code and Codex desktop apps: streaming markdown, inline diffs and readable tool calls.
+- **In your language.** English, Spanish, Portuguese, French, German, Japanese, Chinese, Hindi,
+  Indonesian, Bengali and Danish.
 - **Chat and Code.** Plain chats that can't touch your files, or the agent working in a
   folder, with a terminal, git changes and a file tree beside it.
 - **Projects.** Keep the chats, Code sessions and files about one thing together, and share a
@@ -48,6 +50,9 @@ turn more on in [Settings → Tools](https://seba2390.github.io/pistachio/settin
 - **Image generation.** The agent can make pictures with a model that runs on your computer,
   from one that needs no graphics card to larger ones, and you watch each picture take shape.
 - **Web search and deep research** in chats.
+- **MCP servers.** Connect services and programs such as Hugging Face, Context7 or a CAD app, in
+  chats and Code sessions, with a question before they change something
+  ([how](https://seba2390.github.io/pistachio/settings/mcp-servers.html)).
 - **Sandboxing and security.** The agent's commands see only the session's folder and the folders you
   allow, never your keys. Pushing, GitHub and signing go through a gate that asks you first,
   and a step the sandbox blocks can be handed to you to do yourself.
@@ -103,20 +108,20 @@ use pi, Pistachio finds it and uses your setup.
   - Debian, Ubuntu:
 
     ```bash
-    curl -fLO https://github.com/seba2390/pistachio/releases/download/v0.8.7/pistachio_0.8.7-1_$(dpkg --print-architecture).deb && sudo apt install ./pistachio_0.8.7-1_$(dpkg --print-architecture).deb
+    curl -fLO https://github.com/seba2390/pistachio/releases/download/v0.8.8/pistachio_0.8.8-1_$(dpkg --print-architecture).deb && sudo apt install ./pistachio_0.8.8-1_$(dpkg --print-architecture).deb
     ```
 
   - Fedora and other RPM-based systems:
 
     ```bash
-    sudo dnf install https://github.com/seba2390/pistachio/releases/download/v0.8.7/pistachio-0.8.7-1.$(uname -m).rpm
+    sudo dnf install https://github.com/seba2390/pistachio/releases/download/v0.8.8/pistachio-0.8.8-1.$(uname -m).rpm
     ```
 
   - Any other distribution (installs for your user only, no root, and adds "Pistachio" to your
     app launcher):
 
     ```bash
-    curl -fL https://github.com/seba2390/pistachio/releases/download/v0.8.7/pistachio-v0.8.7-linux-$(uname -m).tar.gz | tar xz && pistachio-v0.8.7-linux-$(uname -m)/install.sh
+    curl -fL https://github.com/seba2390/pistachio/releases/download/v0.8.8/pistachio-v0.8.8-linux-$(uname -m).tar.gz | tar xz && pistachio-v0.8.8-linux-$(uname -m)/install.sh
     ```
 
   Or download the files yourself from [Releases](https://github.com/seba2390/pistachio/releases).
@@ -180,7 +185,8 @@ It is built on:
 - [GPUI](https://gpui.rs) by Zed Industries (Apache-2.0) and
   [gpui-kit](https://github.com/longbridge/gpui-kit) by Longbridge (Apache-2.0).
 - [alacritty_terminal](https://github.com/alacritty/alacritty) (Apache-2.0) for the
-  integrated terminal, and [Lucide](https://lucide.dev) icons (ISC).
+  integrated terminal, and icons of [Lucide](https://lucide.dev) (ISC),
+  [Tabler](https://tabler.io/icons) (MIT) and [Simple Icons](https://simpleicons.org) (CC0).
 
 Release downloads include the full notices of every bundled dependency in
 `THIRD-PARTY-LICENSES.txt`. You can generate the same file with

@@ -23,11 +23,14 @@ const ALLOWED: &[(&str, &[&str])] = &[
     ("app", &[]),
     (
         "chat",
-        &["app", "hosts", "models", "pi", "projects", "stt", "ui"],
+        &[
+            "app", "hosts", "mcp", "models", "pi", "projects", "stt", "ui",
+        ],
     ),
     ("demo", &[]),
     ("hosts", &["app", "projects"]),
     ("imaging", &["app", "models", "ui"]),
+    ("mcp", &["app", "pi", "ui"]),
     ("models", &["app", "hosts", "pi", "ui"]),
     ("naming", &["app", "models", "ui"]),
     ("panels", &["app", "chat", "projects", "ui"]),
@@ -39,7 +42,7 @@ const ALLOWED: &[(&str, &[&str])] = &[
     (
         "settings",
         &[
-            "app", "hosts", "imaging", "models", "naming", "pi", "projects", "stt", "ui",
+            "app", "hosts", "imaging", "mcp", "models", "naming", "pi", "projects", "stt", "ui",
         ],
     ),
     ("sidebar", &["app", "chat", "hosts", "naming", "projects"]),
@@ -49,7 +52,7 @@ const ALLOWED: &[(&str, &[&str])] = &[
     (
         "window",
         &[
-            "app", "chat", "demo", "hosts", "imaging", "models", "naming", "panels", "pi",
+            "app", "chat", "demo", "hosts", "imaging", "mcp", "models", "naming", "panels", "pi",
             "projects", "settings", "sidebar", "skills", "stt", "ui",
         ],
     ),

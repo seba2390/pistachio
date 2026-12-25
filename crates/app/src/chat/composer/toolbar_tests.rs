@@ -144,6 +144,48 @@ fn deep_search_has_an_effort_slider(cx: &mut TestAppContext) {
     }
 }
 
+/// The plug button shows once pi has the servers' extension, with the symbols of those on.
+#[gpui_kit::test]
+fn the_plug_shows_the_servers_that_are_on(cx: &mut TestAppContext) {
+    let dir = tempfile::tempdir().unwrap();
+    cx.update(|cx| {
+        gpui_kit::component::init(cx);
+        let mut config = crate::app::config::AppConfig::for_tests("/nonexistent/pi".into());
+        config.mcp_dir = dir.path().to_owned();
+        cx.set_global(config);
+        cx.set_global(crate::app::settings::AppSettings::default());
+        let hosts = cx.new(|_| crate::hosts::Hosts::for_tests(Vec::new()));
+        cx.set_global(crate::hosts::HostsHandle(hosts));
+        crate::stt::models::init(cx);
+        crate::mcp::mcp(cx).update(cx, |mcp, cx| {
+            for server in ["context7", "huggingface"] {
+                mcp.set_chat(server, true, cx).unwrap();
+            }
+        });
+    });
+    let session = cx.new(|_| PiSession::idle(PathBuf::from("/chat"), Mode::Chat));
+    let shown = session.clone();
+    let (_, cx) = cx.add_window_view(|window, cx| {
+        let view = cx.new(|cx| Composer::new(shown, window, cx));
+        Root::new(view, window, cx)
+    });
+    let mut width = |servers: Option<&[&str]>| {
+        if let Some(servers) = servers {
+            session.update(cx, |session, cx| session.set_mcp_for_tests(servers, cx));
+        }
+        cx.run_until_parked();
+        cx.debug_bounds("composer-mcp")
+            .map(|bounds| bounds.size.width)
+    };
+    assert_eq!(width(None), None);
+    let none = width(Some(&[])).unwrap();
+    let one = width(Some(&["context7"])).unwrap();
+    let two = width(Some(&["context7", "huggingface"])).unwrap();
+    assert!(none < one && one < two);
+    // A server chats may not use (anymore) is not shown as on.
+    assert_eq!(width(Some(&["context7", "sculta"])), Some(one));
+}
+
 /// A short name is as wide as it is, in any window.
 #[gpui_kit::test]
 fn a_short_folder_name_stays_whole(cx: &mut TestAppContext) {

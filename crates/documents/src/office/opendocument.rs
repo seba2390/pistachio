@@ -1,5 +1,6 @@
 //! OpenDocument texts and presentations (LibreOffice and others).
 
+use i18n::mark;
 use std::fmt::Write as _;
 
 use roxmltree::Node;
@@ -60,13 +61,13 @@ fn with_body(
         .text("META-INF/manifest.xml")?
         .is_some_and(|manifest| manifest.contains("encryption-data"));
     if encrypted {
-        return Err("it is protected with a password".into());
+        return Err(mark!("it is protected with a password").into());
     }
     let content = package.needed(MAIN)?;
     let xml = parse(&content)?;
     let body = child(xml.root_element(), "body")
         .and_then(|body| child(body, kind))
-        .ok_or("it is damaged, or not what its name says")?;
+        .ok_or(mark!("it is damaged, or not what its name says"))?;
     let mut out = Markdown::default();
     read(body, &mut out);
     Ok(out.finish())

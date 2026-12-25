@@ -1,6 +1,8 @@
 //! The card that offers to replace models a better one took the place of (see
 //! [`replacements`]), after the "What's new" card.
 
+use i18n::tr;
+
 mod replacements;
 
 use std::rc::Rc;
@@ -55,8 +57,8 @@ pub(super) fn render(models: &[&'static Replacement], cx: &mut Context<MainWindo
     let rows: Vec<_> = rows.collect();
     v_flex()
         .child(release_sheet::header(
-            "Better models are available",
-            "Each old model is deleted once its new one is ready",
+            tr!("Better models are available"),
+            tr!("Each old model is deleted once its new one is ready"),
             None,
             cx,
         ))
@@ -66,9 +68,9 @@ pub(super) fn render(models: &[&'static Replacement], cx: &mut Context<MainWindo
                 Button::new("replace-models-close")
                     .quiet(cx)
                     .label(if downloading {
-                        "Continue in background"
+                        tr!("Continue in background")
                     } else {
-                        "Not now"
+                        tr!("Not now")
                     })
                     .on_click(cx.listener(|this, _, _, cx| this.dismiss_update_prompt(cx))),
             ),
@@ -90,7 +92,7 @@ fn row(model: &'static Replacement, cx: &App) -> Div {
     if let Some((done, total)) = model.progress(cx) {
         return row.child(div().flex_1().min_w_0().child(transfer(
             &format!("replace-{}", model.new),
-            format!("Downloading {}", model.new_name()),
+            tr!("Downloading {}", model.new_name()),
             done,
             total,
             Some(Rc::new(|_, cx| model.cancel(cx))),
@@ -113,13 +115,13 @@ fn row(model: &'static Replacement, cx: &App) -> Div {
                             .child(model.new_name()),
                     ),
             )
-            .child(div().text_xs().text_color(muted).child(model.why)),
+            .child(div().text_xs().text_color(muted).child(i18n::of(model.why))),
     )
     .child(
         release_sheet::tinted(
             offline_aware(
                 Button::new(SharedString::from(format!("replace-{}", model.old)))
-                    .label(format!("Replace · {}", size_label(model.size(cx)))),
+                    .label(tr!("Replace · {}", size_label(model.size(cx)))),
                 cx,
             ),
             cx,

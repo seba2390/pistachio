@@ -7,6 +7,7 @@ use gpui_kit::component::input::{Input, InputEvent, InputState};
 use gpui_kit::component::{ActiveTheme as _, Icon, IconName, Sizable as _, h_flex, v_flex};
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
+use i18n::tr;
 use remote::{DirListing, HostId};
 
 use crate::hosts::{self, HostStatus, Hosts, HostsEvent, INSTALL_PI};
@@ -55,8 +56,9 @@ impl ConnectFlow {
     /// instead, so the caller can open (or resume) a session there.
     pub fn new(host: HostId, auto_open: bool, window: &mut Window, cx: &mut Context<Self>) -> Self {
         let hosts = hosts::hosts(cx);
-        let path_input =
-            cx.new(|cx| InputState::new(window, cx).placeholder("/path/on/the/host or ~/project"));
+        let path_input = cx.new(|cx| {
+            InputState::new(window, cx).placeholder(tr!("/path/on/the/host or ~/project"))
+        });
         let subscriptions = vec![
             cx.subscribe(&hosts, |this, _, event: &HostsEvent, cx| {
                 if *event == HostsEvent::Changed {
@@ -202,7 +204,7 @@ impl ConnectFlow {
     }
 
     fn start_new_folder(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        let input = cx.new(|cx| InputState::new(window, cx).placeholder("Folder name"));
+        let input = cx.new(|cx| InputState::new(window, cx).placeholder(tr!("Folder name")));
         self._subscriptions.push(cx.subscribe_in(
             &input,
             window,
@@ -296,17 +298,17 @@ impl ConnectFlow {
         };
         match status {
             HostStatus::Idle | HostStatus::Connecting | HostStatus::Connected => {
-                progress(format!("Connecting to {label}…"), cx).into_any_element()
+                progress(tr!("Connecting to {label}…"), cx).into_any_element()
             }
             HostStatus::Installing { .. } | HostStatus::MissingPi { error: None } => {
                 let step = match status {
                     HostStatus::Installing { step } => step.to_string(),
-                    _ => "Preparing".to_owned(),
+                    _ => tr!("Preparing").to_owned(),
                 };
                 v_flex()
                     .gap_2()
-                    .child(progress(format!("Setting up pi on {label}: {step}…"), cx))
-                    .child(div().text_xs().text_color(muted).child(format!(
+                    .child(progress(tr!("Setting up pi on {label}: {step}…"), cx))
+                    .child(div().text_xs().text_color(muted).child(tr!(
                         "pi isn't installed on {label} yet, so it is being installed into \
                          ~/.pistachio/server there (no admin rights needed; Node.js is downloaded \
                          too if the host has no recent one). This happens only once."
@@ -315,7 +317,7 @@ impl ConnectFlow {
             }
             HostStatus::NeedsTrust { fingerprint } => v_flex()
                 .gap_2()
-                .child(message(format!(
+                .child(message(tr!(
                     "First connection to {label}. Check that this is the host's key:"
                 )))
                 .child(
@@ -331,43 +333,43 @@ impl ConnectFlow {
                     h_flex().justify_end().gap_2().child(
                         Button::new("trust-host")
                             .primary()
-                            .label("Trust and connect")
+                            .label(tr!("Trust and connect"))
                             .on_click(cx.listener(|this, _, _, cx| this.retry(true, cx))),
                     ),
                 )
                 .into_any_element(),
             HostStatus::KeyChanged => v_flex()
                 .gap_2()
-                .child(message(format!(
+                .child(message(tr!(
                     "{label} presented a different host key than the one recorded when you \
                      last connected."
                 )))
-                .child(div().text_xs().text_color(muted).child(
+                .child(div().text_xs().text_color(muted).child(tr!(
                     "This is expected when the server was reinstalled, its keys were \
                      regenerated, or its address now points to another machine. Otherwise \
                      someone may be intercepting the connection: if you are not sure, ask \
-                     whoever runs the server before continuing.",
-                ))
-                .child(div().text_xs().text_color(muted).child(
+                     whoever runs the server before continuing."
+                )))
+                .child(div().text_xs().text_color(muted).child(tr!(
                     "Continuing removes the old key from ~/.ssh/known_hosts (ssh-keygen -R) \
-                     and shows you the new key's fingerprint to confirm.",
-                ))
+                     and shows you the new key's fingerprint to confirm."
+                )))
                 .child(
                     h_flex().justify_end().gap_2().child(
                         Button::new("replace-key")
                             .with_variant(ButtonVariant::Danger)
-                            .label("Remove the old key and continue")
+                            .label(tr!("Remove the old key and continue"))
                             .on_click(cx.listener(|this, _, _, cx| this.replace_key(cx))),
                     ),
                 )
                 .into_any_element(),
             HostStatus::MissingPi { error: Some(error) } => v_flex()
                 .gap_2()
-                .child(message(format!("pi could not be set up on {label}.")))
+                .child(message(tr!("pi could not be set up on {label}.")))
                 .child(div().text_xs().text_color(error_color).child(error.clone()))
-                .child(div().text_xs().text_color(muted).child(
-                    "You can install it yourself in a terminal on the host, then check again:",
-                ))
+                .child(div().text_xs().text_color(muted).child(tr!(
+                    "You can install it yourself in a terminal on the host, then check again:"
+                )))
                 .child(
                     h_flex()
                         .gap_2()
@@ -375,7 +377,10 @@ impl ConnectFlow {
                         .rounded_md()
                         .bg(muted_bg)
                         .child(div().flex_1().font_family(mono).text_xs().child(INSTALL_PI))
-                        .child(CopyButton::new("copy-install", INSTALL_PI).tooltip("Copy command")),
+                        .child(
+                            CopyButton::new("copy-install", INSTALL_PI)
+                                .tooltip(tr!("Copy command")),
+                        ),
                 )
                 .child(
                     h_flex()
@@ -385,7 +390,7 @@ impl ConnectFlow {
                             Button::new("open-terminal")
                                 .quiet(cx)
                                 .icon(IconName::SquareTerminal)
-                                .label("Open a terminal there")
+                                .label(tr!("Open a terminal there"))
                                 .on_click(cx.listener(|this, _, _, cx| {
                                     cx.emit(ConnectFlowEvent::OpenTerminal {
                                         host: this.host.clone(),
@@ -395,13 +400,13 @@ impl ConnectFlow {
                         .child(
                             Button::new("install-again")
                                 .quiet(cx)
-                                .label("Try installing again")
+                                .label(tr!("Try installing again"))
                                 .on_click(cx.listener(|this, _, _, cx| this.install(cx))),
                         )
                         .child(
                             Button::new("check-again")
                                 .primary()
-                                .label("Check again")
+                                .label(tr!("Check again"))
                                 .on_click(cx.listener(|this, _, _, cx| this.retry(false, cx))),
                         ),
                 )
@@ -436,7 +441,7 @@ impl ConnectFlow {
                 return div()
                     .text_sm()
                     .text_color(muted)
-                    .child("Loading folders…")
+                    .child(tr!("Loading folders…"))
                     .into_any_element();
             }
             Browse::Failed(error) => {
@@ -446,7 +451,7 @@ impl ConnectFlow {
                     .child(
                         h_flex().justify_end().child(
                             Button::new("browse-home")
-                                .label("Go to the home folder")
+                                .label(tr!("Go to the home folder"))
                                 .on_click(
                                     cx.listener(|this, _, _, cx| this.load("~".to_owned(), cx)),
                                 ),
@@ -516,13 +521,18 @@ impl ConnectFlow {
                     .gap_2()
                     .pt_2()
                     .pb_3()
-                    .child(div().text_xs().text_color(muted).child("No subfolders"))
+                    .child(
+                        div()
+                            .text_xs()
+                            .text_color(muted)
+                            .child(tr!("No subfolders")),
+                    )
                     .child(
                         Button::new("new-folder-here")
                             .outline()
                             .small()
                             .icon(Icon::from(AppIcon::FolderPlus).text_color(muted))
-                            .label("New folder")
+                            .label(tr!("New folder"))
                             .on_click(cx.listener(|this, _, window, cx| {
                                 this.start_new_folder(window, cx);
                             })),
@@ -534,7 +544,7 @@ impl ConnectFlow {
         v_flex()
             .gap_2()
             .when(!recent.is_empty(), |this| {
-                this.child(div().text_xs().text_color(muted).child("Recent"))
+                this.child(div().text_xs().text_color(muted).child(tr!("Recent")))
                     .child(h_flex().flex_wrap().gap_1().children(
                         recent.into_iter().enumerate().map(|(ix, folder)| {
                             let open = folder.clone();
@@ -564,8 +574,8 @@ impl ConnectFlow {
                         Button::new("go-to-path")
                             .quiet(cx)
                             .icon(IconName::ArrowRight)
-                            .accessibility_label("Go to this folder (Enter)")
-                            .tooltip("Go to this folder (Enter)")
+                            .accessibility_label(tr!("Go to this folder (Enter)"))
+                            .tooltip(tr!("Go to this folder (Enter)"))
                             .on_click(cx.listener(|this, _, _, cx| {
                                 let path = this.path_input.read(cx).value().trim().to_owned();
                                 if !path.is_empty() {
@@ -583,14 +593,14 @@ impl ConnectFlow {
                                 IconName::EyeOff
                             })
                             .accessibility_label(if show_hidden {
-                                "Hide hidden folders"
+                                tr!("Hide hidden folders")
                             } else {
-                                "Show hidden folders"
+                                tr!("Show hidden folders")
                             })
                             .tooltip(if show_hidden {
-                                "Hide hidden folders"
+                                tr!("Hide hidden folders")
                             } else {
-                                "Show hidden folders"
+                                tr!("Show hidden folders")
                             })
                             .on_click(cx.listener(|this, _, _, cx| this.toggle_hidden(cx))),
                     )
@@ -599,8 +609,8 @@ impl ConnectFlow {
                             .quiet(cx)
                             .small()
                             .icon(IconName::Plus)
-                            .accessibility_label("New folder")
-                            .tooltip("New folder")
+                            .accessibility_label(tr!("New folder"))
+                            .tooltip(tr!("New folder"))
                             .on_click(cx.listener(|this, _, window, cx| {
                                 this.start_new_folder(window, cx);
                             })),
@@ -611,17 +621,15 @@ impl ConnectFlow {
                     h_flex()
                         .gap_1()
                         .child(div().flex_1().child(Input::new(&input)))
-                        .child(
-                            Button::new("create-folder")
-                                .label("Create")
-                                .on_click(cx.listener(|this, _, window, cx| {
-                                    this.create_folder(window, cx);
-                                })),
-                        )
+                        .child(Button::new("create-folder").label(tr!("Create")).on_click(
+                            cx.listener(|this, _, window, cx| {
+                                this.create_folder(window, cx);
+                            }),
+                        ))
                         .child(
                             Button::new("cancel-folder")
                                 .quiet(cx)
-                                .label("Cancel")
+                                .label(tr!("Cancel"))
                                 .on_click(cx.listener(|this, _, window, cx| {
                                     this.close_new_folder(window, cx);
                                 })),
@@ -659,7 +667,7 @@ impl ConnectFlow {
                             Icon::new(IconName::FolderOpen)
                                 .text_color(widgets::theme::palette(cx).accent_icon),
                         )
-                        .label("Open this folder")
+                        .label(tr!("Open this folder"))
                         .on_click(
                             cx.listener(move |this, _, _, cx| this.open(current.clone(), cx)),
                         ),

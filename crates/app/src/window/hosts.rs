@@ -1,6 +1,7 @@
 //! SSH hosts: opening conversations on them, connecting, their models, and managing them.
 
 use super::*;
+use i18n::tr;
 
 impl MainWindow {
     /// Opens a session on an SSH host: right away when the host is ready, else through the
@@ -143,7 +144,7 @@ impl MainWindow {
             );
         open_form_dialog(None, window, cx, move |dialog, _, _| {
             dialog
-                .title("Add SSH connection")
+                .title(tr!("Add SSH connection"))
                 .w(px(480.))
                 .child(add.clone())
         });
@@ -173,9 +174,9 @@ impl MainWindow {
         self.moving = None;
         let label = crate::hosts::hosts(cx).read(cx).label(&host);
         let title = if auto_open {
-            format!("Connecting to {label}")
+            tr!("Connecting to {label}")
         } else {
-            format!("Open a folder on {label}")
+            tr!("Open a folder on {label}")
         };
         let flow = cx.new(|cx| ConnectFlow::new(host, auto_open, window, cx));
         self.dialog_subscription = Some(cx.subscribe_in(
@@ -225,8 +226,8 @@ impl MainWindow {
     ) {
         use crate::models::dialog::{ModelsDialog, ModelsDialogEvent};
         let title = match &host {
-            Some(host) => format!("Models on {}", crate::hosts::hosts(cx).read(cx).label(host)),
-            None => "Models".to_owned(),
+            Some(host) => tr!("Models on {}", crate::hosts::hosts(cx).read(cx).label(host)),
+            None => tr!("Models").to_owned(),
         };
         // The visible session's pi reads this file.
         let visible = !self.welcome && self.models_host(cx) == host;
@@ -301,12 +302,12 @@ impl MainWindow {
             self.models_reload.push(PendingReload { chat, select });
             let message = match reason {
                 ReloadReason::Models => {
-                    "Saved models.json. pi reloads it when the current turn finishes."
+                    tr!("Saved models.json. pi reloads it when the current turn finishes.")
                 }
                 ReloadReason::Skills => {
-                    "Saved. pi reloads its skills when the current turn finishes."
+                    tr!("Saved. pi reloads its skills when the current turn finishes.")
                 }
-                ReloadReason::Asked => "pi restarts when the current turn finishes.",
+                ReloadReason::Asked => tr!("pi restarts when the current turn finishes."),
             };
             window.push_notification(message, cx);
             return;
@@ -419,7 +420,7 @@ impl MainWindow {
         open_form_dialog(None, window, cx, move |dialog, _, cx| {
             let hosts = crate::hosts::hosts(cx);
             let Some(saved) = hosts.read(cx).get(&host).cloned() else {
-                return dialog.title("Connection removed");
+                return dialog.title(tr!("Connection removed"));
             };
             let status = hosts.read(cx).status(&host);
             let connected = status.is_connected();
@@ -443,7 +444,7 @@ impl MainWindow {
             // The header: no buttons (the dialog's ✕ is at its right).
             let address = saved.target.display();
             let line = if failed {
-                format!("Can't connect · {address}")
+                tr!("Can't connect · {address}")
             } else {
                 format!("{} · {address}", crate::hosts::ui::status_text(&status))
             };
@@ -492,7 +493,7 @@ impl MainWindow {
                     .child(
                         div()
                             .text_color(palette.error)
-                            .child("Pistachio couldn't reach this device."),
+                            .child(tr!("Pistachio couldn't reach this device.")),
                     )
                     .child(
                         div()
@@ -501,7 +502,7 @@ impl MainWindow {
                             .cursor_pointer()
                             .text_color(palette.info)
                             .hover(|style| style.underline())
-                            .child("Open SSH connections")
+                            .child(tr!("Open SSH connections"))
                             .on_click(move |_, window, cx| {
                                 window.close_dialog(cx);
                                 let _ = this.update(cx, |this, cx| {
@@ -529,7 +530,7 @@ impl MainWindow {
                 Button::new("host-view-manage")
                     .form_other(cx)
                     .small()
-                    .label("Manage")
+                    .label(tr!("Manage"))
                     .dropdown_caret(true)
                     .dropdown_menu_with_anchor(Anchor::TopRight, move |menu, window, cx| {
                         let handle = window.window_handle();
@@ -544,7 +545,7 @@ impl MainWindow {
                                         if let Err(error) = result {
                                             let _ = handle.update(cx, |_, window, cx| {
                                                 window.push_notification(
-                                                    Notification::error(format!(
+                                                    Notification::error(tr!(
                                                         "Couldn't do that: {error}"
                                                     )),
                                                     cx,
@@ -560,9 +561,9 @@ impl MainWindow {
                         let (this, host, name) = (this.clone(), host.clone(), name.clone());
                         menu.item(
                             PopupMenuItem::new(if running {
-                                "Pause file sharing"
+                                tr!("Pause file sharing")
                             } else {
-                                "Resume file sharing"
+                                tr!("Resume file sharing")
                             })
                             .icon(if running {
                                 Icon::new(IconName::Pause)
@@ -585,7 +586,7 @@ impl MainWindow {
                             PopupMenuItem::element(move |_, _| {
                                 div()
                                     .text_color(red)
-                                    .child("Remove file sharing from device…")
+                                    .child(tr!("Remove file sharing from device…"))
                             })
                             .icon(Icon::from(AppIcon::Trash).text_color(red))
                             .on_click(move |_, window, cx| {
@@ -598,41 +599,40 @@ impl MainWindow {
                     })
             });
             // Below the card: whether it starts again with the device.
-            let autostart =
-                found.as_ref().map(|found| {
-                    let place = place.clone();
-                    v_flex()
-                        .mt_3p5()
-                        .gap_0p5()
-                        .child(
-                            Checkbox::new("host-view-autostart")
-                                .checked(found.autostart)
-                                .label("Start file sharing upon device start")
-                                .on_click(move |checked: &bool, window, cx| {
-                                    let handle = window.window_handle();
-                                    crate::projects::file_servers::control(
-                                        cx,
-                                        place.clone(),
-                                        FileshareAction::Autostart(*checked),
-                                        move |result, cx| {
-                                            if let Err(error) = result {
-                                                let _ = handle.update(cx, |_, window, cx| {
-                                                    window.push_notification(
-                                                        Notification::error(format!(
-                                                            "Couldn't do that: {error}"
-                                                        )),
-                                                        cx,
-                                                    );
-                                                });
-                                            }
-                                        },
-                                    );
-                                }),
-                        )
-                        .child(div().pl(px(25.)).text_xs().text_color(muted).child(
-                            "So the people in its projects can sync after the device restarts.",
-                        ))
-                });
+            let autostart = found.as_ref().map(|found| {
+                let place = place.clone();
+                v_flex()
+                    .mt_3p5()
+                    .gap_0p5()
+                    .child(
+                        Checkbox::new("host-view-autostart")
+                            .checked(found.autostart)
+                            .label(tr!("Start file sharing upon device start"))
+                            .on_click(move |checked: &bool, window, cx| {
+                                let handle = window.window_handle();
+                                crate::projects::file_servers::control(
+                                    cx,
+                                    place.clone(),
+                                    FileshareAction::Autostart(*checked),
+                                    move |result, cx| {
+                                        if let Err(error) = result {
+                                            let _ = handle.update(cx, |_, window, cx| {
+                                                window.push_notification(
+                                                    Notification::error(tr!(
+                                                        "Couldn't do that: {error}"
+                                                    )),
+                                                    cx,
+                                                );
+                                            });
+                                        }
+                                    },
+                                );
+                            }),
+                    )
+                    .child(div().pl(px(25.)).text_xs().text_color(muted).child(tr!(
+                        "So the people in its projects can sync after the device restarts."
+                    )))
+            });
             let top = match &found {
                 Some(found) => h_flex()
                     .justify_between()
@@ -647,7 +647,11 @@ impl MainWindow {
                             } else {
                                 muted
                             }))
-                            .child(if found.running { "Running" } else { "Paused" })
+                            .child(if found.running {
+                                tr!("Running")
+                            } else {
+                                tr!("Paused")
+                            })
                             .child(
                                 div()
                                     .text_xs()
@@ -678,12 +682,12 @@ impl MainWindow {
                 .iter()
                 .map(|project| {
                     let people = match project.people {
-                        1 => "1 person".to_owned(),
-                        n => format!("{n} people"),
+                        1 => tr!("1 person").to_owned(),
+                        n => tr!("{n} people"),
                     };
                     let files = match project.files {
-                        1 => "1 file".to_owned(),
-                        n => format!("{n} files"),
+                        1 => tr!("1 file").to_owned(),
+                        n => tr!("{n} files"),
                     };
                     let remove = {
                         let (this, id) = (this.clone(), project.id.clone());
@@ -694,7 +698,7 @@ impl MainWindow {
                             });
                         }
                     };
-                    let label = format!("Remove {}", project.name);
+                    let label = tr!("Remove {}", project.name);
                     h_flex()
                         .gap_2p5()
                         .py_2()
@@ -752,7 +756,7 @@ impl MainWindow {
                             .mb_2()
                             .text_sm()
                             .text_color(muted)
-                            .child("File sharing"),
+                            .child(tr!("File sharing")),
                     )
                     .child(card)
                     .children(autostart),
@@ -784,7 +788,7 @@ impl MainWindow {
                         let host = edit.host.clone();
                         this.with_connection_closed(
                             &host,
-                            "Reconnect",
+                            tr!("Reconnect"),
                             move |cx| edit.apply(cx),
                             window,
                             cx,
@@ -825,12 +829,12 @@ impl MainWindow {
         let projects = crate::projects::file_servers::projects_at(cx, &place);
         let shared = match projects.len() {
             0 => String::new(),
-            1 => format!(
+            1 => tr!(
                 " “{}” stays on this computer as a local project, and the people in it lose \
                  access.",
                 projects[0]
             ),
-            _ => format!(
+            _ => tr!(
                 " {} stay on this computer as local projects, and the people in them lose \
                  access.",
                 projects
@@ -840,16 +844,16 @@ impl MainWindow {
                     .join(", ")
             ),
         };
-        let description = format!(
+        let description = tr!(
             "File sharing is stopped and deleted from {name}, with the files it keeps there.{shared}"
         );
         window.open_alert_dialog(cx, move |alert, _, _| {
             let place = place.clone();
             alert
-                .title(format!("Remove file sharing from {name}?"))
+                .title(tr!("Remove file sharing from {name}?"))
                 .description(description.clone())
                 .confirm()
-                .ok_text("Remove")
+                .ok_text(tr!("Remove"))
                 .ok_variant(ButtonVariant::Danger)
                 .on_ok(move |_, window, cx| {
                     let handle = window.window_handle();
@@ -859,11 +863,11 @@ impl MainWindow {
                         remote::fileshare::FileshareAction::Remove,
                         move |result, cx| {
                             let notification = match result {
-                                Ok(None) => Notification::success("File sharing removed"),
-                                Ok(Some(kept)) => Notification::success(format!(
+                                Ok(None) => Notification::success(tr!("File sharing removed")),
+                                Ok(Some(kept)) => Notification::success(tr!(
                                     "File sharing removed. Its files are still in {kept}."
                                 )),
-                                Err(error) => Notification::error(format!(
+                                Err(error) => Notification::error(tr!(
                                     "Couldn't remove file sharing: {error}"
                                 )),
                             };
@@ -899,7 +903,7 @@ impl MainWindow {
                     let host = edit.host.clone();
                     this.with_connection_closed(
                         &host,
-                        "Reconnect",
+                        tr!("Reconnect"),
                         move |cx| edit.apply(cx),
                         window,
                         cx,
@@ -911,7 +915,7 @@ impl MainWindow {
         ));
         open_form_dialog(None, window, cx, move |dialog, _, _| {
             dialog
-                .title(format!("Change {label}"))
+                .title(tr!("Change {label}"))
                 .w(px(480.))
                 .child(edit.clone())
         });
@@ -927,7 +931,7 @@ impl MainWindow {
         let id = host.clone();
         self.with_connection_closed(
             host,
-            "Disconnect",
+            tr!("Disconnect"),
             move |cx| {
                 crate::hosts::hosts(cx).update(cx, |hosts, cx| hosts.disconnect(&id, cx));
             },
@@ -957,18 +961,16 @@ impl MainWindow {
             return;
         }
         let label = crate::hosts::hosts(cx).read(cx).label(host);
-        let title = if verb == "Disconnect" {
-            format!("Disconnect from {label}?")
+        let title = if verb == tr!("Disconnect") {
+            tr!("Disconnect from {label}?")
         } else {
-            format!("Reconnect to {label}?")
+            tr!("Reconnect to {label}?")
         };
         let description = if working == 1 {
-            "pi is working in a session there and stops. You can resume the session later."
+            tr!("pi is working in a session there and stops. You can resume the session later.")
                 .to_owned()
         } else {
-            format!(
-                "pi is working in {working} sessions there and stops. You can resume them later."
-            )
+            tr!("pi is working in {working} sessions there and stops. You can resume them later.")
         };
         let then = std::rc::Rc::new(then);
         window.open_alert_dialog(cx, move |alert, _, _| {
@@ -1001,7 +1003,7 @@ impl MainWindow {
         ));
         open_form_dialog(None, window, cx, move |dialog, _, _| {
             dialog
-                .title("SSH connections")
+                .title(tr!("SSH connections"))
                 .w(px(560.))
                 .child(manage.clone())
         });

@@ -141,8 +141,9 @@ Everything Pistachio does, in detail. For installation see the [README](../READM
   - **Chat**: plain conversation with **no file or shell tools**: the model cannot read, write
     or run anything on your computer. Chats run pi in a dedicated empty folder
     (`~/.pi/agent/pistachio/chat`) with only deep search's two web tools, which stay off until
-    you turn web search on, `python` and `generate_image`, which is off until its switch is on
-    (`--tools web_search,web_fetch,python,generate_image --no-mcp`). The
+    you turn web search on, `python`, `generate_image`, which is off until its switch is on,
+    and the tools of the [MCP servers](#mcp-servers) turned on in the chat
+    (`--tools web_search,web_fetch,python,generate_image,mcp__* --no-mcp`). The
     text of attached files goes along with the message instead of a path (of PDF files as Markdown,
     see [Documents](#documents)), and shows as a small page above it; `!` shell commands are
     disabled.
@@ -701,6 +702,21 @@ live in `~/.pi/agent/pistachio/speech/`.
   full, with the shape and path it asked for and a button to copy it. Models that read images
   also get the picture they made.
 
+## MCP servers
+
+- Pistachio's extension connects the servers with pi's own MCP client, in place of pi's built-in
+  support, in sessions on this computer. Sessions over SSH use what the pi there has.
+- The plug in the message box shows the servers that are on, and its menu turns them on and off.
+  In a chat each is off until it is turned on there, and the chat remembers it. In Code sessions
+  those used in Code are on, and one turned off stays off in that folder. `/mcp` opens the page.
+- Tools that don't say they only read ask first: **Allow**, **Always** (for that tool) or
+  **Don't allow**. It can be switched off for a server.
+- A call shows what was done in words with the server's symbol (**Searched** pricing), and how
+  much it found.
+- A folder's own `.pi/mcp.json` is used once the folder is trusted.
+- Above 20 tools, a server's tools are searched for instead of going along with every message
+  (Code only).
+
 ## Conversation names
 
 Off by default (Settings → Conversation names). When on, a new conversation gets a short name
@@ -745,7 +761,7 @@ the Sandboxing & Security page light up under the pointer and scroll by themselv
   (`crates/settings-search`), so it works offline. The keyword a result was found by is next to its
   title when nothing else on the row shows why. A result opens its page at that place, with the
   way back to the results above it.
-- **General:** theme (follow the system, light or dark), code colors (the syntax palette for
+- **General:** the interface's language (follow the system, or one of eleven; every text is in `crates/i18n`), theme (follow the system, light or dark), code colors (the syntax palette for
   code in chat, diffs, skills and `models.json`, with a live preview), the working indicator's
   style (with a live preview), text size (scales the interface),
   reopening the last session at start (otherwise it starts in Chat), whether chats
@@ -777,6 +793,16 @@ the Sandboxing & Security page light up under the pointer and scroll by themselv
   sites), and what the agent may do with your git and GitHub logins without asking (Git and
   GitHub). Also which of a folder's own files pi loads: pi's `defaultProjectTrust` and the saved
   decisions in its `trust.json`, which can be removed.
+- **MCP servers:** the services online and the programs on this computer the model can use as
+  tools, with where each is used and whether it is connected. Hugging Face, Context7, Sculta and
+  SolidCraft are there from the start, off, each with an **i** that says what it is and links to
+  its page. While they aren't installed, the last two are greyed out: **Download** gets Sculta (a
+  pinned npm package, checked against its checksum, with a Node.js of its own where there is none)
+  and **Get SolidCraft** opens its page. A server's window has **Use in Chat** (online servers
+  only), **Use in Code**, **Ask me before it changes something**, its tools, **Edit…** and
+  **Sign in** (`pi mcp login`). **Add server…** takes an address, a command or a piece of `mcp.json`. Servers are kept in pi's
+  `~/.pi/agent/mcp.json`, the rest in `~/.pi/agent/pistachio/mcp/`. See
+  [MCP servers](#mcp-servers).
 - **Tools:** the tools the model gets in chats and in Code sessions on this computer. Each mode
   starts with how much of the model's context its tools take with every message: about how many
   tokens (the characters of each tool's description, parameter schema and system-prompt

@@ -7,6 +7,7 @@
 //! Only Done and Dismiss answer; copying doesn't. Like a question, nothing is chosen until the
 //! user moves to a button or clicks one. Esc dismisses.
 
+use i18n::tr;
 use std::time::Duration;
 
 use gpui_kit::component::button::{Button, ButtonRounded};
@@ -161,23 +162,23 @@ impl Help {
             Action::Done => button
                 .tinted(palette.accent_icon, cx)
                 .icon(IconName::Check)
-                .label("Done"),
+                .label(tr!("Done")),
             Action::Dismiss => button
                 .tinted(palette.error, cx)
                 .icon(IconName::Close)
-                .label("Dismiss")
-                .tooltip("Dismiss (Esc)"),
+                .label(tr!("Dismiss"))
+                .tooltip(tr!("Dismiss (Esc)")),
             Action::Copy if self.copied => button
                 .tinted(palette.info, cx)
                 .icon(IconName::Check)
-                .label("Copied"),
+                .label(tr!("Copied")),
             Action::Copy => {
                 let command = self.request.command_to_copy().unwrap_or_default();
                 button
                     .tinted(palette.info, cx)
                     .icon(IconName::Copy)
-                    .label("Copy command")
-                    .tooltip(format!("Copy command: {command}"))
+                    .label(tr!("Copy command"))
+                    .tooltip(tr!("Copy command: {command}"))
             }
         }
     }
@@ -186,9 +187,9 @@ impl Help {
     fn render_expand(&self, cx: &Context<Self>) -> impl IntoElement + use<> {
         let surface = widgets::theme::palette(cx).surface;
         let (icon, tip) = if self.expanded {
-            (IconName::ChevronDown, "Fewer details")
+            (IconName::ChevronDown, tr!("Fewer details"))
         } else {
-            (IconName::ChevronUp, "More details")
+            (IconName::ChevronUp, tr!("More details"))
         };
         h_flex()
             .absolute()
@@ -254,7 +255,7 @@ impl Help {
         let request = &self.request;
         let model = v_flex()
             .gap_1()
-            .child(heading("What the model says"))
+            .child(heading(tr!("What the model says")))
             .when(!request.reason.is_empty(), |this| {
                 this.child(
                     div()
@@ -264,25 +265,25 @@ impl Help {
                 )
             })
             .when_some(request.suggested_command.clone(), |this, command| {
-                this.child(field("Suggests", code(command).into_any_element()))
+                this.child(field(tr!("Suggests"), code(command).into_any_element()))
             });
         let blocked = request.blocked.as_ref().map(|blocked| {
             v_flex()
                 .gap_1()
-                .child(heading("What the sandbox blocked"))
+                .child(heading(tr!("What the sandbox blocked")))
                 .child(field(
-                    "Command",
+                    tr!("Command"),
                     code(blocked.command.clone()).into_any_element(),
                 ))
                 .when(!blocked.cwd.is_empty(), |this| {
                     this.child(field(
-                        "Folder",
+                        tr!("Folder"),
                         code(blocked.cwd.clone()).into_any_element(),
                     ))
                 })
                 .when(!blocked.error.is_empty(), |this| {
                     this.child(field(
-                        "Error",
+                        tr!("Error"),
                         div()
                             .id("help-error")
                             .max_h(px(120.))
@@ -298,12 +299,9 @@ impl Help {
             .gap_2p5()
             .child(model)
             .children(blocked)
-            .child(
-                div()
-                    .text_xs()
-                    .text_color(muted)
-                    .child("Nothing runs for you: do it yourself if you agree, then choose Done."),
-            )
+            .child(div().text_xs().text_color(muted).child(tr!(
+                "Nothing runs for you: do it yourself if you agree, then choose Done."
+            )))
     }
 }
 
@@ -333,7 +331,7 @@ impl Render for Help {
                 div()
                     .flex_none()
                     .font_weight(FontWeight::MEDIUM)
-                    .child("Needs your help:"),
+                    .child(tr!("Needs your help:")),
             )
             .child(
                 div()
@@ -348,8 +346,8 @@ impl Render for Help {
             .as_ref()
             .filter(|_| !expanded)
             .and_then(|blocked| blocked.command.lines().next())
-            .map(|command| format!("The sandbox blocked {command}"));
-        let waiting = format!(
+            .map(|command| tr!("The sandbox blocked {command}"));
+        let waiting = tr!(
             "waiting {}",
             super::question::waited(self.asked.elapsed().as_secs())
         );

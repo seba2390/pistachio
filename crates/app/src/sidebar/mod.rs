@@ -31,6 +31,7 @@ use pi_sessions::{Mode, SessionSummary};
 use remote::HostId;
 
 use crate::app::config::{AppConfig, RECENT_FOLDERS, RecentFolders};
+use crate::app::settings::AppSettings;
 use crate::app::ui_state::UiState;
 use widgets::QuietButton as _;
 use widgets::theme::palette;
@@ -205,6 +206,15 @@ impl Sidebar {
             cx.observe_global::<crate::projects::google::Google>(|_, cx| cx.notify()),
         ];
         let mut subscriptions = subscriptions;
+        // The language may be another.
+        subscriptions.push(
+            cx.observe_global_in::<AppSettings>(window, |this, window, cx| {
+                let placeholder = search_placeholder(this.mode, this.projects_tab);
+                this.filter.update(cx, |filter, cx| {
+                    filter.set_placeholder(placeholder, window, cx);
+                });
+            }),
+        );
         if let Some(names) = crate::naming::names(cx) {
             subscriptions.push(cx.subscribe(
                 &names,

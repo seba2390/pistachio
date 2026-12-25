@@ -6,6 +6,7 @@
 //! load carries a token, so late results never overwrite newer ones. Rows are rendered by one
 //! virtualized list.
 
+use i18n::tr;
 use std::collections::HashMap;
 use std::ops::Range;
 use std::path::{Path, PathBuf};
@@ -446,14 +447,18 @@ fn render_line(diff: &ParsedDiff, ix: usize, colors: &Colors) -> AnyElement {
 
 fn render_note(note: &Note, colors: &Colors) -> AnyElement {
     let (text, color): (SharedString, Hsla) = match note {
-        Note::Loading => ("Loading diff…".into(), colors.muted),
-        Note::Binary => ("Binary file not shown".into(), colors.muted),
-        Note::NoText => ("No textual changes".into(), colors.muted),
+        Note::Loading => (tr!("Loading diff…").into(), colors.muted),
+        Note::Binary => (tr!("Binary file not shown").into(), colors.muted),
+        Note::NoText => (tr!("No textual changes").into(), colors.muted),
         Note::Hidden(count) => {
-            let noun = if *count == 1 { "line" } else { "lines" };
-            (format!("{count} more {noun} hidden").into(), colors.muted)
+            let text = if *count == 1 {
+                tr!("1 more line hidden").to_owned()
+            } else {
+                tr!("{count} more lines hidden")
+            };
+            (text.into(), colors.muted)
         }
-        Note::Error(error) => (format!("Could not load diff: {error}").into(), colors.error),
+        Note::Error(error) => (tr!("Could not load diff: {error}").into(), colors.error),
     };
     h_flex()
         .h(LINE_HEIGHT)
@@ -491,18 +496,20 @@ impl Render for DiffView {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         self.sync_highlight_theme(cx);
         match self.model.phase() {
-            Phase::Loading => placeholder("Loading changes…".into(), None, cx),
+            Phase::Loading => placeholder(tr!("Loading changes…").into(), None, cx),
             Phase::NotRepo => placeholder(
-                "Not a git repository".into(),
-                Some("Changes appear here when the folder is tracked by git.".into()),
+                tr!("Not a git repository").into(),
+                Some(tr!("Changes appear here when the folder is tracked by git.").into()),
                 cx,
             ),
-            Phase::Failed(error) => {
-                placeholder("Could not read git status".into(), Some(error.clone()), cx)
-            }
+            Phase::Failed(error) => placeholder(
+                tr!("Could not read git status").into(),
+                Some(error.clone()),
+                cx,
+            ),
             Phase::Ready if self.model.rows().is_empty() => placeholder(
-                "No changes".into(),
-                Some("The working tree is clean.".into()),
+                tr!("No changes").into(),
+                Some(tr!("The working tree is clean.").into()),
                 cx,
             ),
             Phase::Ready => div()

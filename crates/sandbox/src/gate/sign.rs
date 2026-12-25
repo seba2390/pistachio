@@ -3,6 +3,7 @@
 //! git's signing call to the gate, which runs the user's own program outside. Only a commit or a
 //! tag is signed, in git's namespace; other uses of the programs stay in the sandbox.
 
+use i18n::tr;
 use std::path::Path;
 
 use super::{Class, Plan, Request};
@@ -29,7 +30,7 @@ fn gpg(request: &Request) -> Result<Option<Plan>, String> {
     let what = describe(&payload)?;
     let program = user_setting("gpg.program").unwrap_or_else(|| "gpg".to_owned());
     Ok(Some(Plan {
-        title: format!("Sign {what} with the key {key}"),
+        title: tr!("Sign {what} with the key {key}"),
         details: Vec::new(),
         warnings: Vec::new(),
         class: Class::Sign,
@@ -109,7 +110,7 @@ fn ssh(request: &Request) -> Result<Option<Plan>, String> {
     }
     let call = call.into_iter().map(str::to_owned).collect();
     Ok(Some(Plan {
-        title: format!("Sign {what} with the SSH key {shown_key}"),
+        title: tr!("Sign {what} with the SSH key {shown_key}"),
         details: Vec::new(),
         warnings: Vec::new(),
         class: Class::Sign,
@@ -137,13 +138,13 @@ fn describe(payload: &str) -> Result<String, String> {
     let (headers, message) = payload.split_once("\n\n").unwrap_or((payload, ""));
     let subject = message.lines().next().unwrap_or_default().trim();
     if headers.starts_with("tree ") {
-        Ok(format!("the commit \u{201c}{subject}\u{201d}"))
+        Ok(tr!("the commit \u{201c}{subject}\u{201d}"))
     } else if headers.starts_with("object ") {
         let tag = headers
             .lines()
             .find_map(|line| line.strip_prefix("tag "))
-            .unwrap_or("a tag");
-        Ok(format!("the tag {tag}"))
+            .unwrap_or(tr!("a tag"));
+        Ok(tr!("the tag {tag}"))
     } else {
         Err("Pistachio signs only git commits and tags with the user's key.".to_owned())
     }

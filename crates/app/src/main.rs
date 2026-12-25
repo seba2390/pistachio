@@ -11,6 +11,7 @@ mod chat;
 mod demo;
 mod hosts;
 mod imaging;
+mod mcp;
 mod models;
 mod naming;
 mod panels;
@@ -149,6 +150,7 @@ fn main() {
         stt::init(cx);
         naming::init(cx);
         app::settings::init_text_size(cx);
+        app::settings::apply_language(cx);
         app::actions::init(cx);
         cx.set_global(config);
         pi::search_server::init(cx);

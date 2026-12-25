@@ -4,6 +4,7 @@
 //! backgrounds; this one uses [`QuietButton`](super::QuietButton) and shows a green check for
 //! two seconds after copying.
 
+use i18n::tr;
 use std::time::Duration;
 
 use gpui_kit::component::button::{Button, ButtonCustomVariant, ButtonVariants as _};
@@ -30,7 +31,7 @@ impl CopyButton {
         Self {
             id: id.into(),
             value: value.into(),
-            tooltip: "Copy".into(),
+            tooltip: tr!("Copy").into(),
             label: None,
         }
     }
@@ -79,12 +80,12 @@ impl RenderOnce for CopyButton {
             .xsmall()
             .icon(icon)
             .accessibility_label(if copied {
-                "Copied".into()
+                tr!("Copied").into()
             } else {
                 self.tooltip.clone()
             })
             .tooltip(if copied {
-                "Copied".into()
+                tr!("Copied").into()
             } else {
                 self.tooltip
             })

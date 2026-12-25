@@ -16,6 +16,7 @@
 //! The same lines still go to stderr as before (`RUST_LOG` chooses which); the file keeps
 //! warnings and errors from everything, and also information from Pistachio's own crates.
 
+use i18n::mark;
 use std::fs::{self, File, OpenOptions};
 use std::io::{BufWriter, Write};
 use std::path::{Path, PathBuf};
@@ -546,9 +547,9 @@ fn system() -> String {
 
 /// The button and menu item that show the file.
 pub const SHOW_LABEL: &str = if cfg!(target_os = "macos") {
-    "Show in Finder"
+    mark!("Show in Finder")
 } else {
-    "Show in Folder"
+    mark!("Show in Folder")
 };
 
 /// Shows the log file in the file manager (its folder, when there is no file yet), after

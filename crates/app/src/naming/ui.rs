@@ -1,6 +1,7 @@
 //! Conversation names in Settings: the local models (download, use, remove) and a
 //! notification when a download ends.
 
+use i18n::tr;
 use std::rc::Rc;
 
 use gpui_kit::component::button::{Button, ButtonVariants as _};
@@ -33,23 +34,25 @@ fn details(model: &Model) -> Details {
     let (weights, tokenizer) = (&model.weights, &model.tokenizer);
     Details {
         on: None,
-        intro: format!(
+        intro: tr!(
             "{} by {} names new conversations on this computer. {}.",
-            model.name, model.maker, model.languages
+            model.name,
+            model.maker,
+            model.languages
         ),
         parts: vec![
             Part {
                 link: None,
                 icon: AppIcon::Brain.into(),
                 name: model.name.into(),
-                note: format!("The model · {}", weights.file.name),
+                note: tr!("The model · {}", weights.file.name),
                 size: weights.file.size,
             },
             Part {
                 link: None,
                 icon: AppIcon::Library.into(),
-                name: "Tokenizer".into(),
-                note: format!(
+                name: tr!("Tokenizer").into(),
+                note: tr!(
                     "Splits text into the pieces the model reads · {}",
                     tokenizer.file.name
                 ),
@@ -59,10 +62,12 @@ fn details(model: &Model) -> Details {
         size: model.size(),
         // The files are used as they are.
         disk_size: model.size(),
-        note: format!(
+        note: tr!(
             "It comes from Hugging Face ({} and {}) and goes into Pistachio's own folder. \
              Nothing is sent anywhere for a name, and you can remove it at any time. License: {}.",
-            weights.repo, tokenizer.repo, model.license
+            weights.repo,
+            tokenizer.repo,
+            model.license
         ),
     }
 }
@@ -107,20 +112,20 @@ fn model_summary(model: &'static Model, cx: &App) -> Div {
                             .rounded_md()
                             .bg(accent.opacity(0.15))
                             .text_color(accent)
-                            .child("Recommended"),
+                            .child(tr!("Recommended")),
                     )
                 }),
         )
         .child(div().text_xs().text_color(theme.foreground).child(format!(
             "{} · {}",
-            model.languages,
+            i18n::of(model.languages),
             model.size_label()
         )))
         .child(
             div()
                 .text_xs()
                 .text_color(theme.muted_foreground)
-                .child(format!("{} License: {}.", model.note, model.license)),
+                .child(tr!("{} License: {}.", i18n::of(model.note), model.license)),
         )
 }
 
@@ -149,11 +154,11 @@ pub fn settings_model_rows(cx: &App) -> AnyElement {
                         div()
                             .text_xs()
                             .text_color(palette(cx).accent)
-                            .child("In use")
+                            .child(tr!("In use"))
                             .into_any_element()
                     } else {
                         Button::new(SharedString::from(format!("naming-use-{}", model.id)))
-                            .label("Use")
+                            .label(tr!("Use"))
                             .outline()
                             .xsmall()
                             .on_click(move |_, _, cx| {
@@ -165,7 +170,7 @@ pub fn settings_model_rows(cx: &App) -> AnyElement {
                     })
                     .child(
                         Button::new(SharedString::from(format!("naming-remove-{}", model.id)))
-                            .label("Remove")
+                            .label(tr!("Remove"))
                             .ghost()
                             .xsmall()
                             .on_click(move |_, _, cx| {
@@ -198,7 +203,7 @@ pub fn settings_model_rows(cx: &App) -> AnyElement {
                         .when_some(progress, |this, (done, total)| {
                             this.child(transfer(
                                 &format!("naming-{}", model.id),
-                                "Downloading",
+                                tr!("Downloading"),
                                 done,
                                 total,
                                 Some(Rc::new(|_, cx| {
@@ -220,14 +225,14 @@ pub fn settings_model_rows(cx: &App) -> AnyElement {
 pub fn notify_download(event: &super::NamingModelsEvent, window: &mut Window, cx: &mut App) {
     use crate::models::store::StoreEvent;
     use gpui_kit::component::notification::Notification;
-    let name = |id: &str| catalog::model(id).map_or("The model", |model| model.name);
+    let name = |id: &str| catalog::model(id).map_or(tr!("The model"), |model| model.name);
     let notification = match event {
-        StoreEvent::Installed(id) => Notification::success(format!(
+        StoreEvent::Installed(id) => Notification::success(tr!(
             "{} is ready to name new conversations on this computer.",
             name(id)
         )),
         StoreEvent::Failed(id, error) => {
-            Notification::error(format!("Downloading {} failed: {error}", name(id)))
+            Notification::error(tr!("Downloading {} failed: {error}", name(id)))
         }
         StoreEvent::Cancelled => return,
     };

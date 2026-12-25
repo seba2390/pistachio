@@ -1,6 +1,7 @@
 //! Files: links in a chat, project members' files, sharing them, and opening them in the Finder.
 
 use super::*;
+use i18n::tr;
 
 impl MainWindow {
     /// The visible conversation has a project folder (here or on an SSH host), so the
@@ -77,7 +78,7 @@ impl MainWindow {
         let copied =
             pi_sessions::copy::copy_to_continue(&file, &sessions, &chat_dir).and_then(|copy| {
                 pi_sessions::read_summary(&copy)?.ok_or_else(|| {
-                    std::io::Error::new(std::io::ErrorKind::InvalidData, "not a session file")
+                    std::io::Error::new(std::io::ErrorKind::InvalidData, tr!("not a session file"))
                 })
             });
         match copied {
@@ -86,7 +87,7 @@ impl MainWindow {
                 drop(self.open_session(None, &summary, window, cx));
             }
             Err(error) => window.push_notification(
-                Notification::error(format!("Couldn't copy the conversation: {error}")),
+                Notification::error(tr!("Couldn't copy the conversation: {error}")),
                 cx,
             ),
         }
@@ -126,7 +127,8 @@ impl MainWindow {
         else {
             return;
         };
-        let label = crate::projects::files::add_label(&project, cx).unwrap_or("Add");
+        let shares =
+            crate::projects::files::add_label(&project, cx) == Some(tr!("Share in the project"));
         let root = session.cwd().to_path_buf();
         cx.spawn_in(window, async move |_, cx| {
             let (files, cut, bytes) = cx
@@ -147,7 +149,7 @@ impl MainWindow {
             let _ = cx.update(|window, cx| {
                 if files.is_empty() {
                     window.push_notification(
-                        Notification::info("This folder has no files to add."),
+                        Notification::info(tr!("This folder has no files to add.")),
                         cx,
                     );
                     return;
@@ -155,29 +157,29 @@ impl MainWindow {
                 let count = files.len();
                 let size = crate::ui::download::size_label(bytes);
                 let more = if cut {
-                    format!(" (the first {count}; the folder has more)")
+                    tr!(" (the first {count}; the folder has more)")
                 } else {
                     String::new()
                 };
-                let what = if label.starts_with("Share") {
-                    "shares them with its members and keeps sharing their changes"
+                let what = if shares {
+                    tr!("shares them with its members and keeps sharing their changes")
                 } else {
-                    "copies them into it and keeps their changes"
+                    tr!("copies them into it and keeps their changes")
                 };
                 window.open_alert_dialog(cx, move |alert, _, _| {
                     let files = files.clone();
                     let (project, root) = (project.clone(), root.clone());
                     alert
-                        .title(format!("Add {count} files ({size}) to “{project_name}”?"))
-                        .description(format!(
+                        .title(tr!("Add {count} files ({size}) to “{project_name}”?"))
+                        .description(tr!(
                             "Every file of this folder that git doesn't ignore{more}. The project \
                              {what}."
                         ))
                         .confirm()
-                        .ok_text(if label.starts_with("Share") {
-                            "Share all"
+                        .ok_text(if shares {
+                            tr!("Share all")
                         } else {
-                            "Add all"
+                            tr!("Add all")
                         })
                         .on_ok(move |_, _, cx| {
                             let paths = files

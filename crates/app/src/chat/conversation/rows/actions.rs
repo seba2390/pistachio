@@ -2,6 +2,7 @@
 //! rows belong to which turn.
 
 use super::*;
+use i18n::tr;
 
 /// Hover actions under a prompt: copy it, or edit it (the conversation continues in a new
 /// branch from just before it).
@@ -20,13 +21,13 @@ pub(super) fn user_actions(
         .opacity(0.)
         .group_hover("user-message", |style| style.opacity(1.))
         .when(!typed.is_empty(), |this| {
-            this.child(CopyButton::new(("copy-prompt", id), typed).tooltip("Copy"))
+            this.child(CopyButton::new(("copy-prompt", id), typed).tooltip(tr!("Copy")))
         })
         .when(cx.idle, |this| {
             this.child(action_button(
                 ("edit-prompt", id),
                 AppIcon::SquarePen,
-                "Edit (continues in a new branch)",
+                tr!("Edit (continues in a new branch)"),
                 &cx.session,
                 move |session, cx| {
                     session.fork_at(from_end, edit_text.clone(), AfterFork::Edit, cx);
@@ -69,14 +70,14 @@ pub(super) fn turn_actions(id: u64, cx: &RowContext<'_>, app: &App) -> impl Into
             this.opacity(1.)
         })
         .when(!reply.is_empty(), |this| {
-            this.child(CopyButton::new(("copy-reply", id), reply).tooltip("Copy reply"))
+            this.child(CopyButton::new(("copy-reply", id), reply).tooltip(tr!("Copy reply")))
         })
         .when(cx.idle, |this| {
             this.when_some(retry, |this, (from_end, text)| {
                 this.child(action_button(
                     ("retry", id),
                     AppIcon::RotateCcw,
-                    "Retry (the new answer continues in a new branch)",
+                    tr!("Retry (the new answer continues in a new branch)"),
                     &cx.session,
                     move |session, cx| {
                         session.fork_at(from_end, text.clone(), AfterFork::Resend, cx);
@@ -87,7 +88,7 @@ pub(super) fn turn_actions(id: u64, cx: &RowContext<'_>, app: &App) -> impl Into
             .child(action_button(
                 ("branch", id),
                 AppIcon::GitBranch,
-                "Branch from here (a new session up to this point)",
+                tr!("Branch from here (a new session up to this point)"),
                 &cx.session,
                 move |session, cx| match &branch {
                     Some((from_end, text)) => {

@@ -5,6 +5,8 @@
 //! works), Shift+Enter inserts a newline, Alt+Enter queues a follow-up, Esc
 //! interrupts, Alt+Up restores queued messages, Shift+Tab cycles thinking.
 
+use i18n::tr;
+
 pub mod attachment_card;
 mod attachments;
 pub mod commands;
@@ -60,6 +62,7 @@ use self::commands::{CommandOutcome, Suggestion, SuggestionList};
 use self::file_picker::{FilePicker, Pick};
 use self::mention::History;
 use crate::app::config::{AppConfig, RecentFolders};
+use crate::app::settings::AppSettings;
 use crate::chat::composer::document::{AttachedDocument, Reading, Room};
 use crate::chat::conversation::images;
 use crate::chat::viewers::pdf as pdf_viewer;
@@ -247,15 +250,16 @@ impl EventEmitter<ComposerEvent> for Composer {}
 
 impl Composer {
     pub fn new(session: Entity<PiSession>, window: &mut Window, cx: &mut Context<Self>) -> Self {
-        let placeholder = match session.read(cx).mode() {
-            Mode::Chat => "Message pi…  (/ for commands)",
-            Mode::Code => "Message pi…  (/ for commands, ! to run a shell command)",
+        let mode = session.read(cx).mode();
+        let placeholder = move || match mode {
+            Mode::Chat => tr!("Message pi…  (/ for commands)"),
+            Mode::Code => tr!("Message pi…  (/ for commands, ! to run a shell command)"),
         };
         let input = cx.new(|cx| {
             TextareaState::new(window, cx)
                 .auto_grow(1, 12)
                 .submit_on_enter(true)
-                .placeholder(placeholder)
+                .placeholder(placeholder())
         });
         let speech = cx.new(|cx| {
             let state = SpeechState::new(cx)
@@ -289,9 +293,24 @@ impl Composer {
                 // Repaint the device button's status dot.
                 cx.observe(&crate::hosts::hosts(cx), |_, _, cx| cx.notify()),
             ];
+        // The language may be another.
+        subscriptions.push(
+            cx.observe_global_in::<AppSettings>(window, move |this, window, cx| {
+                this.input.update(cx, |input, cx| {
+                    input.set_placeholder(placeholder(), window, cx);
+                });
+            }),
+        );
         // Repaint the sandbox badge.
         let security = crate::pi::security::security(cx);
         subscriptions.push(cx.observe(&security, |_, _, cx| cx.notify()));
+        // The plug button; pi connects what changed.
+        let mcp = crate::mcp::mcp(cx);
+        subscriptions.push(cx.observe(&mcp, |_, _, cx| cx.notify()));
+        subscriptions.push(cx.subscribe(&mcp, |this, _, _: &crate::mcp::Changed, cx| {
+            this.session
+                .update(cx, |session, cx| session.refresh_mcp(cx));
+        }));
         subscriptions.push(cx.subscribe_in(
             &speech,
             window,
@@ -523,7 +542,7 @@ impl Composer {
         }
         if !left_behind.is_empty() {
             window.push_notification(
-                format!(
+                tr!(
                     "Not attached here, because they are on the SSH host: {}",
                     left_behind.join(", ")
                 ),
@@ -563,7 +582,7 @@ impl Composer {
         if let Some(loading) = self.loading.first() {
             let name = attachment_name(&loading.path);
             window.push_notification(
-                format!("Not sent yet: {name} is still being read. Wait for it, or remove it."),
+                tr!("Not sent yet: {name} is still being read. Wait for it, or remove it."),
                 cx,
             );
             return;
@@ -573,7 +592,9 @@ impl Composer {
         // where it would never be sent.
         if let Lifecycle::Exited { .. } = self.session.read(cx).lifecycle() {
             window.push_notification(
-                "pi is not running, so the message was kept. Reconnect or start a new session.",
+                tr!(
+                    "pi is not running, so the message was kept. Reconnect or start a new session."
+                ),
                 cx,
             );
             return;

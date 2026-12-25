@@ -9,6 +9,7 @@
 //! The search runs when the query changes and when the transcript does while the bar is
 //! open; matching itself lives in the `transcript` crate.
 
+use i18n::tr;
 use std::collections::{HashMap, HashSet};
 use std::ops::Range;
 
@@ -80,7 +81,7 @@ impl ChatView {
     /// Opens the find bar (or focuses it again) with its text selected.
     pub fn open_find(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         if self.find.is_none() {
-            let input = cx.new(|cx| InputState::new(window, cx).placeholder("Find in chat"));
+            let input = cx.new(|cx| InputState::new(window, cx).placeholder(tr!("Find in chat")));
             let subscription =
                 cx.subscribe_in(&input, window, |this, _, event: &InputEvent, window, cx| {
                     match event {
@@ -522,9 +523,9 @@ impl ChatView {
         let theme = cx.theme();
         let label = match (find.current, find.matches.len()) {
             _ if find.query.trim().is_empty() => String::new(),
-            (_, 0) => "No results".to_owned(),
-            (Some(ix), total) => format!("{} of {total}", ix + 1),
-            (None, total) => format!("{total} found"),
+            (_, 0) => tr!("No results").to_owned(),
+            (Some(ix), total) => tr!("{} of {total}", ix + 1),
+            (None, total) => tr!("{total} found"),
         };
         let has_matches = !find.matches.is_empty();
         Some(
@@ -562,15 +563,11 @@ impl ChatView {
                 .child(
                     Button::new("find-previous")
                         .icon(IconName::ChevronUp)
-                        .accessibility_label("Previous match")
+                        .accessibility_label(tr!("Previous match"))
                         .ghost()
                         .xsmall()
                         .disabled(!has_matches)
-                        .tooltip(if cfg!(target_os = "macos") {
-                            "Previous match (⇧Enter, ⌘⇧G)"
-                        } else {
-                            "Previous match (Shift+Enter, Ctrl+Shift+G)"
-                        })
+                        .tooltip(widgets::keys(tr!("Previous match (⇧Enter, ⌘⇧G)")))
                         .on_click(cx.listener(|this, _, window, cx| {
                             this.find_step(false, window, cx);
                         })),
@@ -578,15 +575,11 @@ impl ChatView {
                 .child(
                     Button::new("find-next")
                         .icon(IconName::ChevronDown)
-                        .accessibility_label("Next match")
+                        .accessibility_label(tr!("Next match"))
                         .ghost()
                         .xsmall()
                         .disabled(!has_matches)
-                        .tooltip(if cfg!(target_os = "macos") {
-                            "Next match (Enter, ⌘G)"
-                        } else {
-                            "Next match (Enter, Ctrl+G)"
-                        })
+                        .tooltip(widgets::keys(tr!("Next match (Enter, ⌘G)")))
                         .on_click(cx.listener(|this, _, window, cx| {
                             this.find_step(true, window, cx);
                         })),
@@ -594,10 +587,10 @@ impl ChatView {
                 .child(
                     Button::new("find-close")
                         .icon(IconName::Close)
-                        .accessibility_label("Close find")
+                        .accessibility_label(tr!("Close find"))
                         .ghost()
                         .xsmall()
-                        .tooltip("Close (Esc)")
+                        .tooltip(tr!("Close (Esc)"))
                         .on_click(cx.listener(|this, _, window, cx| this.close_find(window, cx))),
                 )
                 .into_any_element(),

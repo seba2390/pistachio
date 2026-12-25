@@ -2,8 +2,8 @@
 
 What the agent can do on this computer in Code sessions. Sessions on SSH hosts run there,
 outside this sandbox. Chats can't reach your files at all: their only tools are web search,
-Python in a sealed interpreter and, when you switch it on, [image generation](image-generation.md),
-which saves pictures only to Pistachio's own folder.
+Python in a sealed interpreter and, when you switch them on, [image generation](image-generation.md),
+which saves pictures only to Pistachio's own folder, and online [MCP servers](mcp-servers.md).
 
 The settings are saved in `~/.pi/agent/pistachio/sandbox/settings.json` and read by every
 command, so changes apply from the next command, also in running sessions.
@@ -39,7 +39,7 @@ Sandbox Code sessions
 : On by default. Every `bash` command the agent runs, and every command it
   [watches](tools.md#watching-commands-in-the-background), goes through the sandbox, and pi's file
   tools (`read`, `write`, `edit`, and `grep`, `find`, `ls` when turned on) keep to the same
-  rules. Not sandboxed: pi itself, its logins and model requests, MCP servers, other extensions,
+  rules. Not sandboxed: pi itself, its logins and model requests, [MCP servers](mcp-servers.md), other extensions,
   and the commands you run yourself with `!`.
 
 In a session, a shield next to the folder in the message box shows the sandbox ("Some sites",

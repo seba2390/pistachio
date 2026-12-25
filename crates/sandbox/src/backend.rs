@@ -2,6 +2,7 @@
 //! where bubblewrap is missing or can't run; low integrity on Windows. Checking bubblewrap starts it once, so the result
 //! is kept (`backend.json` in the sandbox's folder) until bubblewrap or the kernel changes.
 
+use i18n::tr;
 use std::path::{Path, PathBuf};
 #[cfg(any(target_os = "macos", target_os = "linux"))]
 use std::process::{Command, Stdio};
@@ -31,7 +32,7 @@ impl Backend {
             Self::Seatbelt => "macOS Seatbelt",
             Self::Bubblewrap { .. } => "bubblewrap",
             Self::Landlock => "Landlock",
-            Self::LowIntegrity => "Windows' low integrity",
+            Self::LowIntegrity => tr!("Windows' low integrity"),
         }
     }
 }
@@ -130,7 +131,10 @@ fn check(_exe: &Path) -> Status {
             fix: None,
         }
     } else {
-        Status::unavailable("macOS's sandbox-exec is missing or does not work", None)
+        Status::unavailable(
+            tr!("macOS's sandbox-exec is missing or does not work"),
+            None,
+        )
     }
 }
 
@@ -150,14 +154,14 @@ fn check(exe: &Path) -> Status {
     }
     let (problem, fix) = match &bwrap {
         Some(path) => (
-            format!(
+            tr!(
                 "bubblewrap ({}) can't make a sandbox here: this system does not let it \
                  (on Ubuntu, AppArmor needs bubblewrap installed from Ubuntu's own packages)",
                 path.display()
             ),
             Some(INSTALL),
         ),
-        None => ("bubblewrap is not installed".to_owned(), Some(INSTALL)),
+        None => (tr!("bubblewrap is not installed").to_owned(), Some(INSTALL)),
     };
     match probe_landlock(exe) {
         Ok(enforced) => Status {
@@ -166,7 +170,7 @@ fn check(exe: &Path) -> Status {
             problem: Some(problem),
             fix: fix.map(str::to_owned),
         },
-        Err(landlock) => Status::unavailable(format!("{problem}, and {landlock}"), fix),
+        Err(landlock) => Status::unavailable(tr!("{problem}, and {landlock}"), fix),
     }
 }
 
@@ -174,9 +178,11 @@ fn check(exe: &Path) -> Status {
 /// writes and hidden paths from them), and the network can't be taken from one program without
 /// administrator rights (a firewall rule).
 #[cfg(windows)]
-pub const WINDOWS_LIMITS: &str = "On Windows commands can change only the project and the \
+pub const WINDOWS_LIMITS: &str = i18n::mark!(
+    "On Windows commands can change only the project and the \
     folders you allow, and can't read hidden ones, but they can read your other files and reach \
-    any site";
+    any site"
+);
 
 #[cfg(windows)]
 fn check(_exe: &Path) -> Status {
@@ -184,11 +190,11 @@ fn check(_exe: &Path) -> Status {
         Ok(()) => Status {
             backend: Some(Backend::LowIntegrity),
             network: false,
-            problem: Some(WINDOWS_LIMITS.to_owned()),
+            problem: Some(i18n::of(WINDOWS_LIMITS).to_owned()),
             fix: None,
         },
         Err(error) => Status::unavailable(
-            format!("Commands can't run at low integrity here: {error}"),
+            tr!("Commands can't run at low integrity here: {error}"),
             None,
         ),
     }
@@ -196,7 +202,7 @@ fn check(_exe: &Path) -> Status {
 
 #[cfg(not(any(target_os = "macos", target_os = "linux", windows)))]
 fn check(_exe: &Path) -> Status {
-    Status::unavailable("there is no sandbox on this system", None)
+    Status::unavailable(tr!("there is no sandbox on this system"), None)
 }
 
 /// Applies Landlock in a process of its own (it can't be undone) and reports what it enforced.
@@ -207,10 +213,10 @@ fn probe_landlock(exe: &Path) -> Result<crate::landlock::Enforced, String> {
         .stdin(Stdio::null())
         .stderr(Stdio::null())
         .output()
-        .map_err(|error| format!("Landlock could not be checked: {error}"))?;
+        .map_err(|error| tr!("Landlock could not be checked: {error}"))?;
     let text = String::from_utf8_lossy(&output.stdout);
     let reply: serde_json::Value = serde_json::from_str(text.trim().lines().last().unwrap_or(""))
-        .map_err(|_| "Landlock could not be checked".to_owned())?;
+        .map_err(|_| tr!("Landlock could not be checked").to_owned())?;
     if output.status.success() {
         Ok(crate::landlock::Enforced {
             network: reply["network"].as_bool().unwrap_or(false),
@@ -218,7 +224,7 @@ fn probe_landlock(exe: &Path) -> Result<crate::landlock::Enforced, String> {
     } else {
         Err(reply["error"]
             .as_str()
-            .unwrap_or("Landlock is not available")
+            .unwrap_or(tr!("Landlock is not available"))
             .to_owned())
     }
 }

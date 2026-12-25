@@ -5,10 +5,11 @@ use gpui_kit::component::input::{Input, InputEvent, InputState};
 use gpui_kit::component::{Disableable as _, IconName, Sizable as _, h_flex, v_flex};
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
+use i18n::tr;
 use pi_config::providers::BuiltIn;
 
 use super::probe::{self, KeyCheck};
-use super::{ModelsDialog, ModelsDialogEvent, Screen, bottom, count, label};
+use super::{ModelsDialog, ModelsDialogEvent, Screen, bottom, label};
 use widgets::QuietButton as _;
 
 pub(super) struct KeyScreen {
@@ -34,7 +35,7 @@ impl KeyScreen {
         let key = cx.new(|cx| {
             InputState::new(window, cx)
                 .masked(true)
-                .placeholder("Paste your API key")
+                .placeholder(tr!("Paste your API key"))
                 .default_value(key.unwrap_or_default())
         });
         key.update(cx, |key, cx| key.focus(window, cx));
@@ -75,7 +76,7 @@ impl ModelsDialog {
             return;
         }
         if key.is_empty() {
-            screen.error = Some("Enter the key.".into());
+            screen.error = Some(tr!("Enter the key.").into());
             cx.notify();
             return;
         }
@@ -125,9 +126,9 @@ impl ModelsDialog {
         match file.set_key(provider.id, key) {
             Ok(()) => {
                 let note = if key.is_empty() {
-                    format!("Removed the key of {}.", provider.label)
+                    tr!("Removed the key of {}.", provider.label)
                 } else {
-                    format!(
+                    tr!(
                         "{} is connected. Its models are in the model menu.",
                         provider.label
                     )
@@ -145,19 +146,15 @@ impl ModelsDialog {
         let provider = screen.provider;
         let models = self.available.get(provider.id).copied().unwrap_or_default();
         let about = match (models, screen.saved) {
-            (0, _) => format!(
+            (0, _) => tr!(
                 "With a key, all models of {} that pi knows are in the model menu.",
                 provider.label
             ),
-            (models, true) => format!(
-                "pi offers {} of {}.",
-                count(models, "model"),
-                provider.label
-            ),
-            (models, false) => format!(
+            (models, true) => tr!("pi offers {} of {}.", super::models(models), provider.label),
+            (models, false) => tr!(
                 "pi already offers {} of {}, with a sign-in or a key it found elsewhere. You don't \
                  need to add one.",
-                count(models, "model"),
+                super::models(models),
                 provider.label
             ),
         };
@@ -169,7 +166,7 @@ impl ModelsDialog {
                         .quiet(cx)
                         .small()
                         .icon(IconName::ExternalLink)
-                        .label("Get a key")
+                        .label(tr!("Get a key"))
                         .tooltip(url)
                         .on_click(move |_, _, cx| cx.open_url(url)),
                 )
@@ -182,8 +179,8 @@ impl ModelsDialog {
                             .quiet(cx)
                             .small()
                             .icon(IconName::CircleUser)
-                            .label(format!("Sign in with {with}"))
-                            .tooltip("Opens pi's /login in the terminal")
+                            .label(tr!("Sign in with {with}"))
+                            .tooltip(tr!("Opens pi's /login in the terminal"))
                             .on_click(cx.listener(|_, _, _, cx| {
                                 cx.emit(ModelsDialogEvent::SignIn(provider.id.to_owned()));
                             })),
@@ -191,15 +188,15 @@ impl ModelsDialog {
                 },
             );
         let action = if screen.checking {
-            "Checking…"
+            tr!("Checking…")
         } else if self.saving {
-            "Saving…"
+            tr!("Saving…")
         } else if screen.unchecked.is_some() {
-            "Save anyway"
+            tr!("Save anyway")
         } else if screen.saved {
-            "Save"
+            tr!("Save")
         } else {
-            "Connect"
+            tr!("Connect")
         };
         let busy = screen.checking || self.saving;
         v_flex()
@@ -207,14 +204,15 @@ impl ModelsDialog {
             .child(Self::render_top(provider.label, None, cx))
             .child(label(about, cx))
             .child(
-                v_flex()
-                    .gap_1()
-                    .child(label("API key", cx))
-                    .child(Input::new(&screen.key).mask_toggle().aria_label("API key")),
+                v_flex().gap_1().child(label(tr!("API key"), cx)).child(
+                    Input::new(&screen.key)
+                        .mask_toggle()
+                        .aria_label(tr!("API key")),
+                ),
             )
             .child(links)
             .child(label(
-                format!(
+                tr!(
                     "Saved in models.json. “${}” reads the key from that environment variable \
                      instead, and “!command” runs a command that prints it.",
                     provider.env
@@ -223,7 +221,7 @@ impl ModelsDialog {
             ))
             .when(provider.sign_in.is_some() && !self.can_sign_in, |this| {
                 this.child(label(
-                    format!(
+                    tr!(
                         "To sign in with {} instead, use /login in a Code session.",
                         provider.sign_in.unwrap_or_default()
                     ),
@@ -243,7 +241,7 @@ impl ModelsDialog {
                             div().debug_selector(|| "remove-key".into()).child(
                                 Button::new("remove-key")
                                     .form_danger(cx)
-                                    .label("Remove key")
+                                    .label(tr!("Remove key"))
                                     .disabled(busy)
                                     .on_click(cx.listener(|this, _, _, cx| this.write_key("", cx))),
                             ),

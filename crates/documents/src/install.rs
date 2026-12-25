@@ -1,5 +1,6 @@
 //! Downloading a parser and what it needs.
 
+use i18n::tr;
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -41,11 +42,11 @@ pub enum Stage {
 impl Stage {
     pub fn label(self) -> &'static str {
         match self {
-            Self::Installer => "Downloading the installer (uv)",
-            Self::Python => "Downloading Python",
-            Self::Packages => "Downloading Python packages",
-            Self::Models => "Downloading models",
-            Self::Check => "Trying it out",
+            Self::Installer => tr!("Downloading the installer (uv)"),
+            Self::Python => tr!("Downloading Python"),
+            Self::Packages => tr!("Downloading Python packages"),
+            Self::Models => tr!("Downloading models"),
+            Self::Check => tr!("Trying it out"),
         }
     }
 }

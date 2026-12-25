@@ -1,6 +1,7 @@
 //! A project's files in the sidebar: the Files row, one file's row with its status, and "All files".
 
 use super::*;
+use i18n::tr;
 
 /// Where one of a project's files is, in a shared project.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -45,21 +46,21 @@ pub(in crate::sidebar) fn artifact_row(
     let missing = artifact.state.missing;
     let status_tip: Option<SharedString> = match &status {
         FileStatus::Local => None,
-        FileStatus::Sharing => Some("Sharing…".into()),
-        FileStatus::Shared => Some("Shared".into()),
-        FileStatus::Failed(why) => Some(format!("Not shared yet: {why}").into()),
+        FileStatus::Sharing => Some(tr!("Sharing…").into()),
+        FileStatus::Shared => Some(tr!("Shared").into()),
+        FileStatus::Failed(why) => Some(tr!("Not shared yet: {why}").into()),
     };
     let label = match (&status_tip, missing) {
-        (Some(tip), true) => format!("{}, {tip}, deleted on this computer", artifact.name),
+        (Some(tip), true) => tr!("{}, {tip}, deleted on this computer", artifact.name),
         (Some(tip), false) => format!("{}, {tip}", artifact.name),
-        (None, true) => format!("{}, deleted on this computer", artifact.name),
+        (None, true) => tr!("{}, deleted on this computer", artifact.name),
         (None, false) => artifact.name.clone(),
     };
     let reveal = artifact.path.clone();
     let reveal_label: &'static str = if cfg!(target_os = "macos") {
-        "Show in Finder"
+        tr!("Show in Finder")
     } else {
-        "Show in folder"
+        tr!("Show in folder")
     };
     h_flex()
         .id(ElementId::Name(format!("artifact:{id}").into()))
@@ -113,7 +114,7 @@ pub(in crate::sidebar) fn artifact_row(
                 .text_xs()
                 .text_color(muted)
                 .child(if missing {
-                    SharedString::from("deleted here")
+                    SharedString::from(tr!("deleted here"))
                 } else {
                     relative_time(artifact.modified, now).into()
                 }),
@@ -148,8 +149,8 @@ pub(in crate::sidebar) fn artifact_row(
                             .quiet(cx)
                             .xsmall()
                             .icon(IconName::Delete)
-                            .accessibility_label("Remove from the project")
-                            .tooltip("Remove from the project")
+                            .accessibility_label(tr!("Remove from the project"))
+                            .tooltip(tr!("Remove from the project"))
                             .on_click(cx.listener(move |_, _, window, cx| {
                                 window.prevent_default();
                                 cx.stop_propagation();
@@ -169,7 +170,7 @@ pub(in crate::sidebar) fn all_files_row(
     let theme = cx.theme();
     let (muted, hover_bg) = (theme.muted_foreground, theme.secondary_hover);
     let show = SidebarEvent::ShowArtifacts(project.to_owned());
-    let label = SharedString::from(format!("All {total} files"));
+    let label = SharedString::from(tr!("All {total} files"));
     h_flex()
         .id(ElementId::Name(format!("all-files:{project}").into()))
         .role(Role::Button)

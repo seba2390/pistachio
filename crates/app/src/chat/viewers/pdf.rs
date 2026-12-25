@@ -1,6 +1,7 @@
 //! The full-window viewer of PDF files. A helper process draws the pages ([`documents::viewer`]),
 //! only those that are looked at and their neighbors.
 
+use i18n::tr;
 use std::collections::{HashMap, HashSet};
 use std::path::PathBuf;
 use std::rc::Rc;
@@ -83,7 +84,7 @@ impl PdfViewer {
         let opened = cx.background_executor().spawn({
             let path = path.clone();
             async move {
-                let exe = exe.ok_or("the app's own executable could not be found")?;
+                let exe = exe.ok_or(tr!("the app's own executable could not be found"))?;
                 Viewer::open(&exe, &path)
             }
         });
@@ -95,7 +96,7 @@ impl PdfViewer {
                         viewer: Arc::new(Mutex::new(viewer)),
                         sizes,
                     },
-                    Err(error) => State::Failed(format!("It cannot be shown: {error}.").into()),
+                    Err(error) => State::Failed(tr!("It cannot be shown: {error}.").into()),
                 };
                 cx.notify();
             });
@@ -287,7 +288,7 @@ impl PdfViewer {
                 .unwrap_or_else(PoisonError::into_inner)
                 .draw(&request)?;
             let buffer = image::RgbaImage::from_raw(picture.width, picture.height, picture.pixels)
-                .ok_or("its picture has another size")?;
+                .ok_or(tr!("its picture has another size"))?;
             let image = RenderImage::new(smallvec::smallvec![image::Frame::new(buffer)]);
             Ok::<_, String>((Arc::new(image), picture.links))
         });
@@ -391,7 +392,7 @@ impl PdfViewer {
             let target = link.target.clone();
             let tooltip: SharedString = match &target {
                 Target::Uri(uri) => uri.clone().into(),
-                Target::Page { page, .. } => format!("Page {}", page + 1).into(),
+                Target::Page { page, .. } => tr!("Page {}", page + 1).into(),
             };
             div()
                 .id(("pdf-link", index))
@@ -438,7 +439,7 @@ impl PdfViewer {
                         .justify_center()
                         .text_sm()
                         .text_color(palette(cx).subtle)
-                        .child("This page can't be shown"),
+                        .child(tr!("This page can't be shown")),
                 )
             })
             .children(links)
@@ -452,7 +453,7 @@ impl PdfViewer {
                 error.clone(),
                 Button::new("open-elsewhere")
                     .form_other(cx)
-                    .label("Open in another app")
+                    .label(tr!("Open in another app"))
                     .on_click(cx.listener(|this, _, _, cx| cx.open_with_system(&this.path))),
                 cx,
             )
@@ -478,7 +479,7 @@ impl PdfViewer {
         dialog::toolbar(cx)
             .when(!self.back.is_empty(), |this| {
                 this.child(
-                    button("pdf-back", IconName::ArrowLeft, "Back to the link", cx)
+                    button("pdf-back", IconName::ArrowLeft, tr!("Back to the link"), cx)
                         .on_click(cx.listener(|this, _, _, cx| this.go_back(cx))),
                 )
             })
@@ -492,7 +493,7 @@ impl PdfViewer {
                         .child(format!("{page} / {count}")),
                 )
                 .child(
-                    button("pdf-zoom-out", IconName::Minus, "Zoom out", cx)
+                    button("pdf-zoom-out", IconName::Minus, tr!("Zoom out"), cx)
                         .disabled(scale <= layout::MIN_SCALE)
                         .on_click(cx.listener(|this, _, _, cx| this.zoom_step(false, cx))),
                 )
@@ -502,19 +503,19 @@ impl PdfViewer {
                         .small()
                         .w(px(52.))
                         .label(format!("{:.0}%", scale * 100.))
-                        .tooltip("Fill the width")
+                        .tooltip(tr!("Fill the width"))
                         .on_click(cx.listener(|this, _, _, cx| this.zoom_to(None, 0., cx))),
                 )
                 .child(
-                    button("pdf-zoom-in", IconName::Plus, "Zoom in", cx)
+                    button("pdf-zoom-in", IconName::Plus, tr!("Zoom in"), cx)
                         .disabled(scale >= layout::MAX_SCALE)
                         .on_click(cx.listener(|this, _, _, cx| this.zoom_step(true, cx))),
                 )
                 .child(
                     if dark {
-                        button("pdf-dark", IconName::Sun, "Light pages", cx)
+                        button("pdf-dark", IconName::Sun, tr!("Light pages"), cx)
                     } else {
-                        button("pdf-dark", IconName::Moon, "Dark pages", cx)
+                        button("pdf-dark", IconName::Moon, tr!("Dark pages"), cx)
                     }
                     .on_click(cx.listener(move |_, _, _, cx| {
                         UiState::update(cx, |state| state.pdf_dark = Some(!dark));
@@ -526,7 +527,7 @@ impl PdfViewer {
                 button(
                     "pdf-elsewhere",
                     IconName::ExternalLink,
-                    "Open in another app",
+                    tr!("Open in another app"),
                     cx,
                 )
                 .on_click(cx.listener(|this, _, _, cx| cx.open_with_system(&this.path))),

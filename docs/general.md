@@ -16,7 +16,8 @@ Code
 Chat
 : Plain conversation with **no file or shell tools**: the model can't read, write or run
   anything on your computer. Its only tools are [web search](#web-search) (while it is on),
-  [Python](#python-in-chats) and, once you switch it on, [image generation](#image-generation).
+  [Python](#python-in-chats) and, once you switch them on, [image generation](#image-generation)
+  and online [MCP servers](#mcp-servers).
   Attached files go along as text, and `!` commands are off.
 
 Both modes list their conversations in the sidebar, where you can search, rename and move them
@@ -325,6 +326,12 @@ environment or programs, stopped after 5 seconds or 256 MB. The chat shows the c
 Turn it off under [Settings → General](#settings-general) → Chat mode or on
 [Tools](settings/tools.md).
 
+## MCP servers
+
+The plug in the message box turns [MCP servers](settings/mcp-servers.md) on and off: services and
+programs the model can use as tools, such as Hugging Face or a CAD app. In a chat they are off
+until you turn them on there. Before one changes something, you are asked.
+
 ## Image generation
 
 With the `generate_image` tool the model makes pictures on this computer, in chats, Code
@@ -391,7 +398,8 @@ next to a title is the keyword it was found by, when the row doesn't show why ot
 numbers in the list on the left count the results on each page.
 
 Click a result to open its page at that place; **← 10 results** above the page goes back to the
-list. The search works offline and nothing you type leaves your computer.
+list. The search works offline and nothing you type leaves your computer. In another language than
+English, English words find things too.
 
 ## Settings → General
 
@@ -409,9 +417,11 @@ Settings opens with ⌘, or the button at the bottom of the sidebar. Every chang
 once.
 
 Appearance
-: **Theme** (follow the system, light or dark), **Code colors** (the syntax palette, with a
-  preview), **Working indicator** (how a working agent is shown) and **Text size** (scales
-  the whole interface).
+: **Language** (follow the system, or one of eleven), **Theme** (follow
+  the system, light or dark), **Code colors** (the syntax palette, with a preview), **Working
+  indicator** (how a working agent is shown) and **Text size** (scales the whole interface).
+  Changing the language changes the interface only: you and the model write in any language you
+  like.
 
 Start
 : Pistachio starts in Chat, on its start screen. **Reopen the last session** opens the last
@@ -468,7 +478,7 @@ offers to swap them. **Replace** downloads the new model and deletes the old one
 ready. **Not now** keeps the old model, which goes on working.
 
 Every download in Pistachio (updates, local models, document parsers, speech, naming and image
-models, SearXNG) first checks that the internet can be reached. When it can't, its button shows a
+models, SearXNG, Sculta) first checks that the internet can be reached. When it can't, its button shows a
 crossed-out Wi-Fi icon and says **No internet**; clicking it checks again.
 
 While a download runs, it shows what it is doing and the percent, a bar, how much of how much has
@@ -560,6 +570,7 @@ Pistachio keeps its own files in `~/.pi/agent/pistachio/`:
 | `documents/` | Downloaded document parsers |
 | `speech/`, `naming/` | Downloaded speech and naming models |
 | `images/` | Downloaded image models and their engine; `output/` holds the pictures of chats |
+| `mcp/` | Settings of [MCP servers](#mcp-servers), and Sculta when it is downloaded |
 | `tools/texts.json` | Your edits to Pistachio's tool texts |
 | `skills/` | The skills that come with Pistachio, written again when a session starts |
 | `crashes/` | [Crash reports](#crash-reports), the last 10 |

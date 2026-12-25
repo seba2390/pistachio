@@ -9,6 +9,7 @@ license.workspace = true
 repository.workspace = true
 
 [dependencies]
+i18n.workspace = true
 deepsearch.workspace = true
 platform.workspace = true
 log.workspace = true

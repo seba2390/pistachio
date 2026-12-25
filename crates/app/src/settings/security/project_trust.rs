@@ -1,6 +1,7 @@
 //! A folder's own pi files: the saved trust decisions.
 
 use super::*;
+use i18n::tr;
 
 /// The saved trust decisions, each with Remove.
 pub(super) fn trusted(cx: &mut App) -> AnyElement {
@@ -29,12 +30,16 @@ pub(super) fn trusted(cx: &mut App) -> AnyElement {
                     div()
                         .text_xs()
                         .text_color(theme.muted_foreground)
-                        .child(if trusted { "Trusted" } else { "Not trusted" }),
+                        .child(if trusted {
+                            tr!("Trusted")
+                        } else {
+                            tr!("Not trusted")
+                        }),
                 )
                 .child(
                     Button::new(SharedString::from(format!("trust-forget-{index}")))
-                        .label("Remove")
-                        .accessibility_label(format!("Remove the decision for {folder}"))
+                        .label(tr!("Remove"))
+                        .accessibility_label(tr!("Remove the decision for {folder}"))
                         .xsmall()
                         .ghost()
                         .on_click(move |_, _, cx| {
@@ -53,13 +58,15 @@ pub(super) fn trusted(cx: &mut App) -> AnyElement {
             div()
                 .text_sm()
                 .font_weight(FontWeight::MEDIUM)
-                .child("Decisions"),
+                .child(tr!("Decisions")),
         )
         .child(
             div()
                 .text_xs()
                 .text_color(theme.muted_foreground)
-                .child("Saved in pi's trust.json; a decision covers the folder's subfolders."),
+                .child(tr!(
+                    "Saved in pi's trust.json; a decision covers the folder's subfolders."
+                )),
         )
         .when(list.is_empty(), |this| {
             this.child(
@@ -67,7 +74,7 @@ pub(super) fn trusted(cx: &mut App) -> AnyElement {
                     .text_xs()
                     .italic()
                     .text_color(theme.muted_foreground)
-                    .child("None yet."),
+                    .child(tr!("None yet.")),
             )
         })
         .children(list)

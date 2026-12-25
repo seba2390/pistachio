@@ -1,6 +1,7 @@
 //! UI-agnostic presentation of tool calls, mirroring how pi's TUI labels them
 //! (`read path:1-20`, `$ command`, `grep /pattern/ in path`, …).
 
+use i18n::tr;
 use std::path::Path;
 
 use serde_json::Value;
@@ -66,6 +67,9 @@ pub fn file_target(tool: &ToolBlock) -> Option<(&str, Option<u32>)> {
     Some((path, line))
 }
 
+/// The title of a shell command that no summary fits: the tool's name, in every language.
+pub const BASH: &str = "Bash";
+
 pub fn header(tool: &ToolBlock, paths: PathContext<'_>) -> ToolHeader {
     let args = if tool.args.is_null() {
         // While arguments stream, try the partial JSON; it is often parseable.
@@ -78,7 +82,7 @@ pub fn header(tool: &ToolBlock, paths: PathContext<'_>) -> ToolHeader {
     // Titles are past tense, like the labels of recognized shell commands ("Listed",
     // "Ran"); "Read" reads both ways. Grep, Find and Bash are tool names.
     let (title, detail) = match tool.name.as_str() {
-        "read" => ("Read", format!("{}{}", path(""), line_range(args))),
+        "read" => (tr!("Read"), format!("{}{}", path(""), line_range(args))),
         "bash" => {
             // Labelled once the command is complete; raw while it streams or when unsure.
             let label = (!tool.args.is_null())
@@ -91,30 +95,30 @@ pub fn header(tool: &ToolBlock, paths: PathContext<'_>) -> ToolHeader {
                     detail: summary.detail(),
                 };
             }
-            ("Bash", first_line(arg(args, "command").unwrap_or("")))
+            (BASH, first_line(arg(args, "command").unwrap_or("")))
         }
-        "edit" => ("Edited", path("")),
-        "write" => ("Wrote", path("")),
-        "ls" => ("Listed", path(".")),
+        "edit" => (tr!("Edited"), path("")),
+        "write" => (tr!("Wrote"), path("")),
+        "ls" => (tr!("Listed"), path(".")),
         "grep" => {
-            let detail = format!("/{}/ in {}", arg(args, "pattern").unwrap_or(""), path("."));
+            let detail = tr!("/{}/ in {}", arg(args, "pattern").unwrap_or(""), path("."));
             match arg(args, "glob") {
-                Some(glob) => ("Grep", format!("{detail} ({glob})")),
-                None => ("Grep", detail),
+                Some(glob) => (tr!("Grep"), format!("{detail} ({glob})")),
+                None => (tr!("Grep"), detail),
             }
         }
         "find" => (
-            "Find",
-            format!("{} in {}", arg(args, "pattern").unwrap_or(""), path(".")),
+            tr!("Find"),
+            tr!("{} in {}", arg(args, "pattern").unwrap_or(""), path(".")),
         ),
         // Deep search (pistachio's chat extension).
-        "web_search" => ("Searched", arg(args, "query").unwrap_or("").to_owned()),
-        "web_fetch" => ("Read", short_url(arg(args, "url").unwrap_or(""))),
+        "web_search" => (tr!("Searched"), arg(args, "query").unwrap_or("").to_owned()),
+        "web_fetch" => (tr!("Read"), short_url(arg(args, "url").unwrap_or(""))),
         // The chats' python tool (Monty): its last line, usually the expression computed.
-        "python" => ("Computed", last_line(arg(args, "code").unwrap_or(""))),
+        "python" => (tr!("Computed"), last_line(arg(args, "code").unwrap_or(""))),
         // The sandbox's handoff to the user: what the model asked them to do.
         "request_user_help" => (
-            "Asked for help",
+            tr!("Asked for help"),
             arg(args, "title").unwrap_or("").to_owned(),
         ),
         // Pistachio's `monitor`: a command watched in the background.
@@ -127,7 +131,7 @@ pub fn header(tool: &ToolBlock, paths: PathContext<'_>) -> ToolHeader {
             "list"
         }) {
             "start" => (
-                "Started watching",
+                tr!("Started watching"),
                 arg(args, "label")
                     .map(str::trim)
                     .filter(|label| !label.is_empty())
@@ -136,13 +140,22 @@ pub fn header(tool: &ToolBlock, paths: PathContext<'_>) -> ToolHeader {
                         str::to_owned,
                     ),
             ),
-            "stop" => ("Stopped watching", arg(args, "id").unwrap_or("").to_owned()),
-            _ => ("Listed watchers", String::new()),
+            "stop" => (
+                tr!("Stopped watching"),
+                arg(args, "id").unwrap_or("").to_owned(),
+            ),
+            _ => (tr!("Listed watchers"), String::new()),
         },
         other => {
-            return ToolHeader {
-                title: other.to_owned(),
-                detail: compact_args(args),
+            return match crate::mcp::call(other) {
+                Some((server, name)) => ToolHeader {
+                    title: crate::mcp::title(server, name),
+                    detail: crate::mcp::detail(args).unwrap_or_default(),
+                },
+                None => ToolHeader {
+                    title: other.to_owned(),
+                    detail: compact_args(args),
+                },
             };
         }
     };
@@ -295,13 +308,17 @@ pub fn result_summary(tool: &ToolBlock) -> Option<String> {
     match tool.name.as_str() {
         // A picture comes back with a one-line note; the picture is what was read.
         "read" if !tool.images.is_empty() => Some(match tool.images.len() {
-            1 => "Read an image".to_owned(),
-            n => format!("Read {n} images"),
+            1 => tr!("Read an image").to_owned(),
+            n => tr!("Read {n} images"),
         }),
-        "read" => Some(plural(lines(&tool.output), "line", "Read")),
-        "write" => {
-            arg(&tool.args, "content").map(|content| plural(lines(content), "line", "Wrote"))
-        }
+        "read" => Some(match lines(&tool.output) {
+            1 => tr!("Read 1 line").to_owned(),
+            n => tr!("Read {n} lines"),
+        }),
+        "write" => arg(&tool.args, "content").map(|content| match lines(content) {
+            1 => tr!("Wrote 1 line").to_owned(),
+            n => tr!("Wrote {n} lines"),
+        }),
         "edit" => {
             let diff = diff_lines(tool)?;
             let added = diff
@@ -312,18 +329,18 @@ pub fn result_summary(tool: &ToolBlock) -> Option<String> {
                 .iter()
                 .filter(|line| line.kind == DiffKind::Removed)
                 .count();
-            Some(format!(
+            Some(tr!(
                 "Added {}, removed {}",
-                count(added, "line"),
-                count(removed, "line")
+                count_lines(added),
+                count_lines(removed)
             ))
         }
         "grep" | "find" | "ls" => {
             let found = lines(&tool.output);
             Some(if found == 0 {
-                "No results".to_owned()
+                tr!("No results").to_owned()
             } else {
-                count(found, "result")
+                count_results(found)
             })
         }
         // What it printed or gave back: its last line, the result. A failure shows its error.
@@ -343,29 +360,31 @@ pub fn result_summary(tool: &ToolBlock) -> Option<String> {
             let details = tool.details.as_ref()?;
             let text = |key: &str| details.get(key).and_then(Value::as_str);
             match (text("action")?, text("error")) {
-                ("start", Some("exited")) => Some("It ended at once: nothing to watch".to_owned()),
-                ("start", Some(_)) => Some("Not started".to_owned()),
+                ("start", Some("exited")) => {
+                    Some(tr!("It ended at once: nothing to watch").to_owned())
+                }
+                ("start", Some(_)) => Some(tr!("Not started").to_owned()),
                 // The command is in the call's arguments and the Watchers tab.
                 ("start", None) => Some(match text("wake_on") {
-                    Some(pattern) => format!("Wakes on /{pattern}/ or when it ends"),
-                    None => "Wakes when it ends".to_owned(),
+                    Some(pattern) => tr!("Wakes on /{pattern}/ or when it ends"),
+                    None => tr!("Wakes when it ends").to_owned(),
                 }),
-                ("stop", Some(_)) => Some("No such watcher".to_owned()),
+                ("stop", Some(_)) => Some(tr!("No such watcher").to_owned()),
                 ("stop", None) => text("label").map(str::to_owned),
                 _ => None,
             }
         }
         "request_user_help" => match tool.details.as_ref()?.get("answer")?.as_str()? {
-            "done" => Some("Done".to_owned()),
-            "dismissed" => Some("Dismissed".to_owned()),
-            _ => Some("No answer".to_owned()),
+            "done" => Some(tr!("Done").to_owned()),
+            "dismissed" => Some(tr!("Dismissed").to_owned()),
+            _ => Some(tr!("No answer").to_owned()),
         },
         "web_search" => {
             let results = tool.details.as_ref()?.get("results")?.as_array()?.len();
             Some(if results == 0 {
-                "No results".to_owned()
+                tr!("No results").to_owned()
             } else {
-                count(results, "result")
+                count_results(results)
             })
         }
         "web_fetch" => {
@@ -375,21 +394,30 @@ pub fn result_summary(tool: &ToolBlock) -> Option<String> {
             let total = details.get("sections_total").and_then(Value::as_u64);
             Some(match (shown, total) {
                 (Some(shown), Some(total)) if shown < total => {
-                    format!("{title} ({shown} of {total} sections)")
+                    tr!("{title} ({shown} of {total} sections)")
                 }
                 _ => title.to_owned(),
             })
+        }
+        name if tool.status != crate::ToolStatus::Failed && crate::mcp::call(name).is_some() => {
+            crate::mcp::found(&tool.output)
         }
         _ => None,
     }
 }
 
-fn count(n: usize, noun: &str) -> String {
-    format!("{n} {noun}{}", if n == 1 { "" } else { "s" })
+fn count_lines(n: usize) -> String {
+    match n {
+        1 => tr!("1 line").to_owned(),
+        n => tr!("{n} lines"),
+    }
 }
 
-fn plural(n: usize, noun: &str, verb: &str) -> String {
-    format!("{verb} {}", count(n, noun))
+fn count_results(n: usize) -> String {
+    match n {
+        1 => tr!("1 result").to_owned(),
+        n => tr!("{n} results"),
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -693,6 +721,11 @@ mod tests {
                 "CI",
             ),
             (tool("mcp__x", json!({"q":"hi"})), "mcp__x", "q: hi"),
+            (
+                tool("mcp__notion__search_pages", json!({"query":"pricing"})),
+                "Searched pages",
+                "pricing",
+            ),
         ];
         for (tool, title, detail) in cases {
             assert_eq!(

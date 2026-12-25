@@ -450,8 +450,8 @@ impl SettingsState {
 /// Pistachio: "1 result", "9 results".
 pub fn result_count(count: usize) -> SharedString {
     match count {
-        1 => "1 result".into(),
-        count => format!("{count} results").into(),
+        1 => t!("Settings.result").into(),
+        count => t!("Settings.results", count = count).into(),
     }
 }
 
