@@ -548,8 +548,8 @@ impl Mcp {
         Ok(())
     }
 
-    /// Takes `id` out of the list and of `mcp.json`, signed out. Sculta that was downloaded is
-    /// deleted and stays in the list, to download again.
+    /// Takes `id` out of the list and of `mcp.json`, signed out. Sculta or Zword that was
+    /// downloaded is deleted and stays in the list, to download again.
     pub fn remove(&mut self, id: &str, cx: &mut Context<Self>) -> Result<(), String> {
         let Some(server) = self.server(id).cloned() else {
             return Ok(());
@@ -600,7 +600,8 @@ impl Mcp {
         if downloaded_sculta {
             return self.delete_sculta(cx);
         }
-        if downloaded_zword {
+        // Also where its program is not ours: what it stored is in Pistachio's folder.
+        if downloaded_zword || server.is_zword() && self.has_zword_store() {
             return self.delete_zword(cx);
         }
         Ok(())

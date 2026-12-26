@@ -867,7 +867,7 @@
   "Let commands reach {shown}": "Izinkan perintah menjangkau {shown}",
   "Let pi choose": "Biarkan pi memilih",
   "Let tools use their folders": "Izinkan alat memakai foldernya",
-  "Lets the model analyze and decompile binaries in Code sessions.": "Memungkinkan model menganalisis dan mendekompilasi biner dalam sesi Code.",
+  "Lets the model analyze and decompile binaries in Code sessions.": "Memungkinkan model menganalisis dan mendekompilasi biner di sesi Kode.",
   "Lets the model make 3D models in Code sessions.": "Memungkinkan model membuat model 3D di sesi Kode.",
   "License: {}": "Lisensi: {}",
   "Light": "Terang",

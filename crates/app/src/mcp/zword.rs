@@ -115,7 +115,12 @@ impl Mcp {
         self.computer.has_downloaded_zword()
     }
 
-    /// Deletes the downloaded Zword: it can be downloaded again.
+    /// Whether Zword kept something: also one that Pistachio didn't download does.
+    pub(super) fn has_zword_store(&self) -> bool {
+        zword::store(&zword_dir(&self.dir)).is_dir()
+    }
+
+    /// Deletes the downloaded Zword and what it stored: it can be downloaded again.
     pub(super) fn delete_zword(&mut self, cx: &mut Context<Self>) -> Result<(), String> {
         let deleted = zword::remove(&zword_dir(&self.dir))
             .map_err(|error| tr!("Could not delete Zword: {error}"));

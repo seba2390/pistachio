@@ -105,11 +105,18 @@ fn server_name() -> &'static str {
     }
 }
 
+/// Where Zword keeps its analysis and copies of the files it read. Without it, that would be a
+/// `.zword` folder in the session's folder, in the middle of the user's project.
+pub fn store(root: &Path) -> PathBuf {
+    root.join("store")
+}
+
 /// The server downloaded into Pistachio's folder; only present once the installation is complete.
 pub fn program(root: &Path) -> Option<PathBuf> {
     Some(root.join("app").join(server_name())).filter(|path| path.is_file())
 }
 
+/// Deletes what was downloaded into `root`, and the [`store`].
 pub fn remove(root: &Path) -> std::io::Result<()> {
     python_env::remove(root)
 }
@@ -268,7 +275,11 @@ mod tests {
         })
         .unwrap();
         assert_eq!(last.get(), download.size);
+        let work = dir.path().join("work");
+        std::fs::create_dir(&work).unwrap();
         let mut server = std::process::Command::new(program(&root).unwrap())
+            .arg("--store")
+            .arg(store(&root))
             .args([
                 "--import-root",
                 ".",
@@ -276,7 +287,7 @@ mod tests {
                 "compact",
                 "--no-local-session",
             ])
-            .current_dir(dir.path())
+            .current_dir(&work)
             .stdin(std::process::Stdio::piped())
             .stdout(std::process::Stdio::piped())
             .spawn()
@@ -285,6 +296,8 @@ mod tests {
         writeln!(server.stdin.as_mut().unwrap(), "{hello}").unwrap();
         let output = server.wait_with_output().unwrap();
         assert!(String::from_utf8_lossy(&output.stdout).contains("zword"));
+        assert!(store(&root).is_dir());
+        assert_eq!(std::fs::read_dir(&work).unwrap().count(), 0);
         remove(&root).unwrap();
         assert!(!root.exists());
     }

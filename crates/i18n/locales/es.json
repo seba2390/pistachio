@@ -867,7 +867,7 @@
   "Let commands reach {shown}": "Permitir que los comandos accedan a {shown}",
   "Let pi choose": "Que pi elija",
   "Let tools use their folders": "Permitir que las herramientas usen sus carpetas",
-  "Lets the model analyze and decompile binaries in Code sessions.": "Permite al modelo analizar y descompilar binarios en sesiones de Code.",
+  "Lets the model analyze and decompile binaries in Code sessions.": "Permite al modelo analizar y descompilar binarios en sesiones de Código.",
   "Lets the model make 3D models in Code sessions.": "Permite que el modelo cree modelos 3D en sesiones de Código.",
   "License: {}": "Licencia: {}",
   "Light": "Claro",

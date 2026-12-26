@@ -867,7 +867,7 @@
   "Let commands reach {shown}": "コマンドに {shown} への接続を許可",
   "Let pi choose": "pi に任せる",
   "Let tools use their folders": "ツールに専用フォルダを使わせる",
-  "Lets the model analyze and decompile binaries in Code sessions.": "Code セッションでモデルがバイナリを解析・逆コンパイルできます。",
+  "Lets the model analyze and decompile binaries in Code sessions.": "コードセッションで、モデルがバイナリを解析・逆コンパイルできます。",
   "Lets the model make 3D models in Code sessions.": "コードセッションで、モデルが 3D モデルを作れるようになります。",
   "License: {}": "ライセンス: {}",
   "Light": "ライト",

@@ -10,6 +10,7 @@ All notable changes to Pistachio are listed here. The format follows
 
 - **Zword MCP server.** Download the pinned Zword engine from **Settings → MCP servers** to
   analyze and decompile binaries in Code sessions. Like Sculta, it stays off until you enable it.
+  What it stores stays in Pistachio's own folder, not in your project.
 
 ## [0.8.8] - 2026-12-25
 

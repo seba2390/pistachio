@@ -867,7 +867,7 @@
   "Let commands reach {shown}": "允许命令访问 {shown}",
   "Let pi choose": "由 pi 选择",
   "Let tools use their folders": "让工具使用自己的文件夹",
-  "Lets the model analyze and decompile binaries in Code sessions.": "让模型在 Code 会话中分析和反编译二进制文件。",
+  "Lets the model analyze and decompile binaries in Code sessions.": "让模型在代码会话中分析和反编译二进制文件。",
   "Lets the model make 3D models in Code sessions.": "让模型在代码会话中制作 3D 模型。",
   "License: {}": "许可证：{}",
   "Light": "浅色",

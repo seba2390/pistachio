@@ -183,7 +183,21 @@ impl BuiltIn {
             Kind::Zword => computer
                 .downloaded_zword()
                 .or_else(|| computer.find("zword-mcp"))
-                .map(|program| json!({ "command": program, "args": ["--import-root", ".", "--tools", "compact", "--no-local-session"] })),
+                .map(|program| {
+                    let store = zword::store(&computer.zword);
+                    json!({
+                        "command": program,
+                        "args": [
+                            "--import-root",
+                            ".",
+                            "--store",
+                            store.to_string_lossy(),
+                            "--tools",
+                            "compact",
+                            "--no-local-session",
+                        ],
+                    })
+                }),
             Kind::SolidCraft => computer
                 .find("solidcraft-cli")
                 .map(|program| json!({ "command": program, "args": ["mcp"] })),
@@ -411,6 +425,8 @@ mod tests {
             json!([
                 "--import-root",
                 ".",
+                "--store",
+                dir.path().join("zword").join("store").to_string_lossy(),
                 "--tools",
                 "compact",
                 "--no-local-session"

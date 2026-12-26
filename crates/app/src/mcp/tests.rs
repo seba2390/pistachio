@@ -239,8 +239,18 @@ fn zword_stays_off_until_enabled_and_can_be_downloaded_again(cx: &mut TestAppCon
             executable.to_string_lossy().as_ref()
         );
         assert_eq!(file(&dir)["zword"]["args"][1], ".");
+        let store = dir.path().join("zword/store");
+        assert_eq!(
+            file(&dir)["zword"]["args"][3],
+            dir.path()
+                .join("zword")
+                .join("store")
+                .to_string_lossy()
+                .as_ref()
+        );
+        std::fs::create_dir_all(&store).unwrap();
         mcp.remove("zword", cx).unwrap();
-        assert!(!executable.exists());
+        assert!(!executable.exists() && !store.exists());
         assert!(file(&dir).get("zword").is_none());
         let server = mcp.server("zword").expect("it stays in the list");
         assert!(server.off() && !server.ready());

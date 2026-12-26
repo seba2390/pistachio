@@ -867,7 +867,7 @@
   "Let commands reach {shown}": "কমান্ডকে {shown}-এ পৌঁছাতে দিন",
   "Let pi choose": "pi-কে বাছতে দিন",
   "Let tools use their folders": "টুলকে তাদের ফোল্ডার ব্যবহার করতে দিন",
-  "Lets the model analyze and decompile binaries in Code sessions.": "Code সেশনে মডেলকে বাইনারি বিশ্লেষণ ও ডিকম্পাইল করতে দেয়।",
+  "Lets the model analyze and decompile binaries in Code sessions.": "কোড সেশনে মডেলকে বাইনারি বিশ্লেষণ ও ডিকম্পাইল করতে দেয়।",
   "Lets the model make 3D models in Code sessions.": "কোড সেশনে মডেলকে 3D মডেল বানাতে দেয়।",
   "License: {}": "লাইসেন্স: {}",
   "Light": "হালকা",

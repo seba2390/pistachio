@@ -266,8 +266,8 @@ fn row(
         .into_any_element()
 }
 
-/// Gets the program of a server that isn't on this computer: Pistachio downloads Sculta and Zword; others
-/// have a page to get them from.
+/// Gets the program of a server that isn't on this computer: Pistachio downloads Sculta and
+/// Zword, others have a page to get them from.
 fn get_button(server: &Server, mcp: &Entity<Mcp>, cx: &App) -> Option<AnyElement> {
     if server.ready() {
         return None;

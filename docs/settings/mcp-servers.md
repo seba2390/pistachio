@@ -27,10 +27,12 @@ A program that isn't installed is greyed out, with a button to get it:
 - **Download** asks first and shows the size and the license, then puts Sculta into Pistachio's own
   folder. If the computer has no Node.js, which Sculta runs on, that is downloaded with it
   (about 50 to 90 MB). The trash button deletes it again.
-- **Download** also installs the pinned Zword engine, with its checksum verified, into Pistachio’s
-  own folder. It works in Code sessions and imports files only within the session’s folder; its
+- **Download** also gets the pinned Zword engine, checked against its checksum, into Pistachio's
+  own folder. It works in Code sessions and opens files only within the session's folder; its
   debugger and binary patch output are off. Intel Macs can use an existing `zword-mcp` executable
-  on their PATH.
+  on their PATH. Zword keeps its analysis, with copies of the binaries it read, in Pistachio's own
+  folder too, shared by all Code sessions; the trash button deletes that as well. Because its tools
+  save there, most of them ask first: choose **Always** for the ones you use.
 - **Get SolidCraft** opens SolidCraft's download page.
 
 ## A server's window
