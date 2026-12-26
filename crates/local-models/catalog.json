@@ -2141,7 +2141,7 @@
    "name": "Muse Glimmer 1.5 30B",
    "released": "18 Dec 2026",
    "license": "Apache 2.0",
-   "why": "Meta; text, image and video in, 1M context. Its 4-bit weights are trained (QAT), so Q4 loses about 2%: 16 GB file, for 24 GB cards and 32 GB Macs; IQ3 (13 GB) for 24 GB Macs. Always thinks (low is the least). DFlash2 drafter for 1.5-3x",
+   "why": "Meta; text, image and video in, 1M context. Its 4-bit weights are trained (QAT), so Q4 loses about 2%: 16 GB file, for 24 GB cards and 32 GB Macs; ISTA GSQ-RCO IQ3_XXS (12.63 GB; 99.7% of BF16 three-test mean, publisher) for 24 GB Macs. Always thinks (low is the least). DFlash2 drafter for 1.5-3x",
    "params": "30B dense",
    "total_params_b": 27.9,
    "active_params_b": 27.9,
@@ -2163,7 +2163,8 @@
     "https://huggingface.co/meta-models/Muse-Glimmer-1.5-30B",
     "https://unsloth.ai/docs/models/muse-glimmer",
     "https://artificialanalysis.ai/articles/meta-muse-glimmer-1-5",
-    "https://github.com/incoai/splash"
+    "https://github.com/incoai/splash",
+    "https://huggingface.co/ISTA-DASLab/Muse-Glimmer-1.5-30B-GSQ-RCO-GGUF"
    ],
    "builds": [
     {
@@ -2202,6 +2203,27 @@
       }
      ],
      "size": 13354025248,
+     "engines": [
+      "llama-cpp"
+     ],
+     "launch_args": [],
+     "note": null
+    },
+    {
+     "id": "gguf-gsq-iq3_xxs",
+     "format": "gguf",
+     "quant": "GSQ-RCO IQ3_XXS",
+     "repo": "ISTA-DASLab/Muse-Glimmer-1.5-30B-GSQ-RCO-GGUF",
+     "revision": "910b6e20c9764098ef08b708df2e2be98a3c8394",
+     "files": [
+      {
+       "name": "Muse-Glimmer-1.5-30B-GSQ-RCO-IQ3_XXS.gguf",
+       "size": 12627774976,
+       "sha256": "744d7b43e7b256047920671588dc3e6ad6fb23b99f5cc68e512cfc856c620762",
+       "url": "https://huggingface.co/ISTA-DASLab/Muse-Glimmer-1.5-30B-GSQ-RCO-GGUF/resolve/910b6e20c9764098ef08b708df2e2be98a3c8394/Muse-Glimmer-1.5-30B-GSQ-RCO-IQ3_XXS.gguf"
+      }
+     ],
+     "size": 12627774976,
      "engines": [
       "llama-cpp"
      ],
@@ -3507,7 +3529,8 @@
    "sources": [
     "https://huggingface.co/mistralai/NemoChonk-Nano-95B-A7B-Preview",
     "https://unsloth.ai/docs/models/mistral-5-nemochonk",
-    "https://artificialanalysis.ai/articles/mistral-5-flash-and-nano"
+    "https://artificialanalysis.ai/articles/mistral-5-flash-and-nano",
+    "https://huggingface.co/strata-engine/NemoChonk-Nano-95B-A7B-Preview-Strata"
    ],
    "builds": [
     {
