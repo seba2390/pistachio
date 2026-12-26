@@ -11,6 +11,9 @@ All notable changes to Pistachio are listed here. The format follows
 - Sculta and Zword downloads resolve the latest stable upstream release when requested, show the
   chosen version and download size, and verify its published checksum before installing. Existing
   installations and the optional pinned Node.js runtime are unchanged.
+- **A smaller Muse Glimmer 1.5 for 24 GB Macs.** The suggested local model there is now ISTA-DASLab's
+  GSQ-RCO IQ3_XXS build (12.6 GB instead of 13.4 GB), which its makers measured at 99.7% of the
+  full-precision model's average on three tests. Installed models stay as they are.
 
 ## [0.8.9] - 2026-12-26
 

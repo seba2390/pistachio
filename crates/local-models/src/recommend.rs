@@ -756,7 +756,7 @@ mod tests {
         assert_eq!(build(&mac(36, (26, 0))), "gguf-ud-q4_k_xl");
         // With its draft model where Splash runs (macOS 26.4) and both fit.
         assert_eq!(build(&mac(36, (26, 4))), "gguf-ud-q4_k_xl-splash");
-        assert_eq!(build(&mac(24, (26, 4))), "gguf-ud-iq3_m");
+        assert_eq!(build(&mac(24, (26, 4))), "gguf-gsq-iq3_xxs");
     }
 
     #[test]
