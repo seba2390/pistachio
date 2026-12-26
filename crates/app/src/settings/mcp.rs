@@ -5,7 +5,8 @@ use gpui_kit::component::notification::Notification;
 use gpui_kit::component::popover::Popover;
 use gpui_kit::component::setting::{SettingGroup, SettingItem, SettingPage};
 use gpui_kit::component::{
-    ActiveTheme as _, Icon, IconName, Sizable as _, WindowExt as _, h_flex, v_flex,
+    ActiveTheme as _, Disableable as _, Icon, IconName, Sizable as _, WindowExt as _, h_flex,
+    v_flex,
 };
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
@@ -287,7 +288,7 @@ fn get_button(server: &Server, mcp: &Entity<Mcp>, cx: &App) -> Option<AnyElement
         let button = offline_aware(
             Button::new("mcp-download")
                 .icon(AppIcon::Download)
-                .label(label.clone())
+                .label(label)
                 .accessibility_label(format!("{label}, {name}"))
                 .outline()
                 .xsmall()
@@ -317,7 +318,7 @@ fn get_button(server: &Server, mcp: &Entity<Mcp>, cx: &App) -> Option<AnyElement
         let button = offline_aware(
             Button::new("mcp-download-zword")
                 .icon(AppIcon::Download)
-                .label(label.clone())
+                .label(label)
                 .accessibility_label(format!("{label}, {name}"))
                 .outline()
                 .xsmall()

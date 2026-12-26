@@ -4,7 +4,9 @@ use gpui_kit::component::button::Button;
 use gpui_kit::component::input::{
     Editor, EditorState, Input, InputEvent, InputState, Textarea, TextareaState,
 };
-use gpui_kit::component::{ActiveTheme as _, Icon, IconName, WindowExt as _, h_flex, v_flex};
+use gpui_kit::component::{
+    ActiveTheme as _, Disableable as _, Icon, IconName, WindowExt as _, h_flex, v_flex,
+};
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
 use i18n::tr;
@@ -533,23 +535,9 @@ impl Render for ServerWindow {
         })
         .when(server.is_sculta(), |this| {
             this.children(super::sculta::progress(&self.mcp, cx))
-                .children(
-                    self.mcp
-                        .read(cx)
-                        .sculta_error()
-                        .cloned()
-                        .map(|error| error_line(error, cx)),
-                )
         })
         .when(server.is_zword(), |this| {
             this.children(super::zword::progress(&self.mcp, cx))
-                .children(
-                    self.mcp
-                        .read(cx)
-                        .zword_error()
-                        .cloned()
-                        .map(|error| error_line(error, cx)),
-                )
         })
         .child(self.actions(&server, &status, cx))
     }

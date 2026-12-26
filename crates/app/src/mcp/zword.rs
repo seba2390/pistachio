@@ -197,8 +197,8 @@ pub fn ask_to_download(window: &mut Window, cx: &mut App) {
                         details(&release.version, release.size),
                         move |cx| {
                             mcp(cx).update(cx, |state, cx| {
-                                state.download_zword(download, release.clone(), cx)
-                            })
+                                state.download_zword(download, release.clone(), cx);
+                            });
                         },
                         window,
                         cx,

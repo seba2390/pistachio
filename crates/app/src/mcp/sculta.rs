@@ -222,8 +222,8 @@ pub fn ask_to_download(window: &mut Window, cx: &mut App) {
                         details(download, &release.version, release.size, release.disk_size),
                         move |cx| {
                             mcp(cx).update(cx, |state, cx| {
-                                state.download_sculta(download, release.clone(), cx)
-                            })
+                                state.download_sculta(download, release.clone(), cx);
+                            });
                         },
                         window,
                         cx,
