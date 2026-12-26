@@ -278,15 +278,17 @@ fn get_button(server: &Server, mcp: &Entity<Mcp>, cx: &App) -> Option<AnyElement
         state
             .sculta_download()
             .filter(|_| state.sculta_progress().is_none())?;
+        let label = if state.sculta_checking() {
+            tr!("Checking…")
+        } else {
+            tr!("Download")
+        };
+        let name = "Sculta";
         let button = offline_aware(
             Button::new("mcp-download")
                 .icon(AppIcon::Download)
-                .label(if state.sculta_checking() {
-                    tr!("Checking…")
-                } else {
-                    tr!("Download")
-                })
-                .accessibility_label(format!("{}, Sculta", tr!("Download")))
+                .label(label.clone())
+                .accessibility_label(format!("{label}, {name}"))
                 .outline()
                 .xsmall()
                 .disabled(state.sculta_checking()),
@@ -306,15 +308,17 @@ fn get_button(server: &Server, mcp: &Entity<Mcp>, cx: &App) -> Option<AnyElement
         );
     }
     if server.is_zword() && state.zword_download().is_some() && state.zword_progress().is_none() {
+        let label = if state.zword_checking() {
+            tr!("Checking…")
+        } else {
+            tr!("Download")
+        };
+        let name = "Zword";
         let button = offline_aware(
             Button::new("mcp-download-zword")
                 .icon(AppIcon::Download)
-                .label(if state.zword_checking() {
-                    tr!("Checking…")
-                } else {
-                    tr!("Download")
-                })
-                .accessibility_label(format!("{}, Zword", tr!("Download")))
+                .label(label.clone())
+                .accessibility_label(format!("{label}, {name}"))
                 .outline()
                 .xsmall()
                 .disabled(state.zword_checking()),
