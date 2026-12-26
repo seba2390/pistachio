@@ -61,7 +61,7 @@ fn details(model: &Model) -> Details {
         ],
         size: model.size(),
         // The files are used as they are.
-        disk_size: model.size(),
+        disk_size: Some(model.size()),
         note: tr!(
             "It comes from Hugging Face ({} and {}) and goes into Pistachio's own folder. \
              Nothing is sent anywhere for a name, and you can remove it at any time. License: {}.",

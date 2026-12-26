@@ -6,7 +6,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::{Duration, Instant};
 
 use flate2::read::GzDecoder;
-use sha2::{Digest as _, Sha256};
+use sha2::{Digest as _, Sha256, Sha512};
 
 use crate::InstallError;
 
@@ -19,6 +19,7 @@ const MAX_DOWNLOAD: u64 = 64 * 1024 * 1024;
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ChecksumOf {
     Compressed,
+    CompressedSha512,
     Tar,
 }
 
@@ -149,6 +150,29 @@ pub fn download_tar(
     cancel: &AtomicBool,
     progress: &mut dyn FnMut(u64),
 ) -> Result<Vec<u8>, InstallError> {
+    download_tar_inner(url, sha256, of, None, cancel, progress)
+}
+
+/// Download the exact archive shown in a confirmation dialog, with its published digest.
+pub fn download_tar_exact(
+    url: &str,
+    digest: &str,
+    of: ChecksumOf,
+    size: u64,
+    cancel: &AtomicBool,
+    progress: &mut dyn FnMut(u64),
+) -> Result<Vec<u8>, InstallError> {
+    download_tar_inner(url, digest, of, Some(size), cancel, progress)
+}
+
+fn download_tar_inner(
+    url: &str,
+    sha256: &str,
+    of: ChecksumOf,
+    size: Option<u64>,
+    cancel: &AtomicBool,
+    progress: &mut dyn FnMut(u64),
+) -> Result<Vec<u8>, InstallError> {
     let failed = |error: &dyn std::fmt::Display| {
         InstallError::Failed(format!("Downloading {url} failed: {error}"))
     };
@@ -159,7 +183,7 @@ pub fn download_tar(
     let mut reader = response
         .body_mut()
         .with_config()
-        .limit(MAX_DOWNLOAD)
+        .limit(size.map_or(MAX_DOWNLOAD, |n| n.saturating_add(1).min(MAX_DOWNLOAD)))
         .reader();
     let mut archive = Vec::new();
     let mut buffer = vec![0u8; 128 * 1024];
@@ -183,16 +207,22 @@ pub fn download_tar(
     }
     progress(archive.len() as u64);
 
-    let matches = |bytes: &[u8]| hex(&Sha256::digest(bytes)) == sha256;
-    if of == ChecksumOf::Compressed && !matches(&archive) {
+    if size.is_some_and(|size| archive.len() as u64 != size) {
+        return Err(mismatch(url));
+    }
+    let matches = |bytes: &[u8]| match of {
+        ChecksumOf::CompressedSha512 => hex(&Sha512::digest(bytes)) == sha256,
+        _ => hex(&Sha256::digest(bytes)) == sha256,
+    };
+    if of != ChecksumOf::Tar && !matches(&archive) {
         return Err(mismatch(url));
     }
     let mut tar = Vec::new();
     GzDecoder::new(archive.as_slice())
-        .take(MAX_UNPACKED)
+        .take(MAX_UNPACKED + 1)
         .read_to_end(&mut tar)
         .map_err(|_| mismatch(url))?;
-    if of == ChecksumOf::Tar && !matches(&tar) {
+    if tar.len() as u64 > MAX_UNPACKED || (of == ChecksumOf::Tar && !matches(&tar)) {
         return Err(mismatch(url));
     }
     Ok(tar)
@@ -315,6 +345,28 @@ mod tests {
             let error = download(archive.clone(), &sha256(b"other"), of).unwrap_err();
             assert!(error.to_string().contains("checksum"), "{error}");
         }
+    }
+
+    #[test]
+    fn exact_archives_check_length_and_sha512() {
+        let tar = tar(&[("top/a.txt", "a")]);
+        let archive = gzip(&tar);
+        let digest = hex(&Sha512::digest(&archive));
+        let size = archive.len() as u64;
+        let get = |size, digest: &str| {
+            download_tar_exact(
+                &serve(archive.clone()),
+                digest,
+                ChecksumOf::CompressedSha512,
+                size,
+                &AtomicBool::new(false),
+                &mut |_| {},
+            )
+        };
+        assert_eq!(get(size, &digest).unwrap(), tar);
+        assert!(get(size + 1, &digest).is_err());
+        assert!(get(size - 1, &digest).is_err());
+        assert!(get(size, &"0".repeat(128)).is_err());
     }
 
     #[test]

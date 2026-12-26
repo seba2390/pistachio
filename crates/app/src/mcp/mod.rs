@@ -121,8 +121,10 @@ pub struct Mcp {
     /// Sculta being downloaded, and why that failed.
     sculta: Option<sculta::Running>,
     sculta_error: Option<SharedString>,
+    sculta_checking: bool,
     zword: Option<zword::Running>,
     zword_error: Option<SharedString>,
+    zword_checking: bool,
 }
 
 struct Login {
@@ -183,8 +185,10 @@ impl Mcp {
             login_errors: HashMap::new(),
             sculta: None,
             sculta_error: None,
+            sculta_checking: false,
             zword: None,
             zword_error: None,
+            zword_checking: false,
         };
         this.read(cx);
         this

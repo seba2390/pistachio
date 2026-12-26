@@ -774,7 +774,7 @@ fn details(label: &str, address: &str, choice: &Choice, parts: Vec<DownloadPart>
         intro,
         parts,
         size,
-        disk_size: size,
+        disk_size: Some(size),
         note: tr!(
             "Into ~/{} on {label}. License: {} for the model, {} for {}.",
             device::ROOT,

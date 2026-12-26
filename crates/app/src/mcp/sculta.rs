@@ -7,7 +7,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 
 use gpui_kit::*;
 use mcp_servers::catalog::Computer;
-use mcp_servers::sculta::{self, Download, InstallError, Progress};
+use mcp_servers::sculta::{self, Download, InstallError, Progress, Release};
 use widgets::AppIcon;
 
 use super::{Changed, Mcp, mcp};
@@ -47,10 +47,14 @@ impl Mcp {
         self.sculta_error.as_ref()
     }
 
-    pub fn download_sculta(&mut self, cx: &mut Context<Self>) {
-        let Some(download) = self.sculta_download().filter(|_| self.sculta.is_none()) else {
+    pub fn sculta_checking(&self) -> bool {
+        self.sculta_checking
+    }
+
+    fn download_sculta(&mut self, download: Download, release: Release, cx: &mut Context<Self>) {
+        if self.sculta.is_some() || self.has_downloaded_sculta() {
             return;
-        };
+        }
         self.sculta_error = None;
         let cancel = Arc::new(AtomicBool::new(false));
         let (steps, received) = async_channel::unbounded();
@@ -58,7 +62,7 @@ impl Mcp {
         let started = std::thread::Builder::new()
             .name("sculta-download".into())
             .spawn(move || {
-                let done = sculta::install(&root, download, &stop, &|progress| {
+                let done = sculta::install(&root, download, &release, &stop, &|progress| {
                     let _ = steps.send_blocking(Step::Progress(progress));
                 });
                 let _ = steps.send_blocking(Step::Done(done));
@@ -145,13 +149,15 @@ pub(super) fn computer(
     Computer::new(path, home, sculta_dir(dir), super::zword::zword_dir(dir))
 }
 
-fn details(download: Download) -> Details {
+fn details(download: Download, version: &str, size: u64, disk_size: u64) -> Details {
     let mut parts = vec![Part {
         icon: AppIcon::Cone.into(),
-        name: format!("Sculta {}", sculta::VERSION),
+        name: format!("Sculta {version}"),
         note: tr!("The 3D modeling program and its MCP server").into(),
-        size: sculta::SIZE,
-        link: Some("https://github.com/wrong-nebula/sculta".into()),
+        size,
+        link: Some(format!(
+            "https://www.npmjs.com/package/sculta-3d/v/{version}"
+        )),
     }];
     if let Some(node) = download.node {
         parts.push(Part {
@@ -165,8 +171,8 @@ fn details(download: Download) -> Details {
     Details {
         intro: tr!("Lets the model make 3D models in Code sessions.").into(),
         parts,
-        size: download.size(),
-        disk_size: download.disk_size(),
+        size: size + download.node.map_or(0, |node| node.size),
+        disk_size: Some(disk_size + download.node.map_or(0, |node| node.disk_size)),
         note: tr!(
             "It goes into Pistachio's own folder, and you can remove it at any time. \
                License: GPL-3.0"
@@ -178,16 +184,55 @@ fn details(download: Download) -> Details {
 
 /// Asks whether to download Sculta, showing what that is.
 pub fn ask_to_download(window: &mut Window, cx: &mut App) {
-    let Some(download) = mcp(cx).read(cx).sculta_download() else {
+    let entity = mcp(cx);
+    let Some(download) = entity.read(cx).sculta_download().filter(|_| {
+        let state = entity.read(cx);
+        !state.sculta_checking && state.sculta.is_none() && !state.has_downloaded_sculta()
+    }) else {
         return;
     };
-    download::ask_to_download(
-        "Sculta",
-        details(download),
-        |cx| mcp(cx).update(cx, Mcp::download_sculta),
-        window,
-        cx,
-    );
+    entity.update(cx, |state, cx| {
+        state.sculta_checking = true;
+        state.sculta_error = None;
+        cx.notify();
+    });
+    let handle = window.window_handle();
+    cx.spawn(async move |cx| {
+        let result = cx
+            .background_executor()
+            .spawn(async move { sculta::resolve() })
+            .await;
+        cx.update(|cx| {
+            let release = entity.update(cx, |state, cx| {
+                state.sculta_checking = false;
+                let release = match result {
+                    Ok(release) => Some(release),
+                    Err(error) => {
+                        state.sculta_error = Some(error.to_string().into());
+                        None
+                    }
+                };
+                cx.notify();
+                release.filter(|_| state.sculta.is_none() && !state.has_downloaded_sculta())
+            });
+            if let Some(release) = release {
+                let _ = handle.update(cx, |_, window, cx| {
+                    download::ask_to_download(
+                        "Sculta",
+                        details(download, &release.version, release.size, release.disk_size),
+                        move |cx| {
+                            mcp(cx).update(cx, |state, cx| {
+                                state.download_sculta(download, release.clone(), cx)
+                            })
+                        },
+                        window,
+                        cx,
+                    );
+                });
+            }
+        });
+    })
+    .detach();
 }
 
 /// How far the download is, while there is one.
@@ -211,7 +256,7 @@ mod tests {
     #[test]
     fn the_details_are_all_that_is_downloaded() {
         for has_node in [true, false] {
-            let details = details(Download::new(has_node).unwrap());
+            let details = details(Download::new(has_node).unwrap(), "9.2.3", 1000, 3000);
             details.assert_adds_up();
             assert_eq!(details.parts.len(), if has_node { 1 } else { 2 });
         }

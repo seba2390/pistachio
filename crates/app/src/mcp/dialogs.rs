@@ -14,7 +14,7 @@ use widgets::dialog::open_form_dialog;
 use widgets::{AppIcon, FadingText, QuietButton as _, buttons, hover_switch, light};
 
 use super::{Mcp, Status, icon, mcp};
-use crate::ui::download::{download_label, offline_aware};
+use crate::ui::download::offline_aware;
 
 /// Opens the window of server `id`.
 pub fn open_server(id: &str, window: &mut Window, cx: &mut App) {
@@ -336,23 +336,33 @@ impl ServerWindow {
             let mcp = self.mcp.read(cx);
             if server.is_sculta()
                 && mcp.sculta_progress().is_none()
-                && let Some(download) = mcp.sculta_download()
+                && mcp.sculta_download().is_some()
             {
-                let label = download_label(download.size());
+                let label = if mcp.sculta_checking() {
+                    tr!("Checking…")
+                } else {
+                    tr!("Download")
+                };
                 row = row.child(
                     offline_aware(action("mcp-download", AppIcon::Download, label, cx), cx)
+                        .disabled(mcp.sculta_checking())
                         .on_click(|_, window, cx| super::sculta::ask_to_download(window, cx)),
                 );
             } else if server.is_zword()
                 && mcp.zword_progress().is_none()
-                && let Some(download) = mcp.zword_download()
+                && mcp.zword_download().is_some()
             {
-                let label = download_label(download.size);
+                let label = if mcp.zword_checking() {
+                    tr!("Checking…")
+                } else {
+                    tr!("Download")
+                };
                 row = row.child(
                     offline_aware(
                         action("mcp-download-zword", AppIcon::Download, label, cx),
                         cx,
                     )
+                    .disabled(mcp.zword_checking())
                     .on_click(|_, window, cx| super::zword::ask_to_download(window, cx)),
                 );
             } else if let Some(page) = server.get() {
@@ -523,9 +533,23 @@ impl Render for ServerWindow {
         })
         .when(server.is_sculta(), |this| {
             this.children(super::sculta::progress(&self.mcp, cx))
+                .children(
+                    self.mcp
+                        .read(cx)
+                        .sculta_error()
+                        .cloned()
+                        .map(|error| error_line(error, cx)),
+                )
         })
         .when(server.is_zword(), |this| {
             this.children(super::zword::progress(&self.mcp, cx))
+                .children(
+                    self.mcp
+                        .read(cx)
+                        .zword_error()
+                        .cloned()
+                        .map(|error| error_line(error, cx)),
+                )
         })
         .child(self.actions(&server, &status, cx))
     }

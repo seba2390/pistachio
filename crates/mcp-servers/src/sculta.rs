@@ -1,21 +1,102 @@
 //! Downloading Sculta, and Node.js where it is missing, into Pistachio's own folder.
 //!
 //! Sculta is one npm package without dependencies, so it is unpacked as it is: npm isn't needed
-//! and nothing of it runs while it is installed. All files are pinned and checked against a
-//! SHA-256.
+//! and nothing of it runs while it is installed. The package is resolved from npm's stable latest tag and checked against its SHA-512.
+//! The optional Node.js runtime remains pinned.
 
 use std::path::{Path, PathBuf};
 use std::sync::atomic::AtomicBool;
 
+use crate::latest;
+use base64::Engine as _;
 pub use python_env::InstallError;
-use python_env::fetch::{ChecksumOf, Pinned, download_file, download_tar, unpack};
+use python_env::fetch::{
+    ChecksumOf, Pinned, download_file, download_tar, download_tar_exact, unpack,
+};
 use python_env::io;
 
-pub const VERSION: &str = "0.5.1";
-pub const SIZE: u64 = 1_358_593;
-pub const DISK_SIZE: u64 = 3_363_306;
-const URL: &str = "https://registry.npmjs.org/sculta-3d/-/sculta-3d-0.5.1.tgz";
-const SHA256: &str = "07fe23af72bcc8f5af3820520cb3b142917b3b7a678d0deaf8663b57b9b193f1";
+const REGISTRY: &str = "https://registry.npmjs.org/sculta-3d";
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Release {
+    pub version: String,
+    pub size: u64,
+    pub disk_size: u64,
+    url: String,
+    sha512: String,
+}
+
+fn package(value: &serde_json::Value) -> Result<Release, InstallError> {
+    let invalid = || latest::failed("npm did not report a supported, verifiable Sculta release");
+    let version = value["version"]
+        .as_str()
+        .filter(|v| latest::stable_version(v))
+        .ok_or_else(invalid)?;
+    let url = format!("{REGISTRY}/-/sculta-3d-{version}.tgz");
+    if value["name"] != "sculta-3d"
+        || value["dist"]["tarball"] != url
+        || value["license"] != "GPL-3.0"
+            && value["license"] != "GPL-3.0-only"
+            && value["license"] != "GPL-3.0-or-later"
+        || ["dependencies", "optionalDependencies", "peerDependencies"]
+            .iter()
+            .any(|key| {
+                let item = &value[*key];
+                !item.is_null() && !item.as_object().is_some_and(|obj| obj.is_empty())
+            })
+    {
+        return Err(invalid());
+    }
+    let integrity = value["dist"]["integrity"]
+        .as_str()
+        .and_then(|s| s.strip_prefix("sha512-"))
+        .ok_or_else(invalid)?;
+    let digest = base64::engine::general_purpose::STANDARD
+        .decode(integrity)
+        .map_err(|_| invalid())?;
+    if digest.len() != 64 {
+        return Err(invalid());
+    }
+    let disk_size =
+        latest::size(&value["dist"]["unpackedSize"], latest::MAX_UNPACKED).ok_or_else(invalid)?;
+    Ok(Release {
+        version: version.into(),
+        size: 0,
+        disk_size,
+        url,
+        sha512: python_env::fetch::hex(&digest),
+    })
+}
+
+/// Only fetch metadata and one byte to discover the exact compressed size.
+pub fn resolve() -> Result<Release, InstallError> {
+    let mut release = package(&latest::json(&format!("{REGISTRY}/latest"))?)?;
+    let response = latest::agent()
+        .get(&release.url)
+        .header("Range", "bytes=0-0")
+        .call()
+        .map_err(|e| latest::failed(format!("Sculta package size: {e}")))?;
+    let invalid = || latest::failed("npm did not report the Sculta package size");
+    let size = if response.status().as_u16() == 206 {
+        response
+            .headers()
+            .get("content-range")
+            .and_then(|v| v.to_str().ok())
+            .and_then(|v| v.strip_prefix("bytes 0-0/"))
+    } else if response.status().as_u16() == 200 {
+        response
+            .headers()
+            .get("content-length")
+            .and_then(|v| v.to_str().ok())
+    } else {
+        None
+    };
+    release.size = size
+        .and_then(|v| v.parse::<u64>().ok())
+        .filter(|n| *n > 0 && *n <= latest::MAX_ARCHIVE)
+        .ok_or_else(invalid)?;
+    Ok(release)
+}
 
 /// Node.js for one kind of computer.
 #[derive(Debug, PartialEq, Eq)]
@@ -105,12 +186,12 @@ impl Download {
         node().map(|node| Self { node: Some(node) })
     }
 
-    pub fn size(self) -> u64 {
-        SIZE + self.node.map_or(0, |node| node.size)
+    pub fn size(self, release: &Release) -> u64 {
+        release.size + self.node.map_or(0, |node| node.size)
     }
 
-    pub fn disk_size(self) -> u64 {
-        DISK_SIZE + self.node.map_or(0, |node| node.disk_size)
+    pub fn disk_size(self, release: &Release) -> u64 {
+        release.disk_size + self.node.map_or(0, |node| node.disk_size)
     }
 }
 
@@ -144,12 +225,13 @@ pub fn remove(root: &Path) -> std::io::Result<()> {
 pub fn install(
     root: &Path,
     download: Download,
+    release: &Release,
     cancel: &AtomicBool,
     progress: &dyn Fn(Progress),
 ) -> Result<(), InstallError> {
     let partial = root.join("partial");
     python_env::remove(&partial).map_err(io("Deleting", &partial))?;
-    let done = install_from(root, &partial, download, cancel, progress);
+    let done = install_from(root, &partial, download, release, cancel, progress);
     // Nothing is there anymore unless it failed or was cancelled.
     let _ = python_env::remove(&partial);
     done
@@ -159,10 +241,11 @@ fn install_from(
     root: &Path,
     partial: &Path,
     download: Download,
+    release: &Release,
     cancel: &AtomicBool,
     progress: &dyn Fn(Progress),
 ) -> Result<(), InstallError> {
-    let total = download.size();
+    let total = download.size(release);
     let mut before = 0;
     if let Some(node) = download.node {
         let url = format!("https://nodejs.org/dist/v{NODE_VERSION}/{}", node.file);
@@ -190,14 +273,27 @@ fn install_from(
         put(partial, &root.join("node"))?;
         before = node.size;
     }
-    let tar = download_tar(URL, SHA256, ChecksumOf::Compressed, cancel, &mut |done| {
-        progress(Progress {
-            what: "Sculta",
-            done: before + done,
-            total,
-        });
-    })?;
+    let tar = download_tar_exact(
+        &release.url,
+        &release.sha512,
+        ChecksumOf::CompressedSha512,
+        release.size,
+        cancel,
+        &mut |done| {
+            progress(Progress {
+                what: "Sculta",
+                done: before + done,
+                total,
+            });
+        },
+    )?;
     unpack(&tar, partial, |_| true).map_err(io("Unpacking Sculta into", partial))?;
+    if !partial.join("bin/sculta-mcp.mjs").is_file() {
+        return Err(latest::failed("The Sculta package has no MCP script"));
+    }
+    if cancel.load(std::sync::atomic::Ordering::Relaxed) {
+        return Err(InstallError::Cancelled);
+    }
     put(partial, &root.join("app"))
 }
 
@@ -211,13 +307,54 @@ fn put(from: &Path, to: &Path) -> Result<(), InstallError> {
 mod tests {
     use super::*;
 
+    pub fn fixture() -> Release {
+        let value = serde_json::json!({
+            "name": "sculta-3d", "version": "9.2.3", "license": "GPL-3.0",
+            "dist": { "tarball": format!("{REGISTRY}/-/sculta-3d-9.2.3.tgz"),
+                "integrity": format!("sha512-{}", base64::engine::general_purpose::STANDARD.encode([1u8; 64])),
+                "unpackedSize": 3000 }
+        });
+        let mut release = package(&value).unwrap();
+        release.size = 1000;
+        release
+    }
+
+    #[test]
+    fn rejects_untrusted_package_metadata() {
+        let valid = serde_json::json!({
+            "name":"sculta-3d", "version":"9.2.3", "license":"GPL-3.0",
+            "dist":{"tarball":format!("{REGISTRY}/-/sculta-3d-9.2.3.tgz"),
+            "integrity":format!("sha512-{}", base64::engine::general_purpose::STANDARD.encode([1u8; 64])),
+            "unpackedSize":3000}
+        });
+        assert_eq!(package(&valid).unwrap().version, "9.2.3");
+        for (path, bad) in [
+            ("/version", serde_json::json!("../evil")),
+            (
+                "/dist/tarball",
+                serde_json::json!("https://example.com/evil"),
+            ),
+            ("/dist/integrity", serde_json::json!("sha512-invalid")),
+            ("/dist/unpackedSize", serde_json::json!(u64::MAX)),
+            ("/license", serde_json::json!("UNLICENSED")),
+        ] {
+            let mut changed = valid.clone();
+            *changed.pointer_mut(path).unwrap() = bad;
+            assert!(package(&changed).is_err());
+        }
+    }
+
     #[test]
     fn node_is_downloaded_only_where_it_is_missing() {
+        let release = fixture();
         let with = Download::new(true).unwrap();
-        assert_eq!((with.size(), with.disk_size()), (SIZE, DISK_SIZE));
+        assert_eq!(
+            (with.size(&release), with.disk_size(&release)),
+            (release.size, release.disk_size)
+        );
         let without = Download::new(false).expect("tests run where Sculta does");
-        assert_eq!(without.size(), SIZE + node().unwrap().size);
-        assert!(without.disk_size() > without.size());
+        assert_eq!(without.size(&release), release.size + node().unwrap().size);
+        assert!(without.disk_size(&release) > without.size(&release));
     }
 
     #[test]
@@ -239,12 +376,19 @@ mod tests {
         assert!(script(&root).is_none());
         let last = std::cell::Cell::new(0);
         let download = Download::new(false).unwrap();
-        install(&root, download, &AtomicBool::new(false), &|progress| {
-            assert!(progress.done >= last.get() && progress.total == download.size());
-            last.set(progress.done);
-        })
+        let release = resolve().unwrap();
+        install(
+            &root,
+            download,
+            &release,
+            &AtomicBool::new(false),
+            &|progress| {
+                assert!(progress.done >= last.get() && progress.total == download.size(&release));
+                last.set(progress.done);
+            },
+        )
         .unwrap();
-        assert_eq!(last.get(), download.size());
+        assert_eq!(last.get(), download.size(&release));
         let (node, script) = (own_node(&root).unwrap(), script(&root).unwrap());
         let mut server = std::process::Command::new(node)
             .arg(script)

@@ -6564,11 +6564,13 @@ dependencies = [
 name = "mcp-servers"
 version = "0.8.9"
 dependencies = [
+ "base64 0.22.1",
  "i18n",
  "pretty_assertions",
  "python-env",
  "serde_json",
  "tempfile",
+ "ureq 3.5.2",
  "zip",
 ]
 

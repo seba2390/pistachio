@@ -16,7 +16,7 @@ use widgets::theme::palette;
 use widgets::{AppIcon, FadingText, QuietButton as _, buttons, light};
 
 use crate::mcp::{Mcp, Status, dialogs, icon, mcp};
-use crate::ui::download::download_button;
+use crate::ui::download::offline_aware;
 
 pub(super) fn page() -> SettingPage {
     SettingPage::new(tr!("MCP servers"))
@@ -275,16 +275,28 @@ fn get_button(server: &Server, mcp: &Entity<Mcp>, cx: &App) -> Option<AnyElement
     let state = mcp.read(cx);
     if server.is_sculta() {
         // While it is downloaded, a bar below says how far it is.
-        let download = state
+        state
             .sculta_download()
             .filter(|_| state.sculta_progress().is_none())?;
-        let button = download_button("mcp-download", "Sculta", download.size(), cx).on_click(
-            |_, window, cx| {
-                // Not the card it is on.
-                cx.stop_propagation();
-                crate::mcp::sculta::ask_to_download(window, cx);
-            },
-        );
+        let button = offline_aware(
+            Button::new("mcp-download")
+                .icon(AppIcon::Download)
+                .label(if state.sculta_checking() {
+                    tr!("Checking…")
+                } else {
+                    tr!("Download")
+                })
+                .accessibility_label(format!("{}, Sculta", tr!("Download")))
+                .outline()
+                .xsmall()
+                .disabled(state.sculta_checking()),
+            cx,
+        )
+        .on_click(|_, window, cx| {
+            // Not the card it is on.
+            cx.stop_propagation();
+            crate::mcp::sculta::ask_to_download(window, cx);
+        });
         return Some(
             div()
                 .flex_none()
@@ -293,17 +305,25 @@ fn get_button(server: &Server, mcp: &Entity<Mcp>, cx: &App) -> Option<AnyElement
                 .into_any_element(),
         );
     }
-    if server.is_zword()
-        && let Some(download) = state
-            .zword_download()
-            .filter(|_| state.zword_progress().is_none())
-    {
-        let button = download_button("mcp-download-zword", "Zword", download.size, cx).on_click(
-            |_, window, cx| {
-                cx.stop_propagation();
-                crate::mcp::zword::ask_to_download(window, cx);
-            },
-        );
+    if server.is_zword() && state.zword_download().is_some() && state.zword_progress().is_none() {
+        let button = offline_aware(
+            Button::new("mcp-download-zword")
+                .icon(AppIcon::Download)
+                .label(if state.zword_checking() {
+                    tr!("Checking…")
+                } else {
+                    tr!("Download")
+                })
+                .accessibility_label(format!("{}, Zword", tr!("Download")))
+                .outline()
+                .xsmall()
+                .disabled(state.zword_checking()),
+            cx,
+        )
+        .on_click(|_, window, cx| {
+            cx.stop_propagation();
+            crate::mcp::zword::ask_to_download(window, cx);
+        });
         return Some(
             div()
                 .flex_none()

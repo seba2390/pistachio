@@ -12,6 +12,8 @@ repository.workspace = true
 i18n.workspace = true
 python-env.workspace = true
 serde_json.workspace = true
+base64 = "0.22.1"
+ureq = { version = "=3.5.2", default-features = false, features = ["rustls"] }
 zip = { version = "9.8.1", default-features = false, features = ["deflate"] }
 
 [dev-dependencies]

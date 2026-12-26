@@ -16,24 +16,32 @@ Five are there from the start, all off. Nothing connects or starts until you tur
 |---|---|---|
 | [Hugging Face](https://huggingface.co/mcp) | Finds models, datasets, papers and Spaces | Nothing; sign in for your own account's |
 | [Context7](https://context7.com) | Up-to-date documentation of programming libraries | Nothing; sign in for higher limits |
-| [Sculta](https://github.com/wrong-nebula/sculta) | Makes 3D models | A 1 MB download |
-| [Zword](https://github.com/sai2fast/zword) | Analyzes and decompiles binaries | A 38–43 MB download on Apple Silicon, Linux and Windows |
+| [Sculta](https://github.com/wrong-nebula/sculta) | Makes 3D models | A download from npm |
+| [Zword](https://github.com/sai2fast/zword) | Analyzes and decompiles binaries | A release download on Apple Silicon, Linux and Windows |
 | [SolidCraft](https://solidcraft.io) | Parametric CAD | The SolidCraft app |
 
 The **i** on a server's corner says what it is and links to its page.
 
 A program that isn't installed is greyed out, with a button to get it:
 
-- **Download** asks first and shows the size and the license, then puts Sculta into Pistachio's own
-  folder. If the computer has no Node.js, which Sculta runs on, that is downloaded with it
+- **Download** looks up Sculta's latest stable npm release, then asks first and shows the exact
+  version, download size and license. It checks the package against npm's SHA-512 before putting
+  it into Pistachio's own folder. If the computer has no Node.js, which Sculta runs on, that is downloaded with it
   (about 50 to 90 MB). The trash button deletes it again.
-- **Download** also gets the pinned Zword engine, checked against its checksum, into Pistachio's
+- **Download** also looks up Zword's latest stable GitHub release for your platform, shows the
+  version and download size, and checks its SHA-256 before putting it into Pistachio's
   own folder. It works in Code sessions and opens files only within the session's folder; its
   debugger and binary patch output are off. Intel Macs can use an existing `zword-mcp` executable
   on their PATH. Zword keeps its analysis, with copies of the binaries it read, in Pistachio's own
   folder too, shared by all Code sessions; the trash button deletes that as well. Because its tools
   save there, most of them ask first: choose **Always** for the ones you use.
 - **Get SolidCraft** opens SolidCraft's download page.
+
+Sculta and Zword check for the latest stable version each time you choose Download. If the
+release metadata, checksum or compatible package is missing, the download fails with an error;
+it does not silently install an older version. Existing installations are not changed automatically.
+Remove and download again to update (removing Zword also deletes its stored analysis). The
+optional Node.js runtime remains pinned.
 
 ## A server's window
 
