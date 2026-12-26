@@ -2267,7 +2267,7 @@ checksum = "7eed2c4702fa172d1ce21078faa7c5203e69f5394d48cc436d25928394a867a2"
 
 [[package]]
 name = "deepsearch"
-version = "0.8.8"
+version = "0.8.9"
 dependencies = [
  "documents",
  "html5ever 0.40.1",
@@ -2498,7 +2498,7 @@ dependencies = [
 
 [[package]]
 name = "documents"
-version = "0.8.8"
+version = "0.8.9"
 dependencies = [
  "calamine",
  "chardetng",
@@ -2969,7 +2969,7 @@ dependencies = [
 
 [[package]]
 name = "fileshare"
-version = "0.8.8"
+version = "0.8.9"
 dependencies = [
  "anyhow",
  "cap-std",
@@ -3666,7 +3666,7 @@ dependencies = [
 
 [[package]]
 name = "google"
-version = "0.8.8"
+version = "0.8.9"
 dependencies = [
  "anyhow",
  "base64 0.23.1",
@@ -5127,7 +5127,7 @@ dependencies = [
 
 [[package]]
 name = "i18n"
-version = "0.8.8"
+version = "0.8.9"
 dependencies = [
  "i18n-macros",
  "pretty_assertions",
@@ -5139,7 +5139,7 @@ dependencies = [
 
 [[package]]
 name = "i18n-macros"
-version = "0.8.8"
+version = "0.8.9"
 dependencies = [
  "proc-macro2",
  "quote",
@@ -5395,7 +5395,7 @@ dependencies = [
 
 [[package]]
 name = "image-gen"
-version = "0.8.8"
+version = "0.8.9"
 dependencies = [
  "fastrand",
  "i18n",
@@ -6237,7 +6237,7 @@ checksum = "4744e383959f0db86ede514b809b1c53251889093803c05267acc7d4e7030d70"
 
 [[package]]
 name = "local-models"
-version = "0.8.8"
+version = "0.8.9"
 dependencies = [
  "flate2",
  "i18n",
@@ -6562,7 +6562,7 @@ dependencies = [
 
 [[package]]
 name = "mcp-servers"
-version = "0.8.8"
+version = "0.8.9"
 dependencies = [
  "i18n",
  "pretty_assertions",
@@ -8408,7 +8408,7 @@ dependencies = [
 
 [[package]]
 name = "pi-config"
-version = "0.8.8"
+version = "0.8.9"
 dependencies = [
  "i18n",
  "pretty_assertions",
@@ -8418,7 +8418,7 @@ dependencies = [
 
 [[package]]
 name = "pi-install"
-version = "0.8.8"
+version = "0.8.9"
 dependencies = [
  "dirs 7.0.0",
  "i18n",
@@ -8432,7 +8432,7 @@ dependencies = [
 
 [[package]]
 name = "pi-rpc"
-version = "0.8.8"
+version = "0.8.9"
 dependencies = [
  "async-channel",
  "futures",
@@ -8446,7 +8446,7 @@ dependencies = [
 
 [[package]]
 name = "pi-sessions"
-version = "0.8.8"
+version = "0.8.9"
 dependencies = [
  "dirs 7.0.0",
  "fastrand",
@@ -8512,7 +8512,7 @@ dependencies = [
 
 [[package]]
 name = "pistachio"
-version = "0.8.8"
+version = "0.8.9"
 dependencies = [
  "anyhow",
  "async-channel",
@@ -8595,7 +8595,7 @@ checksum = "f6b464fbc74e149a392436b17d523f769e057cb6877f6a5c4618bc6f11800548"
 
 [[package]]
 name = "platform"
-version = "0.8.8"
+version = "0.8.9"
 dependencies = [
  "libc",
  "windows 0.62.2",
@@ -8923,7 +8923,7 @@ dependencies = [
 
 [[package]]
 name = "projects"
-version = "0.8.8"
+version = "0.8.9"
 dependencies = [
  "anyhow",
  "fastrand",
@@ -9068,7 +9068,7 @@ dependencies = [
 
 [[package]]
 name = "python-env"
-version = "0.8.8"
+version = "0.8.9"
 dependencies = [
  "flate2",
  "platform",
@@ -9081,7 +9081,7 @@ dependencies = [
 
 [[package]]
 name = "python-tool"
-version = "0.8.8"
+version = "0.8.9"
 dependencies = [
  "monty",
  "monty-types",
@@ -9589,7 +9589,7 @@ checksum = "d902046e6a28a1e4c3cab97258a0ce11e994903f01c2d97a9447a0b3df85f4f6"
 
 [[package]]
 name = "relay"
-version = "0.8.8"
+version = "0.8.9"
 dependencies = [
  "getrandom 0.4.3",
  "log",
@@ -9603,7 +9603,7 @@ dependencies = [
 
 [[package]]
 name = "remote"
-version = "0.8.8"
+version = "0.8.9"
 dependencies = [
  "async-channel",
  "dirs 7.0.0",
@@ -10184,7 +10184,7 @@ dependencies = [
 
 [[package]]
 name = "sandbox"
-version = "0.8.8"
+version = "0.8.9"
 dependencies = [
  "i18n",
  "landlock",
@@ -10274,7 +10274,7 @@ checksum = "1c107b6f4780854c8b126e228ea8869f4d7b71260f962fefb57b996b8959ba6b"
 
 [[package]]
 name = "searxng"
-version = "0.8.8"
+version = "0.8.9"
 dependencies = [
  "i18n",
  "platform",
@@ -10487,7 +10487,7 @@ dependencies = [
 
 [[package]]
 name = "settings-search"
-version = "0.8.8"
+version = "0.8.9"
 dependencies = [
  "pretty_assertions",
 ]
@@ -10564,7 +10564,7 @@ dependencies = [
 
 [[package]]
 name = "shell-env"
-version = "0.8.8"
+version = "0.8.9"
 dependencies = [
  "async-channel",
  "futures",
@@ -11267,7 +11267,7 @@ dependencies = [
 
 [[package]]
 name = "term"
-version = "0.8.8"
+version = "0.8.9"
 dependencies = [
  "alacritty_terminal",
  "async-channel",
@@ -11451,7 +11451,7 @@ checksum = "fd3ca314f692efd6c868f8408f53fe444634a845f96c028b97d35f6a1f79f0ee"
 
 [[package]]
 name = "titles"
-version = "0.8.8"
+version = "0.8.9"
 dependencies = [
  "anyhow",
  "candle-core",
@@ -11795,7 +11795,7 @@ dependencies = [
 
 [[package]]
 name = "transcript"
-version = "0.8.8"
+version = "0.8.9"
 dependencies = [
  "i18n",
  "insta",
@@ -12251,7 +12251,7 @@ checksum = "8ecb6da28b8a351d773b68d5825ac39017e680750f980f3a1a85cd8dd28a47c1"
 
 [[package]]
 name = "updates"
-version = "0.8.8"
+version = "0.8.9"
 dependencies = [
  "deepsearch",
  "i18n",
@@ -13030,7 +13030,7 @@ checksum = "72069c3113ab32ab29e5584db3c6ec55d416895e60715417b5b883a357c3e471"
 
 [[package]]
 name = "widgets"
-version = "0.8.8"
+version = "0.8.9"
 dependencies = [
  "gpui-kit",
  "gpui-pre-sum-tree",
@@ -13915,7 +13915,7 @@ dependencies = [
 
 [[package]]
 name = "workspace"
-version = "0.8.8"
+version = "0.8.9"
 dependencies = [
  "ignore",
  "log",
