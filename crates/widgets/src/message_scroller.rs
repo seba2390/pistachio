@@ -7,8 +7,8 @@
 //! only the rows it has laid out (over a few frames, see [`super::list`]). gpui-kit keeps its `ListState` private and builds it
 //! measuring visible rows only, so the rows above the viewport of a freshly opened long
 //! session count as zero height: the scrollbar thumb starts far too big and shrinks and
-//! jumps as scrolling up measures them. Measuring all rows makes the scroll extent exact
-//! from the first frame.
+//! jumps as scrolling up measures them. Measuring all rows gives an estimated extent
+//! immediately, then an exact extent after the initial measurements finish.
 
 use i18n::tr;
 use std::{ops::Range, time::Duration};
@@ -50,8 +50,8 @@ impl MessageScrollerState {
     /// handler can safely defer its entity update until GPUI has released the
     /// list's internal borrow.
     pub fn new(item_count: usize, cx: &mut Context<Self>) -> Self {
-        // `measure_all`: the scrollbar's extent must cover the rows above the viewport
-        // from the first frame (see the module docs). After the first pass the list lays
+        // `measure_all`: the scrollbar's estimated extent includes rows above the viewport
+        // from the first frame (see the module docs). After the initial pass the list lays
         // out only rows a splice or remeasure invalidated: a streamed delta costs one row,
         // not all. Laying out every row (a reset, Ctrl+T/Ctrl+O, a change of width) costs
         // about 30 ms for a 100-row session in a release build, so the vendored list
@@ -466,6 +466,24 @@ mod tests {
         cx.update(|window, cx| window.draw(cx).clear(cx));
     }
 
+    /// Finish the initial measurement pass without assuming how many rows fit into
+    /// a frame's wall-clock budget. Every frame must make progress.
+    fn finish_measurements(state: &Entity<MessageScrollerState>, cx: &mut VisualTestContext) {
+        let remaining = |cx: &mut VisualTestContext| {
+            cx.update(|_, cx| state.read(cx).list_state.unmeasured_item_count())
+        };
+        let mut left = remaining(cx);
+        while left > 0 {
+            cx.update(|window, cx| {
+                window.refresh();
+                window.draw(cx).clear(cx);
+            });
+            let now = remaining(cx);
+            assert!(now < left, "a frame measured nothing ({left} rows left)");
+            left = now;
+        }
+    }
+
     fn extent(state: &Entity<MessageScrollerState>, cx: &mut VisualTestContext) -> Pixels {
         cx.update(|_, cx| state.read(cx).list_state.max_offset_for_scrollbar().y)
     }
@@ -493,13 +511,13 @@ mod tests {
         });
     }
 
-    /// The bug this vendored copy fixes: opening a long conversation at its end, the
-    /// scrollbar must already span the rows above the viewport, not grow (and its thumb
-    /// shrink and jump) as scrolling up measures them.
+    /// After the budgeted initial measurements, the scrollbar spans all rows,
+    /// including those above the viewport. Scrolling to the top must not change it.
     #[gpui_kit::test]
-    fn the_scroll_extent_covers_every_row_from_the_first_frame(cx: &mut TestAppContext) {
+    fn the_scroll_extent_covers_every_row_after_initial_measurement(cx: &mut TestAppContext) {
         let varied = |index: usize| px([20., 50., 80., 110., 140.][index % 5]);
         let (state, _, cx) = open(cx, 60, varied);
+        finish_measurements(&state, cx);
         let first = extent(&state, cx);
 
         cx.update(|_, cx| state.update(cx, |state, cx| state.scroll_to_item(0, cx)));
@@ -507,7 +525,7 @@ mod tests {
         assert_eq!(
             extent(&state, cx),
             first,
-            "scrolling to the top measured rows the first frame had not"
+            "scrolling to the top changed the fully measured extent"
         );
         // Every row with the 32px gap after all but the last, the list's 8px insets at
         // both ends, less the 400px viewport.
@@ -520,7 +538,8 @@ mod tests {
     #[gpui_kit::test]
     fn remeasuring_one_row_does_not_lay_out_every_row(cx: &mut TestAppContext) {
         let (state, renders, cx) = open(cx, 200, uniform);
-        assert!(renders.get() >= 200, "the first frame measures every row");
+        finish_measurements(&state, cx);
+        assert!(renders.get() >= 200, "the initial pass measures every row");
 
         // A frame with nothing invalidated renders the visible rows only.
         renders.set(0);
