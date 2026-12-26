@@ -352,9 +352,9 @@ impl ListState {
         state
     }
 
-    /// Set the list to measure all items in the list in the first layout phase.
+    /// Measure every item, spreading the work across frames within the measurement budget.
     ///
-    /// This is useful for ensuring that the scrollbar size is correct instead of based on only rendered elements.
+    /// Unmeasured rows use height estimates until the scrollbar's extent becomes exact.
     pub fn measure_all(self) -> Self {
         self.0.borrow_mut().measuring_behavior = ListMeasuringBehavior::Measure(false);
         self
@@ -486,6 +486,12 @@ impl ListState {
     /// The number of items in this list.
     pub fn item_count(&self) -> usize {
         self.0.borrow().items.summary().count
+    }
+
+    /// Rows still awaiting exact measurement (rather than a height estimate).
+    #[cfg(test)]
+    pub(crate) fn unmeasured_item_count(&self) -> usize {
+        self.0.borrow().items.summary().unrendered_count
     }
 
     /// Whether the list is scrolled to the end, or `None` if the list is
@@ -1891,7 +1897,7 @@ mod tests {
     }
 
     fn unmeasured(state: &ListState) -> usize {
-        state.0.borrow().items.summary().unrendered_count
+        state.unmeasured_item_count()
     }
 
     /// Rows that are slow to build are measured over several frames, never all in one, and
@@ -1920,7 +1926,15 @@ mod tests {
     #[gpui_kit::test]
     fn a_new_width_keeps_the_old_heights_as_estimates(cx: &mut TestAppContext) {
         let (state, cx) = open(cx, 40, Duration::ZERO);
-        assert_eq!(unmeasured(&state), 0);
+        // Even cheap rows may exceed the budget on a slow runner. Finish the initial
+        // measurements before checking that a resize keeps those exact heights as estimates.
+        let mut left = unmeasured(&state);
+        while left > 0 {
+            frame(cx);
+            let now = unmeasured(&state);
+            assert!(now < left, "a frame measured nothing ({left} rows left)");
+            left = now;
+        }
         cx.simulate_resize(size(px(300.), px(200.)));
         cx.update(|window, cx| window.draw(cx).clear(cx));
         let summary = state.0.borrow().items.summary().clone();
