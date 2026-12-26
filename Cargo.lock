@@ -6569,6 +6569,7 @@ dependencies = [
  "python-env",
  "serde_json",
  "tempfile",
+ "zip",
 ]
 
 [[package]]

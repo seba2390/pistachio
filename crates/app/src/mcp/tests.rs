@@ -214,3 +214,35 @@ fn a_removed_sculta_can_be_downloaded_again(cx: &mut TestAppContext) {
         assert!(server.off() && !mcp.has_downloaded_sculta());
     });
 }
+
+#[gpui_kit::test]
+fn zword_stays_off_until_enabled_and_can_be_downloaded_again(cx: &mut TestAppContext) {
+    let (dir, mcp) = start(cx);
+    let executable = dir.path().join("zword/app").join(if cfg!(windows) {
+        "zword-mcp.exe"
+    } else {
+        "zword-mcp"
+    });
+    mcp.read_with(cx, |mcp, _| {
+        let server = mcp.server("zword").expect("built-in");
+        assert!(server.off() && !server.saved);
+        assert_eq!(mcp.status(server), Status::NotInstalled);
+    });
+    std::fs::create_dir_all(executable.parent().unwrap()).unwrap();
+    std::fs::write(&executable, "").unwrap();
+    mcp.update(cx, |mcp, cx| {
+        mcp.reload(cx);
+        assert!(mcp.server("zword").unwrap().off());
+        mcp.set_code("zword", true, cx).unwrap();
+        assert_eq!(
+            file(&dir)["zword"]["command"],
+            executable.to_string_lossy().as_ref()
+        );
+        assert_eq!(file(&dir)["zword"]["args"][1], ".");
+        mcp.remove("zword", cx).unwrap();
+        assert!(!executable.exists());
+        assert!(file(&dir).get("zword").is_none());
+        let server = mcp.server("zword").expect("it stays in the list");
+        assert!(server.off() && !server.ready());
+    });
+}

@@ -10,13 +10,14 @@ connected.
 
 ## Included servers
 
-Four are there from the start, all off. Nothing connects or starts until you turn one on.
+Five are there from the start, all off. Nothing connects or starts until you turn one on.
 
 | Server | What it is for | What it needs |
 |---|---|---|
 | [Hugging Face](https://huggingface.co/mcp) | Finds models, datasets, papers and Spaces | Nothing; sign in for your own account's |
 | [Context7](https://context7.com) | Up-to-date documentation of programming libraries | Nothing; sign in for higher limits |
 | [Sculta](https://github.com/wrong-nebula/sculta) | Makes 3D models | A 1 MB download |
+| [Zword](https://github.com/sai2fast/zword) | Analyzes and decompiles binaries | A 38–43 MB download on Apple Silicon, Linux and Windows |
 | [SolidCraft](https://solidcraft.io) | Parametric CAD | The SolidCraft app |
 
 The **i** on a server's corner says what it is and links to its page.
@@ -26,6 +27,10 @@ A program that isn't installed is greyed out, with a button to get it:
 - **Download** asks first and shows the size and the license, then puts Sculta into Pistachio's own
   folder. If the computer has no Node.js, which Sculta runs on, that is downloaded with it
   (about 50 to 90 MB). The trash button deletes it again.
+- **Download** also installs the pinned Zword engine, with its checksum verified, into Pistachio’s
+  own folder. It works in Code sessions and imports files only within the session’s folder; its
+  debugger and binary patch output are off. Intel Macs can use an existing `zword-mcp` executable
+  on their PATH.
 - **Get SolidCraft** opens SolidCraft's download page.
 
 ## A server's window

@@ -45,6 +45,10 @@ pub(super) fn page() -> SettingPage {
                     "Hugging Face",
                     "Context7",
                     "Sculta",
+                    "Zword",
+                    "reverse engineering",
+                    "decompiler",
+                    "binary analysis",
                     "SolidCraft",
                     "Notion",
                     "Linear",
@@ -249,11 +253,20 @@ fn row(
                         .map(|error| div().text_xs().text_color(palette(cx).error).child(error)),
                 )
         })
+        .when(server.is_zword(), |this| {
+            this.children(crate::mcp::zword::progress(mcp, cx))
+                .children(
+                    mcp.read(cx)
+                        .zword_error()
+                        .cloned()
+                        .map(|error| div().text_xs().text_color(palette(cx).error).child(error)),
+                )
+        })
         .when(asks, |this| this.child(confirm(server, mcp, removing, cx)))
         .into_any_element()
 }
 
-/// Gets the program of a server that isn't on this computer: Pistachio downloads Sculta, others
+/// Gets the program of a server that isn't on this computer: Pistachio downloads Sculta and Zword; others
 /// have a page to get them from.
 fn get_button(server: &Server, mcp: &Entity<Mcp>, cx: &App) -> Option<AnyElement> {
     if server.ready() {
@@ -276,6 +289,25 @@ fn get_button(server: &Server, mcp: &Entity<Mcp>, cx: &App) -> Option<AnyElement
             div()
                 .flex_none()
                 .debug_selector(|| "mcp-download".into())
+                .child(button)
+                .into_any_element(),
+        );
+    }
+    if server.is_zword()
+        && let Some(download) = state
+            .zword_download()
+            .filter(|_| state.zword_progress().is_none())
+    {
+        let button = download_button("mcp-download-zword", "Zword", download.size, cx).on_click(
+            |_, window, cx| {
+                cx.stop_propagation();
+                crate::mcp::zword::ask_to_download(window, cx);
+            },
+        );
+        return Some(
+            div()
+                .flex_none()
+                .debug_selector(|| "mcp-download-zword".into())
                 .child(button)
                 .into_any_element(),
         );
@@ -357,6 +389,8 @@ fn confirm(server: &Server, mcp: &Entity<Mcp>, removing: &Entity<Option<String>>
         tr!("Remove {} and sign out of it?", server.name)
     } else if server.is_sculta() && mcp.read(cx).has_downloaded_sculta() {
         tr!("Remove Sculta and delete its download?").to_owned()
+    } else if server.is_zword() && mcp.read(cx).has_downloaded_zword() {
+        tr!("Remove Zword and delete its download?").to_owned()
     } else if server.place == Place::Computer && server.config.is_some() {
         tr!(
             "Remove {}? Its program stays on this computer.",

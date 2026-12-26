@@ -8,7 +8,7 @@ use std::path::{Path, PathBuf};
 
 use serde_json::{Value, json};
 
-use crate::sculta;
+use crate::{sculta, zword};
 
 /// The symbol of a server, which the app has an icon for.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -16,6 +16,7 @@ pub enum Symbol {
     HuggingFace,
     Context7,
     Sculta,
+    Zword,
     SolidCraft,
     Notion,
     Linear,
@@ -51,11 +52,12 @@ enum Kind {
     /// It works without an account, at the first address; the second one asks to sign in.
     Online(&'static str, &'static str),
     Sculta,
+    Zword,
     SolidCraft,
 }
 
 /// The servers offered from the start, in the order they are listed.
-pub const BUILT_IN: [BuiltIn; 4] = [
+pub const BUILT_IN: [BuiltIn; 5] = [
     BuiltIn {
         id: "huggingface",
         name: "Hugging Face",
@@ -102,6 +104,17 @@ pub const BUILT_IN: [BuiltIn; 4] = [
         get: None,
         detail: "sculta-mcp",
         kind: Kind::Sculta,
+    },
+    BuiltIn {
+        id: "zword",
+        name: "Zword",
+        about: &[mark!(
+            "Analyzes and decompiles binaries, libraries and firmware for AI agents."
+        )],
+        site: "https://github.com/sai2fast/zword",
+        get: Some("https://github.com/sai2fast/zword/releases"),
+        detail: "zword-mcp",
+        kind: Kind::Zword,
     },
     BuiltIn {
         id: "solidcraft",
@@ -167,6 +180,10 @@ impl BuiltIn {
                     let program = computer.find("sculta-mcp")?;
                     Some(json!({ "command": program, "args": ["--root", "."] }))
                 }),
+            Kind::Zword => computer
+                .downloaded_zword()
+                .or_else(|| computer.find("zword-mcp"))
+                .map(|program| json!({ "command": program, "args": ["--import-root", ".", "--tools", "compact", "--no-local-session"] })),
             Kind::SolidCraft => computer
                 .find("solidcraft-cli")
                 .map(|program| json!({ "command": program, "args": ["mcp"] })),
@@ -180,14 +197,21 @@ pub struct Computer {
     folders: Vec<PathBuf>,
     /// Where Sculta is downloaded to ([`sculta`]).
     sculta: PathBuf,
+    /// Where Zword is downloaded to ([`zword`]).
+    zword: PathBuf,
     /// The Node.js Pistachio installs with pi, where there was no recent one.
     server_node: Option<PathBuf>,
 }
 
 impl Computer {
     /// Looks in `path` (the `PATH` pi gets) and in the folders the installers of the built-in
-    /// servers use, which may not be on it. Sculta is downloaded to `sculta`.
-    pub fn new(path: Option<&std::ffi::OsStr>, home: Option<&Path>, sculta: PathBuf) -> Self {
+    /// servers use, which may not be on it. Each managed server has its own download folder.
+    pub fn new(
+        path: Option<&std::ffi::OsStr>,
+        home: Option<&Path>,
+        sculta: PathBuf,
+        zword: PathBuf,
+    ) -> Self {
         let mut folders: Vec<PathBuf> =
             path.map_or_default(|path| std::env::split_paths(path).collect());
         if let Some(home) = home {
@@ -219,15 +243,17 @@ impl Computer {
         Self {
             folders,
             sculta,
+            zword,
             server_node,
         }
     }
 
-    /// Looks only in `folders`, and for Sculta in `sculta`.
-    pub fn with_folders(folders: Vec<PathBuf>, sculta: PathBuf) -> Self {
+    /// Looks only in `folders` and the managed download folders.
+    pub fn with_folders(folders: Vec<PathBuf>, sculta: PathBuf, zword: PathBuf) -> Self {
         Self {
             folders,
             sculta,
+            zword,
             server_node: None,
         }
     }
@@ -260,6 +286,14 @@ impl Computer {
         sculta::Download::new(self.node().is_some())
     }
 
+    fn downloaded_zword(&self) -> Option<String> {
+        zword::program(&self.zword).map(|path| path.to_string_lossy().into_owned())
+    }
+
+    pub fn has_downloaded_zword(&self) -> bool {
+        self.downloaded_zword().is_some()
+    }
+
     /// The path of `program`.
     fn find(&self, program: &str) -> Option<String> {
         let names: &[&str] = if cfg!(windows) {
@@ -281,11 +315,12 @@ impl Computer {
 
 /// The symbol of the server called `name` at `address` (a URL, or a command line).
 pub fn symbol(name: &str, address: &str) -> Symbol {
-    const KNOWN: [(&str, Symbol); 13] = [
+    const KNOWN: [(&str, Symbol); 14] = [
         ("huggingface", Symbol::HuggingFace),
         ("hugging-face", Symbol::HuggingFace),
         ("context7", Symbol::Context7),
         ("sculta", Symbol::Sculta),
+        ("zword", Symbol::Zword),
         ("solidcraft", Symbol::SolidCraft),
         ("notion", Symbol::Notion),
         ("linear", Symbol::Linear),
@@ -325,8 +360,11 @@ mod tests {
             }
             std::fs::write(path, "").unwrap();
         }
-        let computer =
-            Computer::with_folders(vec![dir.path().to_owned()], dir.path().join("sculta"));
+        let computer = Computer::with_folders(
+            vec![dir.path().to_owned()],
+            dir.path().join("sculta"),
+            dir.path().join("zword"),
+        );
         (dir, computer)
     }
 
@@ -359,6 +397,38 @@ mod tests {
         assert_eq!(config["args"][1], "--root");
         let config = built_in("solidcraft").unwrap().config(&all).unwrap();
         assert_eq!(config["args"], json!(["mcp"]));
+    }
+
+    #[test]
+    fn zword_uses_the_installed_mcp_and_the_session_folder() {
+        let (_dir, none) = computer(&[]);
+        let built_in = built_in("zword").unwrap();
+        assert_eq!(built_in.config(&none), None);
+        let (dir, computer) = computer(&["zword-mcp"]);
+        let external = built_in.config(&computer).unwrap();
+        assert_eq!(
+            external["args"],
+            json!([
+                "--import-root",
+                ".",
+                "--tools",
+                "compact",
+                "--no-local-session"
+            ])
+        );
+        assert!(Path::new(external["command"].as_str().unwrap()).starts_with(dir.path()));
+        let folder = dir.path().join("zword/app");
+        std::fs::create_dir_all(&folder).unwrap();
+        let executable = folder.join(if cfg!(windows) {
+            "zword-mcp.exe"
+        } else {
+            "zword-mcp"
+        });
+        std::fs::write(&executable, "").unwrap();
+        assert!(computer.has_downloaded_zword());
+        let installed = built_in.config(&computer).unwrap();
+        assert_eq!(installed["command"], executable.to_string_lossy().as_ref());
+        assert_eq!(installed["args"], external["args"]);
     }
 
     #[test]

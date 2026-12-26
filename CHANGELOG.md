@@ -6,6 +6,11 @@ All notable changes to Pistachio are listed here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- **Zword MCP server.** Download the pinned Zword engine from **Settings → MCP servers** to
+  analyze and decompile binaries in Code sessions. Like Sculta, it stays off until you enable it.
+
 ## [0.8.8] - 2026-12-25
 
 ### Added
