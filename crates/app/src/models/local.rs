@@ -725,7 +725,7 @@ fn details(root: &std::path::Path, choice: &Choice, parts: &[Part]) -> Details {
         intro,
         parts,
         size,
-        disk_size,
+        disk_size: Some(disk_size),
         note: tr!(
             "Into {}. License: {} for the model, {} for {}.",
             root.display(),

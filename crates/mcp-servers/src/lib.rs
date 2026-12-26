@@ -19,6 +19,7 @@ pub mod add;
 pub mod catalog;
 pub mod file;
 pub mod known;
+mod latest;
 pub mod list;
 pub mod sculta;
 pub mod settings;

@@ -47,7 +47,8 @@ pub struct Details {
     pub intro: String,
     pub parts: Vec<Part>,
     pub size: u64,
-    pub disk_size: u64,
+    /// Unpacked size when the publisher supplies it; otherwise only show the download size.
+    pub disk_size: Option<u64>,
     /// Where it goes, and its license.
     pub note: String,
     /// The device it goes to, when it is not this computer.
@@ -61,7 +62,7 @@ impl Details {
         assert!(self.parts.iter().all(|part| part.size > 0));
         let size: u64 = self.parts.iter().map(|part| part.size).sum();
         assert_eq!(size, self.size, "{}", self.intro);
-        assert!(self.disk_size >= self.size);
+        assert!(self.disk_size.is_none_or(|size| size >= self.size));
         assert!(self.note.contains("License: "), "{}", self.note);
     }
 
@@ -126,10 +127,11 @@ impl Details {
                             .border_color(theme.border)
                             .text_sm()
                             .child(div().flex_1().child(tr!("Download")))
-                            .child(tr!(
-                                "{} · {} on disk",
-                                size_label(self.size),
-                                size_label(self.disk_size)
+                            .child(self.disk_size.map_or_else(
+                                || size_label(self.size),
+                                |size| {
+                                    tr!("{} · {} on disk", size_label(self.size), size_label(size))
+                                },
                             )),
                     ),
             )
@@ -559,7 +561,7 @@ mod tests {
                         size: 1_000_000,
                     }],
                     size: 1_000_000,
-                    disk_size: 1_000_000,
+                    disk_size: Some(1_000_000),
                     note: "License: MIT.".into(),
                 };
                 let start = move |_: &mut _| started_by.set(started_by.get() + 1);

@@ -392,7 +392,7 @@ fn details(parser: Parser) -> Option<Details> {
         intro: parser.strengths().into(),
         parts,
         size: download.size(),
-        disk_size: download.disk_size(),
+        disk_size: Some(download.disk_size()),
         note: tr!(
             "It goes into Pistachio's own folder, reads documents without using the network, and \
              you can remove it at any time. License: {}",

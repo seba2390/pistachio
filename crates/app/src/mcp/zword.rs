@@ -6,7 +6,7 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 
 use gpui_kit::*;
-use mcp_servers::zword::{self, Download, InstallError, Progress};
+use mcp_servers::zword::{self, Download, InstallError, Progress, Release};
 use widgets::AppIcon;
 
 use super::{Changed, Mcp, mcp};
@@ -46,10 +46,14 @@ impl Mcp {
         self.zword_error.as_ref()
     }
 
-    pub fn download_zword(&mut self, cx: &mut Context<Self>) {
-        let Some(download) = self.zword_download().filter(|_| self.zword.is_none()) else {
+    pub fn zword_checking(&self) -> bool {
+        self.zword_checking
+    }
+
+    fn download_zword(&mut self, download: Download, release: Release, cx: &mut Context<Self>) {
+        if self.zword.is_some() || self.has_downloaded_zword() {
             return;
-        };
+        }
         self.zword_error = None;
         let cancel = Arc::new(AtomicBool::new(false));
         let (steps, received) = async_channel::unbounded();
@@ -57,7 +61,7 @@ impl Mcp {
         let started = std::thread::Builder::new()
             .name("zword-download".into())
             .spawn(move || {
-                let done = zword::install(&root, download, &stop, &|progress| {
+                let done = zword::install(&root, download, &release, &stop, &|progress| {
                     let _ = steps.send_blocking(Step::Progress(progress));
                 });
                 let _ = steps.send_blocking(Step::Done(done));
@@ -136,18 +140,18 @@ pub(super) fn zword_dir(dir: &std::path::Path) -> std::path::PathBuf {
     dir.join("zword")
 }
 
-fn details(download: Download) -> Details {
+fn details(version: &str, size: u64) -> Details {
     Details {
         intro: tr!("Lets the model analyze and decompile binaries in Code sessions.").into(),
         parts: vec![Part {
             icon: AppIcon::CodeXml.into(),
-            name: format!("Zword {}", zword::VERSION),
+            name: format!("Zword {version}"),
             note: tr!("The reverse engineering engine and its MCP server").into(),
-            size: download.size,
-            link: Some("https://github.com/sai2fast/zword".into()),
+            size,
+            link: Some(format!("https://github.com/sai2fast/zword/releases/tag/v{version}")),
         }],
-        size: download.size,
-        disk_size: download.disk_size,
+        size,
+        disk_size: None,
         note: tr!("It goes into Pistachio's own folder, and you can remove it at any time. License: Apache-2.0").into(),
         on: None,
     }
@@ -155,16 +159,55 @@ fn details(download: Download) -> Details {
 
 /// Asks whether to download Zword, showing what that is.
 pub fn ask_to_download(window: &mut Window, cx: &mut App) {
-    let Some(download) = mcp(cx).read(cx).zword_download() else {
+    let entity = mcp(cx);
+    let Some(download) = entity.read(cx).zword_download().filter(|_| {
+        let state = entity.read(cx);
+        !state.zword_checking && state.zword.is_none() && !state.has_downloaded_zword()
+    }) else {
         return;
     };
-    download::ask_to_download(
-        "Zword",
-        details(download),
-        |cx| mcp(cx).update(cx, Mcp::download_zword),
-        window,
-        cx,
-    );
+    entity.update(cx, |state, cx| {
+        state.zword_checking = true;
+        state.zword_error = None;
+        cx.notify();
+    });
+    let handle = window.window_handle();
+    cx.spawn(async move |cx| {
+        let result = cx
+            .background_executor()
+            .spawn(async move { download.resolve() })
+            .await;
+        cx.update(|cx| {
+            let release = entity.update(cx, |state, cx| {
+                state.zword_checking = false;
+                let release = match result {
+                    Ok(release) => Some(release),
+                    Err(error) => {
+                        state.zword_error = Some(error.to_string().into());
+                        None
+                    }
+                };
+                cx.notify();
+                release.filter(|_| state.zword.is_none() && !state.has_downloaded_zword())
+            });
+            if let Some(release) = release {
+                let _ = handle.update(cx, |_, window, cx| {
+                    download::ask_to_download(
+                        "Zword",
+                        details(&release.version, release.size),
+                        move |cx| {
+                            mcp(cx).update(cx, |state, cx| {
+                                state.download_zword(download, release.clone(), cx);
+                            });
+                        },
+                        window,
+                        cx,
+                    );
+                });
+            }
+        });
+    })
+    .detach();
 }
 
 /// How far the download is, while there is one.
@@ -186,14 +229,12 @@ pub fn progress(mcp: &Entity<Mcp>, cx: &App) -> Option<Div> {
 
 #[cfg(test)]
 mod tests {
-    use super::{Download, details};
+    use super::details;
 
     #[test]
     fn the_details_are_all_that_is_downloaded() {
-        if let Some(download) = Download::new() {
-            let details = details(download);
-            details.assert_adds_up();
-            assert_eq!(details.parts.len(), 1);
-        }
+        let details = details("9.2.3", 12345);
+        details.assert_adds_up();
+        assert_eq!(details.parts.len(), 1);
     }
 }

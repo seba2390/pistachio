@@ -499,7 +499,7 @@ fn details(model: &'static ImageModel, engine: Option<&'static EngineBuild>) -> 
         ),
         parts,
         size,
-        disk_size,
+        disk_size: Some(disk_size),
         note: tr!(
             "The model comes from Hugging Face, {}from its GitHub releases; every file is pinned \
              and checked. It goes into Pistachio's own folder, and you can remove it at any time. \

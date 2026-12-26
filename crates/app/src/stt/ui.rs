@@ -119,7 +119,7 @@ fn details(model: &Model) -> Details {
         parts: model.files.iter().map(part).collect(),
         size: model.size(),
         // The files are used as they are.
-        disk_size: model.size(),
+        disk_size: Some(model.size()),
         note: tr!(
             "It comes from Hugging Face ({}) and goes into Pistachio's own folder. What you say is \
              never sent anywhere, and you can remove it at any time. License: {}.",

@@ -797,8 +797,8 @@ the Sandboxing & Security page light up under the pointer and scroll by themselv
   tools, with where each is used and whether it is connected. Hugging Face, Context7, Sculta,
   Zword and SolidCraft are there from the start, off, each with an **i** that says what it is and
   links to its page. While the local programs aren't installed, they are greyed out: **Download**
-  gets Sculta (a pinned npm package, checked against its checksum, with a Node.js of its own where
-  there is none) or Zword (a pinned, checksum-verified engine for binary analysis, which keeps what
+  gets the latest stable version of Sculta (a checksum-verified npm package, with a pinned Node.js
+  of its own where there is none) or Zword (a checksum-verified engine for binary analysis, which keeps what
   it stores in Pistachio's folder), and **Get SolidCraft** opens its page. A server's window has
   **Use in Chat** (online servers only), **Use in Code**, **Ask me before it changes something**, its tools, **Edit…** and
   **Sign in** (`pi mcp login`). **Add server…** takes an address, a command or a piece of `mcp.json`. Servers are kept in pi's

@@ -1,24 +1,23 @@
-//! Downloading a pinned Zword engine release into Pistachio's own folder.
+//! Downloading the latest stable Zword engine release into Pistachio's own folder.
 
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 
 pub use python_env::InstallError;
-use python_env::fetch::{ChecksumOf, Pinned, download_file, download_tar, unpack};
+use python_env::fetch::{ChecksumOf, Pinned, download_file, download_tar_exact, unpack};
 use python_env::io;
 
-pub const VERSION: &str = "0.2.5";
+use crate::latest;
+
+const LATEST: &str = "https://api.github.com/repos/sai2fast/zword/releases/latest";
 const RELEASE: &str = "https://github.com/sai2fast/zword/releases/download";
 
-/// The prebuilt engine packages of this release. There is no Intel Mac package.
+/// The supported platforms. Intel Macs can still use a manually installed server.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Download {
     os: &'static str,
     arch: &'static str,
     target: &'static str,
-    pub size: u64,
-    pub disk_size: u64,
-    sha256: &'static str,
 }
 
 const BUILDS: [Download; 5] = [
@@ -26,43 +25,38 @@ const BUILDS: [Download; 5] = [
         os: "macos",
         arch: "aarch64",
         target: "aarch64-apple-darwin",
-        size: 38_437_544,
-        disk_size: 82_240_222,
-        sha256: "be095a1e6ee9e0220cc4798cc6e281562cf40120f0dddf8f93090127fb41c4cb",
     },
     Download {
         os: "linux",
         arch: "aarch64",
         target: "aarch64-unknown-linux-gnu",
-        size: 38_576_417,
-        disk_size: 81_045_861,
-        sha256: "77dfb61b38a12565730e562115a5029bff701066d9a419c15929f4558772b5d6",
     },
     Download {
         os: "linux",
         arch: "x86_64",
         target: "x86_64-unknown-linux-gnu",
-        size: 42_446_853,
-        disk_size: 94_441_684,
-        sha256: "629ab21285400414a206c38cf0936c2ee6cacd3bc3f67350c75b5992e72218c9",
     },
     Download {
         os: "windows",
         arch: "aarch64",
         target: "aarch64-pc-windows-msvc",
-        size: 40_646_971,
-        disk_size: 101_958_794,
-        sha256: "e2f68002f36c05fbd74a64e99162eb62cda54a14b821f02b73dd5f88b38980f1",
     },
     Download {
         os: "windows",
         arch: "x86_64",
         target: "x86_64-pc-windows-msvc",
-        size: 42_475_008,
-        disk_size: 115_006_601,
-        sha256: "4e2518cd4dcf91865cba6732dd13a2447f99c79b7c43e81b143d1ae109327eb6",
     },
 ];
+
+/// The exact stable release asset selected before asking the user.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Release {
+    pub version: String,
+    pub size: u64,
+    url: String,
+    folder: String,
+    sha256: String,
+}
 
 impl Download {
     pub fn new() -> Option<Self> {
@@ -76,17 +70,62 @@ impl Download {
             .find(|build| build.os == os && build.arch == arch)
     }
 
-    fn folder(self) -> String {
-        format!("zword-v{VERSION}-{}", self.target)
+    fn folder(self, version: &str) -> String {
+        format!("zword-v{version}-{}", self.target)
     }
 
-    fn url(self) -> String {
+    fn asset_name(self, version: &str) -> String {
         let extension = if self.os == "windows" {
             "zip"
         } else {
             "tar.gz"
         };
-        format!("{RELEASE}/v{VERSION}/{}.{extension}", self.folder())
+        format!("{}.{extension}", self.folder(version))
+    }
+
+    fn release(self, value: &serde_json::Value) -> Result<Release, InstallError> {
+        let invalid =
+            || latest::failed("GitHub did not report a supported, verifiable Zword release");
+        if value["draft"].as_bool() != Some(false) || value["prerelease"].as_bool() != Some(false) {
+            return Err(invalid());
+        }
+        let version = value["tag_name"]
+            .as_str()
+            .and_then(|tag| tag.strip_prefix('v'))
+            .filter(|v| latest::stable_version(v))
+            .ok_or_else(invalid)?;
+        let name = self.asset_name(version);
+        let url = format!("{RELEASE}/v{version}/{name}");
+        let mut assets = value["assets"]
+            .as_array()
+            .ok_or_else(invalid)?
+            .iter()
+            .filter(|asset| asset["name"] == name);
+        let asset = assets.next().ok_or_else(|| {
+            latest::failed(format!(
+                "Zword {version} has no download for {}",
+                self.target
+            ))
+        })?;
+        if assets.next().is_some()
+            || asset["browser_download_url"] != url
+            || asset["state"] != "uploaded"
+        {
+            return Err(invalid());
+        }
+        let size = latest::size(&asset["size"], latest::MAX_ARCHIVE).ok_or_else(invalid)?;
+        let sha256 = latest::sha256(&asset["digest"]).ok_or_else(invalid)?;
+        Ok(Release {
+            version: version.into(),
+            size,
+            url,
+            folder: self.folder(version),
+            sha256,
+        })
+    }
+
+    pub fn resolve(self) -> Result<Release, InstallError> {
+        self.release(&latest::json(LATEST)?)
     }
 }
 
@@ -138,6 +177,7 @@ fn wanted(path: &Path) -> bool {
 fn unzip(archive: &Path, into: &Path, folder: &str) -> std::io::Result<()> {
     let mut zip =
         zip::ZipArchive::new(std::fs::File::open(archive)?).map_err(std::io::Error::other)?;
+    let mut total = 0u64;
     for index in 0..zip.len() {
         let mut entry = zip.by_index(index).map_err(std::io::Error::other)?;
         let Some(name) = entry.enclosed_name() else {
@@ -149,8 +189,19 @@ fn unzip(archive: &Path, into: &Path, folder: &str) -> std::io::Result<()> {
         if !entry.is_file() || !wanted(name) {
             continue;
         }
+        let remaining = latest::MAX_UNPACKED - total;
+        if entry.size() > remaining {
+            return Err(std::io::Error::other("Zword archive is too large"));
+        }
         let mut out = std::fs::File::create(into.join(name))?;
-        std::io::copy(&mut entry, &mut out)?;
+        let copied = std::io::copy(
+            &mut std::io::Read::take(&mut entry, remaining + 1),
+            &mut out,
+        )?;
+        if copied > remaining || copied != entry.size() {
+            return Err(std::io::Error::other("Zword archive size mismatch"));
+        }
+        total += copied;
     }
     Ok(())
 }
@@ -158,12 +209,13 @@ fn unzip(archive: &Path, into: &Path, folder: &str) -> std::io::Result<()> {
 pub fn install(
     root: &Path,
     download: Download,
+    release: &Release,
     cancel: &AtomicBool,
     progress: &dyn Fn(Progress),
 ) -> Result<(), InstallError> {
     let partial = root.join("partial");
     python_env::remove(&partial).map_err(io("Deleting", &partial))?;
-    let result = install_from(root, &partial, download, cancel, progress);
+    let result = install_from(root, &partial, download, release, cancel, progress);
     let _ = python_env::remove(&partial);
     result
 }
@@ -172,33 +224,41 @@ fn install_from(
     root: &Path,
     partial: &Path,
     download: Download,
+    release: &Release,
     cancel: &AtomicBool,
     progress: &dyn Fn(Progress),
 ) -> Result<(), InstallError> {
     let app = partial.join("app");
     std::fs::create_dir_all(&app).map_err(io("Writing", &app))?;
-    let url = download.url();
+    let url = &release.url;
     let bytes = &mut |done| {
         progress(Progress {
             done,
-            total: download.size,
+            total: release.size,
         });
     };
     if download.os == "windows" {
         let path = partial.join("archive.zip");
         download_file(
             Pinned {
-                url: &url,
-                size: download.size,
-                sha256: download.sha256,
+                url,
+                size: release.size,
+                sha256: &release.sha256,
             },
             &path,
             cancel,
             bytes,
         )?;
-        unzip(&path, &app, &download.folder()).map_err(io("Unpacking Zword into", &app))?;
+        unzip(&path, &app, &release.folder).map_err(io("Unpacking Zword into", &app))?;
     } else {
-        let tar = download_tar(&url, download.sha256, ChecksumOf::Compressed, cancel, bytes)?;
+        let tar = download_tar_exact(
+            url,
+            &release.sha256,
+            ChecksumOf::Compressed,
+            release.size,
+            cancel,
+            bytes,
+        )?;
         unpack(&tar, &app, wanted).map_err(io("Unpacking Zword into", &app))?;
     }
     if cancel.load(Ordering::Relaxed) {
@@ -219,18 +279,43 @@ mod tests {
     use super::*;
     use std::io::Write as _;
 
+    fn fixture(download: Download) -> serde_json::Value {
+        let name = download.asset_name("9.2.3");
+        serde_json::json!({
+            "tag_name":"v9.2.3", "draft":false, "prerelease":false,
+            "assets":[{"name":name, "state":"uploaded", "size":12345,
+                "digest":format!("sha256:{}", "a".repeat(64)),
+                "browser_download_url":format!("{RELEASE}/v9.2.3/{name}")}]
+        })
+    }
+
     #[test]
-    fn supported_platforms_have_pinned_assets() {
+    fn supported_platforms_select_the_latest_asset() {
         assert!(Download::for_platform("macos", "x86_64").is_none());
         for build in BUILDS {
             assert_eq!(Download::for_platform(build.os, build.arch), Some(build));
-            assert_eq!(build.sha256.len(), 64);
-            assert!(build.disk_size > build.size);
-            assert!(
-                build
-                    .url()
-                    .contains(&format!("/v{VERSION}/zword-v{VERSION}-"))
-            );
+            let value = fixture(build);
+            let release = build.release(&value).unwrap();
+            assert_eq!(release.version, "9.2.3");
+            assert_eq!(release.size, 12345);
+            assert!(release.url.contains("/v9.2.3/zword-v9.2.3-"));
+            assert_eq!(release.sha256, "a".repeat(64));
+            for (path, bad) in [
+                ("/draft", serde_json::json!(true)),
+                ("/prerelease", serde_json::json!(true)),
+                ("/tag_name", serde_json::json!("v9.2.3-rc1")),
+                ("/assets/0/digest", serde_json::json!(null)),
+                (
+                    "/assets/0/browser_download_url",
+                    serde_json::json!("https://example.com"),
+                ),
+                ("/assets/0/size", serde_json::json!(u64::MAX)),
+                ("/assets/0/name", serde_json::json!("other")),
+            ] {
+                let mut changed = value.clone();
+                *changed.pointer_mut(path).unwrap() = bad;
+                assert!(build.release(&changed).is_err());
+            }
         }
     }
 
@@ -260,7 +345,7 @@ mod tests {
     }
 
     #[test]
-    #[ignore = "downloads the pinned Zword engine"]
+    #[ignore = "downloads the latest Zword engine"]
     fn installs_and_removes() {
         let Some(download) = Download::new() else {
             return;
@@ -269,12 +354,19 @@ mod tests {
         let root = dir.path().join("zword");
         assert!(program(&root).is_none());
         let last = std::cell::Cell::new(0);
-        install(&root, download, &AtomicBool::new(false), &|progress| {
-            assert!(progress.done >= last.get() && progress.total == download.size);
-            last.set(progress.done);
-        })
+        let release = download.resolve().unwrap();
+        install(
+            &root,
+            download,
+            &release,
+            &AtomicBool::new(false),
+            &|progress| {
+                assert!(progress.done >= last.get() && progress.total == release.size);
+                last.set(progress.done);
+            },
+        )
         .unwrap();
-        assert_eq!(last.get(), download.size);
+        assert_eq!(last.get(), release.size);
         let work = dir.path().join("work");
         std::fs::create_dir(&work).unwrap();
         let mut server = std::process::Command::new(program(&root).unwrap())

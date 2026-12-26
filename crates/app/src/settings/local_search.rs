@@ -441,7 +441,7 @@ fn setup_details(problem: &str) -> Details {
             },
         ],
         size: size(catalog::Platform::download_size),
-        disk_size: DISK_SIZE,
+        disk_size: Some(DISK_SIZE),
         note: tr!(
             "It goes into Pistachio's own folder, only this computer can reach it, and you can \
                remove it at any time. License: AGPL-3.0."

@@ -6,6 +6,12 @@ All notable changes to Pistachio are listed here. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- Sculta and Zword downloads resolve the latest stable upstream release when requested, show the
+  chosen version and download size, and verify its published checksum before installing. Existing
+  installations and the optional pinned Node.js runtime are unchanged.
+
 ## [0.8.9] - 2026-12-26
 
 ### Added
