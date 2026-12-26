@@ -8,7 +8,7 @@
 //! - [`settings`]: where each is used (chats, Code, not in this folder) and whether it asks first;
 //! - [`add`]: what can be pasted to add one (an address, a command, JSON);
 //! - [`known`]: how each server was when it was last asked, and its tools;
-//! - [`sculta`]: downloading Sculta, the built-in server that is one small program;
+//! - [`sculta`] and [`zword`]: downloading the built-in local programs;
 //! - [`list`]: all of that as the servers Settings and the plug button show;
 //! - the pi extension ([`EXTENSION_SOURCE`]) that connects them where they are used, and asks
 //!   before a tool changes something.
@@ -22,6 +22,7 @@ pub mod known;
 pub mod list;
 pub mod sculta;
 pub mod settings;
+pub mod zword;
 
 use std::io;
 use std::path::{Path, PathBuf};

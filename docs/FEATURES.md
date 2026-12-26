@@ -794,12 +794,13 @@ the Sandboxing & Security page light up under the pointer and scroll by themselv
   GitHub). Also which of a folder's own files pi loads: pi's `defaultProjectTrust` and the saved
   decisions in its `trust.json`, which can be removed.
 - **MCP servers:** the services online and the programs on this computer the model can use as
-  tools, with where each is used and whether it is connected. Hugging Face, Context7, Sculta and
-  SolidCraft are there from the start, off, each with an **i** that says what it is and links to
-  its page. While they aren't installed, the last two are greyed out: **Download** gets Sculta (a
-  pinned npm package, checked against its checksum, with a Node.js of its own where there is none)
-  and **Get SolidCraft** opens its page. A server's window has **Use in Chat** (online servers
-  only), **Use in Code**, **Ask me before it changes something**, its tools, **Edit…** and
+  tools, with where each is used and whether it is connected. Hugging Face, Context7, Sculta,
+  Zword and SolidCraft are there from the start, off, each with an **i** that says what it is and
+  links to its page. While the local programs aren't installed, they are greyed out: **Download**
+  gets Sculta (a pinned npm package, checked against its checksum, with a Node.js of its own where
+  there is none) or Zword (a pinned, checksum-verified engine for binary analysis, which keeps what
+  it stores in Pistachio's folder), and **Get SolidCraft** opens its page. A server's window has
+  **Use in Chat** (online servers only), **Use in Code**, **Ask me before it changes something**, its tools, **Edit…** and
   **Sign in** (`pi mcp login`). **Add server…** takes an address, a command or a piece of `mcp.json`. Servers are kept in pi's
   `~/.pi/agent/mcp.json`, the rest in `~/.pi/agent/pistachio/mcp/`. See
   [MCP servers](#mcp-servers).
@@ -843,8 +844,9 @@ Homebrew downloads it.
 downloaded or installed without a yes, and the automatic check can be turned off in Settings.
 
 **No internet.** Every download (updates, local models, document parsers, speech, naming and
-image models, SearXNG) first checks that the internet can be reached. When it can't, its button shows a
-crossed-out Wi-Fi icon and says **No internet**, and nothing starts; clicking it checks again.
+image models, SearXNG, Sculta, Zword) first checks that the internet can be reached. When it
+can't, its button shows a crossed-out Wi-Fi icon and says **No internet**, and nothing starts;
+clicking it checks again.
 Nothing watches the network: it is asked when downloads are shown and when one is asked for.
 
 **What's new.** After an update, Pistachio shows what changed since the version you had. Both

@@ -12,6 +12,7 @@ repository.workspace = true
 i18n.workspace = true
 python-env.workspace = true
 serde_json.workspace = true
+zip = { version = "9.8.1", default-features = false, features = ["deflate"] }
 
 [dev-dependencies]
 pretty_assertions.workspace = true

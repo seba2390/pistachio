@@ -6,6 +6,14 @@ All notable changes to Pistachio are listed here. The format follows
 
 ## [Unreleased]
 
+## [0.8.9] - 2026-12-26
+
+### Added
+
+- **Zword MCP server.** Download the pinned Zword engine from **Settings → MCP servers** to
+  analyze and decompile binaries in Code sessions. Like Sculta, it stays off until you enable it.
+  What it stores stays in Pistachio's own folder, not in your project.
+
 ## [0.8.8] - 2026-12-25
 
 ### Added
@@ -1648,7 +1656,8 @@ chats, skills and model management. Changes since the last private build:
 - A corrupt `hosts.json` is kept as a backup.
 - A remembered terminal height can no longer squeeze out the chat.
 
-[Unreleased]: https://github.com/seba2390/pistachio/compare/v0.8.8...HEAD
+[Unreleased]: https://github.com/seba2390/pistachio/compare/v0.8.9...HEAD
+[0.8.9]: https://github.com/seba2390/pistachio/compare/v0.8.8...v0.8.9
 [0.8.8]: https://github.com/seba2390/pistachio/compare/v0.8.7...v0.8.8
 [0.8.7]: https://github.com/seba2390/pistachio/compare/v0.8.6...v0.8.7
 [0.8.6]: https://github.com/seba2390/pistachio/compare/v0.8.5...v0.8.6

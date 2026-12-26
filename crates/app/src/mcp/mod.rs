@@ -12,6 +12,7 @@ mod probe;
 pub mod sculta;
 #[cfg(test)]
 mod tests;
+pub mod zword;
 
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::path::{Path, PathBuf};
@@ -74,6 +75,7 @@ pub fn icon(symbol: Symbol) -> Icon {
         Symbol::HuggingFace => AppIcon::BrandHuggingFace,
         Symbol::Context7 => AppIcon::LibraryBig,
         Symbol::Sculta => AppIcon::Cone,
+        Symbol::Zword => AppIcon::CodeXml,
         Symbol::SolidCraft => AppIcon::Box,
         Symbol::Notion => AppIcon::BrandNotion,
         Symbol::Linear => AppIcon::BrandLinear,
@@ -119,6 +121,8 @@ pub struct Mcp {
     /// Sculta being downloaded, and why that failed.
     sculta: Option<sculta::Running>,
     sculta_error: Option<SharedString>,
+    zword: Option<zword::Running>,
+    zword_error: Option<SharedString>,
 }
 
 struct Login {
@@ -179,6 +183,8 @@ impl Mcp {
             login_errors: HashMap::new(),
             sculta: None,
             sculta_error: None,
+            zword: None,
+            zword_error: None,
         };
         this.read(cx);
         this
@@ -542,8 +548,8 @@ impl Mcp {
         Ok(())
     }
 
-    /// Takes `id` out of the list and of `mcp.json`, signed out. Sculta that was downloaded is
-    /// deleted and stays in the list, to download again.
+    /// Takes `id` out of the list and of `mcp.json`, signed out. Sculta or Zword that was
+    /// downloaded is deleted and stays in the list, to download again.
     pub fn remove(&mut self, id: &str, cx: &mut Context<Self>) -> Result<(), String> {
         let Some(server) = self.server(id).cloned() else {
             return Ok(());
@@ -551,6 +557,9 @@ impl Mcp {
         self.logins.remove(id);
         if server.is_sculta() {
             self.cancel_sculta();
+        }
+        if server.is_zword() {
+            self.cancel_zword();
         }
         if self.is_signed_in(id) {
             // pi needs the entry for that, so the rest waits.
@@ -577,7 +586,9 @@ impl Mcp {
                 Ok(())
             })?;
         }
-        let downloaded = server.is_sculta() && self.has_downloaded_sculta();
+        let downloaded_sculta = server.is_sculta() && self.has_downloaded_sculta();
+        let downloaded_zword = server.is_zword() && self.has_downloaded_zword();
+        let downloaded = downloaded_sculta || downloaded_zword;
         self.settings.forget(id);
         self.settings
             .set_hidden(id, server.built_in.is_some() && !downloaded);
@@ -586,8 +597,12 @@ impl Mcp {
         self.known.remove(id);
         self.save_known(cx);
         self.changed(cx);
-        if downloaded {
+        if downloaded_sculta {
             return self.delete_sculta(cx);
+        }
+        // Also where its program is not ours: what it stored is in Pistachio's folder.
+        if downloaded_zword || server.is_zword() && self.has_zword_store() {
+            return self.delete_zword(cx);
         }
         Ok(())
     }

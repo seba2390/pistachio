@@ -74,8 +74,15 @@ impl Server {
     /// The page to get its program from, while it isn't on this computer.
     pub fn get(&self) -> Option<&'static str> {
         self.built_in
-            .filter(|_| !self.ready())
+            .filter(|_| {
+                !self.ready() && (!self.is_zword() || crate::zword::Download::new().is_none())
+            })
             .and_then(|built_in| built_in.get)
+    }
+
+    /// It is Zword, which Pistachio downloads.
+    pub fn is_zword(&self) -> bool {
+        self.built_in.is_some() && self.symbol == Symbol::Zword
     }
 
     /// It is Sculta, which Pistachio downloads.
@@ -190,13 +197,17 @@ mod tests {
     fn the_built_in_ones_are_there_and_off() {
         let servers = list("", &Settings::default());
         let names: Vec<&str> = servers.iter().map(|server| server.name.as_str()).collect();
-        assert_eq!(names, ["Hugging Face", "Context7", "Sculta", "SolidCraft"]);
+        assert_eq!(
+            names,
+            ["Hugging Face", "Context7", "Sculta", "Zword", "SolidCraft"]
+        );
         assert!(servers.iter().all(|server| server.off() && !server.saved));
         assert!(servers.iter().all(|server| server.ask));
         assert!(servers[0].takes_account() && !servers[2].takes_account());
         assert!(!servers[0].is_sculta() && servers[2].is_sculta());
+        assert!(servers[3].is_zword() && servers[3].place == Place::Computer);
         assert_eq!((servers[0].get(), servers[2].get()), (None, None));
-        assert_eq!(servers[3].get(), Some("https://solidcraft.io/download"));
+        assert_eq!(servers[4].get(), Some("https://solidcraft.io/download"));
     }
 
     #[test]
@@ -230,6 +241,7 @@ mod tests {
                 ("blender", "uvx blender-mcp", Some("Code only")),
                 ("hf", "huggingface.co", Some("Chat only")),
                 ("Context7", "mcp.context7.com", Some("Code only")),
+                ("Zword", "zword-mcp", None),
                 ("SolidCraft", "solidcraft-cli mcp", None),
             ]
         );

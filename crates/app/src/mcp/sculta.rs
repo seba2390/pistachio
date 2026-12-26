@@ -142,7 +142,7 @@ pub(super) fn computer(
     home: Option<&std::path::Path>,
     dir: &std::path::Path,
 ) -> Computer {
-    Computer::new(path, home, sculta_dir(dir))
+    Computer::new(path, home, sculta_dir(dir), super::zword::zword_dir(dir))
 }
 
 fn details(download: Download) -> Details {
