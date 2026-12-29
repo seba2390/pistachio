@@ -38,8 +38,8 @@ A program that isn't installed is greyed out, with a button to get it:
   save there, most of them ask first: choose **Always** for the ones you use.
 - **Download** also gets OwnPlayer's latest stable GitHub release (0.9.0 or later, the first
   with an MCP server) on Apple Silicon Macs and Linux (x86_64), and checks its SHA-256 before
-  putting it into Pistachio's own folder. An OwnPlayer installed in Applications (macOS) or on
-  the PATH works without it; where there is no build, **Get OwnPlayer** opens its releases. The model
+  putting it into Pistachio's own folder. An OwnPlayer 0.9.0 or later installed in Applications (macOS) or
+  on the PATH works without it; where there is no build, **Get OwnPlayer** opens its releases. The model
   can edit playlists, control playback and change favorites and song details, which OwnPlayer
   keeps apart from your music files. None of its tools say they only read, so each asks first.
   If the player isn't open, it opens in Agent Mode. Removing it leaves your library and

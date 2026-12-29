@@ -9,12 +9,14 @@ All notable changes to Pistachio are listed here. The format follows
 ### Added
 
 - **OwnPlayer MCP server.** **Settings → MCP servers** downloads OwnPlayer (0.9.0 or later, on Apple
-  Silicon Macs and Linux) or uses the one installed, so the model can find songs, build playlists
-  and play music in Code sessions. Like Zword, it stays off until you turn it on, and each of its
-  tools asks first.
+  Silicon Macs and Linux) or uses an installed 0.9.0 or later, so the model can find songs, build
+  playlists and play music in Code sessions. Like Zword, it stays off until you turn it on, and each
+  of its tools asks first.
 
 ### Changed
 
+- **Each built-in MCP server shows its own mark.** Context7, Zword, OwnPlayer and SolidCraft have
+  one-colour symbols traced from their icons, in place of generic ones.
 - Sculta and Zword downloads resolve the latest stable upstream release when requested, show the
   chosen version and download size, and verify its published checksum before installing. Existing
   installations and the optional pinned Node.js runtime are unchanged.

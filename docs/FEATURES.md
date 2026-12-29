@@ -800,7 +800,7 @@ the Sandboxing & Security page light up under the pointer and scroll by themselv
   gets the latest stable version of Sculta (a checksum-verified npm package, with a pinned Node.js
   of its own where there is none) or Zword (a checksum-verified engine for binary analysis, which keeps what
   it stores in Pistachio's folder) or OwnPlayer (a checksum-verified music player, 0.9.0 or later, on Apple
-  Silicon Macs and Linux; an installed one is used too), and **Get SolidCraft** opens its page. A server's window has
+  Silicon Macs and Linux; an installed 0.9.0 or later is used too), and **Get SolidCraft** opens its page. A server's window has
   **Use in Chat** (online servers only), **Use in Code**, **Ask me before it changes something**, its tools, **Edit…** and
   **Sign in** (`pi mcp login`). **Add server…** takes an address, a command or a piece of `mcp.json`. Servers are kept in pi's
   `~/.pi/agent/mcp.json`, the rest in `~/.pi/agent/pistachio/mcp/`. See
