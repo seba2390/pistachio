@@ -6,6 +6,8 @@ All notable changes to Pistachio are listed here. The format follows
 
 ## [Unreleased]
 
+## [0.8.10] - 2026-12-30
+
 ### Added
 
 - **OwnPlayer MCP server.** **Settings → MCP servers** downloads OwnPlayer (0.9.0 or later, on Apple
@@ -1674,7 +1676,8 @@ chats, skills and model management. Changes since the last private build:
 - A corrupt `hosts.json` is kept as a backup.
 - A remembered terminal height can no longer squeeze out the chat.
 
-[Unreleased]: https://github.com/seba2390/pistachio/compare/v0.8.9...HEAD
+[Unreleased]: https://github.com/seba2390/pistachio/compare/v0.8.10...HEAD
+[0.8.10]: https://github.com/seba2390/pistachio/compare/v0.8.9...v0.8.10
 [0.8.9]: https://github.com/seba2390/pistachio/compare/v0.8.8...v0.8.9
 [0.8.8]: https://github.com/seba2390/pistachio/compare/v0.8.7...v0.8.8
 [0.8.7]: https://github.com/seba2390/pistachio/compare/v0.8.6...v0.8.7
