@@ -92,6 +92,7 @@ pretty_assertions.workspace = true
 futures.workspace = true
 tempfile.workspace = true
 gpui-kit = { workspace = true, features = ["test-support"] }
+mcp-servers = { workspace = true, features = ["test-support"] }
 relay = { workspace = true, features = ["test-support"] }
 widgets = { workspace = true, features = ["test-support"] }
 # Not used: `transcript`'s tests turn on this feature of a crate gpui-component uses too. With it

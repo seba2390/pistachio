@@ -7,6 +7,10 @@ use std::sync::atomic::{AtomicBool, Ordering};
 
 use gpui_kit::*;
 use mcp_servers::catalog::Computer;
+#[cfg(test)]
+use mcp_servers::sculta::release_for_tests as resolve;
+#[cfg(not(test))]
+use mcp_servers::sculta::resolve;
 use mcp_servers::sculta::{self, Download, InstallError, Progress, Release};
 use widgets::AppIcon;
 
@@ -155,12 +159,13 @@ pub(super) fn computer(
     )
 }
 
-fn details(download: Download, version: &str, size: u64, disk_size: u64) -> Details {
+fn details(download: Download, release: &Release) -> Details {
+    let version = &release.version;
     let mut parts = vec![Part {
         icon: AppIcon::Cone.into(),
         name: format!("Sculta {version}"),
         note: tr!("The 3D modeling program and its MCP server").into(),
-        size,
+        size: release.size,
         link: Some(format!(
             "https://www.npmjs.com/package/sculta-3d/v/{version}"
         )),
@@ -177,13 +182,13 @@ fn details(download: Download, version: &str, size: u64, disk_size: u64) -> Deta
     Details {
         intro: tr!("Lets the model make 3D models in Code sessions.").into(),
         parts,
-        size: size + download.node.map_or(0, |node| node.size),
-        disk_size: Some(disk_size + download.node.map_or(0, |node| node.disk_size)),
+        size: download.size(release),
+        disk_size: Some(download.disk_size(release)),
         note: tr!(
             "It goes into Pistachio's own folder, and you can remove it at any time. \
-               License: GPL-3.0"
-        )
-        .into(),
+               License: {}",
+            release.license
+        ),
         on: None,
     }
 }
@@ -206,7 +211,7 @@ pub fn ask_to_download(window: &mut Window, cx: &mut App) {
     cx.spawn(async move |cx| {
         let result = cx
             .background_executor()
-            .spawn(async move { sculta::resolve() })
+            .spawn(async move { resolve() })
             .await;
         cx.update(|cx| {
             let release = entity.update(cx, |state, cx| {
@@ -225,7 +230,7 @@ pub fn ask_to_download(window: &mut Window, cx: &mut App) {
                 let _ = handle.update(cx, |_, window, cx| {
                     download::ask_to_download(
                         "Sculta",
-                        details(download, &release.version, release.size, release.disk_size),
+                        details(download, &release),
                         move |cx| {
                             mcp(cx).update(cx, |state, cx| {
                                 state.download_sculta(download, release.clone(), cx);
@@ -261,8 +266,10 @@ mod tests {
 
     #[test]
     fn the_details_are_all_that_is_downloaded() {
+        let release = super::resolve().unwrap();
         for has_node in [true, false] {
-            let details = details(Download::new(has_node).unwrap(), "9.2.3", 1000, 3000);
+            let details = details(Download::new(has_node).unwrap(), &release);
+            assert!(details.note.contains("License: MIT"));
             details.assert_adds_up();
             assert_eq!(details.parts.len(), if has_node { 1 } else { 2 });
         }
