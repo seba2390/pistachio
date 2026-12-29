@@ -75,11 +75,11 @@ impl Status {
 pub fn icon(symbol: Symbol) -> Icon {
     match symbol {
         Symbol::HuggingFace => AppIcon::BrandHuggingFace,
-        Symbol::Context7 => AppIcon::LibraryBig,
+        Symbol::Context7 => AppIcon::BrandContext7,
         Symbol::Sculta => AppIcon::Cone,
-        Symbol::Zword => AppIcon::CodeXml,
-        Symbol::OwnPlayer => AppIcon::Music,
-        Symbol::SolidCraft => AppIcon::Box,
+        Symbol::Zword => AppIcon::BrandZword,
+        Symbol::OwnPlayer => AppIcon::BrandOwnPlayer,
+        Symbol::SolidCraft => AppIcon::BrandSolidCraft,
         Symbol::Notion => AppIcon::BrandNotion,
         Symbol::Linear => AppIcon::BrandLinear,
         Symbol::Sentry => AppIcon::BrandSentry,

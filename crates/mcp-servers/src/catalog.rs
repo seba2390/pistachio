@@ -216,7 +216,11 @@ impl BuiltIn {
             // player may do all it can; it never changes the music files.
             Kind::OwnPlayer => computer
                 .downloaded_ownplayer()
-                .or_else(|| computer.find("ownplayer"))
+                .or_else(|| {
+                    computer
+                        .find("ownplayer")
+                        .filter(|program| ownplayer::installed_has_mcp(Path::new(program)))
+                })
                 .map(|program| {
                     json!({
                         "command": program,

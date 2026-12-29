@@ -141,7 +141,7 @@ fn details(version: &str, size: u64) -> Details {
         intro: tr!("Lets the model find songs, build playlists and play music in Code sessions.")
             .into(),
         parts: vec![Part {
-            icon: AppIcon::Music.into(),
+            icon: AppIcon::BrandOwnPlayer.into(),
             name: format!("OwnPlayer {version}"),
             note: tr!("The music player and its MCP server").into(),
             size,

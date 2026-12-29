@@ -122,6 +122,26 @@ fn has_mcp(version: &str) -> bool {
     parts.as_slice() >= FIRST.as_slice()
 }
 
+/// Whether an installed `program` has the MCP server. A macOS app says its version in its
+/// `Info.plist`; elsewhere there is nothing quick to read, and the program is taken as it is.
+pub fn installed_has_mcp(program: &Path) -> bool {
+    let Some(contents) = program.parent().and_then(Path::parent) else {
+        return true;
+    };
+    let Ok(plist) = std::fs::read_to_string(contents.join("Info.plist")) else {
+        return true;
+    };
+    bundle_version(&plist).is_some_and(|version| has_mcp(&version))
+}
+
+fn bundle_version(plist: &str) -> Option<String> {
+    let after = plist
+        .split("<key>CFBundleShortVersionString</key>")
+        .nth(1)?;
+    let value = after.trim_start().strip_prefix("<string>")?;
+    Some(value.split('<').next()?.trim().to_owned())
+}
+
 /// How far a download is.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Progress {
@@ -277,6 +297,22 @@ fn install_from(
 
 #[cfg(test)]
 mod tests {
+
+    #[test]
+    fn an_installed_app_older_than_the_mcp_server_is_passed_over() {
+        let dir = tempfile::tempdir().unwrap();
+        let macos = dir.path().join("OwnPlayer.app/Contents/MacOS");
+        std::fs::create_dir_all(&macos).unwrap();
+        let program = macos.join("ownplayer");
+        let plist = |v: &str| {
+            format!("<dict>\n  <key>CFBundleShortVersionString</key><string>{v}</string>\n</dict>")
+        };
+        std::fs::write(macos.parent().unwrap().join("Info.plist"), plist("0.8.0")).unwrap();
+        assert!(!installed_has_mcp(&program));
+        std::fs::write(macos.parent().unwrap().join("Info.plist"), plist("0.9.0")).unwrap();
+        assert!(installed_has_mcp(&program));
+        assert!(installed_has_mcp(Path::new("/usr/bin/ownplayer")));
+    }
     use super::*;
     use std::io::Write as _;
 
