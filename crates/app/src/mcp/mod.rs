@@ -2,12 +2,14 @@
 //!
 //! This module keeps the list (see [`mcp_servers`]), changes `mcp.json` and the settings, asks pi
 //! how each server is, and signs in; [`dialogs`] has the windows. Settings → MCP servers and the
-//! message box's plug button show it. [`sculta`] downloads the built-in server of that name.
+//! message box's plug button show it. [`sculta`], [`zword`] and [`ownplayer`] download the built-in
+//! servers of those names.
 
 use i18n::tr;
 
 pub mod dialogs;
 mod login;
+pub mod ownplayer;
 mod probe;
 pub mod sculta;
 #[cfg(test)]
@@ -76,6 +78,7 @@ pub fn icon(symbol: Symbol) -> Icon {
         Symbol::Context7 => AppIcon::LibraryBig,
         Symbol::Sculta => AppIcon::Cone,
         Symbol::Zword => AppIcon::CodeXml,
+        Symbol::OwnPlayer => AppIcon::Music,
         Symbol::SolidCraft => AppIcon::Box,
         Symbol::Notion => AppIcon::BrandNotion,
         Symbol::Linear => AppIcon::BrandLinear,
@@ -94,6 +97,7 @@ pub fn icon(symbol: Symbol) -> Icon {
 #[derive(Debug, Clone, Copy)]
 pub struct Changed;
 
+#[allow(clippy::struct_excessive_bools)] // independent: each download's check, and pi asked
 pub struct Mcp {
     /// The settings' folder.
     dir: PathBuf,
@@ -125,6 +129,9 @@ pub struct Mcp {
     zword: Option<zword::Running>,
     zword_error: Option<SharedString>,
     zword_checking: bool,
+    ownplayer: Option<ownplayer::Running>,
+    ownplayer_error: Option<SharedString>,
+    ownplayer_checking: bool,
 }
 
 struct Login {
@@ -189,6 +196,9 @@ impl Mcp {
             zword: None,
             zword_error: None,
             zword_checking: false,
+            ownplayer: None,
+            ownplayer_error: None,
+            ownplayer_checking: false,
         };
         this.read(cx);
         this
@@ -552,8 +562,8 @@ impl Mcp {
         Ok(())
     }
 
-    /// Takes `id` out of the list and of `mcp.json`, signed out. Sculta or Zword that was
-    /// downloaded is deleted and stays in the list, to download again.
+    /// Takes `id` out of the list and of `mcp.json`, signed out. Sculta, Zword or OwnPlayer that
+    /// was downloaded is deleted and stays in the list, to download again.
     pub fn remove(&mut self, id: &str, cx: &mut Context<Self>) -> Result<(), String> {
         let Some(server) = self.server(id).cloned() else {
             return Ok(());
@@ -564,6 +574,9 @@ impl Mcp {
         }
         if server.is_zword() {
             self.cancel_zword();
+        }
+        if server.is_ownplayer() {
+            self.cancel_ownplayer();
         }
         if self.is_signed_in(id) {
             // pi needs the entry for that, so the rest waits.
@@ -592,7 +605,8 @@ impl Mcp {
         }
         let downloaded_sculta = server.is_sculta() && self.has_downloaded_sculta();
         let downloaded_zword = server.is_zword() && self.has_downloaded_zword();
-        let downloaded = downloaded_sculta || downloaded_zword;
+        let downloaded_ownplayer = server.is_ownplayer() && self.has_downloaded_ownplayer();
+        let downloaded = downloaded_sculta || downloaded_zword || downloaded_ownplayer;
         self.settings.forget(id);
         self.settings
             .set_hidden(id, server.built_in.is_some() && !downloaded);
@@ -603,6 +617,9 @@ impl Mcp {
         self.changed(cx);
         if downloaded_sculta {
             return self.delete_sculta(cx);
+        }
+        if downloaded_ownplayer {
+            return self.delete_ownplayer(cx);
         }
         // Also where its program is not ours: what it stored is in Pistachio's folder.
         if downloaded_zword || server.is_zword() && self.has_zword_store() {

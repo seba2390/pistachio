@@ -8,7 +8,7 @@
 //! - [`settings`]: where each is used (chats, Code, not in this folder) and whether it asks first;
 //! - [`add`]: what can be pasted to add one (an address, a command, JSON);
 //! - [`known`]: how each server was when it was last asked, and its tools;
-//! - [`sculta`] and [`zword`]: downloading the built-in local programs;
+//! - [`sculta`], [`zword`] and [`ownplayer`]: downloading the built-in local programs;
 //! - [`list`]: all of that as the servers Settings and the plug button show;
 //! - the pi extension ([`EXTENSION_SOURCE`]) that connects them where they are used, and asks
 //!   before a tool changes something.
@@ -21,6 +21,7 @@ pub mod file;
 pub mod known;
 mod latest;
 pub mod list;
+pub mod ownplayer;
 pub mod sculta;
 pub mod settings;
 pub mod zword;

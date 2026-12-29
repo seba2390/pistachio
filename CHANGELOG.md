@@ -6,6 +6,13 @@ All notable changes to Pistachio are listed here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- **OwnPlayer MCP server.** **Settings → MCP servers** downloads OwnPlayer (0.9.0 or later, on Apple
+  Silicon Macs and Linux) or uses the one installed, so the model can find songs, build playlists
+  and play music in Code sessions. Like Zword, it stays off until you turn it on, and each of its
+  tools asks first.
+
 ### Changed
 
 - Sculta and Zword downloads resolve the latest stable upstream release when requested, show the

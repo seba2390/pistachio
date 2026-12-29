@@ -256,3 +256,38 @@ fn zword_stays_off_until_enabled_and_can_be_downloaded_again(cx: &mut TestAppCon
         assert!(server.off() && !server.ready());
     });
 }
+
+#[gpui_kit::test]
+fn ownplayer_stays_off_until_enabled_and_can_be_downloaded_again(cx: &mut TestAppContext) {
+    let (dir, mcp) = start(cx);
+    let executable = dir
+        .path()
+        .join("ownplayer/app")
+        .join(if cfg!(target_os = "macos") {
+            "OwnPlayer.app/Contents/MacOS/ownplayer"
+        } else {
+            "bin/ownplayer"
+        });
+    mcp.read_with(cx, |mcp, _| {
+        let server = mcp.server("ownplayer").expect("built-in");
+        assert!(server.off() && !server.saved);
+        assert_eq!(mcp.status(server), Status::NotInstalled);
+    });
+    std::fs::create_dir_all(executable.parent().unwrap()).unwrap();
+    std::fs::write(&executable, "").unwrap();
+    mcp.update(cx, |mcp, cx| {
+        mcp.reload(cx);
+        assert!(mcp.server("ownplayer").unwrap().off());
+        mcp.set_code("ownplayer", true, cx).unwrap();
+        assert_eq!(
+            file(&dir)["ownplayer"]["command"],
+            executable.to_string_lossy().as_ref()
+        );
+        assert_eq!(file(&dir)["ownplayer"]["args"][0], "--mcp");
+        mcp.remove("ownplayer", cx).unwrap();
+        assert!(!executable.exists() && !dir.path().join("ownplayer").exists());
+        assert!(file(&dir).get("ownplayer").is_none());
+        let server = mcp.server("ownplayer").expect("it stays in the list");
+        assert!(server.off() && !server.ready());
+    });
+}

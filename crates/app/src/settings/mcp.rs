@@ -50,6 +50,10 @@ pub(super) fn page() -> SettingPage {
                     "reverse engineering",
                     "decompiler",
                     "binary analysis",
+                    "OwnPlayer",
+                    "music",
+                    "playlist",
+                    "songs",
                     "SolidCraft",
                     "Notion",
                     "Linear",
@@ -263,12 +267,21 @@ fn row(
                         .map(|error| div().text_xs().text_color(palette(cx).error).child(error)),
                 )
         })
+        .when(server.is_ownplayer(), |this| {
+            this.children(crate::mcp::ownplayer::progress(mcp, cx))
+                .children(
+                    mcp.read(cx)
+                        .ownplayer_error()
+                        .cloned()
+                        .map(|error| div().text_xs().text_color(palette(cx).error).child(error)),
+                )
+        })
         .when(asks, |this| this.child(confirm(server, mcp, removing, cx)))
         .into_any_element()
 }
 
-/// Gets the program of a server that isn't on this computer: Pistachio downloads Sculta and
-/// Zword, others have a page to get them from.
+/// Gets the program of a server that isn't on this computer: Pistachio downloads Sculta, Zword
+/// and OwnPlayer, others have a page to get them from.
 fn get_button(server: &Server, mcp: &Entity<Mcp>, cx: &App) -> Option<AnyElement> {
     if server.ready() {
         return None;
@@ -333,6 +346,38 @@ fn get_button(server: &Server, mcp: &Entity<Mcp>, cx: &App) -> Option<AnyElement
             div()
                 .flex_none()
                 .debug_selector(|| "mcp-download-zword".into())
+                .child(button)
+                .into_any_element(),
+        );
+    }
+    if server.is_ownplayer()
+        && state.ownplayer_download().is_some()
+        && state.ownplayer_progress().is_none()
+    {
+        let label = if state.ownplayer_checking() {
+            tr!("Checking…")
+        } else {
+            tr!("Download")
+        };
+        let name = "OwnPlayer";
+        let button = offline_aware(
+            Button::new("mcp-download-ownplayer")
+                .icon(AppIcon::Download)
+                .label(label)
+                .accessibility_label(format!("{label}, {name}"))
+                .outline()
+                .xsmall()
+                .disabled(state.ownplayer_checking()),
+            cx,
+        )
+        .on_click(|_, window, cx| {
+            cx.stop_propagation();
+            crate::mcp::ownplayer::ask_to_download(window, cx);
+        });
+        return Some(
+            div()
+                .flex_none()
+                .debug_selector(|| "mcp-download-ownplayer".into())
                 .child(button)
                 .into_any_element(),
         );
@@ -416,6 +461,8 @@ fn confirm(server: &Server, mcp: &Entity<Mcp>, removing: &Entity<Option<String>>
         tr!("Remove Sculta and delete its download?").to_owned()
     } else if server.is_zword() && mcp.read(cx).has_downloaded_zword() {
         tr!("Remove Zword and delete its download?").to_owned()
+    } else if server.is_ownplayer() && mcp.read(cx).has_downloaded_ownplayer() {
+        tr!("Remove OwnPlayer and delete its download?").to_owned()
     } else if server.place == Place::Computer && server.config.is_some() {
         tr!(
             "Remove {}? Its program stays on this computer.",

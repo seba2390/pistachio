@@ -146,7 +146,13 @@ pub(super) fn computer(
     home: Option<&std::path::Path>,
     dir: &std::path::Path,
 ) -> Computer {
-    Computer::new(path, home, sculta_dir(dir), super::zword::zword_dir(dir))
+    Computer::new(
+        path,
+        home,
+        sculta_dir(dir),
+        super::zword::zword_dir(dir),
+        super::ownplayer::ownplayer_dir(dir),
+    )
 }
 
 fn details(download: Download, version: &str, size: u64, disk_size: u64) -> Details {

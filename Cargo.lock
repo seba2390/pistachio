@@ -6569,6 +6569,7 @@ dependencies = [
  "pretty_assertions",
  "python-env",
  "serde_json",
+ "tar",
  "tempfile",
  "ureq 3.5.2",
  "zip",

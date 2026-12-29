@@ -75,7 +75,9 @@ impl Server {
     pub fn get(&self) -> Option<&'static str> {
         self.built_in
             .filter(|_| {
-                !self.ready() && (!self.is_zword() || crate::zword::Download::new().is_none())
+                !self.ready()
+                    && (!self.is_zword() || crate::zword::Download::new().is_none())
+                    && (!self.is_ownplayer() || crate::ownplayer::Download::new().is_none())
             })
             .and_then(|built_in| built_in.get)
     }
@@ -83,6 +85,11 @@ impl Server {
     /// It is Zword, which Pistachio downloads.
     pub fn is_zword(&self) -> bool {
         self.built_in.is_some() && self.symbol == Symbol::Zword
+    }
+
+    /// It is OwnPlayer, which Pistachio downloads.
+    pub fn is_ownplayer(&self) -> bool {
+        self.built_in.is_some() && self.symbol == Symbol::OwnPlayer
     }
 
     /// It is Sculta, which Pistachio downloads.
@@ -199,15 +206,29 @@ mod tests {
         let names: Vec<&str> = servers.iter().map(|server| server.name.as_str()).collect();
         assert_eq!(
             names,
-            ["Hugging Face", "Context7", "Sculta", "Zword", "SolidCraft"]
+            [
+                "Hugging Face",
+                "Context7",
+                "Sculta",
+                "Zword",
+                "OwnPlayer",
+                "SolidCraft"
+            ]
         );
         assert!(servers.iter().all(|server| server.off() && !server.saved));
         assert!(servers.iter().all(|server| server.ask));
         assert!(servers[0].takes_account() && !servers[2].takes_account());
         assert!(!servers[0].is_sculta() && servers[2].is_sculta());
         assert!(servers[3].is_zword() && servers[3].place == Place::Computer);
+        assert!(servers[4].is_ownplayer() && !servers[3].is_ownplayer());
+        assert_eq!(servers[4].place, Place::Computer);
         assert_eq!((servers[0].get(), servers[2].get()), (None, None));
-        assert_eq!(servers[4].get(), Some("https://solidcraft.io/download"));
+        // Pistachio downloads it where there is a build; elsewhere its releases page.
+        let releases = crate::ownplayer::Download::new()
+            .is_none()
+            .then_some("https://github.com/seba2390/OwnPlayer/releases");
+        assert_eq!(servers[4].get(), releases);
+        assert_eq!(servers[5].get(), Some("https://solidcraft.io/download"));
     }
 
     #[test]
@@ -242,6 +263,7 @@ mod tests {
                 ("hf", "huggingface.co", Some("Chat only")),
                 ("Context7", "mcp.context7.com", Some("Code only")),
                 ("Zword", "zword-mcp", None),
+                ("OwnPlayer", "ownplayer --mcp", None),
                 ("SolidCraft", "solidcraft-cli mcp", None),
             ]
         );
