@@ -6,8 +6,19 @@ All notable changes to Pistachio are listed here. The format follows
 
 ## [Unreleased]
 
+## [0.8.10] - 2026-12-30
+
+### Added
+
+- **OwnPlayer MCP server.** **Settings → MCP servers** downloads OwnPlayer (0.9.0 or later, on Apple
+  Silicon Macs and Linux) or uses an installed 0.9.0 or later, so the model can find songs, build
+  playlists and play music in Code sessions. Like Zword, it stays off until you turn it on, and each
+  of its tools asks first.
+
 ### Changed
 
+- **Each built-in MCP server shows its own mark.** Context7, Zword, OwnPlayer and SolidCraft have
+  one-colour symbols traced from their icons, in place of generic ones.
 - Sculta and Zword downloads resolve the latest stable upstream release when requested, show the
   chosen version and download size, and verify its published checksum before installing. Existing
   installations and the optional pinned Node.js runtime are unchanged.
@@ -1665,7 +1676,8 @@ chats, skills and model management. Changes since the last private build:
 - A corrupt `hosts.json` is kept as a backup.
 - A remembered terminal height can no longer squeeze out the chat.
 
-[Unreleased]: https://github.com/seba2390/pistachio/compare/v0.8.9...HEAD
+[Unreleased]: https://github.com/seba2390/pistachio/compare/v0.8.10...HEAD
+[0.8.10]: https://github.com/seba2390/pistachio/compare/v0.8.9...v0.8.10
 [0.8.9]: https://github.com/seba2390/pistachio/compare/v0.8.8...v0.8.9
 [0.8.8]: https://github.com/seba2390/pistachio/compare/v0.8.7...v0.8.8
 [0.8.7]: https://github.com/seba2390/pistachio/compare/v0.8.6...v0.8.7

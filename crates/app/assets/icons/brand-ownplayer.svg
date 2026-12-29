@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="232 222 560 560" fill="none">
+  <mask id="bars"><rect x="232" y="222" width="560" height="560" fill="#fff"/><path d="M404 736V556M512 736V410M620 736V480" stroke="#000" stroke-width="122" stroke-linecap="round"/></mask>
+  <circle cx="512" cy="432" r="190" fill="currentColor" mask="url(#bars)"/>
+  <path d="M296 736V650M404 736V556M512 736V410M620 736V480M728 736V584" stroke="currentColor" stroke-width="54" stroke-linecap="round"/>
+</svg>

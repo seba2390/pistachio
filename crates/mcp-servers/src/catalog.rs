@@ -8,7 +8,7 @@ use std::path::{Path, PathBuf};
 
 use serde_json::{Value, json};
 
-use crate::{sculta, zword};
+use crate::{ownplayer, sculta, zword};
 
 /// The symbol of a server, which the app has an icon for.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -17,6 +17,7 @@ pub enum Symbol {
     Context7,
     Sculta,
     Zword,
+    OwnPlayer,
     SolidCraft,
     Notion,
     Linear,
@@ -53,11 +54,12 @@ enum Kind {
     Online(&'static str, &'static str),
     Sculta,
     Zword,
+    OwnPlayer,
     SolidCraft,
 }
 
 /// The servers offered from the start, in the order they are listed.
-pub const BUILT_IN: [BuiltIn; 5] = [
+pub const BUILT_IN: [BuiltIn; 6] = [
     BuiltIn {
         id: "huggingface",
         name: "Hugging Face",
@@ -115,6 +117,18 @@ pub const BUILT_IN: [BuiltIn; 5] = [
         get: Some("https://github.com/sai2fast/zword/releases"),
         detail: "zword-mcp",
         kind: Kind::Zword,
+    },
+    BuiltIn {
+        id: "ownplayer",
+        name: "OwnPlayer",
+        about: &[mark!(
+            "Finds songs, builds playlists and plays music in OwnPlayer, a native player for the \
+             music you own."
+        )],
+        site: "https://seba2390.github.io/OwnPlayer/",
+        get: Some("https://github.com/seba2390/OwnPlayer/releases"),
+        detail: "ownplayer --mcp",
+        kind: Kind::OwnPlayer,
     },
     BuiltIn {
         id: "solidcraft",
@@ -198,6 +212,26 @@ impl BuiltIn {
                         ],
                     })
                 }),
+            // Pistachio asks before each of its tools, which don't say they only read, so the
+            // player may do all it can; it never changes the music files.
+            Kind::OwnPlayer => computer
+                .downloaded_ownplayer()
+                .or_else(|| {
+                    computer
+                        .find("ownplayer")
+                        .filter(|program| ownplayer::installed_has_mcp(Path::new(program)))
+                })
+                .map(|program| {
+                    json!({
+                        "command": program,
+                        "args": [
+                            "--mcp",
+                            "--allow-playlists",
+                            "--allow-playback",
+                            "--allow-library",
+                        ],
+                    })
+                }),
             Kind::SolidCraft => computer
                 .find("solidcraft-cli")
                 .map(|program| json!({ "command": program, "args": ["mcp"] })),
@@ -213,6 +247,8 @@ pub struct Computer {
     sculta: PathBuf,
     /// Where Zword is downloaded to ([`zword`]).
     zword: PathBuf,
+    /// Where OwnPlayer is downloaded to ([`ownplayer`]).
+    ownplayer: PathBuf,
     /// The Node.js Pistachio installs with pi, where there was no recent one.
     server_node: Option<PathBuf>,
 }
@@ -225,6 +261,7 @@ impl Computer {
         home: Option<&Path>,
         sculta: PathBuf,
         zword: PathBuf,
+        ownplayer: PathBuf,
     ) -> Self {
         let mut folders: Vec<PathBuf> =
             path.map_or_default(|path| std::env::split_paths(path).collect());
@@ -238,10 +275,12 @@ impl Computer {
             }
             if cfg!(target_os = "macos") {
                 folders.push(home.join("Applications/SolidCraft.app/Contents/MacOS"));
+                folders.push(home.join("Applications/OwnPlayer.app/Contents/MacOS"));
             }
         }
         if cfg!(target_os = "macos") {
             folders.push("/Applications/SolidCraft.app/Contents/MacOS".into());
+            folders.push("/Applications/OwnPlayer.app/Contents/MacOS".into());
         }
         if let Some(programs) = std::env::var_os("ProgramFiles").filter(|_| cfg!(windows)) {
             folders.push(Path::new(&programs).join("SolidCraft"));
@@ -258,16 +297,23 @@ impl Computer {
             folders,
             sculta,
             zword,
+            ownplayer,
             server_node,
         }
     }
 
     /// Looks only in `folders` and the managed download folders.
-    pub fn with_folders(folders: Vec<PathBuf>, sculta: PathBuf, zword: PathBuf) -> Self {
+    pub fn with_folders(
+        folders: Vec<PathBuf>,
+        sculta: PathBuf,
+        zword: PathBuf,
+        ownplayer: PathBuf,
+    ) -> Self {
         Self {
             folders,
             sculta,
             zword,
+            ownplayer,
             server_node: None,
         }
     }
@@ -308,6 +354,14 @@ impl Computer {
         self.downloaded_zword().is_some()
     }
 
+    fn downloaded_ownplayer(&self) -> Option<String> {
+        ownplayer::program(&self.ownplayer).map(|path| path.to_string_lossy().into_owned())
+    }
+
+    pub fn has_downloaded_ownplayer(&self) -> bool {
+        self.downloaded_ownplayer().is_some()
+    }
+
     /// The path of `program`.
     fn find(&self, program: &str) -> Option<String> {
         let names: &[&str] = if cfg!(windows) {
@@ -329,12 +383,13 @@ impl Computer {
 
 /// The symbol of the server called `name` at `address` (a URL, or a command line).
 pub fn symbol(name: &str, address: &str) -> Symbol {
-    const KNOWN: [(&str, Symbol); 14] = [
+    const KNOWN: [(&str, Symbol); 15] = [
         ("huggingface", Symbol::HuggingFace),
         ("hugging-face", Symbol::HuggingFace),
         ("context7", Symbol::Context7),
         ("sculta", Symbol::Sculta),
         ("zword", Symbol::Zword),
+        ("ownplayer", Symbol::OwnPlayer),
         ("solidcraft", Symbol::SolidCraft),
         ("notion", Symbol::Notion),
         ("linear", Symbol::Linear),
@@ -378,6 +433,7 @@ mod tests {
             vec![dir.path().to_owned()],
             dir.path().join("sculta"),
             dir.path().join("zword"),
+            dir.path().join("ownplayer"),
         );
         (dir, computer)
     }
@@ -448,6 +504,53 @@ mod tests {
     }
 
     #[test]
+    fn ownplayer_prefers_its_download_and_may_change_what_it_asks_for() {
+        let (dir, none) = computer(&[]);
+        let built_in = built_in("ownplayer").unwrap();
+        assert_eq!(built_in.config(&none), None);
+        // Installed elsewhere: its name is that of the download's folder.
+        let bin = dir.path().join("bin");
+        std::fs::create_dir(&bin).unwrap();
+        let mut player = bin.join("ownplayer");
+        if cfg!(windows) {
+            player.set_extension("exe");
+        }
+        std::fs::write(&player, "").unwrap();
+        let computer = Computer::with_folders(
+            vec![bin],
+            dir.path().join("sculta"),
+            dir.path().join("zword"),
+            dir.path().join("ownplayer"),
+        );
+        let installed = built_in.config(&computer).unwrap();
+        assert_eq!(
+            installed["args"],
+            json!([
+                "--mcp",
+                "--allow-playlists",
+                "--allow-playback",
+                "--allow-library"
+            ])
+        );
+        assert_eq!(installed["command"], player.to_string_lossy().as_ref());
+        assert!(!computer.has_downloaded_ownplayer());
+        let executable = dir
+            .path()
+            .join("ownplayer/app")
+            .join(if cfg!(target_os = "macos") {
+                "OwnPlayer.app/Contents/MacOS/ownplayer"
+            } else {
+                "bin/ownplayer"
+            });
+        std::fs::create_dir_all(executable.parent().unwrap()).unwrap();
+        std::fs::write(&executable, "").unwrap();
+        assert!(computer.has_downloaded_ownplayer());
+        let downloaded = built_in.config(&computer).unwrap();
+        assert_eq!(downloaded["command"], executable.to_string_lossy().as_ref());
+        assert_eq!(downloaded["args"], installed["args"]);
+    }
+
+    #[test]
     fn sculta_needs_a_node() {
         let (dir, computer) = computer(&[]);
         let bin = dir.path().join("sculta/app/bin");
@@ -473,6 +576,7 @@ mod tests {
             ("notion", "https://mcp.notion.com/mcp", Symbol::Notion),
             ("work", "https://mcp.linear.app/mcp", Symbol::Linear),
             ("blender", "uvx blender-mcp", Symbol::Blender),
+            ("music", "/usr/bin/ownplayer --mcp", Symbol::OwnPlayer),
             ("3d", "uvx blender-mcp", Symbol::Blender),
             ("my-notion", "npx something", Symbol::Notion),
             ("collinear", "https://example.com/mcp", Symbol::Plug),

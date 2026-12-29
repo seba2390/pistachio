@@ -367,6 +367,23 @@ impl ServerWindow {
                     .disabled(mcp.zword_checking())
                     .on_click(|_, window, cx| super::zword::ask_to_download(window, cx)),
                 );
+            } else if server.is_ownplayer()
+                && mcp.ownplayer_progress().is_none()
+                && mcp.ownplayer_download().is_some()
+            {
+                let label = if mcp.ownplayer_checking() {
+                    tr!("Checking…")
+                } else {
+                    tr!("Download")
+                };
+                row = row.child(
+                    offline_aware(
+                        action("mcp-download-ownplayer", AppIcon::Download, label, cx),
+                        cx,
+                    )
+                    .disabled(mcp.ownplayer_checking())
+                    .on_click(|_, window, cx| super::ownplayer::ask_to_download(window, cx)),
+                );
             } else if let Some(page) = server.get() {
                 let label = tr!("Get {}", server.name);
                 row = row.child(
@@ -489,6 +506,7 @@ impl Render for ServerWindow {
             .or_else(|| match &status {
                 Status::NotInstalled if server.is_sculta() => mcp.sculta_error().cloned(),
                 Status::NotInstalled if server.is_zword() => mcp.zword_error().cloned(),
+                Status::NotInstalled if server.is_ownplayer() => mcp.ownplayer_error().cloned(),
                 Status::Failed(error) => Some(error.clone()),
                 _ => None,
             });
@@ -538,6 +556,9 @@ impl Render for ServerWindow {
         })
         .when(server.is_zword(), |this| {
             this.children(super::zword::progress(&self.mcp, cx))
+        })
+        .when(server.is_ownplayer(), |this| {
+            this.children(super::ownplayer::progress(&self.mcp, cx))
         })
         .child(self.actions(&server, &status, cx))
     }

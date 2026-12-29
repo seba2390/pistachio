@@ -20,6 +20,7 @@ const REGISTRY: &str = "https://registry.npmjs.org/sculta-3d";
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Release {
     pub version: String,
+    pub license: String,
     pub size: u64,
     pub disk_size: u64,
     url: String,
@@ -32,12 +33,14 @@ fn package(value: &serde_json::Value) -> Result<Release, InstallError> {
         .as_str()
         .filter(|v| latest::stable_version(v))
         .ok_or_else(invalid)?;
+    // Sculta switched from GPL to MIT in 0.6.0.
+    let license = value["license"]
+        .as_str()
+        .filter(|s| matches!(*s, "MIT" | "GPL-3.0" | "GPL-3.0-only" | "GPL-3.0-or-later"))
+        .ok_or_else(invalid)?;
     let url = format!("{REGISTRY}/-/sculta-3d-{version}.tgz");
     if value["name"] != "sculta-3d"
         || value["dist"]["tarball"] != url
-        || value["license"] != "GPL-3.0"
-            && value["license"] != "GPL-3.0-only"
-            && value["license"] != "GPL-3.0-or-later"
         || ["dependencies", "optionalDependencies", "peerDependencies"]
             .iter()
             .any(|key| {
@@ -61,6 +64,7 @@ fn package(value: &serde_json::Value) -> Result<Release, InstallError> {
         latest::size(&value["dist"]["unpackedSize"], latest::MAX_UNPACKED).ok_or_else(invalid)?;
     Ok(Release {
         version: version.into(),
+        license: license.into(),
         size: 0,
         disk_size,
         url,
@@ -303,20 +307,27 @@ fn put(from: &Path, to: &Path) -> Result<(), InstallError> {
     std::fs::rename(from, to).map_err(io("Writing", to))
 }
 
+/// Exercise the same metadata checks in the download dialog tests without contacting npm.
+#[cfg(any(test, feature = "test-support"))]
+pub fn release_for_tests() -> Result<Release, InstallError> {
+    let value = serde_json::json!({
+        "name": "sculta-3d", "version": "0.6.0", "license": "MIT",
+        "dist": { "tarball": format!("{REGISTRY}/-/sculta-3d-0.6.0.tgz"),
+            "integrity": format!("sha512-{}", base64::engine::general_purpose::STANDARD.encode([1u8; 64])),
+            "unpackedSize": 3000 }
+    });
+    let mut release = package(&value)?;
+    release.size = 1000;
+    Ok(release)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
 
-    pub fn fixture() -> Release {
-        let value = serde_json::json!({
-            "name": "sculta-3d", "version": "9.2.3", "license": "GPL-3.0",
-            "dist": { "tarball": format!("{REGISTRY}/-/sculta-3d-9.2.3.tgz"),
-                "integrity": format!("sha512-{}", base64::engine::general_purpose::STANDARD.encode([1u8; 64])),
-                "unpackedSize": 3000 }
-        });
-        let mut release = package(&value).unwrap();
-        release.size = 1000;
-        release
+    #[test]
+    fn keeps_the_published_license() {
+        assert_eq!(release_for_tests().unwrap().license, "MIT");
     }
 
     #[test]
@@ -327,7 +338,9 @@ mod tests {
             "integrity":format!("sha512-{}", base64::engine::general_purpose::STANDARD.encode([1u8; 64])),
             "unpackedSize":3000}
         });
-        assert_eq!(package(&valid).unwrap().version, "9.2.3");
+        let release = package(&valid).unwrap();
+        assert_eq!(release.version, "9.2.3");
+        assert_eq!(release.license, "GPL-3.0");
         for (path, bad) in [
             ("/version", serde_json::json!("../evil")),
             (
@@ -346,7 +359,7 @@ mod tests {
 
     #[test]
     fn node_is_downloaded_only_where_it_is_missing() {
-        let release = fixture();
+        let release = release_for_tests().unwrap();
         let with = Download::new(true).unwrap();
         assert_eq!(
             (with.size(&release), with.disk_size(&release)),

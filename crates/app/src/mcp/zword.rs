@@ -144,7 +144,7 @@ fn details(version: &str, size: u64) -> Details {
     Details {
         intro: tr!("Lets the model analyze and decompile binaries in Code sessions.").into(),
         parts: vec![Part {
-            icon: AppIcon::CodeXml.into(),
+            icon: AppIcon::BrandZword.into(),
             name: format!("Zword {version}"),
             note: tr!("The reverse engineering engine and its MCP server").into(),
             size,

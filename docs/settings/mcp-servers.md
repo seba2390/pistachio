@@ -10,7 +10,7 @@ connected.
 
 ## Included servers
 
-Five are there from the start, all off. Nothing connects or starts until you turn one on.
+Six are there from the start, all off. Nothing connects or starts until you turn one on.
 
 | Server | What it is for | What it needs |
 |---|---|---|
@@ -18,6 +18,7 @@ Five are there from the start, all off. Nothing connects or starts until you tur
 | [Context7](https://context7.com) | Up-to-date documentation of programming libraries | Nothing; sign in for higher limits |
 | [Sculta](https://github.com/wrong-nebula/sculta) | Makes 3D models | A download from npm |
 | [Zword](https://github.com/sai2fast/zword) | Analyzes and decompiles binaries | A release download on Apple Silicon, Linux and Windows |
+| [OwnPlayer](https://seba2390.github.io/OwnPlayer/) | Finds songs, builds playlists and plays your own music | A release download on Apple Silicon and Linux (x86_64), or the OwnPlayer app |
 | [SolidCraft](https://solidcraft.io) | Parametric CAD | The SolidCraft app |
 
 The **i** on a server's corner says what it is and links to its page.
@@ -35,9 +36,17 @@ A program that isn't installed is greyed out, with a button to get it:
   on their PATH. Zword keeps its analysis, with copies of the binaries it read, in Pistachio's own
   folder too, shared by all Code sessions; the trash button deletes that as well. Because its tools
   save there, most of them ask first: choose **Always** for the ones you use.
+- **Download** also gets OwnPlayer's latest stable GitHub release (0.9.0 or later, the first
+  with an MCP server) on Apple Silicon Macs and Linux (x86_64), and checks its SHA-256 before
+  putting it into Pistachio's own folder. An OwnPlayer 0.9.0 or later installed in Applications (macOS) or
+  on the PATH works without it; where there is no build, **Get OwnPlayer** opens its releases. The model
+  can edit playlists, control playback and change favorites and song details, which OwnPlayer
+  keeps apart from your music files. None of its tools say they only read, so each asks first.
+  If the player isn't open, it opens in Agent Mode. Removing it leaves your library and
+  playlists in OwnPlayer.
 - **Get SolidCraft** opens SolidCraft's download page.
 
-Sculta and Zword check for the latest stable version each time you choose Download. If the
+Sculta, Zword and OwnPlayer check for the latest stable version each time you choose Download. If the
 release metadata, checksum or compatible package is missing, the download fails with an error;
 it does not silently install an older version. Existing installations are not changed automatically.
 Remove and download again to update (removing Zword also deletes its stored analysis). The
