@@ -16,6 +16,7 @@ mod projects_tab;
 mod render;
 mod rows;
 mod sessions;
+mod text;
 mod typing;
 
 use std::collections::{HashMap, HashSet};

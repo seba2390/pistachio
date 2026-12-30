@@ -160,7 +160,7 @@ impl Render for Sidebar {
         let projects_tab = self.projects_tab;
         let profile = self.render_profile(cx);
 
-        v_flex()
+        let content = v_flex()
             .size_full()
             .bg(colors.sidebar)
             .child(
@@ -275,6 +275,7 @@ impl Render for Sidebar {
                         // Centered, under the account.
                         .justify_center(),
                     )),
-            )
+            );
+        text::sidebar_text(content)
     }
 }

@@ -37,6 +37,9 @@ home paths show generic stand-ins in the recording. Each pair must have the same
 because GPUI keeps byte offsets into the text (carets, selections, font runs); other pairs are
 ignored. Only the drawn text changes. Unset, nothing changes.
 
+Also in `src/text_system.rs`: **`without_font_smoothing`** (re-exported by `gpui-pre-macos`) paints
+text without the stroke thickening of macOS's font smoothing, for the sidebar's thinner text.
+
 ## gpui-base 0.11.0
 
 gpui-kit's `gpui-base` (Apache-2.0), which parses and renders the chat's Markdown. Changed in

@@ -175,7 +175,6 @@ pub(in crate::sidebar) fn host_row(
                 .min_w_0()
                 .truncate()
                 .text_sm()
-                .font_weight(FontWeight::MEDIUM)
                 .text_color(foreground)
                 .child(label),
         )

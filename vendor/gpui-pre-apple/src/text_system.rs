@@ -227,7 +227,7 @@ impl PlatformTextSystem for AppleTextSystem {
         // When font smoothing is enabled, CoreGraphics thickens glyph strokes by an amount that
         // depends on the foreground color's luminance. We replicate the logic used by CoreGraphics
         // to select between the different levels of dilation.
-        if !font_smoothing_allowed_by_user() {
+        if SMOOTHING_OFF.get() || !font_smoothing_allowed_by_user() {
             return 0;
         }
         let rgba: Rgba = color.into();
@@ -235,6 +235,20 @@ impl PlatformTextSystem for AppleTextSystem {
         let level = ((4.0 * luminance) + 0.5).floor() as i32;
         level.clamp(0, 4) as u8
     }
+}
+
+// Pistachio: text painted inside `without_font_smoothing` keeps the font's own stroke width, as
+// `-webkit-font-smoothing: antialiased` does on the web.
+thread_local! {
+    static SMOOTHING_OFF: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+}
+
+/// Runs `paint`, drawing its text without the thickening of font smoothing.
+pub fn without_font_smoothing<R>(paint: impl FnOnce() -> R) -> R {
+    let before = SMOOTHING_OFF.replace(true);
+    let result = paint();
+    SMOOTHING_OFF.set(before);
+    result
 }
 
 #[cfg(target_os = "macos")]

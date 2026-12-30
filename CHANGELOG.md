@@ -6,6 +6,12 @@ All notable changes to Pistachio are listed here. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- **Easier to read sidebar text.** Its text is slightly larger (14 px instead of about 13.5 at the
+  Default text size), with thinner strokes on macOS, and folder, project and host names are no
+  longer semi-bold.
+
 ## [0.8.10] - 2026-12-30
 
 ### Added

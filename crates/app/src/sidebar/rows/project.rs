@@ -125,7 +125,6 @@ pub(in crate::sidebar) fn project_row(
                 .min_w_0()
                 .truncate()
                 .text_sm()
-                .font_weight(FontWeight::MEDIUM)
                 .text_color(foreground)
                 .child(project.name.clone()),
         )
