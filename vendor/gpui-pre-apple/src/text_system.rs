@@ -173,7 +173,14 @@ impl PlatformTextSystem for AppleTextSystem {
                 },
             )?;
 
-            let font_id = candidates[ix];
+            let mut font_id = candidates[ix];
+            // Pistachio: a weight between the named ones (380) of the system font, a variable one.
+            if font.weight.0 % 100. != 0.
+                && gpui::font_name_with_fallbacks(&font.family, ".AppleSystemUIFont")
+                    == ".AppleSystemUIFont"
+            {
+                font_id = lock.with_weight(font_id, font.weight.0);
+            }
             lock.font_selections.insert(font.clone(), font_id);
             Ok(font_id)
         }
@@ -227,7 +234,10 @@ impl PlatformTextSystem for AppleTextSystem {
         // When font smoothing is enabled, CoreGraphics thickens glyph strokes by an amount that
         // depends on the foreground color's luminance. We replicate the logic used by CoreGraphics
         // to select between the different levels of dilation.
-        if SMOOTHING_OFF.get() || !font_smoothing_allowed_by_user() {
+        if SMOOTHING_OFF.get() {
+            return NO_SMOOTHING;
+        }
+        if !font_smoothing_allowed_by_user() {
             return 0;
         }
         let rgba: Rgba = color.into();
@@ -242,6 +252,10 @@ impl PlatformTextSystem for AppleTextSystem {
 thread_local! {
     static SMOOTHING_OFF: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
 }
+
+/// The `dilation` of those glyphs. Not 0, which only leaves out the gray level: CoreGraphics
+/// smooths by default, so it still thickens. Its own value also keeps them apart in the atlas.
+const NO_SMOOTHING: u8 = u8::MAX;
 
 /// Runs `paint`, drawing its text without the thickening of font smoothing.
 pub fn without_font_smoothing<R>(paint: impl FnOnce() -> R) -> R {
@@ -405,6 +419,25 @@ impl AppleTextSystemState {
         Ok(font_ids)
     }
 
+    /// Pistachio: `font_id`'s font at `weight` on its `wght` axis. Shaped runs are matched to
+    /// fonts by PostScript name, so one that CoreText names like a font already loaded can't be
+    /// told apart from it: then `font_id` is used as it is.
+    fn with_weight(&mut self, font_id: FontId, weight: f32) -> FontId {
+        let font = crate::open_type::with_weight(&self.fonts[font_id.0], weight);
+        let Some(name) = font.postscript_name() else {
+            return font_id;
+        };
+        if self.font_ids_by_postscript_name.contains_key(&name) {
+            log::warn!("no separate font for weight {weight}: CoreText names it {name:?}");
+            return font_id;
+        }
+        let id = FontId(self.fonts.len());
+        self.font_ids_by_postscript_name.insert(name.clone(), id);
+        self.postscript_names_by_font_id.insert(id, name);
+        self.fonts.push(font);
+        id
+    }
+
     fn advance(&self, font_id: FontId, glyph_id: GlyphId) -> Result<Size<f32>> {
         Ok(size_from_vector2f(
             self.fonts[font_id.0].advance(glyph_id.0)?,
@@ -522,7 +555,11 @@ impl AppleTextSystemState {
             cx.set_allows_font_subpixel_quantization(false);
             cx.set_should_subpixel_quantize_fonts(false);
 
-            if cfg!(target_os = "macos") && params.dilation > 0 {
+            if params.dilation == NO_SMOOTHING {
+                cx.set_allows_font_smoothing(false);
+                cx.set_should_smooth_fonts(false);
+                cx.set_gray_fill_color(0.0, 1.0);
+            } else if cfg!(target_os = "macos") && params.dilation > 0 {
                 let luminance = params.dilation as f64 * 0.25;
                 cx.set_should_smooth_fonts(true);
                 cx.set_gray_fill_color(luminance, 1.0);

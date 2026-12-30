@@ -1,20 +1,49 @@
-//! The sidebar's text: a touch larger than the rest of the interface, in thin strokes.
+//! The sidebar's text, set as Claude Code sets its side panel: the system font at 14 px (12 px for
+//! details), regular, in the font's own stroke width.
+//!
+//! Its styles (version 20.10192) say `font-size: .875rem`, `-webkit-font-smoothing: antialiased`
+//! and, for the system font, `"wght" 380` on dark and 400 on light. A dark background makes light
+//! text look bolder, hence the lighter weight there.
 
+use gpui_kit::component::ActiveTheme as _;
 use gpui_kit::*;
 
-/// How much larger than the rest of the interface. The theme's 14 px at the Default text size
-/// (1.1) and `text_sm` (0.875) come to 13.475 px; this makes that 14 px, a size SF sets a
-/// little wider too. The Text size setting still scales it.
-const SCALE: f32 = 14. / (14. * 1.1 * 0.875);
+/// The theme's 14 px at the Default text size (1.1). Sizes are relative to it, so the Text size
+/// setting scales them.
+const DEFAULT_REM: f32 = 14. * 1.1;
 
-/// Draws `child` with the sidebar's text size and strokes.
-pub(super) fn sidebar_text(child: impl IntoElement) -> SidebarText {
-    SidebarText(child.into_any_element())
+pub(super) trait SidebarTextSize: Styled + Sized {
+    /// A row's name, a button's label.
+    fn row_text(self) -> Self {
+        self.text_size(rems(14. / DEFAULT_REM))
+    }
+
+    /// Ages, counts and hints.
+    fn detail_text(self) -> Self {
+        self.text_size(rems(12. / DEFAULT_REM))
+    }
 }
 
-pub(super) struct SidebarText(AnyElement);
+impl<T: Styled> SidebarTextSize for T {}
 
-impl Element for SidebarText {
+/// The weight of the sidebar's text. In-between weights exist on macOS only (see
+/// `vendor/gpui-pre-apple`); elsewhere the closest one is used.
+pub(super) fn weight(cx: &App) -> FontWeight {
+    if cx.theme().mode.is_dark() {
+        FontWeight(380.)
+    } else {
+        FontWeight::NORMAL
+    }
+}
+
+/// Draws `child` without the thickening of macOS's font smoothing.
+pub(super) fn plain_strokes(child: impl IntoElement) -> PlainStrokes {
+    PlainStrokes(child.into_any_element())
+}
+
+pub(super) struct PlainStrokes(AnyElement);
+
+impl Element for PlainStrokes {
     type RequestLayoutState = ();
     type PrepaintState = ();
 
@@ -33,8 +62,7 @@ impl Element for SidebarText {
         window: &mut Window,
         cx: &mut App,
     ) -> (LayoutId, ()) {
-        let layout = scaled(window, |window| self.0.request_layout(window, cx));
-        (layout, ())
+        (self.0.request_layout(window, cx), ())
     }
 
     fn prepaint(
@@ -46,7 +74,7 @@ impl Element for SidebarText {
         window: &mut Window,
         cx: &mut App,
     ) {
-        scaled(window, |window| self.0.prepaint(window, cx));
+        self.0.prepaint(window, cx);
     }
 
     fn paint(
@@ -59,22 +87,9 @@ impl Element for SidebarText {
         window: &mut Window,
         cx: &mut App,
     ) {
-        scaled(window, |window| {
-            thin_strokes(|| self.0.paint(window, cx));
-        });
+        #[cfg(target_os = "macos")]
+        gpui_macos::without_font_smoothing(|| self.0.paint(window, cx));
+        #[cfg(not(target_os = "macos"))]
+        self.0.paint(window, cx);
     }
-}
-
-fn scaled<R>(window: &mut Window, f: impl FnOnce(&mut Window) -> R) -> R {
-    let size = window.rem_size() * SCALE;
-    window.with_rem_size(Some(size), f)
-}
-
-/// Without the thickening macOS gives light text on a dark background (see
-/// `vendor/gpui-pre-apple`); elsewhere there is none.
-fn thin_strokes<R>(f: impl FnOnce() -> R) -> R {
-    #[cfg(target_os = "macos")]
-    return gpui_macos::without_font_smoothing(f);
-    #[cfg(not(target_os = "macos"))]
-    f()
 }

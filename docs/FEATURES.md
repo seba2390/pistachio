@@ -35,7 +35,7 @@ Everything Pistachio does, in detail. For installation see the [README](../READM
   started from the Dock or a desktop. Programs can tell by `PISTACHIO_RESOLVING_ENVIRONMENT=1`
   that the shell is only asked for it.
 - **Projects**: conversations about one thing, Chat and Code alike, kept together with a shared
-  artifacts folder. The sidebar's Projects tab (⌘3) lists them ("New project" above the search field
+  artifacts folder. The sidebar's Projects tab (⌘3) lists them (the New project button beside the search field
   opens a page in the chat column, like the welcome screen: Local or Shared, a name, Create; then
   the project's start screen, one π over New session (recent folders or Choose a folder…, no SSH
   hosts) and New chat, divided by a line, both in the project); each folds open to a Files row (the
@@ -45,8 +45,8 @@ Everything Pistachio does, in detail. For installation see the [README](../READM
   modes, marked with an icon; those leave the Chat and Code lists. In a shared project that
   doesn't share every conversation, one is shared on its own (`shared_sessions` in
   `project.json`, synced like Everything's) from the share icon on its row or Share in the top
-  bar; shared ones get a people icon, and Shared's menu stops sharing. A project has buttons for a
-  new chat or Code session in it (which joins with its first message), rename
+  bar; shared ones get a people icon, and Shared's menu stops sharing. A project's three-dot menu has
+  a new chat or Code session in it (which joins with its first message), rename, settings
   and trash (the project and its artifacts; the conversations stay). A conversation's box button
   moves it into a project or out; side chats go with their conversation. The agent is told only
   the project's name, never of its files folder: Pistachio copies files in itself. A file joins
@@ -58,7 +58,7 @@ Everything Pistachio does, in detail. For installation see the [README](../READM
   wrote or edited in a run, and documents its commands made in the folder, when the run ends.
   A joined file is followed (`tracked.json`: copied again when it changes, renamed with it, kept
   when deleted here and shown "deleted here"); Remove from the project, on its sidebar row,
-  takes it out. The gear on a project opens its settings: name, sharing mode, members with their
+  takes it out. Project settings, in a project's three-dot menu: name, sharing mode, members with their
   access, Delete. PDFs and pictures always open in Pistachio's viewer. Kept in
   `~/.pi/agent/pistachio/projects/<id>/` (`project.json`, `artifacts/`, `tracked.json`).
 - **Shared projects**: New project → Shared, after signing in with Google (Google's own button
@@ -133,8 +133,8 @@ Everything Pistachio does, in detail. For installation see the [README](../READM
   cancelled. Members are listed by name with when they joined. New project → Shared → Have an
   invite link? takes a pasted link. Sync runs through the same rounds as Drive's, every 30
   seconds.
-- Left sidebar, its text a touch larger than the rest of the interface (14 px at the Default text
-  size) and in thin strokes on macOS, with a **Chat | Code | Projects** switch (⌘1 / ⌘2 / ⌘3):
+- Left sidebar, its text set like Claude Code's side panel (14 px at the Default text size, without
+  macOS's stroke thickening), with a **Chat | Code | Projects** switch (⌘1 / ⌘2 / ⌘3):
   - **Code**: the coding agent in a folder; sessions are grouped under their folder
     (collapsible, "+" for a new session there), including ones started from the terminal. A new
     session (⌘N) asks which folder (recent folders, another folder or an SSH host); it never picks
@@ -308,7 +308,7 @@ Everything Pistachio does, in detail. For installation see the [README](../READM
     connections, so every command opens its own connection there (keys or an agent are needed,
     as a password would be asked for each time), and a tunnel in the background tells whether
     the host is connected and forwards to the hidden pi, which listens on a loopback port.
-- **Skills** (Code mode): a Skills button at the top of the sidebar shows all skills: the
+- **Skills** (Code mode): a Skills button at the bottom of the sidebar, above Settings, shows all skills: the
   ones that come with Pistachio, your own library (`~/.pi/agent/skills` and `~/.agents/skills`)
   and those of your folders (`.pi/skills` and `.agents/skills`), here or on the SSH host. With a
   session open, what pi itself reports for it counts.
@@ -711,7 +711,8 @@ live in `~/.pi/agent/pistachio/speech/`.
   In a chat each is off until it is turned on there, and the chat remembers it. In Code sessions
   those used in Code are on, and one turned off stays off in that folder. `/mcp` opens the page.
 - Tools that don't say they only read ask first: **Allow**, **Always** (for that tool) or
-  **Don't allow**. It can be switched off for a server.
+  **Don't allow**. The server's window sets each tool, or a group of them, to always allow, ask
+  first or off.
 - A call shows what was done in words with the server's symbol (**Searched** pricing), and how
   much it found.
 - A folder's own `.pi/mcp.json` is used once the folder is trusted.
@@ -802,7 +803,7 @@ the Sandboxing & Security page light up under the pointer and scroll by themselv
   of its own where there is none) or Zword (a checksum-verified engine for binary analysis, which keeps what
   it stores in Pistachio's folder) or OwnPlayer (a checksum-verified music player, 0.9.0 or later, on Apple
   Silicon Macs and Linux; an installed 0.9.0 or later is used too), and **Get SolidCraft** opens its page. A server's window has
-  **Use in Chat** (online servers only), **Use in Code**, **Ask me before it changes something**, its tools, **Edit…** and
+  **Use in Chat** (which asks first for a program on this computer), **Use in Code**, what each of its tools may do, **Edit…** and
   **Sign in** (`pi mcp login`). **Add server…** takes an address, a command or a piece of `mcp.json`. Servers are kept in pi's
   `~/.pi/agent/mcp.json`, the rest in `~/.pi/agent/pistachio/mcp/`. See
   [MCP servers](#mcp-servers).

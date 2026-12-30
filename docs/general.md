@@ -17,7 +17,7 @@ Chat
 : Plain conversation with **no file or shell tools**: the model can't read, write or run
   anything on your computer. Its only tools are [web search](#web-search) (while it is on),
   [Python](#python-in-chats) and, once you switch them on, [image generation](#image-generation)
-  and online [MCP servers](#mcp-servers).
+  and the [MCP servers](#mcp-servers) you let them use.
   Attached files go along as text, and `!` commands are off.
 
 Both modes list their conversations in the sidebar, where you can search, rename and move them
@@ -45,8 +45,8 @@ computer, or you share it with other people, through a device of your own or Goo
 ### Work in a project
 
 In the sidebar, a project folds open to show its **Files** and its conversations. A conversation
-in a project is listed there only, not under Chat or Code. Pointing at a project shows buttons
-for a new chat, a new Code session, renaming it, its settings and moving it to the trash.
+in a project is listed there only, not under Chat or Code. Pointing at a project shows a
+three-dot menu: a new chat, a new Code session, renaming it, its settings and moving it to the trash.
 
 - **Move a conversation** into a project, to another one or out of it with the box button on its
   row. Its side chats go with it.
@@ -59,7 +59,7 @@ for a new chat, a new Code session, renaming it, its settings and moving it to t
 - **Added files stay up to date**: when you change or rename the original, the project's copy
   follows. If you delete the original, the project keeps its copy, marked "deleted here". To
   take a file out, click the trash can on its row (**Remove from the project**).
-- **Let files join by themselves** in the project's settings (the gear): **Agent's files** adds
+- **Let files join by themselves** in the project's settings (in its three-dot menu): **Agent's files** adds
   what the agent writes or edits, and documents its commands make (a PDF from LaTeX, a chart),
   when it finishes. **Only what I add** is the default.
 
@@ -330,7 +330,8 @@ Turn it off under [Settings → General](#settings-general) → Chat mode or on
 
 The plug in the message box turns [MCP servers](settings/mcp-servers.md) on and off: services and
 programs the model can use as tools, such as Hugging Face or a CAD app. In a chat they are off
-until you turn them on there. Before one changes something, you are asked.
+until you turn them on there. Before one changes something, you are asked, unless you chose
+otherwise for that tool.
 
 ## Image generation
 
@@ -362,7 +363,7 @@ one (or with one again). Everything is set on
 
 ## Skills
 
-In Code mode, the **Skills** button at the top of the sidebar lists every skill: the ones that come with
+In Code mode, the **Skills** button at the bottom of the sidebar lists every skill: the ones that come with
 Pistachio, your own (`~/.pi/agent/skills`, `~/.agents/skills`) and your folders'
 (`.pi/skills`, `.agents/skills`), on this computer or the SSH host.
 

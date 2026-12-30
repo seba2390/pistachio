@@ -5,8 +5,9 @@ use super::*;
 use i18n::{mark, tr};
 
 /// The "Projects" label above the projects, with "+" (new project).
-/// A project's header: chevron, icon, name, how many conversations it has; on hover a new
-/// chat or coding session in it, rename and trash. Clicking it collapses or expands it.
+/// A project's header: chevron, icon, name, how many conversations it has; on hover a
+/// three-dot menu (new chat or coding session in it, rename, settings, trash). Clicking it
+/// collapses or expands it.
 pub(in crate::sidebar) fn project_row(
     project: &projects::Project,
     count: usize,
@@ -30,68 +31,65 @@ pub(in crate::sidebar) fn project_row(
     let project_id_for_tip = project_id.clone();
     let problem = crate::projects::shared::problem(project, cx);
     let warning = widgets::theme::palette(cx).warning;
-    let button = |name: &str,
-                  icon: Icon,
-                  label: &'static str,
-                  event: SidebarEvent,
-                  cx: &mut Context<Sidebar>| {
-        Button::new(ElementId::Name(format!("{name}:{project_id}").into()))
-            .quiet(cx)
-            .xsmall()
-            .icon(icon)
-            .accessibility_label(label)
-            .tooltip(label)
-            .on_click(cx.listener(move |_, _, window, cx| {
-                window.prevent_default();
-                cx.stop_propagation();
-                cx.emit(event.clone());
-            }))
-    };
+    let more = tr!("More actions for {}", project.name);
+    let sidebar = cx.weak_entity();
+    let menu_project = project_id.clone();
+    let menu = Button::new(ElementId::Name(format!("project-menu:{project_id}").into()))
+        .quiet(cx)
+        .with_size(ROW_BUTTON)
+        .icon(IconName::EllipsisVertical)
+        .accessibility_label(more.clone())
+        .tooltip(more)
+        .dropdown_menu_with_anchor(Anchor::TopRight, move |menu: PopupMenu, _, _| {
+            let item = |label: &'static str, icon: Icon, event: SidebarEvent| {
+                let sidebar = sidebar.clone();
+                PopupMenuItem::new(label)
+                    .icon(icon)
+                    .on_click(move |_, _, cx| {
+                        let _ = sidebar.update(cx, |_, cx| cx.emit(event.clone()));
+                    })
+            };
+            let id = || menu_project.clone();
+            menu.item(item(
+                tr!("New chat in this project"),
+                AppIcon::MessageSquare.into(),
+                SidebarEvent::NewInProject(id(), pi_sessions::Mode::Chat),
+            ))
+            .item(item(
+                tr!("New coding session in this project"),
+                AppIcon::CodeXml.into(),
+                SidebarEvent::NewInProject(id(), pi_sessions::Mode::Code),
+            ))
+            .separator()
+            .item(item(
+                tr!("Rename project"),
+                AppIcon::SquarePen.into(),
+                SidebarEvent::RenameProject(id()),
+            ))
+            .item(item(
+                tr!("Project settings"),
+                IconName::Settings.into(),
+                SidebarEvent::ProjectSettings(id()),
+            ))
+            .separator()
+            .item(item(
+                tr!("Move project to trash"),
+                AppIcon::Trash.into(),
+                SidebarEvent::DeleteProject(id()),
+            ))
+        });
     let buttons = h_flex()
         .absolute()
         .top_0()
         .bottom_0()
-        .right_1()
+        .right_1p5()
         .items_center()
+        .gap_1()
         .pl_2()
         .bg(hover_bg)
         .opacity(0.)
         .group_hover("project-row", |style| style.opacity(1.))
-        .child(button(
-            "new-chat-in-project",
-            Icon::from(AppIcon::MessageSquare),
-            tr!("New chat in this project"),
-            SidebarEvent::NewInProject(project.id.clone(), pi_sessions::Mode::Chat),
-            cx,
-        ))
-        .child(button(
-            "new-session-in-project",
-            Icon::from(AppIcon::CodeXml),
-            tr!("New coding session in this project"),
-            SidebarEvent::NewInProject(project.id.clone(), pi_sessions::Mode::Code),
-            cx,
-        ))
-        .child(button(
-            "rename-project",
-            Icon::from(AppIcon::SquarePen),
-            tr!("Rename project"),
-            SidebarEvent::RenameProject(project.id.clone()),
-            cx,
-        ))
-        .child(button(
-            "project-settings",
-            Icon::new(IconName::Settings),
-            tr!("Project settings"),
-            SidebarEvent::ProjectSettings(project.id.clone()),
-            cx,
-        ))
-        .child(button(
-            "delete-project",
-            Icon::new(IconName::Delete),
-            tr!("Move project to trash"),
-            SidebarEvent::DeleteProject(project.id.clone()),
-            cx,
-        ));
+        .child(menu);
     h_flex()
         .id(ElementId::Name(id))
         .role(Role::Button)
@@ -124,7 +122,7 @@ pub(in crate::sidebar) fn project_row(
                 .flex_1()
                 .min_w_0()
                 .truncate()
-                .text_sm()
+                .row_text()
                 .text_color(foreground)
                 .child(project.name.clone()),
         )
@@ -152,7 +150,7 @@ pub(in crate::sidebar) fn project_row(
         .child(
             div()
                 .flex_none()
-                .text_xs()
+                .detail_text()
                 .text_color(muted)
                 .child(count.to_string()),
         )
@@ -189,7 +187,7 @@ pub(in crate::sidebar) fn sync_problem_row(
             div()
                 .flex_1()
                 .min_w_0()
-                .text_xs()
+                .detail_text()
                 .text_color(warning)
                 .child(problem.text),
         )
@@ -358,7 +356,7 @@ pub(in crate::sidebar) fn project_profile_row(
         .child(
             div()
                 .min_w_0()
-                .text_sm()
+                .row_text()
                 .text_color(muted)
                 .truncate()
                 .child(name.to_owned()),
@@ -370,14 +368,15 @@ pub(in crate::sidebar) fn project_profile_row(
                 .absolute()
                 .top_0()
                 .bottom_0()
-                .right_1()
+                .right_1p5()
                 .items_center()
+                .gap_1()
                 .opacity(0.)
                 .group_hover("project-profile", |style| style.opacity(1.))
                 .child(
                     Button::new("leave-project")
                         .quiet(cx)
-                        .xsmall()
+                        .with_size(ROW_BUTTON)
                         .icon(Icon::from(AppIcon::LogOut))
                         .accessibility_label(leave)
                         .tooltip(leave)
@@ -450,14 +449,14 @@ pub(in crate::sidebar) fn files_row(
                 .flex_1()
                 .min_w_0()
                 .truncate()
-                .text_sm()
+                .row_text()
                 .text_color(foreground)
                 .child(tr!("Files")),
         )
         .child(
             div()
                 .flex_none()
-                .text_xs()
+                .detail_text()
                 .text_color(muted)
                 .child(total.to_string()),
         )
@@ -466,8 +465,9 @@ pub(in crate::sidebar) fn files_row(
                 .absolute()
                 .top_0()
                 .bottom_0()
-                .right_1()
+                .right_1p5()
                 .items_center()
+                .gap_1()
                 .pl_2()
                 .bg(hover_bg)
                 .opacity(0.)
@@ -475,7 +475,7 @@ pub(in crate::sidebar) fn files_row(
                 .child(
                     Button::new(ElementId::Name(format!("open-files:{project}").into()))
                         .quiet(cx)
-                        .xsmall()
+                        .with_size(ROW_BUTTON)
                         .icon(IconName::FolderOpen)
                         .accessibility_label(i18n::of(OPEN_FOLDER))
                         .tooltip(i18n::of(OPEN_FOLDER))
@@ -556,14 +556,14 @@ pub(in crate::sidebar) fn their_session_row(
                 .flex_1()
                 .min_w_0()
                 .truncate()
-                .text_sm()
+                .row_text()
                 .text_color(foreground)
                 .child(title),
         )
         .child(
             div()
                 .flex_none()
-                .text_xs()
+                .detail_text()
                 .text_color(muted)
                 .child(relative_time(session.modified, now)),
         )

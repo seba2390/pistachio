@@ -6,11 +6,31 @@ All notable changes to Pistachio are listed here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- **Choose what each tool of an MCP server may do.** A server's window in **Settings → MCP servers**
+  lists the tools that can change things and those that only read, and sets each one, or a whole
+  group, to always allow, ask first or off. This replaces "Ask me before it changes something"; what
+  you had chosen stays.
+- **Programs on this computer in chats.** SolidCraft, OwnPlayer and other MCP servers that run here
+  have **Use in Chat** too. It asks first, because a chat that uses one can change things on your
+  computer.
+
 ### Changed
 
-- **Easier to read sidebar text.** Its text is slightly larger (14 px instead of about 13.5 at the
-  Default text size), with thinner strokes on macOS, and folder, project and host names are no
-  longer semi-bold.
+- **Clearer buttons on sidebar rows.** Moving a folder or session to the trash has a trash can,
+  and the buttons' symbols are slightly larger. A project's five buttons are now one three-dot
+  menu.
+- **A calmer Chat, Code and Projects switch.** Only the selected tab shows its name; the other two are
+  symbols, with their name and shortcut on hover.
+- **More room for the list in the sidebar.** New chat, New session and New project are a button beside
+  the search, and Skills is at the bottom, above Settings.
+- **Easier to read sidebar text.** Its text is set as Claude Code sets its side panel: 14 px at the
+  Default text size (it was about 13.5), and on macOS without the thickening that made it look bold.
+
+### Fixed
+
+- The names of an MCP server's tools were black on the dark theme.
 
 ## [0.8.10] - 2026-12-30
 

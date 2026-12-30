@@ -4,7 +4,7 @@ use core_foundation::{
     },
     base::{CFRelease, TCFType, kCFAllocatorDefault},
     dictionary::{
-        CFDictionaryCreate, kCFTypeDictionaryKeyCallBacks, kCFTypeDictionaryValueCallBacks,
+        CFDictionary, CFDictionaryCreate, kCFTypeDictionaryKeyCallBacks, kCFTypeDictionaryValueCallBacks,
     },
     number::CFNumber,
     string::CFString,
@@ -18,7 +18,7 @@ use core_text::{
     font::{CTFont, cascade_list_for_languages},
     font_descriptor::{
         CTFontDescriptor, CTFontDescriptorCreateWithAttributes, kCTFontCascadeListAttribute,
-        kCTFontFeatureSettingsAttribute,
+        kCTFontFeatureSettingsAttribute, kCTFontVariationAttribute,
     },
 };
 use font_kit::font::Font as FontKitFont;
@@ -74,6 +74,39 @@ pub fn apply_features_and_fallbacks(
 
         Ok(())
     }
+}
+
+/// Pistachio: a copy of `font` at `weight` on its `wght` axis (the others stay as they are).
+pub fn with_weight(font: &FontKitFont, weight: f32) -> FontKitFont {
+    const WGHT: i32 = i32::from_be_bytes(*b"wght");
+    let variation = CFDictionary::from_CFType_pairs(&[(
+        CFNumber::from(WGHT),
+        CFNumber::from(f64::from(weight)),
+    )]);
+    let attributes = CFDictionary::from_CFType_pairs(&[(
+        unsafe { CFString::wrap_under_get_rule(kCTFontVariationAttribute) },
+        variation.as_CFType(),
+    )]);
+    let descriptor = core_text::font_descriptor::new_from_attributes(&attributes);
+    let native_font = font.native_font();
+    let new_font = unsafe {
+        let font = &*native_font
+            .as_concrete_TypeRef()
+            .cast::<objc2_core_text::CTFont>();
+        let descriptor = &*descriptor
+            .as_concrete_TypeRef()
+            .cast::<objc2_core_text::CTFontDescriptor>();
+        CTFont::wrap_under_create_rule(
+            objc2_core_foundation::CFRetained::into_raw(font.copy_with_attributes(
+                0.0,
+                std::ptr::null(),
+                Some(descriptor),
+            ))
+            .as_ptr()
+            .cast(),
+        )
+    };
+    unsafe { FontKitFont::from_native_font(&new_font) }
 }
 
 fn generate_feature_array(features: &FontFeatures) -> CFMutableArrayRef {

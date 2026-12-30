@@ -43,9 +43,10 @@ impl Sidebar {
         Some(rows::project_profile_row(&id, &me, &key, leave, tip, cx))
     }
 
+    /// Only the selected tab shows its name; the others are symbols, named by their tooltips.
     pub(super) fn render_mode_switch(&self, cx: &mut Context<Self>) -> impl IntoElement + use<> {
         let theme = cx.theme();
-        let (muted_bg, active_bg) = (theme.muted, theme.background);
+        let (muted_bg, active_bg) = (theme.muted, theme.secondary_hover);
         let (foreground, muted) = (theme.foreground, theme.muted_foreground);
         // `None` is the Projects tab.
         let tab = |target: Option<Mode>,
@@ -63,23 +64,25 @@ impl Sidebar {
                 .aria_label(label)
                 .aria_selected(selected)
                 .aria_keyshortcuts(shortcut)
-                .flex_1()
                 .h(px(28.))
                 .flex()
                 .items_center()
                 .justify_center()
                 .gap_1p5()
                 .rounded_md()
-                .text_sm()
+                .row_text()
                 .cursor_pointer()
                 .map(|this| {
                     if selected {
-                        this.bg(active_bg)
+                        this.flex_1()
+                            .bg(active_bg)
                             .shadow_xs()
                             .text_color(foreground)
                             .font_weight(FontWeight::MEDIUM)
                     } else {
-                        this.text_color(muted)
+                        this.flex_none()
+                            .w(px(52.))
+                            .text_color(muted)
                             .hover(|style| style.text_color(foreground))
                     }
                 })
@@ -94,8 +97,8 @@ impl Sidebar {
                         cx.emit(SidebarEvent::NewProject);
                     }
                 }))
-                .child(Icon::from(icon).small())
-                .child(label)
+                .child(Icon::from(icon).size(px(15.)))
+                .when(selected, |this| this.child(label))
                 .relative()
                 .children(widgets::marks::probe(format!(
                     "mode:{}",
@@ -140,7 +143,7 @@ pub(super) fn search_placeholder(mode: Mode, projects_tab: bool) -> &'static str
     match (projects_tab, mode) {
         (true, _) => tr!("Search projects"),
         (false, Mode::Chat) => tr!("Search chats"),
-        (false, Mode::Code) => tr!("Search sessions and folders"),
+        (false, Mode::Code) => tr!("Search sessions…"),
     }
 }
 
@@ -148,21 +151,36 @@ impl Render for Sidebar {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let _timer = crate::app::perf::render("sidebar");
         let colors = palette(cx);
-        let new_label = match self.mode {
-            Mode::Chat => tr!("New chat"),
-            Mode::Code => tr!("New session"),
-        };
         let list = if self.projects_tab {
             self.render_projects_tab(cx)
         } else {
             self.render_list(cx)
         };
-        let projects_tab = self.projects_tab;
+        let new_button = if self.projects_tab {
+            rows::new_button(
+                "new-project",
+                tr!("New project").into(),
+                SidebarEvent::NewProject,
+                cx,
+            )
+            .into_any_element()
+        } else {
+            let label = widgets::keys(match self.mode {
+                Mode::Chat => tr!("New chat (⌘N)"),
+                Mode::Code => tr!("New session (⌘N)"),
+            });
+            widgets::marks::mark(
+                "new-chat",
+                rows::new_button("new-chat", label, SidebarEvent::NewChat, cx),
+            )
+        };
+        let skills = !self.projects_tab && self.mode == Mode::Code;
         let profile = self.render_profile(cx);
 
         let content = v_flex()
             .size_full()
             .bg(colors.sidebar)
+            .font_weight(text::weight(cx))
             .child(
                 self.drag.apply(
                     h_flex()
@@ -187,64 +205,22 @@ impl Render for Sidebar {
                 ),
             )
             .child(self.render_mode_switch(cx))
-            // The mode's "new" row first, then Skills (Code), then the search; both centered.
-            .child(div().px_2().map(|this| {
-                let skills = !projects_tab && self.mode == Mode::Code;
-                let row = if projects_tab {
-                    rows::action_row(
-                        "new-project",
-                        Icon::from(AppIcon::SquarePen),
-                        tr!("New project"),
-                        false,
-                        SidebarEvent::NewProject,
-                        cx,
-                    )
-                    .justify_center()
-                    .into_any_element()
-                } else {
-                    widgets::marks::mark(
-                        "new-chat",
-                        rows::action_row(
-                            "new-chat",
-                            Icon::from(AppIcon::SquarePen),
-                            new_label,
-                            false,
-                            SidebarEvent::NewChat,
-                            cx,
-                        )
-                        .justify_center(),
-                    )
-                    .into_any_element()
-                };
-                this.when(!skills, |this| this.pb_2()).child(row)
-            }))
-            .when(!projects_tab && self.mode == Mode::Code, |this| {
-                let muted = cx.theme().muted_foreground;
-                this.child(
-                    div().px_2().pb_2().child(
-                        rows::action_row(
-                            "show-skills",
-                            Icon::from(AppIcon::Sparkles),
-                            tr!("Skills"),
-                            self.skills_active,
-                            SidebarEvent::ShowSkills,
-                            cx,
-                        )
-                        .justify_center()
-                        .text_color(muted),
-                    ),
-                )
-            })
+            // The search, with the tab's "new" button beside it.
             .child(
-                div()
+                h_flex()
                     .px_2()
-                    .pb_1()
+                    .pb_2()
+                    .gap_1p5()
                     // The same field as the Settings page's search: default size, search icon.
                     .child(
-                        Input::new(&self.filter)
-                            .prefix(Icon::new(IconName::Search))
-                            .cleanable(true),
-                    ),
+                        div().flex_1().min_w_0().child(
+                            Input::new(&self.filter)
+                                .row_text()
+                                .prefix(Icon::new(IconName::Search))
+                                .cleanable(true),
+                        ),
+                    )
+                    .child(new_button),
             )
             .child(
                 div()
@@ -262,6 +238,19 @@ impl Render for Sidebar {
                     .border_t_1()
                     .border_color(cx.theme().border)
                     .children(profile)
+                    .when(skills, |this| {
+                        this.child(
+                            rows::action_row(
+                                "show-skills",
+                                Icon::from(AppIcon::Sparkles),
+                                tr!("Skills"),
+                                self.skills_active,
+                                SidebarEvent::ShowSkills,
+                                cx,
+                            )
+                            .justify_center(),
+                        )
+                    })
                     .child(widgets::marks::mark(
                         "show-settings",
                         rows::action_row(
@@ -276,6 +265,6 @@ impl Render for Sidebar {
                         .justify_center(),
                     )),
             );
-        text::sidebar_text(content)
+        text::plain_strokes(content)
     }
 }
