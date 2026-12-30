@@ -3,6 +3,7 @@
 
 use super::*;
 use crate::models::dialog::Screen;
+use gpui_kit::component::UiText as _;
 use i18n::tr;
 
 impl ModelsDialog {
@@ -395,7 +396,7 @@ impl ModelsDialog {
         let status = h_flex()
             .flex_none()
             .gap_1p5()
-            .text_xs()
+            .text_detail()
             .text_color(muted)
             .child(widgets::light(color))
             .child(state)
@@ -408,7 +409,7 @@ impl ModelsDialog {
         let problem = match &screen.reach {
             Some(Err(error)) => Some(
                 div()
-                    .text_xs()
+                    .text_detail()
                     .text_color(palette.error)
                     .child(error.clone()),
             ),
@@ -454,7 +455,7 @@ impl ModelsDialog {
     pub(super) fn address_help(&self, help: &'static str, cx: &App) -> Div {
         match &self.address_error {
             Some(error) => div()
-                .text_xs()
+                .text_detail()
                 .text_color(widgets::theme::palette(cx).error)
                 .child(error.clone()),
             None => label(help, cx),
@@ -553,7 +554,7 @@ fn or_by_address(cx: &App) -> Div {
     let rule = || div().flex_1().h(px(1.)).bg(theme.border);
     h_flex()
         .gap_2()
-        .text_xs()
+        .text_detail()
         .text_color(theme.muted_foreground)
         .child(rule())
         .child(tr!("or by address"))

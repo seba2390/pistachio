@@ -1,3 +1,4 @@
+use crate::UiText as _;
 use std::rc::Rc;
 
 use gpui::{
@@ -206,7 +207,7 @@ impl SettingGroup {
                     |this, description| {
                         this.child(
                             Label::new(description)
-                                .text_sm()
+                                .text_ui()
                                 .text_color(cx.theme().muted_foreground),
                         )
                     },

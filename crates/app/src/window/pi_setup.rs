@@ -4,6 +4,7 @@
 //! pi found somewhere other than the `PATH` (a Node.js version manager's folder, Pistachio's
 //! own install) becomes Settings → pi's program, quietly.
 
+use gpui_kit::component::UiText as _;
 use i18n::tr;
 use std::ffi::OsString;
 use std::path::{Path, PathBuf};
@@ -252,7 +253,7 @@ impl MainWindow {
         };
         let status: AnyElement = match state {
             PiState::Offer => div()
-                .text_xs()
+                .text_detail()
                 .text_color(muted)
                 .child(tr!(
                     "Install pi downloads it from npm, with Node.js if this computer has no \
@@ -273,7 +274,7 @@ impl MainWindow {
                 .border_1()
                 .border_color(error.alpha(0.5))
                 .bg(error.alpha(0.08))
-                .text_sm()
+                .text_ui()
                 .text_color(error)
                 .child(message.clone())
                 .into_any_element(),

@@ -7,6 +7,7 @@
 //! Only Done and Dismiss answer; copying doesn't. Like a question, nothing is chosen until the
 //! user moves to a button or clicks one. Esc dismisses.
 
+use gpui_kit::component::UiText as _;
 use i18n::tr;
 use std::time::Duration;
 
@@ -218,8 +219,8 @@ impl Help {
         let muted = theme.muted_foreground;
         let heading = |text: &'static str| {
             div()
-                .text_xs()
-                .font_weight(FontWeight::MEDIUM)
+                .text_detail()
+                .weight_medium()
                 .text_color(muted)
                 .child(text)
         };
@@ -231,7 +232,7 @@ impl Help {
                 .rounded_md()
                 .bg(theme.muted)
                 .font_family(theme.mono_font_family.clone())
-                .text_xs()
+                .text_detail()
                 .text_color(theme.foreground)
                 .whitespace_normal()
                 .child(text)
@@ -246,7 +247,7 @@ impl Help {
                         .flex_none()
                         .w(px(64.))
                         .pt_1()
-                        .text_xs()
+                        .text_detail()
                         .text_color(muted)
                         .child(label),
                 )
@@ -259,7 +260,7 @@ impl Help {
             .when(!request.reason.is_empty(), |this| {
                 this.child(
                     div()
-                        .text_sm()
+                        .text_ui()
                         .text_color(theme.foreground)
                         .child(request.reason.clone()),
                 )
@@ -299,7 +300,7 @@ impl Help {
             .gap_2p5()
             .child(model)
             .children(blocked)
-            .child(div().text_xs().text_color(muted).child(tr!(
+            .child(div().text_detail().text_color(muted).child(tr!(
                 "Nothing runs for you: do it yourself if you agree, then choose Done."
             )))
     }
@@ -324,13 +325,13 @@ impl Render for Help {
             .flex_1()
             .min_w_0()
             .gap_1()
-            .text_sm()
+            .text_ui()
             .cursor_pointer()
             .on_click(cx.listener(|this, _, _, cx| this.toggle(cx)))
             .child(
                 div()
                     .flex_none()
-                    .font_weight(FontWeight::MEDIUM)
+                    .weight_medium()
                     .child(tr!("Needs your help:")),
             )
             .child(
@@ -354,7 +355,7 @@ impl Render for Help {
         let second = h_flex()
             .min_w_0()
             .gap_1()
-            .text_xs()
+            .text_detail()
             .text_color(theme.muted_foreground)
             .when_some(blocked, |this, blocked| {
                 this.child(div().min_w_0().truncate().child(blocked))

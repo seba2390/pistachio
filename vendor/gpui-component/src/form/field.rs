@@ -1,3 +1,4 @@
+use crate::UiText as _;
 use gpui_base::LogicalStyledExt as _;
 use std::rc::Rc;
 
@@ -301,11 +302,11 @@ impl RenderOnce for Field {
                         // Label
                         this.child(
                             wrap_label(label_width)
-                                .text_sm()
+                                .text_ui()
                                 .when_some(self.props.label_text_size, |this, size| {
                                     this.text_size(size)
                                 })
-                                .font_medium()
+                                .weight_medium()
                                 .gap_1()
                                 .items_center()
                                 .when_some(self.label, |this, builder| {
@@ -342,7 +343,7 @@ impl RenderOnce for Field {
                     .when_some(self.description, |this, builder| {
                         this.child(
                             div()
-                                .text_xs()
+                                .text_detail()
                                 .text_color(cx.theme().muted_foreground)
                                 .child(builder.render(window, cx)),
                         )

@@ -5,6 +5,7 @@
 //! It is its own view: scrolling redraws the dots, not the conversation.
 
 use gpui_kit::component::ActiveTheme as _;
+use gpui_kit::component::UiText as _;
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
 use i18n::tr;
@@ -236,8 +237,8 @@ fn card(turn: &Turn, index: usize, count: usize, colors: (Hsla, Hsla, Hsla, Hsla
         .bg(popover)
         .shadow_lg()
         .debug_selector(|| "turn-card".into())
-        .child(div().text_xs().text_color(muted).child(heading))
-        .child(div().text_sm().text_color(foreground).line_clamp(4).child(
+        .child(div().text_detail().text_color(muted).child(heading))
+        .child(div().text_ui().text_color(foreground).line_clamp(4).child(
             if turn.prompt.is_empty() {
                 tr!("(no text)").to_owned()
             } else {
@@ -250,7 +251,7 @@ fn card(turn: &Turn, index: usize, count: usize, colors: (Hsla, Hsla, Hsla, Hsla
                     .pt_1p5()
                     .border_t_1()
                     .border_color(border)
-                    .text_xs()
+                    .text_detail()
                     .text_color(muted)
                     .line_clamp(2)
                     .child(reply),

@@ -109,4 +109,29 @@ mod tests {
             });
         }
     }
+
+    /// Each weight the interface uses is a font of its own, and text laid out in it is drawn with
+    /// it. CoreText names some of them like another weight's font.
+    #[cfg(target_os = "macos")]
+    #[test]
+    fn the_weights_of_the_interface_are_drawn() {
+        use gpui_kit::{FontRun, FontWeight, PlatformTextSystem as _, font};
+
+        let fonts = gpui_macos::AppleTextSystem::new();
+        let text = "New session";
+        let widths = [380., 400., 420., 500., 580.].map(|weight| {
+            let mut font = font(".AppleSystemUIFont");
+            font.weight = FontWeight(weight);
+            let font_id = fonts.font_id(&font).unwrap();
+            let run = FontRun {
+                len: text.len(),
+                font_id,
+            };
+            let line = fonts.layout_line(text, px(14.), &[run]);
+            let drawn: Vec<_> = line.runs.iter().map(|run| run.font_id).collect();
+            assert_eq!(drawn, [font_id], "{weight}");
+            line.width
+        });
+        assert!(widths.is_sorted_by(|a, b| a < b), "{widths:?}");
+    }
 }

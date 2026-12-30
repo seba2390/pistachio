@@ -3,6 +3,7 @@
 
 use super::*;
 use crate::models::thinking_notes::level_name;
+use gpui_kit::component::UiText as _;
 use i18n::tr;
 
 impl SettingsView {
@@ -215,7 +216,7 @@ impl SettingsView {
                     .item(SettingItem::render(move |_, _, cx| {
                         div().when_some(
                             cx.global::<PiStartupState>().error.clone(),
-                            |this, error| this.text_sm().text_color(cx.theme().danger).child(error),
+                            |this, error| this.text_ui().text_color(cx.theme().danger).child(error),
                         )
                     })),
             )

@@ -6,6 +6,7 @@
 //! answer (←/→, ↑/↓ or Tab) or clicks one: an Enter meant for the message box never answers it.
 //! Esc declines.
 
+use gpui_kit::component::UiText as _;
 use i18n::{mark, tr};
 use std::rc::Rc;
 use std::time::Duration;
@@ -478,7 +479,7 @@ impl Render for Question {
         let second = h_flex()
             .min_w_0()
             .gap_1()
-            .text_xs()
+            .text_detail()
             .text_color(muted)
             .when_some(about, |this, about| {
                 this.child(div().min_w_0().truncate().child(about))
@@ -537,7 +538,12 @@ impl Render for Question {
                             .gap_1p5()
                             .when(expanded, |this| {
                                 this.child(
-                                    v_flex().pl_6().pr_2().gap_0p5().text_xs().children(lines),
+                                    v_flex()
+                                        .pl_6()
+                                        .pr_2()
+                                        .gap_0p5()
+                                        .text_detail()
+                                        .children(lines),
                                 )
                             })
                             .child(
@@ -551,7 +557,7 @@ impl Render for Question {
                                             .min_w_0()
                                             .child(
                                                 div()
-                                                    .text_sm()
+                                                    .text_ui()
                                                     .when(!expanded, |this| this.truncate())
                                                     .child(self.heading.clone()),
                                             )

@@ -1,5 +1,6 @@
 //! The windows of MCP servers: one server, adding one, and `mcp.json` as text.
 
+use gpui_kit::component::UiText as _;
 use gpui_kit::component::button::{Button, ButtonCustomVariant, ButtonVariants as _};
 use gpui_kit::component::input::{
     Editor, EditorState, Input, InputEvent, InputState, Textarea, TextareaState,
@@ -50,7 +51,7 @@ pub fn open_json(window: &mut Window, cx: &mut App) {
 fn error_line(error: impl Into<SharedString>, cx: &App) -> Div {
     div()
         .w_full()
-        .text_xs()
+        .text_detail()
         .text_color(widgets::theme::palette(cx).error)
         .child(error.into())
 }
@@ -198,7 +199,7 @@ impl ServerWindow {
                     .child(
                         div()
                             .text_base()
-                            .font_weight(FontWeight::MEDIUM)
+                            .weight_medium()
                             .child(FadingText::new(server.name.clone())),
                     )
                     .child(
@@ -206,7 +207,7 @@ impl ServerWindow {
                             .w_full()
                             .min_w_0()
                             .gap_1p5()
-                            .text_xs()
+                            .text_detail()
                             .text_color(muted)
                             .child(light(status.color(cx)))
                             .child(div().flex_1().min_w_0().child(FadingText::new(format!(
@@ -237,7 +238,7 @@ impl ServerWindow {
                     .flex_none()
                     .text_color(cx.theme().muted_foreground),
             )
-            .child(div().flex_1().min_w_0().text_sm().child(label))
+            .child(div().flex_1().min_w_0().text_ui().child(label))
             .child(
                 div()
                     .flex_none()
@@ -310,7 +311,7 @@ impl ServerWindow {
                 .border_t_1()
                 .border_color(theme.border)
                 .child(row(
-                    div().text_xs().text_color(muted).child(title),
+                    div().text_detail().text_color(muted).child(title),
                     Self::choices(id, names, all, true, cx),
                 ))
                 .children(tools.iter().map(|(tool, permission)| {
@@ -541,7 +542,7 @@ impl ServerWindow {
             v_flex()
                 .w_full()
                 .gap_1()
-                .child(div().text_xs().text_color(muted).child(label))
+                .child(div().text_detail().text_color(muted).child(label))
                 .child(input.aria_label(label))
         };
         let address = if server.place == Place::Online {
@@ -665,7 +666,7 @@ fn ask_for_chats(name: String, view: WeakEntity<ServerWindow>, window: &mut Wind
                     h_flex()
                         .gap(px(10.))
                         .text_base()
-                        .font_weight(FontWeight::MEDIUM)
+                        .weight_medium()
                         .child(
                             Icon::new(IconName::TriangleAlert)
                                 .size(px(18.))
@@ -681,7 +682,7 @@ fn ask_for_chats(name: String, view: WeakEntity<ServerWindow>, window: &mut Wind
                 )
                 .child(
                     div()
-                        .text_sm()
+                        .text_ui()
                         .text_color(theme.muted_foreground)
                         .child(tr!(
                             "Chats normally can't touch your computer. {name} runs on it, so a chat that uses it can change things there."
@@ -827,7 +828,7 @@ impl Render for JsonWindow {
             .gap_3()
             .child(
                 div()
-                    .text_xs()
+                    .text_detail()
                     .text_color(muted)
                     .child(FadingText::new(self.path.clone())),
             )

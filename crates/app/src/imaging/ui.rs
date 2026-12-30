@@ -1,6 +1,7 @@
 //! Settings → Image generation, the dialog that offers a model when the tool is turned on without
 //! one, the download's details and its notifications.
 
+use gpui_kit::component::UiText as _;
 use i18n::tr;
 use std::rc::Rc;
 
@@ -129,7 +130,7 @@ fn computer_line(cx: &App) -> AnyElement {
     let imaging = imaging.read(cx);
     let theme = cx.theme();
     let muted = theme.muted_foreground;
-    let text = |text: String, color: Hsla| div().text_sm().text_color(color).child(text);
+    let text = |text: String, color: Hsla| div().text_ui().text_color(color).child(text);
     let first = if let Some(why) = imaging.unavailable() {
         text(why.to_owned(), palette(cx).warning)
     } else if let Some(build) = imaging.build() {
@@ -178,7 +179,7 @@ fn computer_line(cx: &App) -> AnyElement {
                 ))
                 .child(
                     div()
-                        .text_xs()
+                        .text_detail()
                         .text_color(muted)
                         .font_family(cx.theme().mono_font_family.clone())
                         .child(error.lines().take(6).collect::<Vec<_>>().join("\n")),
@@ -233,7 +234,7 @@ fn scan_block(imaging: &Imaging, cx: &App) -> AnyElement {
                     .justify_between()
                     .child(
                         div()
-                            .text_xs()
+                            .text_detail()
                             .text_color(cx.theme().muted_foreground)
                             .child(tr!("Found on this computer")),
                     )
@@ -246,7 +247,7 @@ fn scan_block(imaging: &Imaging, cx: &App) -> AnyElement {
             .gap_3()
             .child(
                 div()
-                    .text_xs()
+                    .text_detail()
                     .text_color(cx.theme().muted_foreground)
                     .child(tr!(
                         "Pistachio looks at this computer's processor, memory, graphics and free \
@@ -302,15 +303,10 @@ fn summary(model: &'static ImageModel, imaging: &Imaging, cx: &App) -> Div {
             h_flex()
                 .gap_2()
                 .flex_wrap()
+                .child(div().text_ui().weight_medium().child(model.label()))
                 .child(
                     div()
-                        .text_sm()
-                        .font_weight(FontWeight::MEDIUM)
-                        .child(model.label()),
-                )
-                .child(
-                    div()
-                        .text_xs()
+                        .text_detail()
                         .text_color(theme.muted_foreground)
                         .child(model.maker),
                 )
@@ -318,7 +314,7 @@ fn summary(model: &'static ImageModel, imaging: &Imaging, cx: &App) -> Div {
                     let color = if good { accent } else { palette(cx).warning };
                     this.child(
                         div()
-                            .text_xs()
+                            .text_detail()
                             .px_1p5()
                             .rounded_md()
                             .bg(color.opacity(0.15))
@@ -327,19 +323,24 @@ fn summary(model: &'static ImageModel, imaging: &Imaging, cx: &App) -> Div {
                     )
                 }),
         )
-        .child(div().text_xs().text_color(theme.foreground).child(format!(
-            "{} · {} · {}",
-            size_label(model.size()),
-            if model.recipe.steps == 1 {
-                tr!("1 step").to_owned()
-            } else {
-                tr!("{} steps", model.recipe.steps)
-            },
-            i18n::of(model.license)
-        )))
         .child(
             div()
-                .text_xs()
+                .text_detail()
+                .text_color(theme.foreground)
+                .child(format!(
+                    "{} · {} · {}",
+                    size_label(model.size()),
+                    if model.recipe.steps == 1 {
+                        tr!("1 step").to_owned()
+                    } else {
+                        tr!("{} steps", model.recipe.steps)
+                    },
+                    i18n::of(model.license)
+                )),
+        )
+        .child(
+            div()
+                .text_detail()
                 .text_color(theme.muted_foreground)
                 .child(i18n::of(model.note)),
         )
@@ -372,7 +373,7 @@ fn model_rows(cx: &App) -> AnyElement {
                     .gap_2()
                     .child(if active == Some(model.id) {
                         div()
-                            .text_xs()
+                            .text_detail()
                             .text_color(palette(cx).accent)
                             .child(tr!("In use"))
                             .into_any_element()
@@ -617,13 +618,13 @@ impl Render for OfferDialog {
         let size = download_size(selected, imaging, cx);
         v_flex()
             .gap_3()
-            .child(div().text_sm().text_color(muted).child(tr!(
+            .child(div().text_ui().text_color(muted).child(tr!(
                 "generate_image needs an image model on this computer. Pistachio suggests the one \
                  below for it; the larger ones make better pictures but need more memory and \
                  time. You can change or remove it later in Settings → Image generation."
             )))
             .when_some(unavailable.clone(), |this, why| {
-                this.child(div().text_sm().text_color(palette(cx).warning).child(why))
+                this.child(div().text_ui().text_color(palette(cx).warning).child(why))
             })
             .child(v_flex().gap_2().children(cards))
             .child(

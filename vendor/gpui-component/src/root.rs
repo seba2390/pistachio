@@ -1,3 +1,4 @@
+use crate::UiText as _;
 use crate::{
     ActiveTheme, ElementExt, Placement,
     dialog::{ANIMATION_DURATION, Dialog, DialogMotion},
@@ -729,6 +730,8 @@ impl gpui_base::RootPlugin for WindowState {
     fn prepare(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         self.dismiss_removed_tooltip(window, cx);
         window.set_rem_size(cx.theme().font_size);
+        // Pistachio: see `ui_text`.
+        crate::ui_text::set_dark(cx.theme().mode.is_dark());
         TextSelection::activate_scope(self.active_text_selection_scope(), window, cx);
     }
 
@@ -739,6 +742,7 @@ impl gpui_base::RootPlugin for WindowState {
         surface.style().refine(
             &gpui::StyleRefinement::default()
                 .font_family(cx.theme().font_family.clone())
+                .weight_body()
                 .bg(cx.theme().tokens.background)
                 .text_color(cx.theme().foreground)
                 .rounded_tl(radii.top_left)

@@ -1,6 +1,7 @@
 //! What deep search found when it checked its report: a symbol below the report, and the dialog
 //! it opens.
 
+use gpui_kit::component::UiText as _;
 use gpui_kit::component::button::Button;
 use gpui_kit::component::scroll::ScrollableElement as _;
 use gpui_kit::component::tooltip::Tooltip;
@@ -58,7 +59,7 @@ pub fn open(check: CheckItem, window: &mut Window, cx: &mut App) {
                     Some(about) => render_about(about, cx).into_any_element(),
                     None => div()
                         .pb_2()
-                        .text_sm()
+                        .text_ui()
                         .text_color(cx.theme().muted_foreground)
                         .child(check.text.clone())
                         .into_any_element(),
@@ -85,10 +86,10 @@ fn render_about(about: &AboutReport, cx: &App) -> impl IntoElement + use<> {
             .py_2()
             .rounded(theme.radius)
             .bg(theme.muted.opacity(0.5))
-            .child(div().text_lg().font_weight(FontWeight::MEDIUM).child(value))
+            .child(div().text_lg().weight_medium().child(value))
             .child(
                 div()
-                    .text_xs()
+                    .text_detail()
                     .text_color(theme.muted_foreground)
                     .child(label),
             )
@@ -113,7 +114,7 @@ fn render_about(about: &AboutReport, cx: &App) -> impl IntoElement + use<> {
             h_flex()
                 .items_start()
                 .gap_2()
-                .text_sm()
+                .text_ui()
                 .text_color(theme.muted_foreground)
                 .child(div().mt(px(2.)).child(Icon::new(IconName::Info).small()))
                 .child(div().flex_1().min_w_0().child(note.clone()))
@@ -145,15 +146,10 @@ fn heading(title: &str, detail: String, cx: &App) -> Div {
     h_flex()
         .gap_2()
         .items_baseline()
+        .child(div().text_ui().weight_semibold().child(title.to_owned()))
         .child(
             div()
-                .text_sm()
-                .font_weight(FontWeight::SEMIBOLD)
-                .child(title.to_owned()),
-        )
-        .child(
-            div()
-                .text_sm()
+                .text_ui()
                 .text_color(cx.theme().muted_foreground)
                 .child(detail),
         )
@@ -193,13 +189,9 @@ fn render_claims(claims: &ClaimCounts, cx: &App) -> impl IntoElement + use<> {
         h_flex()
             .gap_1p5()
             .items_center()
-            .text_sm()
+            .text_ui()
             .child(div().size(px(8.)).flex_none().rounded_full().bg(*color))
-            .child(
-                div()
-                    .font_weight(FontWeight::MEDIUM)
-                    .child(count.to_string()),
-            )
+            .child(div().weight_medium().child(count.to_string()))
             .child(
                 div()
                     .text_color(cx.theme().muted_foreground)
@@ -240,12 +232,12 @@ fn render_group(
             .py_2()
             .when(index > 0, |this| this.border_t_1().border_color(border))
             .when(!is_link, |this| {
-                this.child(div().text_sm().child(problem.text.clone()))
+                this.child(div().text_ui().child(problem.text.clone()))
             })
             .when(!problem.why.is_empty(), |this| {
                 this.child(
                     div()
-                        .text_xs()
+                        .text_detail()
                         .text_color(cx.theme().muted_foreground)
                         .child(problem.why.clone()),
                 )
@@ -287,7 +279,7 @@ fn page_link(id: usize, url: &str, whole: bool, cx: &App) -> impl IntoElement + 
     let url = url.to_owned();
     div()
         .id(("report-link", id))
-        .text_xs()
+        .text_detail()
         .text_color(palette(cx).accent)
         .cursor_pointer()
         .hover(|style| style.underline())

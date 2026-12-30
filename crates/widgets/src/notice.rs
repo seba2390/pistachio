@@ -2,6 +2,7 @@
 //! Errors are red, things to fix amber, explanations neutral. It can show a path through
 //! settings as chips (`System Settings › Privacy & Security › Local Network`) and buttons.
 
+use gpui_kit::component::UiText as _;
 use gpui_kit::component::button::Button;
 use gpui_kit::component::{ActiveTheme as _, Icon, IconName, Sizable as _, h_flex, v_flex};
 use gpui_kit::prelude::FluentBuilder as _;
@@ -178,13 +179,13 @@ impl RenderOnce for Notice {
                     .gap_1p5()
                     .child(
                         div()
-                            .text_sm()
-                            .font_weight(FontWeight::MEDIUM)
+                            .text_ui()
+                            .weight_medium()
                             .text_color(foreground)
                             .child(self.title),
                     )
                     .when_some(self.body, |this, body| {
-                        this.child(div().text_xs().text_color(muted).child(body))
+                        this.child(div().text_detail().text_color(muted).child(body))
                     })
                     .when_some(shown, |this, details| {
                         this.child(
@@ -205,7 +206,7 @@ impl RenderOnce for Notice {
                                     .py_0p5()
                                     .rounded_sm()
                                     .bg(chip)
-                                    .text_xs()
+                                    .text_detail()
                                     .text_color(foreground)
                                     .child(step)
                                     .into_any_element();

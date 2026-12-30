@@ -2,6 +2,7 @@
 //! folder's header.
 
 use super::*;
+use gpui_kit::component::UiText as _;
 use i18n::tr;
 
 /// A session: title on the left, age on the right; rename / trash replace the age on hover.
@@ -113,7 +114,7 @@ pub(in crate::sidebar) fn session_row(
             RowTitle::Plain(text) => div()
                 .flex_1()
                 .min_w_0()
-                .row_text()
+                .text_ui()
                 .truncate()
                 .text_color(theme.foreground)
                 .child(text)
@@ -125,7 +126,7 @@ pub(in crate::sidebar) fn session_row(
                 .child(
                     div()
                         .min_w_0()
-                        .row_text()
+                        .text_ui()
                         .truncate()
                         .text_color(theme.foreground)
                         .child(text),
@@ -182,7 +183,7 @@ pub(in crate::sidebar) fn session_row(
                 })
                 .child(
                     div()
-                        .detail_text()
+                        .text_detail()
                         .text_color(theme.muted_foreground)
                         .child(relative_time(session.modified, now)),
                 )
@@ -213,7 +214,7 @@ pub(in crate::sidebar) fn session_row(
                     Button::new(ElementId::Name(format!("rename:{id}").into()))
                         .quiet(cx)
                         .with_size(ROW_BUTTON)
-                        .icon(Icon::from(AppIcon::SquarePen))
+                        .icon(Icon::from(AppIcon::Pencil))
                         .accessibility_label(tr!("Rename"))
                         .tooltip(tr!("Rename"))
                         .on_click(cx.listener(move |_, _, window, cx| {
@@ -461,7 +462,7 @@ pub(in crate::sidebar) fn folder_row(
                 .flex_1()
                 .min_w_0()
                 .truncate()
-                .row_text()
+                .text_ui()
                 .text_color(foreground)
                 .child(label.name),
         )
@@ -471,7 +472,7 @@ pub(in crate::sidebar) fn folder_row(
                     .flex_none()
                     .max_w(px(120.))
                     .truncate()
-                    .detail_text()
+                    .text_detail()
                     .text_color(muted)
                     .child(hint),
             )
@@ -479,7 +480,7 @@ pub(in crate::sidebar) fn folder_row(
         .child(
             div()
                 .flex_none()
-                .detail_text()
+                .text_detail()
                 .text_color(muted)
                 .child(count.to_string()),
         )

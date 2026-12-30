@@ -22,7 +22,7 @@ fn chip(id: SharedString, icon: Icon, label: &'static str, on: bool, cx: &App) -
         .py_0p5()
         .rounded_md()
         .border_1()
-        .text_xs()
+        .text_detail()
         .cursor_pointer()
         .map(|this| {
             if on {
@@ -59,7 +59,7 @@ pub(super) fn network_choice(cx: &mut App) -> AnyElement {
         )
         .px_2p5()
         .py_1()
-        .text_sm()
+        .text_ui()
         .on_click(move |_, _, cx| change(cx, |settings| settings.network = value))
     };
     let description = match network {
@@ -90,8 +90,8 @@ pub(super) fn network_choice(cx: &mut App) -> AnyElement {
                 .child(
                     div()
                         .flex_1()
-                        .text_sm()
-                        .font_weight(FontWeight::MEDIUM)
+                        .text_ui()
+                        .weight_medium()
                         .child(tr!("Allowed websites")),
                 )
                 .child(
@@ -113,12 +113,12 @@ pub(super) fn network_choice(cx: &mut App) -> AnyElement {
         )
         .child(
             div()
-                .text_xs()
+                .text_detail()
                 .text_color(theme.muted_foreground)
                 .child(description),
         )
         .when(network != Network::On && !blockable, |this| {
-            this.child(div().text_xs().text_color(warning).child(if cfg!(windows) {
+            this.child(div().text_detail().text_color(warning).child(if cfg!(windows) {
                 tr!("Windows can't limit the network for the sandbox: commands can reach any site.")
             } else {
                 tr!("This system can't limit the network (Landlock needs Linux 6.7).")
@@ -162,7 +162,7 @@ pub(super) fn sites(input: &Entity<InputState>, window: &mut Window, cx: &mut Ap
                     div()
                         .min_w_0()
                         .truncate()
-                        .text_sm()
+                        .text_ui()
                         .font_family(mono.clone())
                         .child(host),
                 )
@@ -174,7 +174,7 @@ pub(super) fn sites(input: &Entity<InputState>, window: &mut Window, cx: &mut Ap
                             .rounded_md()
                             .border_1()
                             .border_color(border)
-                            .text_xs()
+                            .text_detail()
                             .text_color(muted)
                             .child(tr!("and subdomains")),
                     )
@@ -246,7 +246,7 @@ pub(super) fn sites(input: &Entity<InputState>, window: &mut Window, cx: &mut Ap
             this.child(
                 h_flex()
                     .gap_1p5()
-                    .text_xs()
+                    .text_detail()
                     .text_color(color)
                     .debug_selector(|| "site-verdict".into())
                     .child(Icon::new(icon).xsmall())

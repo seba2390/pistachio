@@ -2,6 +2,7 @@
 //! account File sharing syncs as.
 
 use super::*;
+use gpui_kit::component::UiText as _;
 use i18n::{mark, tr};
 
 impl SettingsView {
@@ -324,7 +325,7 @@ pub(in crate::settings) fn google_account(window: &mut Window, cx: &mut App) -> 
     };
     if !google.available() {
         return centered()
-            .text_sm()
+            .text_ui()
             .text_color(muted)
             .child(tr!(
                 "This copy of Pistachio was built without Google sign-in."
@@ -344,14 +345,14 @@ pub(in crate::settings) fn google_account(window: &mut Window, cx: &mut App) -> 
                     .rounded_full()
                     .bg(accent.opacity(0.2))
                     .text_color(accent)
-                    .text_sm()
+                    .text_ui()
                     .child(initials(account.label())),
             )
-            .child(div().text_sm().child(account.label().to_owned()))
+            .child(div().text_ui().child(account.label().to_owned()))
             .when(has_name, |this| {
                 this.child(
                     div()
-                        .text_xs()
+                        .text_detail()
                         .text_color(muted)
                         .child(account.email.clone()),
                 )
@@ -378,7 +379,7 @@ pub(in crate::settings) fn google_account(window: &mut Window, cx: &mut App) -> 
     if google.signing_in() {
         return centered()
             .gap_2()
-            .text_sm()
+            .text_ui()
             .text_color(muted)
             .child(tr!("Finish signing in in your browser…"))
             .child(
@@ -395,7 +396,7 @@ pub(in crate::settings) fn google_account(window: &mut Window, cx: &mut App) -> 
             div()
                 .max_w(px(420.))
                 .mb_3p5()
-                .text_sm()
+                .text_ui()
                 .text_color(muted)
                 .child(i18n::of(GOOGLE_ACCOUNT_ABOUT)),
         )
@@ -407,7 +408,7 @@ pub(in crate::settings) fn google_account(window: &mut Window, cx: &mut App) -> 
             div()
                 .mt_1()
                 .max_w(px(320.))
-                .text_xs()
+                .text_detail()
                 .text_color(danger)
                 .child(error)
         }))

@@ -121,7 +121,7 @@ pub(super) fn output_box(
         .border_1()
         .border_color(cx.border)
         .font_family(cx.mono.clone())
-        .text_xs()
+        .text_detail()
         .text_color(cx.foreground)
         .child(StyledText::new(text).with_highlights(highlights))
         .into_any_element()
@@ -202,7 +202,7 @@ pub(super) fn diff_box(
         .border_1()
         .border_color(cx.border)
         .font_family(cx.mono.clone())
-        .text_xs()
+        .text_detail()
         .children(rows)
         .into_any_element()
 }

@@ -1,5 +1,6 @@
 //! Settings → pi & models: the providers in models.json, and whether their servers answer.
 
+use gpui_kit::component::UiText as _;
 use i18n::tr;
 use std::collections::HashMap;
 
@@ -255,8 +256,8 @@ pub(super) fn rows(weak: &WeakEntity<SettingsView>, cx: &mut App) -> AnyElement 
                     .gap_2()
                     .child(
                         div()
-                            .text_sm()
-                            .font_weight(FontWeight::MEDIUM)
+                            .text_ui()
+                            .weight_medium()
                             .text_color(muted)
                             .child(title),
                     )
@@ -277,14 +278,14 @@ pub(super) fn rows(weak: &WeakEntity<SettingsView>, cx: &mut App) -> AnyElement 
         .children(groups)
         .children(connected.error.clone().map(|error| {
             div()
-                .text_sm()
+                .text_ui()
                 .text_color(widgets::theme::palette(cx).error)
                 .child(error)
         }))
         .children(
             (connected.providers.is_empty() && connected.error.is_none()).then(|| {
                 div()
-                    .text_sm()
+                    .text_ui()
                     .text_color(muted)
                     .child(tr!("Nothing is connected here yet."))
             }),
@@ -301,7 +302,7 @@ pub(super) fn rows(weak: &WeakEntity<SettingsView>, cx: &mut App) -> AnyElement 
                 .child(
                     Button::new("settings-edit-models")
                         .form_other(cx)
-                        .icon(Icon::from(AppIcon::SquarePen).text_color(accent))
+                        .icon(Icon::from(AppIcon::Pencil).text_color(accent))
                         .label(tr!("Edit models.json…"))
                         .on_click(open(Open::Json)),
                 ),
@@ -379,8 +380,8 @@ fn row(
                         .child(
                             div()
                                 .w_full()
-                                .text_xs()
-                                .font_weight(FontWeight::NORMAL)
+                                .text_detail()
+                                .weight_body()
                                 .text_color(muted)
                                 .child(FadingText::new(detail)),
                         ),
@@ -389,7 +390,7 @@ fn row(
                     h_flex()
                         .flex_none()
                         .gap_1p5()
-                        .text_xs()
+                        .text_detail()
                         .text_color(muted)
                         .child(light(color))
                         .child(state)
@@ -535,7 +536,7 @@ fn confirm(
         .w_full()
         .gap_2()
         .pl_2()
-        .child(div().flex_1().min_w_0().text_xs().child(question))
+        .child(div().flex_1().min_w_0().text_detail().child(question))
         .child(
             div()
                 .flex_none()

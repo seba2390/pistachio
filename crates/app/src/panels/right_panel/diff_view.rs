@@ -6,6 +6,7 @@
 //! load carries a token, so late results never overwrite newer ones. Rows are rendered by one
 //! virtualized list.
 
+use gpui_kit::component::UiText as _;
 use i18n::tr;
 use std::collections::HashMap;
 use std::ops::Range;
@@ -330,9 +331,9 @@ fn render_file(
             div()
                 .flex_none()
                 .w(px(12.))
-                .text_xs()
+                .text_detail()
                 .font_family(colors.mono.clone())
-                .font_weight(FontWeight::SEMIBOLD)
+                .weight_semibold()
                 .text_color(colors.tone(entry.tone))
                 .child(entry.letter.clone()),
         )
@@ -347,7 +348,7 @@ fn render_file(
                         .flex_none()
                         .max_w(relative(0.75))
                         .truncate()
-                        .text_sm()
+                        .text_ui()
                         .text_color(colors.foreground)
                         .child(entry.name.clone()),
                 )
@@ -356,7 +357,7 @@ fn render_file(
                         .flex_1()
                         .min_w_0()
                         .truncate()
-                        .text_xs()
+                        .text_detail()
                         .text_color(colors.muted)
                         .child(entry.detail.clone()),
                 ),
@@ -365,7 +366,7 @@ fn render_file(
             h_flex()
                 .flex_none()
                 .gap_1()
-                .text_xs()
+                .text_detail()
                 .font_family(colors.mono.clone())
                 .children(
                     entry
@@ -407,7 +408,7 @@ fn render_line(diff: &ParsedDiff, ix: usize, colors: &Colors) -> AnyElement {
         .w_full()
         .overflow_hidden()
         .font_family(colors.mono.clone())
-        .text_xs()
+        .text_detail()
         .when_some(background, |this, background| this.bg(background))
         .child(
             div()
@@ -465,7 +466,7 @@ fn render_note(note: &Note, colors: &Colors) -> AnyElement {
         .w_full()
         .pl(px(30.))
         .overflow_hidden()
-        .text_xs()
+        .text_detail()
         .italic()
         .text_color(color)
         .child(div().truncate().child(text))
@@ -482,10 +483,10 @@ pub fn placeholder(title: SharedString, detail: Option<SharedString>, cx: &App) 
         .gap_1()
         .px_6()
         .text_center()
-        .child(div().text_sm().text_color(theme.foreground).child(title))
+        .child(div().text_ui().text_color(theme.foreground).child(title))
         .children(detail.map(|detail| {
             div()
-                .text_xs()
+                .text_detail()
                 .text_color(theme.muted_foreground)
                 .child(detail)
         }))

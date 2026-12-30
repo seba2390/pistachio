@@ -1,6 +1,7 @@
 //! A project's files in the sidebar: the Files row, one file's row with its status, and "All files".
 
 use super::*;
+use gpui_kit::component::UiText as _;
 use i18n::tr;
 
 /// Where one of a project's files is, in a shared project.
@@ -83,7 +84,7 @@ pub(in crate::sidebar) fn artifact_row(
                 .flex_1()
                 .min_w_0()
                 .truncate()
-                .row_text()
+                .text_ui()
                 // Deleted on this computer: the project keeps it, quieter.
                 .text_color(if missing { muted } else { foreground })
                 .child(artifact.name.clone()),
@@ -111,7 +112,7 @@ pub(in crate::sidebar) fn artifact_row(
         .child(
             div()
                 .flex_none()
-                .detail_text()
+                .text_detail()
                 .text_color(muted)
                 .child(if missing {
                     SharedString::from(tr!("deleted here"))
@@ -183,7 +184,7 @@ pub(in crate::sidebar) fn all_files_row(
         .pr_2()
         .rounded_md()
         .cursor_pointer()
-        .detail_text()
+        .text_detail()
         .text_color(muted)
         .hover(|style| style.bg(hover_bg))
         .on_click(cx.listener(move |_, _, _, cx| cx.emit(show.clone())))

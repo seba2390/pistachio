@@ -1,3 +1,4 @@
+use crate::UiText as _;
 use std::{rc::Rc, time::Duration};
 
 use crate::animation::{Lerp, ease_in_out_cubic};
@@ -985,9 +986,9 @@ impl RenderOnce for Tab {
             // A folder tab's curves reach past its bounds.
             .when(!folder, |this| this.overflow_hidden())
             .map(|this| match self.size {
-                Size::XSmall => this.text_xs(),
+                Size::XSmall => this.text_detail(),
                 Size::Large => this.text_base(),
-                _ => this.text_sm(),
+                _ => this.text_ui(),
             })
             .rounded(radius)
             .when(folder, |this| {

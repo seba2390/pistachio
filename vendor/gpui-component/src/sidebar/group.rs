@@ -1,3 +1,4 @@
+use crate::UiText as _;
 use std::rc::Rc;
 
 use crate::{ActiveTheme, Collapsible, h_flex, sidebar::SidebarItem, v_flex};
@@ -87,7 +88,7 @@ impl<E: SidebarItem> SidebarItem for SidebarGroup<E> {
                         .flex_shrink_0()
                         .px_2()
                         .rounded(cx.theme().radius)
-                        .text_xs()
+                        .text_detail()
                         .text_color(cx.theme().sidebar_foreground.opacity(0.7))
                         .h_8()
                         .map(|this| match self.suffix {

@@ -2,6 +2,7 @@
 //! in a card, each row changed on its own (a pencil on hover; click, type, Enter), pi's
 //! version there, and Remove connection and Open in Terminal below.
 
+use gpui_kit::component::UiText as _;
 use gpui_kit::component::button::Button;
 use gpui_kit::component::input::{Input, InputEvent, InputState};
 use gpui_kit::component::{
@@ -280,7 +281,7 @@ impl Render for HostView {
                     .child(
                         div()
                             .text_base()
-                            .font_weight(FontWeight::MEDIUM)
+                            .weight_medium()
                             .text_color(foreground)
                             .truncate()
                             .child(saved.label.clone()),
@@ -288,7 +289,7 @@ impl Render for HostView {
                     .child(
                         h_flex()
                             .gap_1p5()
-                            .text_xs()
+                            .text_detail()
                             .text_color(muted)
                             .child(super::status_dot(Some(&status), cx))
                             .child(state),
@@ -299,7 +300,7 @@ impl Render for HostView {
             div()
                 .min_w_0()
                 .truncate()
-                .text_xs()
+                .text_detail()
                 .font_family(mono.clone())
                 .text_color(foreground)
                 .child(text)
@@ -321,7 +322,7 @@ impl Render for HostView {
                 .min_h(px(36.))
                 .px_3p5()
                 .py_1p5()
-                .text_sm()
+                .text_ui()
                 .when(index > 0, |row| row.border_t_1().border_color(border))
                 .child(div().flex_none().text_color(muted).child(field.label()));
             let editing = self
@@ -368,7 +369,7 @@ impl Render for HostView {
                 .min_h(px(36.))
                 .px_3p5()
                 .py_1p5()
-                .text_sm()
+                .text_ui()
                 .border_t_1()
                 .border_color(border)
                 .child(div().text_color(muted).child(tr!("pi version")))
@@ -385,7 +386,7 @@ impl Render for HostView {
         let error = self.error.clone().map(|error| {
             div()
                 .mt_2()
-                .text_xs()
+                .text_detail()
                 .text_color(widgets::theme::palette(cx).error)
                 .child(error)
         });

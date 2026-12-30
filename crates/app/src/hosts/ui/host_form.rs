@@ -1,6 +1,7 @@
 //! The fields of an SSH connection (name, host, user, port, key file, jump host), shared by
 //! "Add SSH connection" and "Change".
 
+use gpui_kit::component::UiText as _;
 use i18n::tr;
 use std::path::{Path, PathBuf};
 
@@ -247,7 +248,7 @@ impl HostForm {
             .when_some(self.error.clone(), |this, error| {
                 this.child(
                     div()
-                        .text_xs()
+                        .text_detail()
                         .text_color(widgets::theme::palette(cx).error)
                         .child(error),
                 )
@@ -261,7 +262,7 @@ pub fn field(label: &'static str, input: &Entity<InputState>, cx: &App) -> Div {
         .gap_1()
         .child(
             div()
-                .text_xs()
+                .text_detail()
                 .text_color(cx.theme().muted_foreground)
                 .child(label),
         )

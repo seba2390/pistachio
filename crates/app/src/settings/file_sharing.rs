@@ -2,6 +2,7 @@
 //! place file sharing is set up on one's own devices (this computer and the saved SSH hosts),
 //! each with whether it runs, where its files are kept and the projects one shares from it.
 
+use gpui_kit::component::UiText as _;
 use gpui_kit::component::button::Button;
 use gpui_kit::component::setting::{SettingGroup, SettingItem, SettingPage};
 use gpui_kit::component::{ActiveTheme as _, Icon, IconName, Sizable as _, h_flex, v_flex};
@@ -224,8 +225,8 @@ fn server_row(
                         .child(
                             div()
                                 .w_full()
-                                .text_xs()
-                                .font_weight(FontWeight::NORMAL)
+                                .text_detail()
+                                .weight_body()
                                 .text_color(muted)
                                 .child(FadingText::new(detail)),
                         ),
@@ -234,7 +235,7 @@ fn server_row(
                     h_flex()
                         .flex_none()
                         .gap_1p5()
-                        .text_xs()
+                        .text_detail()
                         .text_color(muted)
                         .child(div().size(px(7.)).rounded_full().bg(color))
                         .child(state)

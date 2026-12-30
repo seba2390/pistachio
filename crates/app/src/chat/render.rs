@@ -2,6 +2,7 @@
 //! cards, and the tokens-per-second pill.
 
 use super::*;
+use gpui_kit::component::UiText as _;
 use i18n::tr;
 
 impl ChatView {
@@ -44,7 +45,7 @@ impl ChatView {
             )
             .child(
                 div()
-                    .text_sm()
+                    .text_ui()
                     .text_color(cx.theme().muted_foreground)
                     .child(subtitle),
             )
@@ -57,7 +58,7 @@ impl ChatView {
                         .rounded_lg()
                         .border_1()
                         .border_color(palette(cx).error)
-                        .text_sm()
+                        .text_ui()
                         .text_color(palette(cx).error)
                         .child(message),
                 )
@@ -105,7 +106,7 @@ impl ChatView {
                     div()
                         .flex_1()
                         .min_w_0()
-                        .text_sm()
+                        .text_ui()
                         .text_color(muted)
                         .child(if resumable {
                             tr!("{text} Reconnect to continue this session.")
@@ -144,7 +145,7 @@ impl ChatView {
                 div()
                     .flex_1()
                     .min_w_0()
-                    .text_sm()
+                    .text_ui()
                     .text_color(muted)
                     .child(if resumable {
                         tr!("pi stopped. Restart it to continue this session.")
@@ -196,7 +197,7 @@ fn render_theirs(theirs: &crate::pi::session::Theirs, cx: &App) -> impl IntoElem
             div()
                 .flex_1()
                 .min_w_0()
-                .text_sm()
+                .text_ui()
                 .text_color(theme.muted_foreground)
                 .truncate()
                 .child(tr!("{}'s conversation · read only", theirs.author)),

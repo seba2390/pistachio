@@ -1,3 +1,4 @@
+use crate::UiText as _;
 use gpui_base::LogicalStyledExt as _;
 use std::rc::Rc;
 
@@ -317,7 +318,7 @@ impl SettingPage {
                         this.child(
                             div()
                                 .child(highlighted(description, highlight, cx))
-                                .text_sm()
+                                .text_ui()
                                 .text_color(cx.theme().muted_foreground),
                         )
                     }),

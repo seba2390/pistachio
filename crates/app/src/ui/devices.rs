@@ -2,6 +2,7 @@
 //! a choice card ("This device", "Another device") and the list of one's other devices, which
 //! ends with adding another.
 
+use gpui_kit::component::UiText as _;
 use i18n::tr;
 use std::rc::Rc;
 
@@ -49,8 +50,8 @@ pub fn choice_card(
                     div()
                         .flex_1()
                         .min_w_0()
-                        .text_xs()
-                        .font_weight(FontWeight::NORMAL)
+                        .text_detail()
+                        .weight_body()
                         .text_color(muted)
                         .child(FadingText::new(detail)),
                 )
@@ -78,7 +79,7 @@ pub fn device_list<T: Clone + 'static>(
             h_flex()
                 .px_3()
                 .py_2()
-                .text_sm()
+                .text_ui()
                 .text_color(muted)
                 .child(tr!("Looking for your devices…"))
                 .into_any_element(),
@@ -101,12 +102,12 @@ pub fn device_list<T: Clone + 'static>(
                         .hover(move |style| style.bg(hover))
                         .when(ix > 0, |this| this.border_t_1().border_color(border))
                         .child(Icon::from(AppIcon::Server).small().text_color(muted))
-                        .child(div().flex_none().text_sm().child(name))
+                        .child(div().flex_none().text_ui().child(name))
                         .child(
                             div()
                                 .flex_1()
                                 .min_w_0()
-                                .text_xs()
+                                .text_detail()
                                 .text_color(muted)
                                 .child(FadingText::new(detail)),
                         )
@@ -129,7 +130,7 @@ pub fn device_list<T: Clone + 'static>(
             .cursor_pointer()
             .hover(move |style| style.bg(hover))
             .when(!first, |this| this.border_t_1().border_color(border))
-            .text_sm()
+            .text_ui()
             .text_color(blue)
             .child(Icon::new(IconName::Plus).small().text_color(blue))
             .child(tr!("Add device"))
@@ -138,7 +139,12 @@ pub fn device_list<T: Clone + 'static>(
     );
     v_flex()
         .gap_1p5()
-        .child(div().text_xs().text_color(muted).child(tr!("Your devices")))
+        .child(
+            div()
+                .text_detail()
+                .text_color(muted)
+                .child(tr!("Your devices")),
+        )
         .child(
             v_flex()
                 .border_1()

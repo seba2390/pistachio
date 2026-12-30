@@ -45,7 +45,15 @@ use pathfinder_geometry::{
     vector::Vector2F,
 };
 use smallvec::SmallVec;
-use std::{borrow::Cow, char, convert::TryFrom, sync::Arc};
+use std::{
+    borrow::Cow,
+    char,
+    convert::TryFrom,
+    sync::{
+        Arc,
+        atomic::{AtomicBool, Ordering::Relaxed},
+    },
+};
 
 #[cfg(target_os = "macos")]
 use {
@@ -162,16 +170,14 @@ impl PlatformTextSystem for AppleTextSystem {
                 lock.font_ids_by_font_key[&font_key].as_ref()
             };
 
-            // Pistachio: a weight between the named ones (380) of the system font, a variable one.
-            // It is made from the closest named one: matching looks for a lighter one first.
-            let in_between = font.weight.0 % 100. != 0.
+            // Pistachio: a weight of the system font, a variable one, that matching doesn't find:
+            // those between the named ones (380), and medium (500), for which it gives the regular
+            // one. It is made from the closest one found. Other fonts get that one as it is; the
+            // weight is rounded because matching looks for a lighter one first.
+            let weight = FontWeight((font.weight.0 / 100.).round() * 100.);
+            let in_between = (font.weight != weight || weight == FontWeight::MEDIUM)
                 && gpui::font_name_with_fallbacks(&font.family, ".AppleSystemUIFont")
                     == ".AppleSystemUIFont";
-            let weight = if in_between {
-                FontWeight((font.weight.0 / 100.).round() * 100.)
-            } else {
-                font.weight
-            };
 
             let candidate_properties = candidates
                 .iter()
@@ -244,7 +250,7 @@ impl PlatformTextSystem for AppleTextSystem {
         // When font smoothing is enabled, CoreGraphics thickens glyph strokes by an amount that
         // depends on the foreground color's luminance. We replicate the logic used by CoreGraphics
         // to select between the different levels of dilation.
-        if SMOOTHING_OFF.get() {
+        if SMOOTHING_OFF.load(Relaxed) {
             return NO_SMOOTHING;
         }
         if !font_smoothing_allowed_by_user() {
@@ -257,22 +263,17 @@ impl PlatformTextSystem for AppleTextSystem {
     }
 }
 
-// Pistachio: text painted inside `without_font_smoothing` keeps the font's own stroke width, as
-// `-webkit-font-smoothing: antialiased` does on the web.
-thread_local! {
-    static SMOOTHING_OFF: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
-}
+/// Pistachio: set by [`turn_off_font_smoothing`].
+static SMOOTHING_OFF: AtomicBool = AtomicBool::new(false);
 
 /// The `dilation` of those glyphs. Not 0, which only leaves out the gray level: CoreGraphics
 /// smooths by default, so it still thickens. Its own value also keeps them apart in the atlas.
 const NO_SMOOTHING: u8 = u8::MAX;
 
-/// Runs `paint`, drawing its text without the thickening of font smoothing.
-pub fn without_font_smoothing<R>(paint: impl FnOnce() -> R) -> R {
-    let before = SMOOTHING_OFF.replace(true);
-    let result = paint();
-    SMOOTHING_OFF.set(before);
-    result
+/// Text drawn from now on keeps the font's own stroke width, without the thickening of font
+/// smoothing, as `-webkit-font-smoothing: antialiased` does on the web.
+pub fn turn_off_font_smoothing() {
+    SMOOTHING_OFF.store(true, Relaxed);
 }
 
 #[cfg(target_os = "macos")]

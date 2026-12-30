@@ -2,6 +2,7 @@
 //! command that starts pi. A host from `~/.ssh/config` shows the config's values; the config
 //! itself is never written.
 
+use gpui_kit::component::UiText as _;
 use gpui_kit::component::button::{Button, ButtonVariants as _};
 use gpui_kit::component::input::{InputEvent, InputState};
 use gpui_kit::component::{ActiveTheme as _, h_flex, v_flex};
@@ -193,7 +194,7 @@ impl Render for EditHost {
         let muted = cx.theme().muted_foreground;
         let Some(form) = &self.form else {
             return div()
-                .text_sm()
+                .text_ui()
                 .text_color(muted)
                 .child(tr!("Reading your SSH config…"));
         };
@@ -201,7 +202,7 @@ impl Render for EditHost {
             .w_full()
             .gap_2()
             .when_some(self.config.as_ref(), |this, config| {
-                this.child(div().text_xs().text_color(muted).child(tr!(
+                this.child(div().text_detail().text_color(muted).child(tr!(
                     "From “{}” in ~/.ssh/config. Changes are saved in Pistachio; the file is \
                      left as it is.",
                     config.alias

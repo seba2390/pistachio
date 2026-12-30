@@ -146,6 +146,8 @@ fn main() {
         app::crash::watch(cx);
         app::crash::crash_test(cx);
         app::theme::init(cx);
+        #[cfg(target_os = "macos")]
+        gpui_macos::turn_off_font_smoothing();
         ui::syntax::init();
         stt::init(cx);
         naming::init(cx);

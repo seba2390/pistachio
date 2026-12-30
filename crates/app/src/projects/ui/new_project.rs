@@ -4,6 +4,7 @@
 //! Google"), which needs a Google account: signed out, the page shows Google's "Sign in with
 //! Google" button, then waits for the browser (with Cancel).
 
+use gpui_kit::component::UiText as _;
 use gpui_kit::component::button::Button;
 use gpui_kit::component::input::{Input, InputEvent, InputState};
 use gpui_kit::component::notification::Notification;
@@ -239,7 +240,7 @@ impl NewProjectPage {
                 .id("new-project-have-link")
                 .debug_selector(|| "new-project-have-link".into())
                 .cursor_pointer()
-                .text_sm()
+                .text_ui()
                 .text_color(blue)
                 .hover(|style| style.underline())
                 .child(tr!("Have an invite link? Join a project"))
@@ -403,7 +404,7 @@ impl NewProjectPage {
             h_flex()
                 .gap_2()
                 .h(px(36.))
-                .text_sm()
+                .text_ui()
                 .text_color(muted)
                 .child(widgets::spinner::turning_loader(muted).small())
                 .child(text)
@@ -455,7 +456,7 @@ impl NewProjectPage {
             }
             Step::Unavailable => div()
                 .max_w(FIELD_WIDTH)
-                .text_sm()
+                .text_ui()
                 .text_center()
                 .text_color(muted)
                 .child(tr!(
@@ -486,7 +487,7 @@ impl NewProjectPage {
                         .rounded_full()
                         .bg(accent.opacity(0.15))
                         .text_color(accent)
-                        .text_sm()
+                        .text_ui()
                         .flex()
                         .items_center()
                         .justify_center()
@@ -497,7 +498,7 @@ impl NewProjectPage {
                         .min_w_0()
                         .child(
                             div()
-                                .text_sm()
+                                .text_ui()
                                 .text_color(theme.foreground)
                                 .truncate()
                                 .child(account.label().to_owned()),
@@ -505,7 +506,7 @@ impl NewProjectPage {
                         .when(!account.name.trim().is_empty(), |this| {
                             this.child(
                                 div()
-                                    .text_xs()
+                                    .text_detail()
                                     .text_color(theme.muted_foreground)
                                     .truncate()
                                     .child(account.email.clone()),
@@ -560,7 +561,7 @@ impl Render for NewProjectPage {
             .child(
                 div()
                     .max_w(px(420.))
-                    .text_sm()
+                    .text_ui()
                     .text_center()
                     .text_color(muted)
                     .child(tr!(
@@ -627,7 +628,7 @@ impl Render for NewProjectPage {
                             .children(problem.map(|problem| {
                                 div()
                                     .max_w(FIELD_WIDTH)
-                                    .text_xs()
+                                    .text_detail()
                                     .text_center()
                                     .text_color(danger)
                                     .child(problem)

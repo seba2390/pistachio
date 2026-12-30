@@ -26,7 +26,7 @@ pub(super) fn user_actions(
         .when(cx.idle, |this| {
             this.child(action_button(
                 ("edit-prompt", id),
-                AppIcon::SquarePen,
+                AppIcon::Pencil,
                 tr!("Edit (continues in a new branch)"),
                 &cx.session,
                 move |session, cx| {

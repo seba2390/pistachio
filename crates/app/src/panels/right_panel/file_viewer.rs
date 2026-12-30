@@ -7,6 +7,7 @@
 //! [`workspace::viewer::MAX_VIEW_BYTES`] are read: a longer file opens cut, with a notice,
 //! and a binary file shows a notice instead of its bytes.
 
+use gpui_kit::component::UiText as _;
 use i18n::tr;
 use std::path::{Path, PathBuf};
 
@@ -182,7 +183,7 @@ impl FileViewer {
                             .flex_none()
                             .max_w(relative(0.7))
                             .truncate()
-                            .text_sm()
+                            .text_ui()
                             .text_color(theme.foreground)
                             .child(name),
                     )
@@ -191,7 +192,7 @@ impl FileViewer {
                             .flex_1()
                             .min_w_0()
                             .truncate()
-                            .text_xs()
+                            .text_detail()
                             .text_color(theme.muted_foreground)
                             .child(parent),
                     ),
@@ -256,7 +257,7 @@ impl Render for FileViewer {
                             .px_3()
                             .py_1()
                             .bg(warning_bg)
-                            .text_xs()
+                            .text_detail()
                             .text_color(muted)
                             .child(tr!(
                                 "Large file ({}): showing the first {}.",

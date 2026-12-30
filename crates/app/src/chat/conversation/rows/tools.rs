@@ -64,7 +64,7 @@ pub(super) fn render_group(group: &Group, cx: &RowContext<'_>) -> AnyElement {
                 .child(
                     div()
                         .flex_none()
-                        .font_weight(FontWeight::MEDIUM)
+                        .weight_medium()
                         .text_color(cx.muted)
                         .child(if active {
                             tr!("Exploring")
@@ -112,7 +112,7 @@ pub(super) fn render_group(group: &Group, cx: &RowContext<'_>) -> AnyElement {
                         .min_w_0()
                         .truncate()
                         .font_family(cx.mono.clone())
-                        .text_xs()
+                        .text_detail()
                         .text_color(color)
                         .child(header.detail),
                 )
@@ -272,7 +272,7 @@ pub(super) fn render_tool(key: BlockKey, tool: &ToolBlock, cx: &RowContext<'_>) 
                         .child(
                             div()
                                 .flex_none()
-                                .font_weight(FontWeight::MEDIUM)
+                                .weight_medium()
                                 .text_color(cx.muted)
                                 .child(header.title),
                         )
@@ -312,7 +312,7 @@ pub(super) fn render_tool(key: BlockKey, tool: &ToolBlock, cx: &RowContext<'_>) 
                     this.child(
                         div()
                             .flex_none()
-                            .text_xs()
+                            .text_detail()
                             .text_color(cx.palette.subtle)
                             .child(format_duration(std::time::Duration::from_millis(ms))),
                     )
@@ -329,7 +329,7 @@ pub(super) fn render_tool(key: BlockKey, tool: &ToolBlock, cx: &RowContext<'_>) 
                     .items_start()
                     .pl(px(15.))
                     .gap_2()
-                    .text_sm()
+                    .text_ui()
                     .text_color(color)
                     .child(div().text_color(cx.palette.subtle).child("⎿"))
                     .child(
@@ -337,7 +337,7 @@ pub(super) fn render_tool(key: BlockKey, tool: &ToolBlock, cx: &RowContext<'_>) 
                             .flex_1()
                             .min_w_0()
                             .font_family(cx.mono.clone())
-                            .text_xs()
+                            .text_detail()
                             .child(match preview_language {
                                 Some(language) if summary.as_ref() == preview(output) => {
                                     let styles = file_styles(language, output, cx);
@@ -373,7 +373,7 @@ pub(super) fn render_tool(key: BlockKey, tool: &ToolBlock, cx: &RowContext<'_>) 
                     div()
                         .pl(px(15.))
                         .font_family(cx.mono.clone())
-                        .text_xs()
+                        .text_detail()
                         .text_color(cx.muted)
                         .child(format!("$ {}", command.trim())),
                 )
@@ -388,7 +388,7 @@ pub(super) fn render_tool(key: BlockKey, tool: &ToolBlock, cx: &RowContext<'_>) 
                     div()
                         .pl(px(15.))
                         .font_family(cx.mono.clone())
-                        .text_xs()
+                        .text_detail()
                         .text_color(cx.muted)
                         .whitespace_normal()
                         .children(code.trim().lines().map(|line| div().child(line.to_owned()))),
@@ -418,7 +418,7 @@ pub(super) fn render_tool(key: BlockKey, tool: &ToolBlock, cx: &RowContext<'_>) 
                 }
                 None => div()
                     .pl(px(15.))
-                    .text_xs()
+                    .text_detail()
                     .text_color(cx.muted)
                     .child(tr!("(no output)"))
                     .into_any_element(),
@@ -478,7 +478,7 @@ pub(super) fn output_limit_note(model_id: &str, cx: &RowContext<'_>) -> AnyEleme
     h_flex()
         .gap_2()
         .flex_wrap()
-        .text_sm()
+        .text_ui()
         .text_color(cx.palette.warning)
         .child(
             h_flex()
@@ -539,7 +539,7 @@ fn sandbox_footer(tool: &ToolBlock, cx: &RowContext<'_>) -> Option<AnyElement> {
             .pl(px(15.))
             .gap_2()
             .flex_wrap()
-            .text_xs()
+            .text_detail()
             .text_color(cx.muted)
             .child(
                 h_flex()
@@ -625,12 +625,12 @@ fn render_nested(nested: &[NestedEntry], cx: &RowContext<'_>) -> AnyElement {
             h_flex()
                 .gap_1p5()
                 .items_center()
-                .text_xs()
+                .text_detail()
                 .child(call_marker(inner, px(11.), cx))
                 .child(
                     div()
                         .flex_none()
-                        .font_weight(FontWeight::SEMIBOLD)
+                        .weight_semibold()
                         .text_color(cx.foreground)
                         .child(header.title),
                 )
@@ -645,7 +645,7 @@ fn render_nested(nested: &[NestedEntry], cx: &RowContext<'_>) -> AnyElement {
                 .into_any_element()
         }
         NestedEntry::Text(text) => div()
-            .text_xs()
+            .text_detail()
             .text_color(cx.muted)
             .child(text.clone())
             .into_any_element(),

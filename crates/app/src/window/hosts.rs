@@ -1,6 +1,7 @@
 //! SSH hosts: opening conversations on them, connecting, their models, and managing them.
 
 use super::*;
+use gpui_kit::component::UiText as _;
 use i18n::tr;
 
 impl MainWindow {
@@ -459,7 +460,7 @@ impl MainWindow {
                         .child(
                             div()
                                 .text_base()
-                                .font_weight(FontWeight::MEDIUM)
+                                .weight_medium()
                                 .text_color(foreground)
                                 .truncate()
                                 .child(saved.label.clone()),
@@ -467,7 +468,7 @@ impl MainWindow {
                         .child(
                             h_flex()
                                 .gap_1p5()
-                                .text_xs()
+                                .text_detail()
                                 .text_color(muted)
                                 .child(if failed {
                                     dot(palette.error)
@@ -489,7 +490,7 @@ impl MainWindow {
                     .justify_between()
                     .rounded(px(8.))
                     .bg(palette.error.opacity(0.12))
-                    .text_xs()
+                    .text_detail()
                     .child(
                         div()
                             .text_color(palette.error)
@@ -629,7 +630,7 @@ impl MainWindow {
                                 );
                             }),
                     )
-                    .child(div().pl(px(25.)).text_xs().text_color(muted).child(tr!(
+                    .child(div().pl(px(25.)).text_detail().text_color(muted).child(tr!(
                         "So the people in its projects can sync after the device restarts."
                     )))
             });
@@ -640,7 +641,7 @@ impl MainWindow {
                     .child(
                         h_flex()
                             .gap_2()
-                            .text_sm()
+                            .text_ui()
                             .text_color(foreground)
                             .child(dot(if found.running {
                                 palette.success
@@ -654,13 +655,13 @@ impl MainWindow {
                             })
                             .child(
                                 div()
-                                    .text_xs()
+                                    .text_detail()
                                     .text_color(muted)
                                     .child(format!("· v{}", found.version)),
                             ),
                     )
                     .children(manage),
-                None => h_flex().text_sm().text_color(muted).child(summary(
+                None => h_flex().text_ui().text_color(muted).child(summary(
                     look.as_ref(),
                     connected,
                     projects.len(),
@@ -673,7 +674,7 @@ impl MainWindow {
                     div()
                         .mt_1p5()
                         .mb_1()
-                        .text_xs()
+                        .text_detail()
                         .font_family(cx.theme().mono_font_family.clone())
                         .text_color(muted)
                         .child(found.folder.clone())
@@ -709,7 +710,7 @@ impl MainWindow {
                             div()
                                 .flex_1()
                                 .min_w_0()
-                                .text_sm()
+                                .text_ui()
                                 .text_color(foreground)
                                 .truncate()
                                 .child(project.name.clone()),
@@ -717,7 +718,7 @@ impl MainWindow {
                         .child(
                             div()
                                 .flex_none()
-                                .text_xs()
+                                .text_detail()
                                 .text_color(muted)
                                 .child(format!("{people} · {files}")),
                         )
@@ -754,7 +755,7 @@ impl MainWindow {
                         div()
                             .mt_4()
                             .mb_2()
-                            .text_sm()
+                            .text_ui()
                             .text_color(muted)
                             .child(tr!("File sharing")),
                     )

@@ -16,7 +16,6 @@ mod projects_tab;
 mod render;
 mod rows;
 mod sessions;
-mod text;
 mod typing;
 
 use std::collections::{HashMap, HashSet};
@@ -39,7 +38,6 @@ use widgets::theme::palette;
 use widgets::{AppIcon, TOP_BAR_HEIGHT, TRAFFIC_LIGHT_INSET, WindowDrag};
 
 use render::search_placeholder;
-use text::SidebarTextSize as _;
 
 /// How many of a project's newest files its Files row lists.
 const RECENT_ARTIFACTS: usize = 5;

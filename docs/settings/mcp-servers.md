@@ -41,7 +41,7 @@ A program that isn't installed is greyed out, with a button to get it:
   putting it into Pistachio's own folder. An OwnPlayer 0.9.0 or later installed in Applications (macOS) or
   on the PATH works without it; where there is no build, **Get OwnPlayer** opens its releases. The model
   can edit playlists, control playback and change favorites and song details, which OwnPlayer
-  keeps apart from your music files. None of its tools say they only read, so each asks first.
+  keeps apart from your music files. Those tools ask first; the ones that only look things up don't.
   If the player isn't open, it opens in Agent Mode. Removing it leaves your library and
   playlists in OwnPlayer.
 - **Get SolidCraft** opens SolidCraft's download page.

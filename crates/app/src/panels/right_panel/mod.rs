@@ -9,6 +9,7 @@
 //! A folder on an SSH host has no file-change events: there the active tab is re-read every
 //! [`REMOTE_POLL`] while visible, and whenever the agent finishes a turn.
 
+use gpui_kit::component::UiText as _;
 use i18n::tr;
 
 mod diff_lines;
@@ -460,7 +461,7 @@ impl RightPanel {
                         .flex_1()
                         .min_w_0()
                         .gap_1p5()
-                        .text_xs()
+                        .text_detail()
                         .text_color(muted)
                         .when_some(watching, |this, text| {
                             this.child(div().min_w_0().truncate().child(text))

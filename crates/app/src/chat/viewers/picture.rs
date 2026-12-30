@@ -6,6 +6,7 @@
 //! a pinch on the trackpad or ⌘ (or Ctrl) and the scroll wheel; a zoomed picture moves with a
 //! drag or two fingers. Edits apply to what is shown and saved, never to the file it came from.
 
+use gpui_kit::component::UiText as _;
 use i18n::tr;
 use std::cell::Cell;
 use std::io::Cursor;
@@ -481,7 +482,7 @@ impl ImageViewer {
                 .child(
                     div()
                         .flex_none()
-                        .text_xs()
+                        .text_detail()
                         .text_color(muted)
                         .child(format!("{} / {count}", self.current + 1)),
                 )
@@ -501,12 +502,12 @@ impl ImageViewer {
                     .flex_1()
                     .min_w_0()
                     .gap_2()
-                    .child(div().min_w_0().truncate().text_sm().child(name))
+                    .child(div().min_w_0().truncate().text_ui().child(name))
                     .when_some(dimensions, |this, dimensions| {
                         this.child(
                             div()
                                 .flex_none()
-                                .text_xs()
+                                .text_detail()
                                 .text_color(muted)
                                 .child(dimensions),
                         )
@@ -682,7 +683,7 @@ impl ImageViewer {
                     .flex()
                     .items_center()
                     .justify_center()
-                    .text_sm()
+                    .text_ui()
                     .text_color(muted)
                     .child(tr!("This picture can't be shown"))
                     .into_any_element(),
@@ -730,7 +731,7 @@ fn hint(text: &str, cx: &App) -> Div {
                 .py_1p5()
                 .rounded_lg()
                 .bg(black().opacity(0.65))
-                .text_xs()
+                .text_detail()
                 .text_color(white())
                 .child(text.to_owned()),
         )

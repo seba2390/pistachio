@@ -4,6 +4,7 @@
 //! [`transcript::rate`]; what it learns about each model is kept by
 //! [`crate::pi::token_rates`].
 
+use gpui_kit::component::UiText as _;
 use i18n::tr;
 use std::time::{Duration, Instant};
 
@@ -119,7 +120,7 @@ impl Pill {
             .py(px(3.))
             .rounded_full()
             .bg(theme.muted)
-            .text_xs()
+            .text_detail()
             .child(sparkline(history, range, color))
             .child(div().min_w(px(62.)).text_color(color).child(text))
             .tooltip(move |window, cx| Tooltip::new(tip.clone()).build(window, cx));

@@ -133,8 +133,9 @@ Everything Pistachio does, in detail. For installation see the [README](../READM
   cancelled. Members are listed by name with when they joined. New project → Shared → Have an
   invite link? takes a pasted link. Sync runs through the same rounds as Drive's, every 30
   seconds.
-- Left sidebar, its text set like Claude Code's side panel (14 px at the Default text size, without
-  macOS's stroke thickening), with a **Chat | Code | Projects** switch (⌘1 / ⌘2 / ⌘3):
+- Text set like Claude Code's: 14 px for labels and 12 px for details at the Default text size, in
+  the system font, a little lighter in dark mode, without macOS's stroke thickening.
+- Left sidebar with a **Chat | Code | Projects** switch (⌘1 / ⌘2 / ⌘3):
   - **Code**: the coding agent in a folder; sessions are grouped under their folder
     (collapsible, "+" for a new session there), including ones started from the terminal. A new
     session (⌘N) asks which folder (recent folders, another folder or an SSH host); it never picks
@@ -710,7 +711,7 @@ live in `~/.pi/agent/pistachio/speech/`.
 - The plug in the message box shows the servers that are on, and its menu turns them on and off.
   In a chat each is off until it is turned on there, and the chat remembers it. In Code sessions
   those used in Code are on, and one turned off stays off in that folder. `/mcp` opens the page.
-- Tools that don't say they only read ask first: **Allow**, **Always** (for that tool) or
+- Tools that may change something ask first: **Allow**, **Always** (for that tool) or
   **Don't allow**. The server's window sets each tool, or a group of them, to always allow, ask
   first or off. Tools an update adds, or that it makes change things, ask first.
 - A call shows what was done in words with the server's symbol (**Searched** pricing), and how

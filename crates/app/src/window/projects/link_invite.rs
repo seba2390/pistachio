@@ -3,6 +3,7 @@
 //! that works once, for one device, for 7 days; the people in the project and the invitations
 //! waiting are below, where waiting ones can be copied again or cancelled.
 
+use gpui_kit::component::UiText as _;
 use i18n::{mark, tr};
 use std::cell::RefCell;
 use std::rc::Rc;
@@ -170,7 +171,7 @@ impl MainWindow {
                                     .flex_1()
                                     .min_w_0()
                                     .font_family(cx.theme().mono_font_family.clone())
-                                    .text_sm()
+                                    .text_ui()
                                     .text_color(muted)
                                     .child(FadingText::new(link.clone())),
                             )
@@ -181,7 +182,7 @@ impl MainWindow {
                     )
                     .child(
                         div()
-                            .text_sm()
+                            .text_ui()
                             .text_color(muted)
                             .child(tr!("For {who} only. {works}", works = i18n::of(WORKS))),
                     )
@@ -197,7 +198,7 @@ impl MainWindow {
                             .child(div().flex_none().child(create)),
                     )
                     .children(
-                        problem.map(|problem| div().text_sm().text_color(danger).child(problem)),
+                        problem.map(|problem| div().text_ui().text_color(danger).child(problem)),
                     )
                     .children(link)
                     .child(
@@ -205,7 +206,7 @@ impl MainWindow {
                             .child(
                                 div()
                                     .pb_2()
-                                    .text_sm()
+                                    .text_ui()
                                     .text_color(muted)
                                     .child(tr!("People")),
                             )

@@ -1,3 +1,4 @@
+use crate::UiText as _;
 use gpui::{
     Action, FocusHandle, Half, InteractiveElement as _, IntoElement, KeyBinding, KeyContext,
     KeybindingKeystroke, Keystroke, ParentElement as _, RenderOnce, StyleRefinement, Styled,
@@ -266,7 +267,7 @@ impl RenderOnce for Kbd {
             .text_center()
             .rounded(cx.theme().radius.half())
             .line_height(relative(1.))
-            .text_xs()
+            .text_detail()
             .whitespace_normal()
             .flex_shrink_0()
             .refine_style(&self.style)

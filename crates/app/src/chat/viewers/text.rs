@@ -1,6 +1,7 @@
 //! The full-window viewer of text files: with line numbers and the colors of the Code setting.
 //! Text can be selected, copied and searched, and not changed.
 
+use gpui_kit::component::UiText as _;
 use i18n::tr;
 use std::path::{Path, PathBuf};
 
@@ -97,7 +98,7 @@ impl TextViewer {
         dialog::toolbar(cx)
             .child(dialog::name(&self.path))
             .when_some(self.lines(), |this, lines| {
-                this.child(div().px_2().text_xs().text_color(muted).child(lines))
+                this.child(div().px_2().text_detail().text_color(muted).child(lines))
             })
             .when(open, |this| {
                 this.child(

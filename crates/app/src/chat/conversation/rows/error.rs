@@ -39,7 +39,7 @@ pub(super) fn render_error(item: ItemId, text: &str, cx: &RowContext<'_>) -> Any
         .w_full()
         .items_start()
         .gap_2()
-        .text_sm()
+        .text_ui()
         .child(
             div().mt(px(2.)).child(
                 Icon::new(IconName::CircleX)
@@ -53,7 +53,7 @@ pub(super) fn render_error(item: ItemId, text: &str, cx: &RowContext<'_>) -> Any
                 .min_w_0()
                 .child(
                     div()
-                        .font_weight(FontWeight::SEMIBOLD)
+                        .weight_semibold()
                         .text_color(cx.palette.error)
                         .child(error.title.clone()),
                 )
@@ -81,7 +81,7 @@ pub(super) fn render_error(item: ItemId, text: &str, cx: &RowContext<'_>) -> Any
                             .border_1()
                             .border_color(cx.border)
                             .font_family(cx.mono.clone())
-                            .text_xs()
+                            .text_detail()
                             .text_color(cx.muted)
                             .child(raw),
                     )

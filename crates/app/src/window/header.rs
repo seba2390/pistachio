@@ -1,6 +1,7 @@
 //! The bar above the chat: its title, folder, host and buttons.
 
 use super::*;
+use gpui_kit::component::UiText as _;
 use i18n::tr;
 
 impl MainWindow {
@@ -111,8 +112,8 @@ impl MainWindow {
                         .gap_2()
                         .child(
                             div()
-                                .text_sm()
-                                .font_weight(FontWeight::MEDIUM)
+                                .text_ui()
+                                .weight_medium()
                                 // The title keeps its width (up to a cap) while there is room;
                                 // in a narrow column it truncates too, never running under the
                                 // buttons on the right.
@@ -125,7 +126,7 @@ impl MainWindow {
                         .when(show_folder, |this| {
                             this.child(
                                 div()
-                                    .text_xs()
+                                    .text_detail()
                                     // No width of its own (flex basis 0): only the room the
                                     // title leaves, so the folder truncates (and goes) first.
                                     .flex_1()

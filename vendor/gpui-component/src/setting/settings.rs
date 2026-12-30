@@ -1,3 +1,4 @@
+use crate::UiText as _;
 use std::{ops::Range, rc::Rc};
 
 use crate::{
@@ -196,7 +197,7 @@ impl Settings {
             .px_4()
             .pt_3()
             .gap_2()
-            .text_sm()
+            .text_ui()
             .text_color(cx.theme().muted_foreground)
             .cursor_pointer()
             .hover(|this| this.text_color(cx.theme().foreground))
@@ -318,7 +319,7 @@ impl Settings {
                         .when(count > 0, |this| {
                             this.suffix(move |_, cx| {
                                 div()
-                                    .text_xs()
+                                    .text_detail()
                                     .text_color(cx.theme().muted_foreground)
                                     .child(count.to_string())
                             })

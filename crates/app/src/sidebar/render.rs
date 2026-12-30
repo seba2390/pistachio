@@ -1,6 +1,7 @@
 //! The sidebar's parts above its list: the Chat | Code | Projects switch and the profile row.
 
 use super::*;
+use gpui_kit::component::UiText as _;
 use i18n::tr;
 
 impl Sidebar {
@@ -70,7 +71,7 @@ impl Sidebar {
                 .justify_center()
                 .gap_1p5()
                 .rounded_md()
-                .row_text()
+                .text_ui()
                 .cursor_pointer()
                 .map(|this| {
                     if selected {
@@ -78,7 +79,7 @@ impl Sidebar {
                             .bg(active_bg)
                             .shadow_xs()
                             .text_color(foreground)
-                            .font_weight(FontWeight::MEDIUM)
+                            .weight_medium()
                     } else {
                         this.flex_none()
                             .w(px(52.))
@@ -177,10 +178,9 @@ impl Render for Sidebar {
         let skills = !self.projects_tab && self.mode == Mode::Code;
         let profile = self.render_profile(cx);
 
-        let content = v_flex()
+        v_flex()
             .size_full()
             .bg(colors.sidebar)
-            .font_weight(text::weight(cx))
             .child(
                 self.drag.apply(
                     h_flex()
@@ -215,7 +215,7 @@ impl Render for Sidebar {
                     .child(
                         div().flex_1().min_w_0().child(
                             Input::new(&self.filter)
-                                .row_text()
+                                .text_ui()
                                 .prefix(Icon::new(IconName::Search))
                                 .cleanable(true),
                         ),
@@ -264,7 +264,6 @@ impl Render for Sidebar {
                         // Centered, under the account.
                         .justify_center(),
                     )),
-            );
-        text::plain_strokes(content)
+            )
     }
 }

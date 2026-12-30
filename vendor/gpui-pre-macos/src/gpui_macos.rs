@@ -47,7 +47,7 @@ pub use platform::MacPlatform;
 pub use window::{request_frame_capture, take_frame_capture};
 // Pistachio: see `gpui_apple`'s `text_system`.
 #[cfg(feature = "font-kit")]
-pub use gpui_apple::without_font_smoothing;
+pub use gpui_apple::{AppleTextSystem, turn_off_font_smoothing};
 
 trait BoolExt {
     fn to_objc(self) -> Bool;

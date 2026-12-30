@@ -4,6 +4,7 @@
 //! first shown after Settings opens (see [`pi_config::tools`]): a pi that keeps no session,
 //! launched like a conversation of each mode, reports them and quits.
 
+use gpui_kit::component::UiText as _;
 use i18n::tr;
 
 mod catalog;
@@ -180,7 +181,7 @@ fn section(mode: Mode, window: &mut Window, cx: &mut App) -> AnyElement {
     let note = |text: String, color: Hsla| {
         div()
             .py_2()
-            .text_xs()
+            .text_detail()
             .text_color(color)
             .child(text)
             .into_any_element()
@@ -302,7 +303,7 @@ fn row(info: &RowInfo, tool: &Tool, edit: Option<Edit>, cx: &App) -> AnyElement 
             .rounded_sm()
             .border_1()
             .border_color(theme.border)
-            .text_xs()
+            .text_detail()
             .text_color(color)
             .child(text)
     };
@@ -315,7 +316,7 @@ fn row(info: &RowInfo, tool: &Tool, edit: Option<Edit>, cx: &App) -> AnyElement 
             tool.name
         )))
         .gap_1()
-        .text_xs()
+        .text_detail()
         .text_color(muted)
         .cursor_pointer()
         .hover(|style| style.text_color(theme.foreground))
@@ -379,9 +380,9 @@ fn row(info: &RowInfo, tool: &Tool, edit: Option<Edit>, cx: &App) -> AnyElement 
                                 .child(dot(info.color, info.offer, cx))
                                 .child(
                                     div()
-                                        .text_sm()
+                                        .text_ui()
                                         .font_family(mono)
-                                        .font_weight(FontWeight::MEDIUM)
+                                        .weight_medium()
                                         .text_color(dimmed(theme.foreground))
                                         .child(tool.name.clone()),
                                 )
@@ -405,7 +406,7 @@ fn row(info: &RowInfo, tool: &Tool, edit: Option<Edit>, cx: &App) -> AnyElement 
                         .child(
                             div()
                                 .pl(px(16.))
-                                .text_sm()
+                                .text_ui()
                                 .text_color(dimmed(theme.foreground))
                                 .child(summary(tool)),
                         )
@@ -417,7 +418,7 @@ fn row(info: &RowInfo, tool: &Tool, edit: Option<Edit>, cx: &App) -> AnyElement 
                         .flex_none()
                         .items_end()
                         .gap_1p5()
-                        .child(div().text_xs().text_color(muted).child(size))
+                        .child(div().text_detail().text_color(muted).child(size))
                         .children(switch),
                 ),
         )

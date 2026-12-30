@@ -22,13 +22,13 @@ pub(super) fn trusted(cx: &mut App) -> AnyElement {
                         .flex_1()
                         .min_w_0()
                         .truncate()
-                        .text_sm()
+                        .text_ui()
                         .font_family(theme.mono_font_family.clone())
                         .child(tilde(Path::new(&folder))),
                 )
                 .child(
                     div()
-                        .text_xs()
+                        .text_detail()
                         .text_color(theme.muted_foreground)
                         .child(if trusted {
                             tr!("Trusted")
@@ -54,15 +54,10 @@ pub(super) fn trusted(cx: &mut App) -> AnyElement {
         .gap_1()
         .py_1()
         .debug_selector(|| "trust-decisions".into())
+        .child(div().text_ui().weight_medium().child(tr!("Decisions")))
         .child(
             div()
-                .text_sm()
-                .font_weight(FontWeight::MEDIUM)
-                .child(tr!("Decisions")),
-        )
-        .child(
-            div()
-                .text_xs()
+                .text_detail()
                 .text_color(theme.muted_foreground)
                 .child(tr!(
                     "Saved in pi's trust.json; a decision covers the folder's subfolders."
@@ -71,7 +66,7 @@ pub(super) fn trusted(cx: &mut App) -> AnyElement {
         .when(list.is_empty(), |this| {
             this.child(
                 div()
-                    .text_xs()
+                    .text_detail()
                     .italic()
                     .text_color(theme.muted_foreground)
                     .child(tr!("None yet.")),
@@ -79,7 +74,7 @@ pub(super) fn trusted(cx: &mut App) -> AnyElement {
         })
         .children(list)
         .when_some(error, |this, error| {
-            this.child(div().text_xs().text_color(warning).child(error))
+            this.child(div().text_detail().text_color(warning).child(error))
         })
         .into_any_element()
 }

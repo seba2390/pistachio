@@ -1,6 +1,7 @@
 //! Conversation names in Settings: the local models (download, use, remove) and a
 //! notification when a download ends.
 
+use gpui_kit::component::UiText as _;
 use i18n::tr;
 use std::rc::Rc;
 
@@ -92,22 +93,17 @@ fn model_summary(model: &'static Model, cx: &App) -> Div {
         .child(
             h_flex()
                 .gap_2()
+                .child(div().text_ui().weight_medium().child(model.name))
                 .child(
                     div()
-                        .text_sm()
-                        .font_weight(FontWeight::MEDIUM)
-                        .child(model.name),
-                )
-                .child(
-                    div()
-                        .text_xs()
+                        .text_detail()
                         .text_color(theme.muted_foreground)
                         .child(model.maker),
                 )
                 .when(model.id == DEFAULT_MODEL, |this| {
                     this.child(
                         div()
-                            .text_xs()
+                            .text_detail()
                             .px_1p5()
                             .rounded_md()
                             .bg(accent.opacity(0.15))
@@ -116,14 +112,19 @@ fn model_summary(model: &'static Model, cx: &App) -> Div {
                     )
                 }),
         )
-        .child(div().text_xs().text_color(theme.foreground).child(format!(
-            "{} · {}",
-            i18n::of(model.languages),
-            model.size_label()
-        )))
         .child(
             div()
-                .text_xs()
+                .text_detail()
+                .text_color(theme.foreground)
+                .child(format!(
+                    "{} · {}",
+                    i18n::of(model.languages),
+                    model.size_label()
+                )),
+        )
+        .child(
+            div()
+                .text_detail()
                 .text_color(theme.muted_foreground)
                 .child(tr!("{} License: {}.", i18n::of(model.note), model.license)),
         )
@@ -152,7 +153,7 @@ pub fn settings_model_rows(cx: &App) -> AnyElement {
                     .gap_2()
                     .child(if in_use {
                         div()
-                            .text_xs()
+                            .text_detail()
                             .text_color(palette(cx).accent)
                             .child(tr!("In use"))
                             .into_any_element()

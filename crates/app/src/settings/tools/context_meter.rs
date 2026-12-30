@@ -69,7 +69,7 @@ pub(super) fn meter(mode: Mode, tools: &[(&Tool, Offer)], colors: &[Hsla], cx: &
         .children(in_bar.iter().map(|(tool, offer, color)| {
             h_flex()
                 .gap_1p5()
-                .text_xs()
+                .text_detail()
                 .child(dot(*color, *offer, cx))
                 .child(
                     div()
@@ -85,13 +85,13 @@ pub(super) fn meter(mode: Mode, tools: &[(&Tool, Offer)], colors: &[Hsla], cx: &
         .child(
             div()
                 .text_2xl()
-                .font_weight(FontWeight::SEMIBOLD)
+                .weight_semibold()
                 .text_color(theme.foreground)
                 .child(format!("≈ {}", tokens(always))),
         )
         .child(
             div()
-                .text_sm()
+                .text_ui()
                 .text_color(muted)
                 .child(tr!("tokens with every message")),
         );
@@ -118,11 +118,11 @@ pub(super) fn meter(mode: Mode, tools: &[(&Tool, Offer)], colors: &[Hsla], cx: &
                 .items_end()
                 .gap_3()
                 .child(headline)
-                .child(div().text_xs().text_color(muted).child(detail)),
+                .child(div().text_detail().text_color(muted).child(detail)),
         )
         .child(bar)
         .child(legend)
-        .child(div().text_xs().text_color(muted).child(tr!(
+        .child(div().text_detail().text_color(muted).child(tr!(
             "Counted from the text pi sends for each tool (description, parameters and \
              guidelines), at about {CHARS_PER_TOKEN} characters a token."
         )))

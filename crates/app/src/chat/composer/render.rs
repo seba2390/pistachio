@@ -3,6 +3,7 @@
 
 use super::dictation::dictation_modifiers_held;
 use super::*;
+use gpui_kit::component::UiText as _;
 use i18n::tr;
 
 impl Composer {
@@ -34,7 +35,7 @@ impl Composer {
                 .px_3()
                 .pb_1()
                 .truncate()
-                .text_xs()
+                .text_detail()
                 .text_color(cx.theme().muted_foreground)
                 .child(text),
         )
@@ -72,7 +73,7 @@ impl Composer {
                 let text = waiting_line(&text, images);
                 h_flex()
                     .gap_2()
-                    .text_xs()
+                    .text_detail()
                     .child(div().flex_none().text_color(muted).child(waiting.clone()))
                     .child(div().flex_1().min_w_0().truncate().child(text))
                     .child(
@@ -101,7 +102,7 @@ impl Composer {
             .map(move |(kind, text)| {
                 h_flex()
                     .gap_2()
-                    .text_xs()
+                    .text_detail()
                     .child(div().text_color(muted).child(format!("↳ {kind}:")))
                     .child(div().truncate().child(waiting_line(&text, 0)))
             });
@@ -109,7 +110,7 @@ impl Composer {
             .values()
             .flatten()
             .cloned()
-            .map(move |line| div().text_xs().text_color(muted).child(line));
+            .map(move |line| div().text_detail().text_color(muted).child(line));
         Some(
             v_flex()
                 .px_3()
@@ -121,7 +122,7 @@ impl Composer {
                 .when(!queue.is_empty(), |this| {
                     this.child(
                         div()
-                            .text_xs()
+                            .text_detail()
                             .text_color(muted)
                             .child(tr!("alt+↑ to edit queued messages")),
                     )

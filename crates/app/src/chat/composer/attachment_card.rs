@@ -1,6 +1,7 @@
 //! What is attached to the next prompt, as cards above the message box: a small picture of the
 //! file with its extension on it, its name, and what is going on with it.
 
+use gpui_kit::component::UiText as _;
 use i18n::tr;
 use std::path::PathBuf;
 use std::sync::Arc;
@@ -90,10 +91,10 @@ impl Card {
                 v_flex()
                     .flex_1()
                     .min_w_0()
-                    .child(div().text_sm().truncate().child(self.name.clone()))
+                    .child(div().text_ui().truncate().child(self.name.clone()))
                     .child(
                         div()
-                            .text_xs()
+                            .text_detail()
                             .text_color(status_color)
                             .truncate()
                             .child(self.status.clone()),

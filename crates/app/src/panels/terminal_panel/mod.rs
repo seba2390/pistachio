@@ -4,6 +4,7 @@
 //! [`Snapshot`]s and forwards keyboard, IME, mouse and clipboard input. Repaints are driven by
 //! the terminal's coalesced `Wakeup` events, so an idle or hidden terminal costs nothing.
 
+use gpui_kit::component::UiText as _;
 use i18n::tr;
 
 mod colors;
@@ -465,12 +466,12 @@ impl TerminalPanel {
             .pl_3()
             .pr_1()
             .gap_2()
-            .text_xs()
+            .text_detail()
             .text_color(theme.muted_foreground)
             .child(Icon::new(IconName::SquareTerminal).xsmall())
             .child(
                 div()
-                    .font_weight(FontWeight::MEDIUM)
+                    .weight_medium()
                     .text_color(theme.foreground)
                     .child(tr!("Terminal")),
             )
@@ -506,7 +507,7 @@ impl TerminalPanel {
             };
             return div()
                 .p_3()
-                .text_sm()
+                .text_ui()
                 .text_color(theme.danger)
                 .child(message.clone())
                 .into_any_element();

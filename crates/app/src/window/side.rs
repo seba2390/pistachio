@@ -4,6 +4,7 @@
 //! [`PiSession::side_chat`](crate::pi::session::PiSession::side_chat); after that it is an
 //! ordinary session of its own, listed under the original in the sidebar.
 
+use gpui_kit::component::UiText as _;
 use gpui_kit::component::button::Button;
 use gpui_kit::component::notification::Notification;
 use gpui_kit::component::{
@@ -274,7 +275,7 @@ impl MainWindow {
                         .py_0p5()
                         .rounded_md()
                         .bg(theme.secondary)
-                        .text_xs()
+                        .text_detail()
                         .text_color(theme.muted_foreground)
                         .child(tr!("Side chat")),
                 )
@@ -282,8 +283,8 @@ impl MainWindow {
                     div()
                         .flex_1()
                         .min_w_0()
-                        .text_sm()
-                        .font_weight(FontWeight::MEDIUM)
+                        .text_ui()
+                        .weight_medium()
                         .truncate()
                         .text_color(theme.foreground)
                         .child(title),
@@ -374,8 +375,8 @@ impl MainWindow {
                         .border_color(border)
                         .bg(bg)
                         .shadow_sm()
-                        .text_xs()
-                        .font_weight(FontWeight::MEDIUM)
+                        .text_detail()
+                        .weight_medium()
                         .text_color(muted)
                         .when(!opening, |this| {
                             this.cursor_pointer()

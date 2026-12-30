@@ -2,6 +2,7 @@
 //! Advanced.
 
 use super::*;
+use gpui_kit::component::UiText as _;
 use i18n::tr;
 
 impl SettingsView {
@@ -141,7 +142,7 @@ impl SettingsView {
                             .debug_selector(|| "web-network".into())
                             .pb(room.unwrap_or_default())
                             .when_some(cx.global::<WebSearchState>().error.clone(), |this, error| {
-                            this.text_sm().text_color(cx.theme().danger).child(error)
+                            this.text_ui().text_color(cx.theme().danger).child(error)
                         })
                     })),
             )

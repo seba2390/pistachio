@@ -4,6 +4,7 @@
 //! listings affected by a filesystem change are reloaded. Rows are rendered by one
 //! virtualized list.
 
+use gpui_kit::component::UiText as _;
 use i18n::tr;
 use std::collections::HashMap;
 use std::ops::Range;
@@ -207,7 +208,7 @@ impl FilesView {
                                     .flex_1()
                                     .min_w_0()
                                     .truncate()
-                                    .text_sm()
+                                    .text_ui()
                                     .text_color(foreground)
                                     .child(node.name.clone()),
                             )
@@ -257,14 +258,14 @@ impl FilesView {
                     }
                     RowKind::Empty => base
                         .pl(indent + CHEVRON_WIDTH + px(6.))
-                        .text_xs()
+                        .text_detail()
                         .italic()
                         .text_color(muted)
                         .child(tr!("Empty"))
                         .into_any_element(),
                     RowKind::Error(message) => base
                         .pl(indent + CHEVRON_WIDTH + px(6.))
-                        .text_xs()
+                        .text_detail()
                         .text_color(error)
                         .child(div().truncate().child(message.clone()))
                         .into_any_element(),

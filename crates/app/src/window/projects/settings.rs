@@ -1,6 +1,7 @@
 //! A project's settings (the gear on its row): its name, what joins it by itself, its members
 //! and access (shared), and deleting it.
 
+use gpui_kit::component::UiText as _;
 use gpui_kit::component::button::{Button, ButtonVariants as _};
 use gpui_kit::component::input::{Input, InputState};
 use gpui_kit::component::{ActiveTheme as _, Sizable as _, WindowExt as _, h_flex, v_flex};
@@ -76,8 +77,14 @@ impl MainWindow {
                 theme.secondary_active,
                 theme.danger,
             );
-            let section =
-                |text: &'static str| div().pt_3().pb_1().text_xs().text_color(muted).child(text);
+            let section = |text: &'static str| {
+                div()
+                    .pt_3()
+                    .pb_1()
+                    .text_detail()
+                    .text_color(muted)
+                    .child(text)
+            };
             // Conversations are only shared: a local project has no Everything.
             let mut segments = h_flex()
                 .rounded_lg()
@@ -100,14 +107,12 @@ impl MainWindow {
                         .flex_1()
                         .py_1()
                         .text_center()
-                        .text_sm()
+                        .text_ui()
                         .cursor_pointer()
                         .when(index > 0, |this| this.border_l_1().border_color(border))
                         .map(|this| {
                             if picked {
-                                this.bg(selected)
-                                    .text_color(foreground)
-                                    .font_weight(FontWeight::MEDIUM)
+                                this.bg(selected).text_color(foreground).weight_medium()
                             } else {
                                 this.text_color(muted)
                                     .hover(move |style| style.text_color(foreground))
@@ -178,7 +183,13 @@ impl MainWindow {
                             tr!("What joins it by itself")
                         }))
                         .child(segments)
-                        .child(div().pt_1().text_xs().text_color(muted).child(explained))
+                        .child(
+                            div()
+                                .pt_1()
+                                .text_detail()
+                                .text_color(muted)
+                                .child(explained),
+                        )
                         .when(shared, |this| {
                             this.child(
                                 h_flex()

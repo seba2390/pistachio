@@ -1,5 +1,6 @@
 //! A provider pi knows: its API key.
 
+use gpui_kit::component::UiText as _;
 use gpui_kit::component::button::{Button, ButtonVariants as _};
 use gpui_kit::component::input::{Input, InputEvent, InputState};
 use gpui_kit::component::{Disableable as _, IconName, Sizable as _, h_flex, v_flex};
@@ -230,7 +231,7 @@ impl ModelsDialog {
             })
             .children(screen.error.clone().map(|error| {
                 div()
-                    .text_xs()
+                    .text_detail()
                     .text_color(widgets::theme::palette(cx).error)
                     .child(error)
             }))

@@ -1,3 +1,4 @@
+use crate::UiText as _;
 use std::{
     any::TypeId,
     borrow::Cow,
@@ -451,10 +452,10 @@ impl Render for Notification {
                     .overflow_hidden()
                     .when(has_icon, |this| this.ps(rems(1.5), cx))
                     .when_some(self.title.clone(), |this, title| {
-                        this.child(div().text_sm().font_semibold().child(title))
+                        this.child(div().text_ui().weight_semibold().child(title))
                     })
                     .when_some(self.message.clone(), |this, message| {
-                        this.child(div().text_sm().child(message))
+                        this.child(div().text_ui().child(message))
                     })
                     .when_some(content, |this, content| this.child(content)),
             )
