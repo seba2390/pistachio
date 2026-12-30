@@ -362,7 +362,7 @@ one (or with one again). Everything is set on
 
 ## Skills
 
-In Code mode, the **Skills** button at the top of the sidebar lists every skill: the ones that come with
+In Code mode, the **Skills** button at the bottom of the sidebar lists every skill: the ones that come with
 Pistachio, your own (`~/.pi/agent/skills`, `~/.agents/skills`) and your folders'
 (`.pi/skills`, `.agents/skills`), on this computer or the SSH host.
 

@@ -6,6 +6,13 @@ All notable changes to Pistachio are listed here. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- **A calmer Chat, Code and Projects switch.** Only the selected tab shows its name; the other two are
+  symbols, with their name and shortcut on hover.
+- **More room for the list in the sidebar.** New chat, New session and New project are a button beside
+  the search, and Skills is at the bottom, above Settings.
+
 ## [0.8.10] - 2026-12-30
 
 ### Added

@@ -35,7 +35,7 @@ Everything Pistachio does, in detail. For installation see the [README](../READM
   started from the Dock or a desktop. Programs can tell by `PISTACHIO_RESOLVING_ENVIRONMENT=1`
   that the shell is only asked for it.
 - **Projects**: conversations about one thing, Chat and Code alike, kept together with a shared
-  artifacts folder. The sidebar's Projects tab (⌘3) lists them ("New project" above the search field
+  artifacts folder. The sidebar's Projects tab (⌘3) lists them (the New project button beside the search field
   opens a page in the chat column, like the welcome screen: Local or Shared, a name, Create; then
   the project's start screen, one π over New session (recent folders or Choose a folder…, no SSH
   hosts) and New chat, divided by a line, both in the project); each folds open to a Files row (the
@@ -307,7 +307,7 @@ Everything Pistachio does, in detail. For installation see the [README](../READM
     connections, so every command opens its own connection there (keys or an agent are needed,
     as a password would be asked for each time), and a tunnel in the background tells whether
     the host is connected and forwards to the hidden pi, which listens on a loopback port.
-- **Skills** (Code mode): a Skills button at the top of the sidebar shows all skills: the
+- **Skills** (Code mode): a Skills button at the bottom of the sidebar, above Settings, shows all skills: the
   ones that come with Pistachio, your own library (`~/.pi/agent/skills` and `~/.agents/skills`)
   and those of your folders (`.pi/skills` and `.agents/skills`), here or on the SSH host. With a
   session open, what pi itself reports for it counts.
