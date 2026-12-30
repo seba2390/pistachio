@@ -36,7 +36,7 @@ computer, or you share it with other people, through a device of your own or Goo
 
 ### Make a project
 
-1. Click **Projects** (⌘3) at the top of the sidebar, then **New project**.
+1. Click **Projects** (⌘3) at the top of the sidebar, then the **New project** button beside the search.
 2. Pick **Local** or **Shared** and type a name. Local: click **Create project**. Shared: click
    **Host file sharing locally** (on a device of yours) or **Share files with Google**.
 3. On the project's start screen, **New session** starts a Code session (pick its folder) and
