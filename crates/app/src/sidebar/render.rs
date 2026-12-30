@@ -70,7 +70,7 @@ impl Sidebar {
                 .justify_center()
                 .gap_1p5()
                 .rounded_md()
-                .text_sm()
+                .row_text()
                 .cursor_pointer()
                 .map(|this| {
                     if selected {
@@ -177,9 +177,10 @@ impl Render for Sidebar {
         let skills = !self.projects_tab && self.mode == Mode::Code;
         let profile = self.render_profile(cx);
 
-        v_flex()
+        let content = v_flex()
             .size_full()
             .bg(colors.sidebar)
+            .font_weight(text::weight(cx))
             .child(
                 self.drag.apply(
                     h_flex()
@@ -214,6 +215,7 @@ impl Render for Sidebar {
                     .child(
                         div().flex_1().min_w_0().child(
                             Input::new(&self.filter)
+                                .row_text()
                                 .prefix(Icon::new(IconName::Search))
                                 .cleanable(true),
                         ),
@@ -262,6 +264,7 @@ impl Render for Sidebar {
                         // Centered, under the account.
                         .justify_center(),
                     )),
-            )
+            );
+        text::plain_strokes(content)
     }
 }

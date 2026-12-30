@@ -158,7 +158,7 @@ impl Sidebar {
             div()
                 .pl(px(30.))
                 .py_1()
-                .text_xs()
+                .detail_text()
                 .text_color(muted)
                 .truncate()
                 .child(text)
@@ -284,7 +284,7 @@ impl Sidebar {
                 div()
                     .px_2()
                     .pt_4()
-                    .text_sm()
+                    .row_text()
                     .text_color(muted)
                     .child(tr!("No matches")),
             );
@@ -295,7 +295,7 @@ impl Sidebar {
                     .px_2()
                     .pt_2()
                     .pb_2()
-                    .text_sm()
+                    .row_text()
                     .text_color(muted)
                     .child(tr!(
                         "Keep related chats, coding sessions and files together in a project."

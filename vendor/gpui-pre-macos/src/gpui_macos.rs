@@ -45,6 +45,9 @@ pub(crate) use window::*;
 pub use platform::MacPlatform;
 // Pistachio: see `window::request_frame_capture`.
 pub use window::{request_frame_capture, take_frame_capture};
+// Pistachio: see `gpui_apple`'s `text_system`.
+#[cfg(feature = "font-kit")]
+pub use gpui_apple::without_font_smoothing;
 
 trait BoolExt {
     fn to_objc(self) -> Bool;

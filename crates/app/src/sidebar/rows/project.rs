@@ -122,8 +122,7 @@ pub(in crate::sidebar) fn project_row(
                 .flex_1()
                 .min_w_0()
                 .truncate()
-                .text_sm()
-                .font_weight(FontWeight::MEDIUM)
+                .row_text()
                 .text_color(foreground)
                 .child(project.name.clone()),
         )
@@ -151,7 +150,7 @@ pub(in crate::sidebar) fn project_row(
         .child(
             div()
                 .flex_none()
-                .text_xs()
+                .detail_text()
                 .text_color(muted)
                 .child(count.to_string()),
         )
@@ -188,7 +187,7 @@ pub(in crate::sidebar) fn sync_problem_row(
             div()
                 .flex_1()
                 .min_w_0()
-                .text_xs()
+                .detail_text()
                 .text_color(warning)
                 .child(problem.text),
         )
@@ -357,7 +356,7 @@ pub(in crate::sidebar) fn project_profile_row(
         .child(
             div()
                 .min_w_0()
-                .text_sm()
+                .row_text()
                 .text_color(muted)
                 .truncate()
                 .child(name.to_owned()),
@@ -450,14 +449,14 @@ pub(in crate::sidebar) fn files_row(
                 .flex_1()
                 .min_w_0()
                 .truncate()
-                .text_sm()
+                .row_text()
                 .text_color(foreground)
                 .child(tr!("Files")),
         )
         .child(
             div()
                 .flex_none()
-                .text_xs()
+                .detail_text()
                 .text_color(muted)
                 .child(total.to_string()),
         )
@@ -557,14 +556,14 @@ pub(in crate::sidebar) fn their_session_row(
                 .flex_1()
                 .min_w_0()
                 .truncate()
-                .text_sm()
+                .row_text()
                 .text_color(foreground)
                 .child(title),
         )
         .child(
             div()
                 .flex_none()
-                .text_xs()
+                .detail_text()
                 .text_color(muted)
                 .child(relative_time(session.modified, now)),
         )

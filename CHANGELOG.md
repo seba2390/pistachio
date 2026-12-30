@@ -25,6 +25,8 @@ All notable changes to Pistachio are listed here. The format follows
   symbols, with their name and shortcut on hover.
 - **More room for the list in the sidebar.** New chat, New session and New project are a button beside
   the search, and Skills is at the bottom, above Settings.
+- **Easier to read sidebar text.** Its text is set as Claude Code sets its side panel: 14 px at the
+  Default text size (it was about 13.5), and on macOS without the thickening that made it look bold.
 
 ### Fixed
 
