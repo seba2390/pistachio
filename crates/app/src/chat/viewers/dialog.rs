@@ -1,6 +1,7 @@
 //! What the full-window viewers of files have in common: the dialog they are in, and the bar at
 //! its top.
 
+use gpui_kit::component::UiText as _;
 use i18n::tr;
 use std::path::Path;
 
@@ -76,7 +77,7 @@ pub fn name(path: &Path) -> Div {
     let name = path
         .file_name()
         .map_or_default(|name| name.to_string_lossy().into_owned());
-    div().flex_1().min_w_0().text_sm().truncate().child(name)
+    div().flex_1().min_w_0().text_ui().truncate().child(name)
 }
 
 pub fn button(
@@ -109,7 +110,7 @@ pub fn message(text: SharedString, instead: impl IntoElement, cx: &App) -> Div {
         .px_4()
         .child(
             div()
-                .text_sm()
+                .text_ui()
                 .text_color(cx.theme().muted_foreground)
                 .child(text),
         )

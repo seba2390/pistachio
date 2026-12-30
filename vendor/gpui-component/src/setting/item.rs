@@ -1,3 +1,4 @@
+use crate::UiText as _;
 use gpui::{
     AnyElement, App, Axis, Div, InteractiveElement as _, IntoElement, ParentElement, SharedString,
     Stateful, Styled, Window, div, prelude::FluentBuilder as _,
@@ -322,10 +323,10 @@ impl SettingItem {
                                     // Pistachio: what the search matched is in color.
                                     Some(_) => this.child(
                                         div()
-                                            .text_sm()
+                                            .text_ui()
                                             .child(highlighted(title.clone(), highlight, cx)),
                                     ),
-                                    None => this.child(Label::new(title.clone()).text_sm()),
+                                    None => this.child(Label::new(title.clone()).text_ui()),
                                 })
                                 .when_some(description, |this, description| {
                                     let description = match description {
@@ -335,7 +336,7 @@ impl SettingItem {
                                     this.child(
                                         div()
                                             .size_full()
-                                            .text_sm()
+                                            .text_ui()
                                             .text_color(cx.theme().muted_foreground)
                                             .child(description),
                                     )

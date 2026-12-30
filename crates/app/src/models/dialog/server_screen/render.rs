@@ -1,6 +1,7 @@
 //! How a model server's screen looks: its state, models, options and the fields of each model.
 
 use super::*;
+use gpui_kit::component::UiText as _;
 use i18n::tr;
 
 impl ModelsDialog {
@@ -58,7 +59,7 @@ impl ModelsDialog {
             h_flex()
                 .gap_2()
                 .items_start()
-                .text_xs()
+                .text_detail()
                 .child(
                     Icon::new(IconName::TriangleAlert)
                         .small()
@@ -341,7 +342,7 @@ impl ModelsDialog {
                 .child(
                     h_flex()
                         .h(px(32.))
-                        .text_sm()
+                        .text_ui()
                         .child(FadingText::new(existing.id.clone())),
                 ),
             None => field("ID", &screen.id, cx),
@@ -351,7 +352,7 @@ impl ModelsDialog {
             h_flex()
                 .gap_2()
                 .when(screen.removing, |this| {
-                    this.child(div().text_xs().child(tr!(
+                    this.child(div().text_detail().child(tr!(
                         "Remove {} and {} from pi?",
                         existing.label(),
                         super::super::models(models)
@@ -450,7 +451,7 @@ fn render_state(screen: &ServerScreen, cx: &App) -> AnyElement {
     h_flex()
         .flex_none()
         .gap_1p5()
-        .text_xs()
+        .text_detail()
         .text_color(muted)
         .child(light(color))
         .child(text)
@@ -482,7 +483,7 @@ fn render_row(ix: usize, screen: &ServerScreen, cx: &mut Context<ModelsDialog>) 
             .px_1p5()
             .rounded_sm()
             .bg(cx.theme().muted)
-            .text_xs()
+            .text_detail()
             .text_color(muted)
             .child(text)
     };
@@ -551,23 +552,29 @@ fn render_row(ix: usize, screen: &ServerScreen, cx: &mut Context<ModelsDialog>) 
                 .min_w_0()
                 .child(
                     div()
-                        .text_sm()
+                        .text_ui()
                         .when(row.not_chat, |this| this.text_color(muted))
                         .child(FadingText::new(row.label().to_owned())),
                 )
                 .when(!facts.is_empty(), |this| {
                     this.child(
                         div()
-                            .text_xs()
+                            .text_detail()
                             .text_color(muted)
                             .child(FadingText::new(facts.join(" · "))),
                     )
                 })
-                .children(trial.map(|(color, text)| div().text_xs().text_color(color).child(text))),
+                .children(
+                    trial.map(|(color, text)| div().text_detail().text_color(color).child(text)),
+                ),
         )
-        .children(
-            change.map(|(text, color)| div().flex_none().text_xs().text_color(color).child(text)),
-        )
+        .children(change.map(|(text, color)| {
+            div()
+                .flex_none()
+                .text_detail()
+                .text_color(color)
+                .child(text)
+        }))
         .when(row.spec.reasoning, |this| {
             this.child(badge(tr!("Thinking")))
         })
@@ -645,7 +652,7 @@ fn render_delete(
         .gap_2()
         .justify_center()
         .when(asked, |this| {
-            this.child(div().min_w_0().text_xs().child(tr!(
+            this.child(div().min_w_0().text_detail().child(tr!(
                 "Stop it, delete its files on {place} and remove it here?"
             )))
         })
@@ -726,7 +733,7 @@ fn render_fields(
                 h_flex()
                     .gap_1()
                     .items_start()
-                    .text_xs()
+                    .text_detail()
                     .text_color(color)
                     .child(Icon::new(IconName::TriangleAlert).small().text_color(color))
                     .child(div().flex_1().min_w_0().child(size.message())),

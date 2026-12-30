@@ -1,3 +1,4 @@
+use crate::UiText as _;
 use std::{ops::Range, rc::Rc};
 
 use gpui::{
@@ -145,7 +146,7 @@ impl RenderOnce for CompletionMenuItem {
         MenuItemElement::new(self.ix)
             .aria_label(item.label.clone())
             .selected(self.selected)
-            .text_sm()
+            .text_ui()
             .py_0()
             .px_2()
             .h(rems(26. / 16.))
@@ -454,7 +455,7 @@ impl Render for CompletionMenu {
                     .child(
                         editor_popover("completion-menu", cx)
                             .popover_style(cx)
-                            .text_sm()
+                            .text_ui()
                             // Each virtual row includes the menu's inter-item gap.
                             .pb_0p5()
                             .test_support()
@@ -475,7 +476,7 @@ impl Render for CompletionMenu {
                             div().child(
                                 editor_popover("completion-menu", cx)
                                     .popover_style(cx)
-                                    .text_sm()
+                                    .text_ui()
                                     .w(configured_max)
                                     .px_2()
                                     .child(render_markdown("doc", doc, window, cx)),

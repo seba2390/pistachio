@@ -1,6 +1,7 @@
 //! SearXNG in Settings → Web search: one row with a light and a "⋮" menu, like the saved SSH
 //! connections, and the dialogs to download, remove and change it.
 
+use gpui_kit::component::UiText as _;
 use gpui_kit::component::button::Button;
 use gpui_kit::component::input::{Input, InputState};
 use gpui_kit::component::menu::{DropdownMenu as _, PopupMenu, PopupMenuItem};
@@ -258,10 +259,10 @@ fn row(cx: &App) -> AnyElement {
                 .flex_1()
                 .min_w_0()
                 .gap_0p5()
-                .child(div().text_sm().truncate().child(state.title))
+                .child(div().text_ui().truncate().child(state.title))
                 .child(
                     div()
-                        .text_xs()
+                        .text_detail()
                         .text_color(theme.muted_foreground)
                         .child(state.text),
                 )
@@ -472,7 +473,7 @@ pub(super) fn open_address_dialog(window: &mut Window, cx: &mut App) {
             .child(
                 v_flex().gap_2().child(Input::new(&input)).child(
                     div()
-                        .text_xs()
+                        .text_detail()
                         .text_color(cx.theme().muted_foreground)
                         .child(tr!("Its settings.yml must allow the json format.")),
                 ),
@@ -524,7 +525,7 @@ fn confirm_remove(window: &mut Window, cx: &mut App) {
             .w(px(420.))
             .child(
                 div()
-                    .text_sm()
+                    .text_ui()
                     .text_color(cx.theme().muted_foreground)
                     .child(tr!(
                         "It stops, and everything that was downloaded for it is deleted (about \

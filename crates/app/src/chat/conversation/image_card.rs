@@ -2,6 +2,7 @@
 //! draws, it shows each step's preview sharpening, with a progress bar and Stop; then the
 //! finished picture, which opens in the viewer.
 
+use gpui_kit::component::UiText as _;
 use i18n::tr;
 use std::path::PathBuf;
 use std::rc::Rc;
@@ -128,7 +129,7 @@ pub fn render(tool: &ToolBlock, cx: &CardContext<'_>) -> AnyElement {
         .aria_expanded(cx.expanded)
         .gap_2()
         .items_start()
-        .text_sm()
+        .text_ui()
         .cursor_pointer()
         .on_click(move |event, window, cx| toggle(event, window, cx))
         .child(
@@ -148,7 +149,7 @@ pub fn render(tool: &ToolBlock, cx: &CardContext<'_>) -> AnyElement {
         .child(
             div()
                 .flex_none()
-                .font_weight(FontWeight::MEDIUM)
+                .weight_medium()
                 .text_color(cx.muted)
                 .child(title),
         )
@@ -190,7 +191,7 @@ pub fn render(tool: &ToolBlock, cx: &CardContext<'_>) -> AnyElement {
             .child(
                 h_flex()
                     .gap_2()
-                    .text_xs()
+                    .text_detail()
                     .text_color(cx.muted)
                     .child(div().flex_1().child(status))
                     .child(elapsed)
@@ -221,7 +222,7 @@ pub fn render(tool: &ToolBlock, cx: &CardContext<'_>) -> AnyElement {
         }
         v_flex()
             .w(px(width + 2.))
-            .text_xs()
+            .text_detail()
             .text_color(cx.muted)
             .child(facts.join(" · "))
             .when_some(progress.path.clone(), |this, path| {
@@ -231,7 +232,7 @@ pub fn render(tool: &ToolBlock, cx: &CardContext<'_>) -> AnyElement {
     } else {
         div()
             .w(px(width + 2.))
-            .text_xs()
+            .text_detail()
             .text_color(if tool.status == ToolStatus::Failed {
                 cx.palette.error
             } else {
@@ -286,7 +287,7 @@ fn request(tool: &ToolBlock, prompt: &str, cx: &CardContext<'_>) -> AnyElement {
         .child(
             h_flex()
                 .gap_2()
-                .text_xs()
+                .text_detail()
                 .text_color(cx.muted)
                 .child(div().flex_1().child(tr!("The prompt the model sent")))
                 .child(
@@ -299,14 +300,14 @@ fn request(tool: &ToolBlock, prompt: &str, cx: &CardContext<'_>) -> AnyElement {
         )
         .child(
             div()
-                .text_sm()
+                .text_ui()
                 .text_color(theme.foreground)
                 .child(prompt.to_owned()),
         )
         .when(!facts.is_empty(), |this| {
             this.child(
                 div()
-                    .text_xs()
+                    .text_detail()
                     .text_color(cx.muted)
                     .child(facts.join(" · ")),
             )

@@ -9,6 +9,7 @@
 //! The search runs when the query changes and when the transcript does while the bar is
 //! open; matching itself lives in the `transcript` crate.
 
+use gpui_kit::component::UiText as _;
 use i18n::tr;
 use std::collections::{HashMap, HashSet};
 use std::ops::Range;
@@ -556,7 +557,7 @@ impl ChatView {
                 .child(
                     div()
                         .min_w(px(64.))
-                        .text_xs()
+                        .text_detail()
                         .text_color(theme.muted_foreground)
                         .child(label),
                 )

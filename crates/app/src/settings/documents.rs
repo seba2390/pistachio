@@ -2,6 +2,7 @@
 //! and the dialogs to download and remove one.
 
 use documents::{Installed, Parser};
+use gpui_kit::component::UiText as _;
 use gpui_kit::component::button::{Button, ButtonVariants as _};
 use gpui_kit::component::setting::{SettingGroup, SettingItem, SettingPage};
 use gpui_kit::component::{
@@ -278,28 +279,23 @@ fn row(parser: Parser, state: State, busy: bool, cx: &App) -> Div {
                 .flex_1()
                 .min_w_0()
                 .gap_0p5()
+                .child(div().text_ui().weight_medium().child(parser.label()))
                 .child(
                     div()
-                        .text_sm()
-                        .font_weight(FontWeight::MEDIUM)
-                        .child(parser.label()),
-                )
-                .child(
-                    div()
-                        .text_xs()
+                        .text_detail()
                         .text_color(theme.foreground)
                         .child(parser.strengths()),
                 )
                 .child(
                     div()
-                        .text_xs()
+                        .text_detail()
                         .text_color(theme.muted_foreground)
                         .child(state.facts),
                 )
                 .when_some(state.problem, |this, problem| {
                     this.child(
                         div()
-                            .text_xs()
+                            .text_detail()
                             .text_color(if unsupported {
                                 theme.muted_foreground
                             } else {
@@ -329,7 +325,7 @@ fn row(parser: Parser, state: State, busy: bool, cx: &App) -> Div {
                 .when(state.in_use, |this| {
                     this.child(
                         div()
-                            .text_xs()
+                            .text_detail()
                             .text_color(accent)
                             .debug_selector(move || format!("parser-in-use-{}", parser.id()))
                             .child(tr!("In use")),
@@ -425,7 +421,7 @@ fn ask_to_remove(parser: Parser, window: &mut Window, cx: &mut App) {
             .w(px(420.))
             .child(
                 div()
-                    .text_sm()
+                    .text_ui()
                     .text_color(cx.theme().muted_foreground)
                     .child(tr!(
                         "Everything that was downloaded for it is deleted{size}.{instead}"

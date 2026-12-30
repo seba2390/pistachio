@@ -1,3 +1,4 @@
+use crate::UiText as _;
 use crate::root::WindowState;
 use std::{
     cell::RefCell,
@@ -127,7 +128,7 @@ impl Render for Tooltip {
                 .justify_between()
                 .py_0p5()
                 .px_2()
-                .text_sm()
+                .text_ui()
                 .gap_3()
                 .refine_style(&self.style)
                 .map(|this| {
@@ -146,7 +147,7 @@ impl Render for Tooltip {
                 .when_some(key_binding, |this, kbd| {
                     this.child(
                         div()
-                            .text_xs()
+                            .text_detail()
                             .flex_shrink_0()
                             .text_color(cx.theme().muted_foreground)
                             .child(kbd.appearance(false)),

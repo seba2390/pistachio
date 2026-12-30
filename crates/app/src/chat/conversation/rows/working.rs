@@ -56,7 +56,7 @@ pub(super) fn render_thinking(
                     .pl_3()
                     .border_l_1()
                     .border_color(cx.border)
-                    .text_sm()
+                    .text_ui()
                     .text_color(cx.muted)
                     .child(
                         StyledText::new(thinking.text.trim().to_owned())
@@ -184,7 +184,7 @@ fn activity_row(
                     .child(
                         div()
                             .flex_none()
-                            .font_weight(FontWeight::MEDIUM)
+                            .weight_medium()
                             .text_color(cx.muted)
                             .child(title),
                     )
@@ -235,7 +235,7 @@ pub(super) fn render_working(
         .justify_center()
         .items_center()
         .gap_1p5()
-        .text_sm()
+        .text_ui()
         .child(widgets::spinner::working_indicator(
             style,
             px(13.),

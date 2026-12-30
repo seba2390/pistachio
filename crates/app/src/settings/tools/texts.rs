@@ -41,8 +41,8 @@ fn quote_label(text: &'static str, first: bool, cx: &App) -> Div {
     div()
         .when(!first, |this| this.pt_2())
         .pb_0p5()
-        .text_xs()
-        .font_weight(FontWeight::MEDIUM)
+        .text_detail()
+        .weight_medium()
         .text_color(cx.theme().muted_foreground)
         .child(text)
 }
@@ -53,7 +53,7 @@ fn quoted(content: String, cx: &App) -> Div {
     div()
         .w_full()
         .font_family(theme.mono_font_family.clone())
-        .text_xs()
+        .text_detail()
         .line_height(relative(1.55))
         .text_color(theme.foreground.opacity(0.88))
         .whitespace_normal()
@@ -155,8 +155,8 @@ pub(super) fn editable_text(
         div()
             .w_full()
             .font_family(theme.mono_font_family.clone())
-            .text_xs()
-            .child(Textarea::new(state).small().text_xs())
+            .text_detail()
+            .child(Textarea::new(state).small().text_detail())
     };
     let name = tool.name.clone();
     let reset = Button::new(SharedString::from(format!("tool-reset-{}", tool.name)))
@@ -206,7 +206,7 @@ pub(super) fn editable_text(
                 .justify_between()
                 .child(
                     div()
-                        .text_xs()
+                        .text_detail()
                         .text_color(theme.muted_foreground)
                         .child(tr!(
                             "Saved as you type; used by conversations started afterwards."

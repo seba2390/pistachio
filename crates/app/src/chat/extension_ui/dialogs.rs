@@ -3,6 +3,7 @@
 //! Every dialog is answered exactly once: by a button (or Enter in a field), or `cancelled`
 //! when it is dismissed. pi's own timeouts still apply on its side.
 
+use gpui_kit::component::UiText as _;
 use i18n::tr;
 use std::cell::Cell;
 use std::rc::Rc;
@@ -187,7 +188,7 @@ fn open_select(
                     v_flex()
                         .gap_0p5()
                         .pb_2()
-                        .text_sm()
+                        .text_ui()
                         .text_color(muted)
                         .children(about.lines().map(|line| div().child(line.to_owned()))),
                 )
@@ -269,12 +270,14 @@ pub fn open_picker(
                     window.close_dialog(cx);
                     on_pick(index, window, cx);
                 })
-                .child(div().text_sm().truncate().child(item.label.clone()))
-                .children(
-                    item.detail
-                        .clone()
-                        .map(|detail| div().text_xs().truncate().text_color(muted).child(detail)),
-                )
+                .child(div().text_ui().truncate().child(item.label.clone()))
+                .children(item.detail.clone().map(|detail| {
+                    div()
+                        .text_detail()
+                        .truncate()
+                        .text_color(muted)
+                        .child(detail)
+                }))
                 .into_any_element()
         })
     });

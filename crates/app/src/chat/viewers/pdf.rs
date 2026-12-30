@@ -1,6 +1,7 @@
 //! The full-window viewer of PDF files. A helper process draws the pages ([`documents::viewer`]),
 //! only those that are looked at and their neighbors.
 
+use gpui_kit::component::UiText as _;
 use i18n::tr;
 use std::collections::{HashMap, HashSet};
 use std::path::PathBuf;
@@ -437,7 +438,7 @@ impl PdfViewer {
                         .flex()
                         .items_center()
                         .justify_center()
-                        .text_sm()
+                        .text_ui()
                         .text_color(palette(cx).subtle)
                         .child(tr!("This page can't be shown")),
                 )
@@ -488,7 +489,7 @@ impl PdfViewer {
                 this.child(
                     div()
                         .px_2()
-                        .text_xs()
+                        .text_detail()
                         .text_color(muted)
                         .child(format!("{page} / {count}")),
                 )

@@ -1,6 +1,7 @@
 //! How the Skills page looks: its list, cards, forms and the editor.
 
 use super::*;
+use gpui_kit::component::UiText as _;
 use i18n::tr;
 
 impl SkillsView {
@@ -20,7 +21,12 @@ impl SkillsView {
                 _ => None,
             };
             if let Some(heading) = heading {
-                let mut row = h_flex().px_1().pt_1().gap_1p5().text_xs().text_color(muted);
+                let mut row = h_flex()
+                    .px_1()
+                    .pt_1()
+                    .gap_1p5()
+                    .text_detail()
+                    .text_color(muted);
                 if first.project.is_some() {
                     row = row.child(Icon::new(IconName::Folder).xsmall());
                 }
@@ -105,16 +111,16 @@ impl SkillsView {
                         h_flex()
                             .pt_1p5()
                             .gap_1p5()
-                            .font_weight(FontWeight::SEMIBOLD)
+                            .weight_semibold()
                             .child(title)
                             .child(
                                 div()
-                                    .font_weight(FontWeight::NORMAL)
+                                    .weight_body()
                                     .text_color(muted)
                                     .child(own.len().to_string()),
                             ),
                     )
-                    .child(div().text_xs().text_color(muted).child(detail)),
+                    .child(div().text_detail().text_color(muted).child(detail)),
             )
             .child(
                 v_flex()
@@ -133,7 +139,7 @@ impl SkillsView {
                                 .items_center()
                                 .justify_center()
                                 .text_center()
-                                .text_sm()
+                                .text_ui()
                                 .text_color(muted.opacity(0.75))
                                 .child(nothing),
                         )
@@ -168,7 +174,7 @@ impl SkillsView {
                 .flex_none()
                 .w_full()
                 .text_center()
-                .text_xs()
+                .text_detail()
                 .text_color(color)
                 .child(error.clone()),
         )
@@ -224,14 +230,7 @@ impl SkillsView {
                 Library::Project => tr!("Folder libraries"),
             };
             list = list
-                .child(
-                    div()
-                        .px_1()
-                        .pt_2()
-                        .text_sm()
-                        .font_weight(FontWeight::MEDIUM)
-                        .child(title),
-                )
+                .child(div().px_1().pt_2().text_ui().weight_medium().child(title))
                 .children(self.render_cards(&own, cx));
         }
         v_flex()
@@ -259,7 +258,7 @@ impl SkillsView {
                 .px_1p5()
                 .rounded_md()
                 .bg(color.opacity(0.14))
-                .text_xs()
+                .text_detail()
                 .text_color(color)
                 .child(text)
         };
@@ -296,8 +295,8 @@ impl SkillsView {
                         div()
                             .flex_1()
                             .min_w_0()
-                            .text_sm()
-                            .font_weight(FontWeight::MEDIUM)
+                            .text_ui()
+                            .weight_medium()
                             .text_color(theme.foreground)
                             .truncate()
                             .child(entry.name.clone()),
@@ -312,7 +311,7 @@ impl SkillsView {
             .when(!entry.description.is_empty(), |this| {
                 this.child(
                     div()
-                        .text_xs()
+                        .text_detail()
                         .text_color(theme.muted_foreground)
                         .line_clamp(2)
                         .text_ellipsis()
@@ -342,7 +341,7 @@ impl SkillsView {
                 .child(
                     h_flex()
                         .gap_1p5()
-                        .text_xs()
+                        .text_detail()
                         .child(div().size(px(7.)).rounded_full().bg(colors.success))
                         .child(match &trust {
                             Trust::Saved { path, .. } if *path != scan.cwd => {
@@ -372,7 +371,7 @@ impl SkillsView {
                 .child(
                     h_flex()
                         .gap_1p5()
-                        .text_xs()
+                        .text_detail()
                         .child(div().size(px(7.)).rounded_full().bg(colors.warning))
                         .child(if matches!(trust, Trust::Saved { trusted: false, .. }) {
                             tr!("You chose not to trust this folder")
@@ -380,7 +379,7 @@ impl SkillsView {
                             tr!("This folder is not trusted")
                         }),
                 )
-                .child(div().text_xs().text_color(muted).child(tr!(
+                .child(div().text_detail().text_color(muted).child(tr!(
                     "pi skips the folder's skills, prompts, extensions and .pi settings until \
                      you trust it. Trust only folders whose contents you know: extensions run \
                      code."
@@ -414,7 +413,7 @@ impl SkillsView {
         let untrusted = self
             .chosen_project(cx)
             .is_some_and(|project| !self.is_trusted(&project));
-        let label = |text: &'static str| div().text_xs().text_color(muted).child(text);
+        let label = |text: &'static str| div().text_detail().text_color(muted).child(text);
         let (only, trust_too) = (self.only_on_request, self.trust_too);
         v_flex()
             .min_h_full()
@@ -425,12 +424,12 @@ impl SkillsView {
                         div()
                             .flex_1()
                             .text_lg()
-                            .font_weight(FontWeight::MEDIUM)
+                            .weight_medium()
                             .child(tr!("New skill")),
                     )
                     .child(self.render_close(cx)),
             )
-            .child(div().text_sm().text_color(muted).child(
+            .child(div().text_ui().text_color(muted).child(
                 tr!("A skill gives pi instructions for one kind of task. pi sees only its name and \
                  description, and reads the instructions when a task matches (or when you type \
                  /skill:name)."),
@@ -440,7 +439,7 @@ impl SkillsView {
                     .gap_1()
                     .child(label(tr!("Name")))
                     .child(Input::new(&self.name))
-                    .child(div().text_xs().text_color(muted).child(
+                    .child(div().text_detail().text_color(muted).child(
                         tr!("Lowercase letters, digits and hyphens, at most 64 characters."),
                     )),
             )
@@ -545,8 +544,8 @@ impl SkillsView {
                         .child(
                             div()
                                 .w_full()
-                                .text_xs()
-                                .font_weight(FontWeight::NORMAL)
+                                .text_detail()
+                                .weight_body()
                                 .text_color(muted)
                                 .truncate()
                                 .child(detail),
@@ -653,7 +652,7 @@ impl SkillsView {
         let message = |text: SharedString, color: Hsla, close: AnyElement| {
             h_flex()
                 .gap_2()
-                .child(div().flex_1().text_sm().text_color(color).child(text))
+                .child(div().flex_1().text_ui().text_color(color).child(text))
                 .child(close)
                 .into_any_element()
         };
@@ -690,13 +689,13 @@ impl SkillsView {
                     .child(
                         div()
                             .text_lg()
-                            .font_weight(FontWeight::MEDIUM)
+                            .weight_medium()
                             .child(name.clone()),
                     )
                     .child(div().flex_1())
                     .child(
                         div()
-                            .text_xs()
+                            .text_detail()
                             .text_color(muted)
                             .child(format!("/skill:{name}")),
                     )
@@ -704,7 +703,7 @@ impl SkillsView {
             )
             .child(
                 div()
-                    .text_xs()
+                    .text_detail()
                     .text_color(muted)
                     .truncate()
                     .child(shown_path),
@@ -716,10 +715,10 @@ impl SkillsView {
                     tr!("pi did not load this skill: its description may be missing, or another \
                      skill may have its name.")
                 };
-                this.child(div().text_xs().text_color(colors.warning).child(reason))
+                this.child(div().text_detail().text_color(colors.warning).child(reason))
             })
             .when(read_only, |this| {
-                this.child(div().text_xs().text_color(muted).child(if builtin {
+                this.child(div().text_detail().text_color(muted).child(if builtin {
                     tr!("This skill comes with Pistachio, which restores it whenever a session \
                      starts. To change it, copy it into a new skill with another name.")
                 } else {
@@ -933,7 +932,7 @@ fn footer(status: Option<(SharedString, Hsla)>) -> Div {
                 div()
                     .w_full()
                     .text_center()
-                    .text_sm()
+                    .text_ui()
                     .text_color(color)
                     .child(text),
             )
@@ -981,7 +980,7 @@ fn project_menu(
                         div()
                             .min_w_0()
                             .truncate()
-                            .text_xs()
+                            .text_detail()
                             .text_color(muted)
                             .child(parent.clone()),
                     )

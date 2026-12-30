@@ -6,6 +6,7 @@ mod hosts;
 mod project;
 mod session;
 
+use gpui_kit::component::UiText as _;
 use std::path::Path;
 use std::time::SystemTime;
 
@@ -19,7 +20,6 @@ use pi_sessions::side_chat::Nested;
 use remote::HostId;
 
 use super::sessions::FolderLabel;
-use super::text::SidebarTextSize as _;
 use super::{Activity, RowTitle, Sidebar, SidebarEvent};
 use crate::app::config::AppConfig;
 use widgets::QuietButton as _;
@@ -118,7 +118,7 @@ pub(in crate::sidebar) fn action_row(
         .pr_2()
         .rounded_md()
         .cursor_pointer()
-        .row_text()
+        .text_ui()
         .text_color(theme.foreground)
         .when(selected, |this| this.bg(active_bg))
         .hover(|style| style.bg(hover_bg))

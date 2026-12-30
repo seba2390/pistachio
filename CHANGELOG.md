@@ -6,6 +6,12 @@ All notable changes to Pistachio are listed here. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- **The sidebar's easier to read text is now everywhere.** Settings, windows, menus, buttons and
+  conversations use the same thinner strokes on macOS, and labels and descriptions the same sizes.
+- **Rename and Edit are a plain pencil.** They looked the same as New chat and New session.
+
 ### Fixed
 
 - **OwnPlayer's tools are split into those that change things and those that only read.** They were all

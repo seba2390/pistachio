@@ -2,6 +2,7 @@
 
 use super::*;
 use crate::models::thinking_notes::{ThinkingNotes, level_name};
+use gpui_kit::component::UiText as _;
 use i18n::tr;
 
 impl Composer {
@@ -223,7 +224,7 @@ impl Composer {
                     .w(rems(4.5))
                     .pl_2()
                     .whitespace_nowrap()
-                    .text_sm()
+                    .text_ui()
                     .text_color(cx.theme().muted_foreground)
                     .child(effort.label()),
             )
@@ -874,7 +875,7 @@ fn device_menu(
                             div()
                                 .min_w_0()
                                 .truncate()
-                                .text_xs()
+                                .text_detail()
                                 .text_color(muted)
                                 .child(detail.clone()),
                         )
@@ -1045,7 +1046,7 @@ fn folder_menu(
                             div()
                                 .min_w_0()
                                 .truncate()
-                                .text_xs()
+                                .text_detail()
                                 .text_color(muted)
                                 .child(parent.clone()),
                         )

@@ -3,6 +3,7 @@
 
 use super::*;
 use crate::models::thinking_notes::level_name;
+use gpui_kit::component::UiText as _;
 use i18n::tr;
 
 impl ModelsDialog {
@@ -270,7 +271,7 @@ impl ModelsDialog {
             .gap_1p5()
             .child(
                 div()
-                    .text_xs()
+                    .text_detail()
                     .text_color(muted)
                     .child(suggestion.model.why.clone()),
             )
@@ -309,16 +310,16 @@ impl ModelsDialog {
                             .child(
                                 div()
                                     .flex_none()
-                                    .text_xs()
-                                    .font_weight(FontWeight::SEMIBOLD)
+                                    .text_detail()
+                                    .weight_semibold()
                                     .text_color(accent)
                                     .child(tier),
                             )
-                            .child(div().text_sm().child(suggestion.model.name.clone()))
+                            .child(div().text_ui().child(suggestion.model.name.clone()))
                             .child(
                                 div()
                                     .min_w_0()
-                                    .text_xs()
+                                    .text_detail()
                                     .text_color(muted)
                                     .child(suggestion.model.params.clone()),
                             ),
@@ -456,8 +457,8 @@ impl ModelsDialog {
                     v_flex()
                         .flex_1()
                         .min_w_0()
-                        .child(div().text_xs().text_color(muted).child(name))
-                        .child(div().text_xs().min_w_0().truncate().child(value)),
+                        .child(div().text_detail().text_color(muted).child(name))
+                        .child(div().text_detail().min_w_0().truncate().child(value)),
                 )
         };
         let text = |value: String| FadingText::new(value).into_any_element();

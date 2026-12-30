@@ -93,7 +93,7 @@ pub(super) fn list_card(
                     .w_full()
                     .justify_center()
                     .py_4()
-                    .text_xs()
+                    .text_detail()
                     .text_color(theme.muted_foreground)
                     .child(empty),
             )
@@ -123,10 +123,10 @@ pub(super) fn list_card(
         .gap_1p5()
         .py_1()
         .debug_selector(move || id.into())
-        .child(div().text_sm().font_weight(FontWeight::MEDIUM).child(title))
+        .child(div().text_ui().weight_medium().child(title))
         .child(
             div()
-                .text_xs()
+                .text_detail()
                 .text_color(theme.muted_foreground)
                 .child(description),
         )

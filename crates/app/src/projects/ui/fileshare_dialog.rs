@@ -2,6 +2,7 @@
 //! another device, picked from one's saved SSH hosts (or added), as when hosting a model; the
 //! file server is then installed and started there (see [`crate::projects::hosted`]).
 
+use gpui_kit::component::UiText as _;
 use i18n::tr;
 use std::rc::Rc;
 
@@ -392,7 +393,7 @@ impl FileshareDialog {
                 div()
                     .flex_1()
                     .min_w_0()
-                    .font_weight(FontWeight::MEDIUM)
+                    .weight_medium()
                     .child(FadingText::new(title.into())),
             )
     }
@@ -484,8 +485,8 @@ impl FileshareDialog {
         let status = h_flex()
             .flex_none()
             .gap_1p5()
-            .text_xs()
-            .font_weight(FontWeight::NORMAL)
+            .text_detail()
+            .weight_body()
             .text_color(muted)
             .child(widgets::light(light))
             .child(state);
@@ -501,7 +502,7 @@ impl FileshareDialog {
                         Input::new(input).aria_label(name).disabled(busy).when_some(
                             suffix,
                             |this, suffix| {
-                                this.suffix(div().text_sm().text_color(muted).child(suffix))
+                                this.suffix(div().text_ui().text_color(muted).child(suffix))
                             },
                         ),
                     )
@@ -517,7 +518,7 @@ impl FileshareDialog {
             ));
         let autostart = h_flex()
             .justify_between()
-            .text_sm()
+            .text_ui()
             .text_color(foreground)
             .child(tr!("Start when the device starts"))
             .child(widgets::hover_switch(
@@ -541,7 +542,7 @@ impl FileshareDialog {
             Some(step) => h_flex()
                 .gap_2()
                 .h(px(32.))
-                .text_sm()
+                .text_ui()
                 .text_color(muted)
                 .child(widgets::spinner::turning_loader(muted).small())
                 .child(format!("{step}…"))
@@ -575,7 +576,7 @@ impl FileshareDialog {
             .child(autostart)
             .child(h_flex().pt_1().justify_center().child(action))
             .children(
-                problem.map(|problem| div().text_xs().text_color(palette.error).child(problem)),
+                problem.map(|problem| div().text_detail().text_color(palette.error).child(problem)),
             )
             .into_any_element()
     }
@@ -622,7 +623,7 @@ fn this_device() -> Device {
 /// A line of quiet text that explains.
 fn note(text: &'static str, cx: &App) -> Div {
     div()
-        .text_xs()
+        .text_detail()
         .text_color(cx.theme().muted_foreground)
         .child(text)
 }

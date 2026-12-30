@@ -2,6 +2,7 @@
 //! opens its view, a switch beside it that connects and disconnects it, a "⋮" menu (rename,
 //! change, remove) and a "+" to add one.
 
+use gpui_kit::component::UiText as _;
 use i18n::tr;
 use std::rc::Rc;
 
@@ -58,7 +59,7 @@ pub fn saved_hosts(
         .when(rows.is_empty(), |this| {
             this.child(
                 div()
-                    .text_sm()
+                    .text_ui()
                     .text_color(muted)
                     .child(tr!("No saved connections yet.")),
             )
@@ -158,8 +159,8 @@ fn host_row(
                         .child(
                             div()
                                 .w_full()
-                                .text_xs()
-                                .font_weight(FontWeight::NORMAL)
+                                .text_detail()
+                                .weight_body()
                                 .text_color(line_color)
                                 .truncate()
                                 .child(line.clone()),
@@ -169,7 +170,7 @@ fn host_row(
                     h_flex()
                         .flex_none()
                         .gap_1p5()
-                        .text_xs()
+                        .text_detail()
                         .text_color(muted)
                         .child(Icon::new(AppIcon::Server).xsmall().text_color(muted))
                         .child(text)

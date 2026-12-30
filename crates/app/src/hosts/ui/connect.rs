@@ -2,6 +2,7 @@
 //! changed host key and the automatic pi install, then lets the user pick (type, browse or
 //! create) a folder on the remote machine.
 
+use gpui_kit::component::UiText as _;
 use gpui_kit::component::button::{Button, ButtonVariant, ButtonVariants as _};
 use gpui_kit::component::input::{Input, InputEvent, InputState};
 use gpui_kit::component::{ActiveTheme as _, Icon, IconName, Sizable as _, h_flex, v_flex};
@@ -287,11 +288,11 @@ impl ConnectFlow {
         let (muted_bg, mono) = (theme.muted, theme.mono_font_family.clone());
         let error_color = widgets::theme::palette(cx).error;
         let label = self.label(cx);
-        let message = |text: String| div().text_sm().text_color(foreground).child(text);
+        let message = |text: String| div().text_ui().text_color(foreground).child(text);
         let progress = |text: String, cx: &App| {
             h_flex()
                 .gap_2()
-                .text_sm()
+                .text_ui()
                 .text_color(muted)
                 .child(super::status_dot(Some(&HostStatus::Connecting), cx))
                 .child(text)
@@ -308,7 +309,7 @@ impl ConnectFlow {
                 v_flex()
                     .gap_2()
                     .child(progress(tr!("Setting up pi on {label}: {step}…"), cx))
-                    .child(div().text_xs().text_color(muted).child(tr!(
+                    .child(div().text_detail().text_color(muted).child(tr!(
                         "pi isn't installed on {label} yet, so it is being installed into \
                          ~/.pistachio/server there (no admin rights needed; Node.js is downloaded \
                          too if the host has no recent one). This happens only once."
@@ -326,7 +327,7 @@ impl ConnectFlow {
                         .rounded_md()
                         .bg(muted_bg)
                         .font_family(mono)
-                        .text_xs()
+                        .text_detail()
                         .child(fingerprint.clone()),
                 )
                 .child(
@@ -344,13 +345,13 @@ impl ConnectFlow {
                     "{label} presented a different host key than the one recorded when you \
                      last connected."
                 )))
-                .child(div().text_xs().text_color(muted).child(tr!(
+                .child(div().text_detail().text_color(muted).child(tr!(
                     "This is expected when the server was reinstalled, its keys were \
                      regenerated, or its address now points to another machine. Otherwise \
                      someone may be intercepting the connection: if you are not sure, ask \
                      whoever runs the server before continuing."
                 )))
-                .child(div().text_xs().text_color(muted).child(tr!(
+                .child(div().text_detail().text_color(muted).child(tr!(
                     "Continuing removes the old key from ~/.ssh/known_hosts (ssh-keygen -R) \
                      and shows you the new key's fingerprint to confirm."
                 )))
@@ -366,8 +367,13 @@ impl ConnectFlow {
             HostStatus::MissingPi { error: Some(error) } => v_flex()
                 .gap_2()
                 .child(message(tr!("pi could not be set up on {label}.")))
-                .child(div().text_xs().text_color(error_color).child(error.clone()))
-                .child(div().text_xs().text_color(muted).child(tr!(
+                .child(
+                    div()
+                        .text_detail()
+                        .text_color(error_color)
+                        .child(error.clone()),
+                )
+                .child(div().text_detail().text_color(muted).child(tr!(
                     "You can install it yourself in a terminal on the host, then check again:"
                 )))
                 .child(
@@ -376,7 +382,13 @@ impl ConnectFlow {
                         .p_2()
                         .rounded_md()
                         .bg(muted_bg)
-                        .child(div().flex_1().font_family(mono).text_xs().child(INSTALL_PI))
+                        .child(
+                            div()
+                                .flex_1()
+                                .font_family(mono)
+                                .text_detail()
+                                .child(INSTALL_PI),
+                        )
                         .child(
                             CopyButton::new("copy-install", INSTALL_PI)
                                 .tooltip(tr!("Copy command")),
@@ -439,7 +451,7 @@ impl ConnectFlow {
         let listing = match browse {
             Browse::Loading => {
                 return div()
-                    .text_sm()
+                    .text_ui()
                     .text_color(muted)
                     .child(tr!("Loading folders…"))
                     .into_any_element();
@@ -447,7 +459,7 @@ impl ConnectFlow {
             Browse::Failed(error) => {
                 return v_flex()
                     .gap_2()
-                    .child(div().text_sm().text_color(error_color).child(error.clone()))
+                    .child(div().text_ui().text_color(error_color).child(error.clone()))
                     .child(
                         h_flex().justify_end().child(
                             Button::new("browse-home")
@@ -474,7 +486,7 @@ impl ConnectFlow {
                 .gap_2()
                 .rounded_md()
                 .cursor_pointer()
-                .text_sm()
+                .text_ui()
                 .text_color(foreground)
                 .hover(move |style| style.bg(hover))
                 .on_click(cx.listener(move |this, event: &ClickEvent, _, cx| {
@@ -523,7 +535,7 @@ impl ConnectFlow {
                     .pb_3()
                     .child(
                         div()
-                            .text_xs()
+                            .text_detail()
                             .text_color(muted)
                             .child(tr!("No subfolders")),
                     )
@@ -544,7 +556,7 @@ impl ConnectFlow {
         v_flex()
             .gap_2()
             .when(!recent.is_empty(), |this| {
-                this.child(div().text_xs().text_color(muted).child(tr!("Recent")))
+                this.child(div().text_detail().text_color(muted).child(tr!("Recent")))
                     .child(h_flex().flex_wrap().gap_1().children(
                         recent.into_iter().enumerate().map(|(ix, folder)| {
                             let open = folder.clone();
@@ -637,7 +649,7 @@ impl ConnectFlow {
                 )
             })
             .when_some(self.folder_error.clone(), |this, error| {
-                this.child(div().text_xs().text_color(error_color).child(error))
+                this.child(div().text_detail().text_color(error_color).child(error))
             })
             // An inset card as tall as what it lists, up to a scrolling limit.
             .child(

@@ -1,3 +1,4 @@
+use crate::UiText as _;
 use crate::ThemeStyled as _;
 use crate::actions::{Cancel, Confirm, SelectDown, SelectUp};
 use crate::actions::{SelectLeft, SelectRight};
@@ -1352,7 +1353,7 @@ impl PopupMenu {
 
         let this = MenuItemElement::new(ix)
             .relative()
-            .text_sm()
+            .text_ui()
             .py_0()
             .px(INNER_PADDING)
             .rounded(radius)

@@ -1,6 +1,7 @@
 //! The fields of Settings → General that preview what they choose: the demo theme, code
 //! colors and the working indicator.
 
+use gpui_kit::component::UiText as _;
 use gpui_kit::component::button::Button;
 use gpui_kit::component::menu::{DropdownMenu as _, PopupMenuItem};
 use gpui_kit::component::setting::{RenderOptions, SettingField};
@@ -195,7 +196,7 @@ pub(super) fn indicator_preview(weak: &WeakEntity<SettingsView>, cx: &mut App) -
         .py_4()
         .rounded_lg()
         .bg(theme.background)
-        .text_sm()
+        .text_ui()
         .child(widgets::spinner::working_indicator(style, px(13.), accent))
         .child(widgets::spinner::working_label(
             style,

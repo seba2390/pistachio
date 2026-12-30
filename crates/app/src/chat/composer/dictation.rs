@@ -1,6 +1,7 @@
 //! Dictation: the microphone button, the shortcut, and what was heard.
 
 use super::*;
+use gpui_kit::component::UiText as _;
 use i18n::tr;
 
 impl Composer {
@@ -216,7 +217,7 @@ impl Composer {
                     .child(SpeechWaveform::new(&self.speech).w(px(96.)).h(px(16.)))
                     .child(
                         div()
-                            .text_xs()
+                            .text_detail()
                             .text_color(muted)
                             .child(tr!("Enter to finish · Esc to discard")),
                     ),

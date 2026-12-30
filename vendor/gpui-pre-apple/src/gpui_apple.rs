@@ -21,7 +21,7 @@ use objc2::MainThreadMarker;
 
 pub use dispatcher::{AppleActivity, AppleDispatcher};
 #[cfg(feature = "font-kit")]
-pub use text_system::{AppleTextSystem, without_font_smoothing};
+pub use text_system::{AppleTextSystem, turn_off_font_smoothing};
 
 #[inline]
 pub fn main_thread_marker() -> Option<MainThreadMarker> {

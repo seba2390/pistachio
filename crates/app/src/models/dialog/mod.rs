@@ -12,6 +12,7 @@
 //! SSH host when pi there uses the host's own models. pi only reads it when it starts, so
 //! after saving the window restarts pi on the same session and selects the new model.
 
+use gpui_kit::component::UiText as _;
 use i18n::tr;
 
 mod hosted_screen;
@@ -524,7 +525,7 @@ impl ModelsDialog {
                 Some(
                     div()
                         .min_w_0()
-                        .text_xs()
+                        .text_detail()
                         .text_color(muted)
                         .child(FadingText::new(place))
                         .into_any_element(),
@@ -540,7 +541,7 @@ impl ModelsDialog {
                     .overflow_hidden()
                     .child(Editor::new(&self.editor).size_full()),
             )
-            .child(div().text_xs().text_color(muted).child(
+            .child(div().text_detail().text_color(muted).child(
                 tr!("Format: {{\"providers\": {{\"<id>\": {{\"baseUrl\", \"api\", \"apiKey\", \"models\": [{{\"id\"}}]}}}}}}. \
                  See pi's docs/models.md. The previous file is kept as models.json.bak-pistachio."),
             ))
@@ -548,7 +549,7 @@ impl ModelsDialog {
                 h_flex()
                     .gap_2()
                     .when_some(self.json_error.clone(), |this, error| {
-                        this.child(div().flex_1().text_xs().text_color(error_color).child(error))
+                        this.child(div().flex_1().text_detail().text_color(error_color).child(error))
                     })
                     .child(div().flex_1())
                     .child(
@@ -594,7 +595,7 @@ impl ModelsDialog {
                 div()
                     .flex_1()
                     .min_w_0()
-                    .font_weight(FontWeight::MEDIUM)
+                    .weight_medium()
                     .child(FadingText::new(title)),
             )
             .children(detail)
@@ -605,13 +606,13 @@ impl Render for ModelsDialog {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let body = match (&self.loaded, &self.screen) {
             (None, _) => div()
-                .text_sm()
+                .text_ui()
                 .text_color(cx.theme().muted_foreground)
                 .child(tr!("Reading models.json…"))
                 .into_any_element(),
             (Some(_), Screen::Json) if self.place.is_some() => self.render_json(cx),
             (Some(Err(error)), _) => div()
-                .text_sm()
+                .text_ui()
                 .text_color(widgets::theme::palette(cx).error)
                 .child(error.clone())
                 .into_any_element(),
@@ -640,7 +641,7 @@ impl Render for ModelsDialog {
 /// A small label above something.
 fn label(text: impl Into<SharedString>, cx: &App) -> Div {
     div()
-        .text_xs()
+        .text_detail()
         .text_color(cx.theme().muted_foreground)
         .child(text.into())
 }
@@ -666,7 +667,7 @@ fn bottom(error: Option<&SharedString>, cx: &App) -> Div {
         div()
             .flex_1()
             .min_w_0()
-            .text_xs()
+            .text_detail()
             .text_color(widgets::theme::palette(cx).error)
             .children(error.cloned()),
     )

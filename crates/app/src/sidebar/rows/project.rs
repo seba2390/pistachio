@@ -2,6 +2,7 @@
 //! conversation.
 
 use super::*;
+use gpui_kit::component::UiText as _;
 use i18n::{mark, tr};
 
 /// The "Projects" label above the projects, with "+" (new project).
@@ -63,7 +64,7 @@ pub(in crate::sidebar) fn project_row(
             .separator()
             .item(item(
                 tr!("Rename project"),
-                AppIcon::SquarePen.into(),
+                AppIcon::Pencil.into(),
                 SidebarEvent::RenameProject(id()),
             ))
             .item(item(
@@ -122,7 +123,7 @@ pub(in crate::sidebar) fn project_row(
                 .flex_1()
                 .min_w_0()
                 .truncate()
-                .row_text()
+                .text_ui()
                 .text_color(foreground)
                 .child(project.name.clone()),
         )
@@ -150,7 +151,7 @@ pub(in crate::sidebar) fn project_row(
         .child(
             div()
                 .flex_none()
-                .detail_text()
+                .text_detail()
                 .text_color(muted)
                 .child(count.to_string()),
         )
@@ -187,7 +188,7 @@ pub(in crate::sidebar) fn sync_problem_row(
             div()
                 .flex_1()
                 .min_w_0()
-                .detail_text()
+                .text_detail()
                 .text_color(warning)
                 .child(problem.text),
         )
@@ -244,7 +245,7 @@ pub(in crate::sidebar) fn members_row(
             .justify_center()
             .text_size(px(10.))
             .line_height(px(21.))
-            .font_weight(FontWeight::SEMIBOLD)
+            .weight_semibold()
             .map(|this| {
                 if member.joined {
                     this.bg(hsla(hue, 0.55, if dark { 0.35 } else { 0.85 }, 1.))
@@ -348,7 +349,7 @@ pub(in crate::sidebar) fn project_profile_row(
                 .justify_center()
                 .text_size(px(10.))
                 .line_height(px(21.))
-                .font_weight(FontWeight::SEMIBOLD)
+                .weight_semibold()
                 .bg(hsla(hue, 0.55, if dark { 0.35 } else { 0.85 }, 1.))
                 .text_color(hsla(hue, 0.6, if dark { 0.88 } else { 0.28 }, 1.))
                 .child(initial),
@@ -356,7 +357,7 @@ pub(in crate::sidebar) fn project_profile_row(
         .child(
             div()
                 .min_w_0()
-                .row_text()
+                .text_ui()
                 .text_color(muted)
                 .truncate()
                 .child(name.to_owned()),
@@ -449,14 +450,14 @@ pub(in crate::sidebar) fn files_row(
                 .flex_1()
                 .min_w_0()
                 .truncate()
-                .row_text()
+                .text_ui()
                 .text_color(foreground)
                 .child(tr!("Files")),
         )
         .child(
             div()
                 .flex_none()
-                .detail_text()
+                .text_detail()
                 .text_color(muted)
                 .child(total.to_string()),
         )
@@ -547,7 +548,7 @@ pub(in crate::sidebar) fn their_session_row(
                 .items_center()
                 .justify_center()
                 .text_size(px(9.))
-                .font_weight(FontWeight::SEMIBOLD)
+                .weight_semibold()
                 .text_color(foreground)
                 .child(initial),
         )
@@ -556,14 +557,14 @@ pub(in crate::sidebar) fn their_session_row(
                 .flex_1()
                 .min_w_0()
                 .truncate()
-                .row_text()
+                .text_ui()
                 .text_color(foreground)
                 .child(title),
         )
         .child(
             div()
                 .flex_none()
-                .detail_text()
+                .text_detail()
                 .text_color(muted)
                 .child(relative_time(session.modified, now)),
         )

@@ -1,3 +1,4 @@
+use crate::UiText as _;
 use crate::{
     ActiveTheme as _, Collapsible, Icon, IconName, Placement, Sizable as _, StyledExt,
     button::{Button, ButtonVariants as _},
@@ -308,7 +309,7 @@ impl SidebarItem for SidebarMenuItem {
                     .p_2()
                     .gap_x_2()
                     .rounded(cx.theme().radius)
-                    .text_sm()
+                    .text_ui()
                     .refine_style(&self.style)
                     .when(is_hoverable, |this| {
                         this.hover(|this| {
@@ -317,7 +318,7 @@ impl SidebarItem for SidebarMenuItem {
                         })
                     })
                     .when(is_active, |this| {
-                        this.font_medium()
+                        this.weight_medium()
                             .bg(cx.theme().tokens.sidebar_accent)
                             .text_color(cx.theme().sidebar_accent_foreground)
                     })

@@ -1,6 +1,7 @@
 //! The start screens: the welcome screen of Chat and Code, and a project's.
 
 use super::*;
+use gpui_kit::component::UiText as _;
 use i18n::tr;
 
 impl MainWindow {
@@ -34,7 +35,7 @@ impl MainWindow {
             Mode::Chat => button
                 .child(
                     div()
-                        .text_sm()
+                        .text_ui()
                         .text_color(muted)
                         .child(crate::app::actions::NEW_CHAT_KEYS),
                 )
@@ -68,7 +69,7 @@ impl MainWindow {
             .child(
                 div()
                     .max_w(px(420.))
-                    .text_sm()
+                    .text_ui()
                     .text_center()
                     .text_color(muted)
                     .child(detail),
@@ -125,7 +126,7 @@ impl MainWindow {
                 .child(
                     div()
                         .min_h(px(40.))
-                        .text_sm()
+                        .text_ui()
                         .text_center()
                         .text_color(muted)
                         .child(detail),
@@ -153,7 +154,7 @@ impl MainWindow {
             .label(tr!("New chat"))
             .child(
                 div()
-                    .text_sm()
+                    .text_ui()
                     .text_color(muted)
                     .child(crate::app::actions::NEW_CHAT_KEYS),
             )
@@ -243,7 +244,7 @@ fn welcome_menu(
                             div()
                                 .min_w_0()
                                 .truncate()
-                                .text_xs()
+                                .text_detail()
                                 .text_color(muted)
                                 .child(parent.clone()),
                         )

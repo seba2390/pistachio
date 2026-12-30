@@ -1,6 +1,7 @@
 //! The card that offers to replace models a better one took the place of (see
 //! [`replacements`]), after the "What's new" card.
 
+use gpui_kit::component::UiText as _;
 use i18n::tr;
 
 mod replacements;
@@ -109,13 +110,14 @@ fn row(model: &'static Replacement, cx: &App) -> Div {
                     .gap_1()
                     .child(model.old_name())
                     .child(div().text_color(muted).child("→"))
-                    .child(
-                        div()
-                            .font_weight(FontWeight::MEDIUM)
-                            .child(model.new_name()),
-                    ),
+                    .child(div().weight_medium().child(model.new_name())),
             )
-            .child(div().text_xs().text_color(muted).child(i18n::of(model.why))),
+            .child(
+                div()
+                    .text_detail()
+                    .text_color(muted)
+                    .child(i18n::of(model.why)),
+            ),
     )
     .child(
         release_sheet::tinted(

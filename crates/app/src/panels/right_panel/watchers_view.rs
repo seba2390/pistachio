@@ -2,6 +2,7 @@
 //! [`sandbox::monitor`]), each with what wakes the agent, its last lines and a stop button; then
 //! the ones that ended, and how many wake-ups the hour has left.
 
+use gpui_kit::component::UiText as _;
 use i18n::tr;
 use std::fmt::Write as _;
 use std::time::{SystemTime, UNIX_EPOCH};
@@ -76,7 +77,7 @@ pub(super) fn render(state: &State, cx: &mut Context<RightPanel>) -> AnyElement 
                         div()
                             .px_3()
                             .py_3()
-                            .text_xs()
+                            .text_detail()
                             .text_color(muted)
                             .child(tr!("Nothing is being watched now.")),
                     )
@@ -87,7 +88,7 @@ pub(super) fn render(state: &State, cx: &mut Context<RightPanel>) -> AnyElement 
                             .px_3()
                             .pt_3()
                             .pb_1()
-                            .text_xs()
+                            .text_detail()
                             .text_color(muted)
                             .child(tr!("Ended ({})", ended.len())),
                     )
@@ -105,7 +106,7 @@ pub(super) fn render(state: &State, cx: &mut Context<RightPanel>) -> AnyElement 
                 .py_2()
                 .border_t_1()
                 .border_color(border)
-                .text_xs()
+                .text_detail()
                 .text_color(muted)
                 .child(wakes_line(state)),
         )
@@ -138,15 +139,15 @@ fn running_row(watcher: &Watcher, now: u64, cx: &mut Context<RightPanel>) -> Any
                         .flex_1()
                         .min_w_0()
                         .truncate()
-                        .text_sm()
-                        .font_weight(FontWeight::MEDIUM)
+                        .text_ui()
+                        .weight_medium()
                         .text_color(foreground)
                         .child(watcher.label.clone()),
                 )
                 .child(
                     div()
                         .flex_none()
-                        .text_xs()
+                        .text_detail()
                         .text_color(muted)
                         .child(elapsed(now.saturating_sub(watcher.started_at))),
                 )
@@ -168,7 +169,7 @@ fn running_row(watcher: &Watcher, now: u64, cx: &mut Context<RightPanel>) -> Any
                 .min_w_0()
                 .truncate()
                 .font_family(mono.clone())
-                .text_xs()
+                .text_detail()
                 .text_color(muted)
                 .child(
                     watcher
@@ -179,7 +180,13 @@ fn running_row(watcher: &Watcher, now: u64, cx: &mut Context<RightPanel>) -> Any
                         .to_owned(),
                 ),
         )
-        .child(div().pl(px(15.)).text_xs().text_color(muted).child(wakes))
+        .child(
+            div()
+                .pl(px(15.))
+                .text_detail()
+                .text_color(muted)
+                .child(wakes),
+        )
         .when(!tail.is_empty(), |this| {
             this.child(
                 v_flex()
@@ -190,7 +197,7 @@ fn running_row(watcher: &Watcher, now: u64, cx: &mut Context<RightPanel>) -> Any
                     .rounded_md()
                     .bg(colors.code_bg)
                     .font_family(mono)
-                    .text_xs()
+                    .text_detail()
                     .text_color(muted)
                     .children(
                         tail.iter()
@@ -210,7 +217,7 @@ fn ended_row(watcher: &Watcher, foreground: Hsla, muted: Hsla) -> AnyElement {
         .px_3()
         .py_1()
         .gap_2()
-        .text_xs()
+        .text_detail()
         .child(
             div().flex_none().text_color(muted).child(
                 Icon::from(if watcher.wakes > 0 {

@@ -5,6 +5,7 @@
 //! whatever the conversation does not explain is attributed to the system prompt and tool
 //! definitions, which pi does not expose.
 
+use gpui_kit::component::UiText as _;
 use gpui_kit::component::{ActiveTheme as _, h_flex, v_flex};
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
@@ -100,7 +101,7 @@ pub fn render(session: &PiSession, cx: &App) -> AnyElement {
     let (foreground, muted, border) = (theme.foreground, theme.muted_foreground, theme.border);
     let Some((used, window)) = session.context_usage() else {
         return card()
-            .child(div().text_sm().text_color(muted).child(tr!(
+            .child(div().text_ui().text_color(muted).child(tr!(
                 "Context usage is unavailable until pi reports a model."
             )))
             .into_any_element();
@@ -154,12 +155,12 @@ pub fn render(session: &PiSession, cx: &App) -> AnyElement {
             h_flex()
                 .justify_between()
                 .items_baseline()
-                .child(div().text_sm().font_weight(FontWeight::SEMIBOLD).text_color(foreground).child(tr!("Context window")))
-                .child(div().text_xs().text_color(muted).child(tr!("{percent:.1}% used"))),
+                .child(div().text_ui().weight_semibold().text_color(foreground).child(tr!("Context window")))
+                .child(div().text_detail().text_color(muted).child(tr!("{percent:.1}% used"))),
         )
         .child(
             div()
-                .text_xs()
+                .text_detail()
                 .text_color(muted)
                 .child(tr!("{} of {} tokens", format_tokens(used), format_tokens(window))),
         )
@@ -167,7 +168,7 @@ pub fn render(session: &PiSession, cx: &App) -> AnyElement {
         .when(!known, |this| {
             this.child(
                 div()
-                    .text_xs()
+                    .text_detail()
                     .text_color(muted)
                     .child(tr!("The current size is unknown until the next response (e.g. right after compaction).")),
             )
@@ -176,7 +177,7 @@ pub fn render(session: &PiSession, cx: &App) -> AnyElement {
         .when_some(session.stats(), |this, stats| this.child(div().h(px(1.)).bg(border)).child(session_totals(stats, foreground, muted)))
         .child(
             div()
-                .text_xs()
+                .text_detail()
                 .text_color(muted)
                 .child(tr!("Categories are estimated from the conversation (≈4 characters per token); totals come from pi.")),
         )
@@ -202,7 +203,7 @@ fn row(
     };
     h_flex()
         .gap_2()
-        .text_xs()
+        .text_detail()
         .child(swatch)
         .child(div().flex_1().text_color(foreground).child(label))
         .child(div().text_color(foreground).child(format!(
@@ -235,7 +236,7 @@ fn session_totals(stats: &SessionStats, foreground: Hsla, muted: Hsla) -> Div {
     let line = |label: &'static str, value: String| {
         h_flex()
             .justify_between()
-            .text_xs()
+            .text_detail()
             .child(div().text_color(muted).child(label))
             .child(div().text_color(foreground).child(value))
     };
@@ -243,8 +244,8 @@ fn session_totals(stats: &SessionStats, foreground: Hsla, muted: Hsla) -> Div {
         .gap_1()
         .child(
             div()
-                .text_xs()
-                .font_weight(FontWeight::SEMIBOLD)
+                .text_detail()
+                .weight_semibold()
                 .text_color(foreground)
                 .child(tr!("This session")),
         )

@@ -2,6 +2,7 @@
 
 use super::project::face_hue;
 use super::*;
+use gpui_kit::component::UiText as _;
 use i18n::tr;
 
 /// A full-width action at the top of the sidebar ("Skills", "New chat"): icon and label
@@ -79,7 +80,7 @@ pub(in crate::sidebar) fn account_row(
                 .justify_center()
                 .text_size(px(10.))
                 .line_height(px(21.))
-                .font_weight(FontWeight::SEMIBOLD)
+                .weight_semibold()
                 .bg(hsla(hue, 0.55, if dark { 0.35 } else { 0.85 }, 1.))
                 .text_color(hsla(hue, 0.6, if dark { 0.88 } else { 0.28 }, 1.))
                 .child(initial),
@@ -87,7 +88,7 @@ pub(in crate::sidebar) fn account_row(
         .child(
             div()
                 .min_w_0()
-                .row_text()
+                .text_ui()
                 .text_color(muted)
                 .truncate()
                 .child(name),
@@ -174,7 +175,7 @@ pub(in crate::sidebar) fn host_row(
             div()
                 .min_w_0()
                 .truncate()
-                .row_text()
+                .text_ui()
                 .text_color(foreground)
                 .child(label),
         )
@@ -183,7 +184,7 @@ pub(in crate::sidebar) fn host_row(
         .child(
             div()
                 .flex_none()
-                .detail_text()
+                .text_detail()
                 .text_color(muted)
                 .child(count.to_string()),
         )

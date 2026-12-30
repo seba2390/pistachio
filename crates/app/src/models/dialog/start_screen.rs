@@ -1,6 +1,7 @@
 //! The first screen: whether the models are hosted on one's own devices or come from a provider,
 //! and, out of the way, what is connected already. Also the screen with the providers.
 
+use gpui_kit::component::UiText as _;
 use gpui_kit::component::button::Button;
 use gpui_kit::component::menu::{DropdownMenu as _, PopupMenuItem};
 use gpui_kit::component::{ActiveTheme as _, Icon, IconName, Sizable as _, h_flex, v_flex};
@@ -78,7 +79,7 @@ impl ModelsDialog {
                         Button::new("edit-models-json")
                             .quiet(cx)
                             .small()
-                            .icon(Icon::from(AppIcon::SquarePen).text_color(muted))
+                            .icon(Icon::from(AppIcon::Pencil).text_color(muted))
                             .label(tr!("Edit models.json"))
                             .on_click(cx.listener(|this, _, _, cx| this.show(Screen::Json, cx))),
                     ),
@@ -110,15 +111,15 @@ impl ModelsDialog {
                             .w_full()
                             .min_w_0()
                             .gap_2()
-                            .text_sm()
+                            .text_ui()
                             .child(icon.xsmall().text_color(muted))
                             .child(div().min_w_0().child(FadingText::new(title)))
                             .child(
                                 div()
                                     .flex_1()
                                     .min_w_0()
-                                    .text_xs()
-                                    .font_weight(FontWeight::NORMAL)
+                                    .text_detail()
+                                    .weight_body()
                                     .text_color(muted)
                                     .child(FadingText::new(detail)),
                             )
@@ -224,8 +225,8 @@ fn choice(
                         .child(
                             div()
                                 .min_w_0()
-                                .text_xs()
-                                .font_weight(FontWeight::NORMAL)
+                                .text_detail()
+                                .weight_body()
                                 .text_color(muted)
                                 .child(FadingText::new(detail)),
                         ),

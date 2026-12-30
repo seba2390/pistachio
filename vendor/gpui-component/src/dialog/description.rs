@@ -1,3 +1,4 @@
+use crate::UiText as _;
 use gpui::{
     AnyElement, App, IntoElement, ParentElement, RenderOnce, StyleRefinement, Styled, Window,
 };
@@ -46,7 +47,7 @@ impl Styled for DialogDescription {
 impl RenderOnce for DialogDescription {
     fn render(self, _: &mut Window, cx: &mut App) -> impl IntoElement {
         self.base
-            .text_sm()
+            .text_ui()
             .text_color(cx.theme().muted_foreground)
             .refine_style(&self.style)
             .children(self.children)

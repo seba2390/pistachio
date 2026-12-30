@@ -1,6 +1,7 @@
 //! "Manage SSH connections": rename saved hosts, change the command that starts pi, and remove
 //! hosts.
 
+use gpui_kit::component::UiText as _;
 use i18n::tr;
 use std::collections::HashMap;
 
@@ -133,7 +134,7 @@ impl ManageHosts {
             v_flex()
                 .flex_1()
                 .gap_1()
-                .child(div().text_xs().text_color(muted).child(label))
+                .child(div().text_detail().text_color(muted).child(label))
                 .child(Input::new(input))
         };
         let (save_id, remove_id, confirm_id) = (id.clone(), id.clone(), id.clone());
@@ -148,18 +149,13 @@ impl ManageHosts {
                     h_flex()
                         .gap_2()
                         .child(super::status_dot(Some(&status), cx))
-                        .child(
-                            div()
-                                .text_sm()
-                                .font_weight(FontWeight::MEDIUM)
-                                .child(host.label.clone()),
-                        )
+                        .child(div().text_ui().weight_medium().child(host.label.clone()))
                         .child(
                             div()
                                 .flex_1()
                                 .min_w_0()
                                 .truncate()
-                                .text_xs()
+                                .text_detail()
                                 .text_color(muted)
                                 .child(format!(
                                     "{} · {}",
@@ -180,7 +176,7 @@ impl ManageHosts {
                         .when_some(form.note.clone(), |this, (ok, note)| {
                             this.child(
                                 div()
-                                    .text_xs()
+                                    .text_detail()
                                     .text_color(if ok { muted } else { colors.error })
                                     .child(note),
                             )
@@ -188,7 +184,7 @@ impl ManageHosts {
                         .child(div().flex_1())
                         .map(|this| {
                             if form.confirm_remove {
-                                this.child(div().text_xs().text_color(muted).child(tr!(
+                                this.child(div().text_detail().text_color(muted).child(tr!(
                                     "Remove this connection? Sessions on the host are kept."
                                 )))
                                 .child(
@@ -255,7 +251,7 @@ impl Render for ManageHosts {
             .when(cards.is_empty(), |this| {
                 this.child(
                     div()
-                        .text_sm()
+                        .text_ui()
                         .text_color(muted)
                         .child(tr!("No SSH connections yet.")),
                 )

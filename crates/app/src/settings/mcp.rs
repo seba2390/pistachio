@@ -1,5 +1,6 @@
 //! Settings → MCP servers: the servers online and on this computer, and how each is.
 
+use gpui_kit::component::UiText as _;
 use gpui_kit::component::button::Button;
 use gpui_kit::component::notification::Notification;
 use gpui_kit::component::popover::Popover;
@@ -103,8 +104,8 @@ fn list(mcp: &Entity<Mcp>, removing: &Entity<Option<String>>, cx: &App) -> AnyEl
                 .child(
                     h_flex()
                         .gap_1p5()
-                        .text_sm()
-                        .font_weight(FontWeight::MEDIUM)
+                        .text_ui()
+                        .weight_medium()
                         .text_color(muted)
                         .child(Icon::from(symbol).small())
                         .child(title),
@@ -125,7 +126,7 @@ fn list(mcp: &Entity<Mcp>, removing: &Entity<Option<String>>, cx: &App) -> AnyEl
             state
                 .file_error()
                 .cloned()
-                .map(|error| div().text_sm().text_color(palette(cx).error).child(error)),
+                .map(|error| div().text_ui().text_color(palette(cx).error).child(error)),
         )
         .child(
             buttons()
@@ -139,7 +140,7 @@ fn list(mcp: &Entity<Mcp>, removing: &Entity<Option<String>>, cx: &App) -> AnyEl
                 .child(
                     Button::new("mcp-edit-json")
                         .form_other(cx)
-                        .icon(Icon::from(AppIcon::SquarePen).text_color(accent))
+                        .icon(Icon::from(AppIcon::Pencil).text_color(accent))
                         .label(tr!("Edit mcp.json…"))
                         .on_click(|_, window, cx| dialogs::open_json(window, cx)),
                 ),
@@ -194,8 +195,8 @@ fn row(
                         .child(
                             div()
                                 .w_full()
-                                .text_xs()
-                                .font_weight(FontWeight::NORMAL)
+                                .text_detail()
+                                .weight_body()
                                 .text_color(quiet)
                                 .child(FadingText::new(detail)),
                         ),
@@ -205,7 +206,7 @@ fn row(
                     h_flex()
                         .flex_none()
                         .gap_1p5()
-                        .text_xs()
+                        .text_detail()
                         .text_color(muted)
                         .child(light(status.color(cx)))
                         .child(label),
@@ -251,30 +252,30 @@ fn row(
         )
         .when(server.is_sculta(), |this| {
             this.children(crate::mcp::sculta::progress(mcp, cx))
-                .children(
-                    mcp.read(cx)
-                        .sculta_error()
-                        .cloned()
-                        .map(|error| div().text_xs().text_color(palette(cx).error).child(error)),
-                )
+                .children(mcp.read(cx).sculta_error().cloned().map(|error| {
+                    div()
+                        .text_detail()
+                        .text_color(palette(cx).error)
+                        .child(error)
+                }))
         })
         .when(server.is_zword(), |this| {
             this.children(crate::mcp::zword::progress(mcp, cx))
-                .children(
-                    mcp.read(cx)
-                        .zword_error()
-                        .cloned()
-                        .map(|error| div().text_xs().text_color(palette(cx).error).child(error)),
-                )
+                .children(mcp.read(cx).zword_error().cloned().map(|error| {
+                    div()
+                        .text_detail()
+                        .text_color(palette(cx).error)
+                        .child(error)
+                }))
         })
         .when(server.is_ownplayer(), |this| {
             this.children(crate::mcp::ownplayer::progress(mcp, cx))
-                .children(
-                    mcp.read(cx)
-                        .ownplayer_error()
-                        .cloned()
-                        .map(|error| div().text_xs().text_color(palette(cx).error).child(error)),
-                )
+                .children(mcp.read(cx).ownplayer_error().cloned().map(|error| {
+                    div()
+                        .text_detail()
+                        .text_color(palette(cx).error)
+                        .child(error)
+                }))
         })
         .when(asks, |this| this.child(confirm(server, mcp, removing, cx)))
         .into_any_element()
@@ -485,7 +486,7 @@ fn confirm(server: &Server, mcp: &Entity<Mcp>, removing: &Entity<Option<String>>
         .w_full()
         .gap_2()
         .pl_2()
-        .child(div().flex_1().min_w_0().text_xs().child(question))
+        .child(div().flex_1().min_w_0().text_detail().child(question))
         .child(
             Button::new(SharedString::from(format!("mcp-confirm:{id}")))
                 .form_danger(cx)

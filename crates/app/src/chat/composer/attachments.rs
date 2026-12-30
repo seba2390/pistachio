@@ -1,6 +1,7 @@
 //! Attachments: picking, pasting, loading and showing files, pictures and documents.
 
 use super::*;
+use gpui_kit::component::UiText as _;
 use i18n::tr;
 
 impl Composer {
@@ -345,7 +346,7 @@ impl Composer {
             div()
                 .px_3()
                 .pt_1p5()
-                .text_xs()
+                .text_detail()
                 .text_color(cx.theme().muted_foreground)
                 .child(tr!("{model} can't see pictures: it gets only the text."))
         });

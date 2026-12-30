@@ -1,6 +1,7 @@
 //! ssh's questions (passwords, key passphrases, one-time codes) as an in-app dialog. The
 //! answer goes straight back to ssh through the askpass socket; it is never stored.
 
+use gpui_kit::component::UiText as _;
 use i18n::tr;
 use std::cell::RefCell;
 use std::rc::Rc;
@@ -42,9 +43,9 @@ pub fn open_prompt(prompt: Prompt, window: &mut Window, cx: &mut App) {
             .child(
                 v_flex()
                     .gap_2()
-                    .child(div().text_sm().child(text.clone()))
+                    .child(div().text_ui().child(text.clone()))
                     .child(Input::new(&input))
-                    .child(div().text_xs().text_color(muted).child(tr!(
+                    .child(div().text_detail().text_color(muted).child(tr!(
                         "Sent only to ssh for this connection; Pistachio does not store it."
                     ))),
             )

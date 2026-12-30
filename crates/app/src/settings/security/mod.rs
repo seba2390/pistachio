@@ -2,6 +2,7 @@
 //! what it may use (folders, the network) and which project files pi loads (its project trust).
 //! The state is [`crate::pi::security::Security`].
 
+use gpui_kit::component::UiText as _;
 use i18n::tr;
 
 mod files;
@@ -221,8 +222,8 @@ fn status(cx: &mut App) -> AnyElement {
                 .child(
                     div()
                         .flex_1()
-                        .text_sm()
-                        .font_weight(FontWeight::MEDIUM)
+                        .text_ui()
+                        .weight_medium()
                         .text_color(color)
                         .debug_selector(|| "sandbox-status".into())
                         .child(line),
@@ -239,7 +240,7 @@ fn status(cx: &mut App) -> AnyElement {
         .when_some(problem, |this, problem| {
             this.child(
                 div()
-                    .text_xs()
+                    .text_detail()
                     .text_color(theme.muted_foreground)
                     .child(problem),
             )
@@ -248,7 +249,7 @@ fn status(cx: &mut App) -> AnyElement {
             this.child(
                 h_flex()
                     .gap_2()
-                    .text_xs()
+                    .text_detail()
                     .text_color(theme.muted_foreground)
                     .child(tr!("To use bubblewrap:"))
                     .child(

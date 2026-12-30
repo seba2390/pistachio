@@ -1,5 +1,6 @@
 //! Settings → General → Appearance → Language: the menu of the interface's languages.
 
+use gpui_kit::component::UiText as _;
 use gpui_kit::component::button::Button;
 use gpui_kit::component::menu::{DropdownMenu as _, PopupMenuItem};
 use gpui_kit::component::setting::{RenderOptions, SettingField};
@@ -59,7 +60,7 @@ fn item(language: Option<Language>, chosen: Option<Language>) -> PopupMenuItem {
             .child(div().flex_1().child(name))
             .children(english.map(|english| {
                 div()
-                    .text_xs()
+                    .text_detail()
                     .text_color(cx.theme().muted_foreground)
                     .child(english)
             }))

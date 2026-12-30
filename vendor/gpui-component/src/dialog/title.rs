@@ -1,3 +1,4 @@
+use crate::UiText as _;
 use gpui::{
     AnyElement, App, IntoElement, ParentElement, RenderOnce, StyleRefinement, Styled, Window,
     relative,
@@ -40,7 +41,7 @@ impl RenderOnce for DialogTitle {
     fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
         self.base
             .text_base()
-            .font_semibold()
+            .weight_semibold()
             .line_height(relative(1.25))
             .refine_style(&self.style)
             .children(self.children)

@@ -1,6 +1,7 @@
 //! The parts of the update and "What's new" cards: a header with the logo and a link to the
 //! release notes, the changes by section, a footer bar, and its tinted green button.
 
+use gpui_kit::component::UiText as _;
 use gpui_kit::component::button::Button;
 use gpui_kit::component::{self, ActiveTheme as _, Icon, IconName, h_flex, v_flex};
 use gpui_kit::prelude::FluentBuilder as _;
@@ -49,7 +50,7 @@ pub(super) fn header(
                 .child(
                     div()
                         .text_size(px(17.))
-                        .font_weight(FontWeight::SEMIBOLD)
+                        .weight_semibold()
                         .text_color(theme.foreground)
                         .child(title.into()),
                 )
@@ -65,7 +66,7 @@ pub(super) fn header(
                 .id("release-notes")
                 .debug_selector(|| "release-notes".into())
                 .flex_none()
-                .text_xs()
+                .text_detail()
                 .text_color(palette.info)
                 .cursor_pointer()
                 .hover(|style| style.underline())
@@ -115,25 +116,23 @@ pub(super) fn sections(
         );
         for (ix, entry) in section.entries.iter().enumerate() {
             let text: SharedString = entry.text.clone().into();
-            list = list.child(
-                v_flex()
-                    .py_2()
-                    .when(ix > 0, |this| this.border_t_1().border_color(border))
-                    .children(entry.title.clone().map(|title| {
-                        div()
-                            .font_weight(FontWeight::SEMIBOLD)
-                            .text_color(foreground)
-                            .child(title)
-                    }))
-                    .when(!text.is_empty(), |this| {
-                        this.child(div().text_color(muted).child(
-                            component::text::TextView::markdown(
-                                SharedString::from(format!("release-entry-{section_ix}-{ix}")),
-                                text,
-                            ),
-                        ))
-                    }),
-            );
+            list =
+                list.child(
+                    v_flex()
+                        .py_2()
+                        .when(ix > 0, |this| this.border_t_1().border_color(border))
+                        .children(entry.title.clone().map(|title| {
+                            div().weight_semibold().text_color(foreground).child(title)
+                        }))
+                        .when(!text.is_empty(), |this| {
+                            this.child(div().text_color(muted).child(
+                                component::text::TextView::markdown(
+                                    SharedString::from(format!("release-entry-{section_ix}-{ix}")),
+                                    text,
+                                ),
+                            ))
+                        }),
+                );
         }
     }
     list

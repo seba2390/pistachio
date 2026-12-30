@@ -1,5 +1,6 @@
 //! Settings → Web search: the sections few people change, behind a title that opens them.
 
+use gpui_kit::component::UiText as _;
 use i18n::tr;
 use std::ops::RangeInclusive;
 use std::rc::Rc;
@@ -325,7 +326,7 @@ fn title(
                     .gap_1()
                     // Like the titles of the other groups.
                     .child(div().line_height(relative(1.25)).child(title))
-                    .child(div().text_sm().opacity(0.8).child(about)),
+                    .child(div().text_ui().opacity(0.8).child(about)),
             )
             .child(
                 Icon::new(if open {
@@ -347,8 +348,8 @@ fn heading(text: &'static str) -> SettingItem {
             .gap_3()
             .child(
                 div()
-                    .text_xs()
-                    .font_weight(FontWeight::SEMIBOLD)
+                    .text_detail()
+                    .weight_semibold()
                     .text_color(cx.theme().muted_foreground)
                     .child(text),
             )
@@ -560,7 +561,7 @@ fn slider(
             // As wide as the longest value, so the sliders line up.
             div()
                 .w(rems(5.))
-                .text_sm()
+                .text_ui()
                 .text_right()
                 .whitespace_nowrap()
                 .child((number.shown)(label)),

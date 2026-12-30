@@ -1,6 +1,7 @@
 //! The update prompt and the "What's new" card shown after an update: a card centered on the
 //! window, with the window blurred behind it.
 
+use gpui_kit::component::UiText as _;
 use i18n::{mark, tr};
 use std::sync::Arc;
 use std::time::Duration;
@@ -520,7 +521,7 @@ impl MainWindow {
                     .border_1()
                     .border_color(error.alpha(0.5))
                     .bg(error.alpha(0.08))
-                    .text_sm()
+                    .text_ui()
                     .text_color(error)
                     .child(message.clone())
                     .into_any_element(),
@@ -528,7 +529,7 @@ impl MainWindow {
             (UpdateState::Offer, Ok(_)) => None,
             (UpdateState::Offer, Err(reason)) => Some(
                 div()
-                    .text_xs()
+                    .text_detail()
                     .text_color(muted)
                     .child(tr!("{reason} The download opens in your browser."))
                     .into_any_element(),
@@ -727,12 +728,12 @@ fn render_sharing(
                         .min_w_0()
                         .child(
                             div()
-                                .text_sm()
-                                .font_weight(FontWeight::MEDIUM)
+                                .text_ui()
+                                .weight_medium()
                                 .text_color(foreground)
                                 .child(title),
                         )
-                        .child(div().text_xs().text_color(muted).child(detail)),
+                        .child(div().text_detail().text_color(muted).child(detail)),
                 )
                 .child(
                     div()
@@ -871,7 +872,7 @@ fn render_crash(
                 .child(
                     div()
                         .text_lg()
-                        .font_weight(FontWeight::SEMIBOLD)
+                        .weight_semibold()
                         .text_color(foreground)
                         .child(if report.hung() {
                             tr!("Pistachio stopped responding last time")
@@ -879,7 +880,7 @@ fn render_crash(
                             tr!("Pistachio crashed last time")
                         }),
                 )
-                .child(div().text_sm().text_center().text_color(muted).child(tr!(
+                .child(div().text_ui().text_center().text_color(muted).child(tr!(
                     "Report on GitHub opens an issue with the whole report filled in. You only \
                      press Submit."
                 ))),
@@ -896,7 +897,7 @@ fn render_crash(
                 .border_color(border)
                 .bg(well)
                 .font_family(mono)
-                .text_xs()
+                .text_detail()
                 .line_height(relative(1.7))
                 .child(shown),
         )
@@ -969,11 +970,11 @@ pub(super) fn header(
                 .child(
                     div()
                         .text_lg()
-                        .font_weight(FontWeight::SEMIBOLD)
+                        .weight_semibold()
                         .text_color(foreground)
                         .child(title),
                 )
-                .child(div().text_sm().text_color(muted).child(detail)),
+                .child(div().text_ui().text_color(muted).child(detail)),
         )
 }
 
@@ -1056,7 +1057,7 @@ pub(super) fn render_progress(step: &Step, accent: Hsla, track: Hsla, muted: Hsl
     v_flex()
         .gap_2()
         .child(bar)
-        .child(div().text_xs().text_color(muted).child(label))
+        .child(div().text_detail().text_color(muted).child(label))
         .into_any_element()
 }
 

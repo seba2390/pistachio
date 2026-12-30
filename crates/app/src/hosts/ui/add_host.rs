@@ -1,6 +1,7 @@
 //! The "Add SSH connection" dialog: hosts found in the user's OpenSSH config (indexed when the
 //! dialog opens), or a custom connection entered by hand.
 
+use gpui_kit::component::UiText as _;
 use gpui_kit::component::button::Button;
 use gpui_kit::component::input::InputEvent;
 use gpui_kit::component::{ActiveTheme as _, Icon, IconName, Sizable as _, h_flex, v_flex};
@@ -157,14 +158,14 @@ impl AddHost {
             .collect();
         let Some(discovered) = &self.discovered else {
             return div()
-                .text_sm()
+                .text_ui()
                 .text_color(muted)
                 .child(tr!("Reading your SSH config…"))
                 .into_any_element();
         };
         if discovered.is_empty() {
             return div()
-                .text_sm()
+                .text_ui()
                 .text_color(muted)
                 .child(tr!(
                     "No hosts found in ~/.ssh/config. Add a custom connection instead."
@@ -190,7 +191,7 @@ impl AddHost {
                 .child(Icon::new(IconName::Globe).small().text_color(muted))
                 .child(
                     div()
-                        .text_sm()
+                        .text_ui()
                         .text_color(foreground)
                         .child(host.alias.clone()),
                 )
@@ -199,13 +200,13 @@ impl AddHost {
                         .flex_1()
                         .min_w_0()
                         .truncate()
-                        .text_xs()
+                        .text_detail()
                         .text_color(muted)
                         .children(host.resolved.clone()),
                 )
                 .when(added, |this| {
                     let alias = host.alias.clone();
-                    this.child(div().text_xs().text_color(muted).child(tr!("Added")))
+                    this.child(div().text_detail().text_color(muted).child(tr!("Added")))
                         .child(
                             Button::new(ElementId::Name(
                                 format!("remove-host:{}", host.alias).into(),
@@ -226,7 +227,7 @@ impl AddHost {
             .child(
                 div()
                     .pb_1()
-                    .text_xs()
+                    .text_detail()
                     .text_color(muted)
                     .child(tr!("From ~/.ssh/config")),
             )

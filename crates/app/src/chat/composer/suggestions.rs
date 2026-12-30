@@ -1,6 +1,7 @@
 //! Completions: slash commands, @mentions of files, and the history of what was sent.
 
 use super::*;
+use gpui_kit::component::UiText as _;
 use i18n::tr;
 
 impl Composer {
@@ -117,12 +118,12 @@ impl Composer {
                 .on_click(cx.listener(move |this, _, window, cx| {
                     this.accept_suggestion(&suggestion, window, cx);
                 }))
-                .child(div().flex_none().text_sm().child(name))
+                .child(div().flex_none().text_ui().child(name))
                 .child(
                     div()
                         .min_w_0()
                         .truncate()
-                        .text_xs()
+                        .text_detail()
                         .text_color(muted)
                         .child(description),
                 )
@@ -352,12 +353,12 @@ impl Composer {
                     }
                     this.accept_mention(window, cx);
                 }))
-                .child(div().flex_none().text_sm().child(name))
+                .child(div().flex_none().text_ui().child(name))
                 .child(
                     div()
                         .min_w_0()
                         .truncate()
-                        .text_xs()
+                        .text_detail()
                         .text_color(muted)
                         .child(dir),
                 )

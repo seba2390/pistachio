@@ -53,8 +53,8 @@ fn diagram_node(title: &'static str, about: &'static str, color: Hsla, muted: Hs
         .border_1()
         .border_color(color.opacity(0.55))
         .bg(color.opacity(0.1))
-        .child(div().text_sm().font_weight(FontWeight::MEDIUM).child(title))
-        .child(div().text_xs().text_color(muted).child(about))
+        .child(div().text_ui().weight_medium().child(title))
+        .child(div().text_detail().text_color(muted).child(about))
 }
 
 /// A dashed area around boxes in the page's diagrams, named at the top.
@@ -73,12 +73,12 @@ fn diagram_region(title: &'static str, about: &'static str, color: Hsla, muted: 
                 .items_center()
                 .child(
                     div()
-                        .text_xs()
-                        .font_weight(FontWeight::MEDIUM)
+                        .text_detail()
+                        .weight_medium()
                         .text_color(color)
                         .child(title),
                 )
-                .child(div().text_xs().text_color(muted).child(about)),
+                .child(div().text_detail().text_color(muted).child(about)),
         )
 }
 
@@ -112,7 +112,7 @@ pub(super) fn allowed_when_asked(web: bool, cx: &mut App) -> AnyElement {
                         .flex_none()
                         .max_w(px(260.))
                         .truncate()
-                        .text_sm()
+                        .text_ui()
                         .font_family(mono.clone())
                         .child(rule.target.clone()),
                 )
@@ -121,7 +121,7 @@ pub(super) fn allowed_when_asked(web: bool, cx: &mut App) -> AnyElement {
                         .flex_1()
                         .min_w_0()
                         .truncate()
-                        .text_xs()
+                        .text_detail()
                         .text_color(muted)
                         .child(match &rule.account {
                             None if web => tr!("in {}", rule.project),
@@ -150,7 +150,7 @@ pub(super) fn allowed_when_asked(web: bool, cx: &mut App) -> AnyElement {
         .collect();
     let footer = div()
         .w_full()
-        .text_xs()
+        .text_detail()
         .text_color(muted)
         .child(if web {
             tr!(

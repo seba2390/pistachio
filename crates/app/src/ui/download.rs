@@ -1,6 +1,7 @@
 //! Downloads that are asked for: the button that says how much it is, and the dialog that says
 //! what exactly is downloaded.
 
+use gpui_kit::component::UiText as _;
 use i18n::tr;
 use std::rc::Rc;
 
@@ -79,10 +80,10 @@ impl Details {
             let name = match &part.link {
                 Some(url) => {
                     widgets::web_link(("download-part", ix), part.name.clone(), url.clone(), cx)
-                        .text_sm()
+                        .text_ui()
                         .into_any_element()
                 }
-                None => div().text_sm().child(part.name.clone()).into_any_element(),
+                None => div().text_ui().child(part.name.clone()).into_any_element(),
             };
             h_flex()
                 .w_full()
@@ -96,33 +97,41 @@ impl Details {
                         .text_color(palette(cx).accent_icon),
                 )
                 .child(
-                    v_flex()
-                        .flex_1()
-                        .min_w_0()
-                        .child(name)
-                        .child(div().text_xs().text_color(muted).child(part.note.clone())),
+                    v_flex().flex_1().min_w_0().child(name).child(
+                        div()
+                            .text_detail()
+                            .text_color(muted)
+                            .child(part.note.clone()),
+                    ),
                 )
                 .child(
                     div()
                         .flex_none()
-                        .text_xs()
+                        .text_detail()
                         .text_color(muted)
                         .child(size_label(part.size)),
                 )
         });
         v_flex()
             .gap_3()
-            .child(div().text_sm().text_color(muted).child(self.intro.clone()))
+            .child(div().text_ui().text_color(muted).child(self.intro.clone()))
             .child(
                 v_flex()
                     .rounded_lg()
                     .border_1()
                     .border_color(theme.border)
                     .when(!update, |this| {
-                        this.child(div().px_3().pt_2().text_xs().text_color(muted).child(tr!(
-                            "Missing on {}",
-                            self.on.as_deref().unwrap_or(tr!("this computer"))
-                        )))
+                        this.child(
+                            div()
+                                .px_3()
+                                .pt_2()
+                                .text_detail()
+                                .text_color(muted)
+                                .child(tr!(
+                                    "Missing on {}",
+                                    self.on.as_deref().unwrap_or(tr!("this computer"))
+                                )),
+                        )
                     })
                     .children(parts)
                     .child(
@@ -132,7 +141,7 @@ impl Details {
                             .py_2()
                             .border_t_1()
                             .border_color(theme.border)
-                            .text_sm()
+                            .text_ui()
                             .child(div().flex_1().child(tr!("Download")))
                             .child(self.disk_size.map_or_else(
                                 || size_label(self.size),
@@ -142,7 +151,12 @@ impl Details {
                             )),
                     ),
             )
-            .child(div().text_xs().text_color(muted).child(self.note.clone()))
+            .child(
+                div()
+                    .text_detail()
+                    .text_color(muted)
+                    .child(self.note.clone()),
+            )
     }
 }
 
@@ -338,7 +352,7 @@ pub fn transfer(
             h_flex()
                 .w_full()
                 .gap_2()
-                .text_xs()
+                .text_detail()
                 .child(
                     div()
                         .flex_1()
@@ -361,7 +375,7 @@ pub fn transfer(
             h_flex()
                 .w_full()
                 .gap_2()
-                .text_xs()
+                .text_detail()
                 .text_color(muted)
                 .child(div().flex_1().min_w_0().truncate().child(amount))
                 .when_some(rate, |this, rate| this.child(div().flex_none().child(rate))),

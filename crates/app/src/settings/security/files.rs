@@ -23,7 +23,7 @@ fn access(id: SharedString, icon: Icon, label: &'static str, on: bool, cx: &App)
         .py_0p5()
         .rounded_md()
         .cursor_pointer()
-        .text_sm()
+        .text_ui()
         .hover(move |style| style.bg(hover))
         .map(|this| {
             if on {
@@ -146,7 +146,7 @@ fn folder_rows(list: Folders, cx: &App) -> Vec<AnyElement> {
                         .flex_1()
                         .min_w_0()
                         .truncate()
-                        .text_sm()
+                        .text_ui()
                         .font_family(mono.clone())
                         .when(!read_on, |this| this.text_color(muted))
                         .child(entry.path.clone()),

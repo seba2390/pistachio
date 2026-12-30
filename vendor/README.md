@@ -37,10 +37,10 @@ home paths show generic stand-ins in the recording. Each pair must have the same
 because GPUI keeps byte offsets into the text (carets, selections, font runs); other pairs are
 ignored. Only the drawn text changes. Unset, nothing changes.
 
-Also in `src/text_system.rs`: **`without_font_smoothing`** (re-exported by `gpui-pre-macos`) paints
-text without the stroke thickening of macOS's font smoothing, for the sidebar's text. And **the
-system font in weights between its named ones** (`with_weight`, here and in `src/open_type.rs`):
-upstream picks one of 100, 200, …, the sidebar uses 380. CoreText may name such a font like a named
+Also in `src/text_system.rs`: **`turn_off_font_smoothing`** (re-exported by `gpui-pre-macos`, as is
+`AppleTextSystem` for a test) draws text without the stroke thickening of macOS's font smoothing. And
+**the system font in weights between its named ones** (`with_weight`, here and in
+`src/open_type.rs`): upstream picks one of 100, 200, …, the interface uses 380, 420 and 580. CoreText may name such a font like a named
 one, so shaped runs are matched to it by file and weight.
 
 ## gpui-base 0.11.0
@@ -78,10 +78,14 @@ patch once upstream GPUI paces frames this way.
 ## gpui-component 0.11.0
 
 gpui-kit's `gpui-component` (Apache-2.0). Changed in `src/setting/` and
-`src/menu/popup_menu.rs` (search for `Pistachio:`), and one file added in `locales/`:
+`src/menu/popup_menu.rs` (search for `Pistachio:`), and two files added, in `locales/` and `src/`:
 
 - **The app's languages** that upstream's `ui.yml` lacks: `locales/pistachio.yml`, for the widgets
   the app uses.
+- **The interface's text** (`src/ui_text.rs`, `UiText`): Claude Code's sizes and weights. The window's
+  root sets the weight, and the widgets the app uses say `text_ui`, `text_detail`,
+  `weight_medium` and `weight_semibold` where upstream says `text_sm`, `text_xs`, `font_medium`
+  and `font_semibold`. The app does too.
 - **Group titles are centred**, and the one picked in the Settings sidebar glows for a moment
   (`GroupFlash`: its letters, and the line above it, brighten to white with a faint
   haze), to show where the page went. The glow

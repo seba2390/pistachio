@@ -2,6 +2,7 @@
 //! and prices written as the user typed them.
 
 use super::*;
+use gpui_kit::component::UiText as _;
 use i18n::tr;
 
 impl ChatView {
@@ -219,7 +220,9 @@ pub(crate) fn markdown_view(state: &Entity<TextViewState>) -> TextView {
                 .items_center()
                 .when_some(
                     block.lang().filter(|lang| !lang.is_empty()),
-                    |this, lang| this.child(div().pl_1().text_xs().text_color(muted).child(lang)),
+                    |this, lang| {
+                        this.child(div().pl_1().text_detail().text_color(muted).child(lang))
+                    },
                 )
                 .child(widgets::CopyButton::new("copy", block.code()).tooltip(tr!("Copy code")))
         })

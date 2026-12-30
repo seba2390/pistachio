@@ -5,6 +5,7 @@
 //! The transcript keeps images as the base64 pi sent; they are decoded here only when a row
 //! showing them is rendered, and kept in a small cache so scrolling doesn't decode again.
 
+use gpui_kit::component::UiText as _;
 use i18n::tr;
 use std::cell::RefCell;
 use std::collections::HashMap;
@@ -157,7 +158,7 @@ pub fn thumbnails(
                             0,
                         ))
                         .px_1()
-                        .text_xs()
+                        .text_detail()
                         .text_color(muted)
                         .cursor_pointer()
                         .hover(|style| style.text_color(cx.theme().foreground))

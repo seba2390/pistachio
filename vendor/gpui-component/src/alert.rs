@@ -1,3 +1,4 @@
+use crate::UiText as _;
 use gpui_base::LogicalStyledExt as _;
 use std::rc::Rc;
 
@@ -199,7 +200,7 @@ impl RenderOnce for Alert {
             .py(padding_y)
             .gap(gap)
             .justify_between()
-            .text_sm()
+            .text_ui()
             .border_1()
             .border_color(border_color)
             .when(!self.banner, |this| this.rounded(radius).items_start())
@@ -224,7 +225,7 @@ impl RenderOnce for Alert {
                             .when(!self.banner, |this| {
                                 this.when_some(self.title, |this, title| {
                                     this.child(
-                                        div().w_full().truncate().font_semibold().child(title),
+                                        div().w_full().truncate().weight_semibold().child(title),
                                     )
                                 })
                             })

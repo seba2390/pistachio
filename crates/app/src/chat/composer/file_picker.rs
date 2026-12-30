@@ -5,6 +5,7 @@
 //! index is built on a background thread when the composer is created and refreshed each time
 //! the picker opens, so typing only ranks an in-memory list.
 
+use gpui_kit::component::UiText as _;
 use i18n::tr;
 use std::path::PathBuf;
 use std::rc::Rc;
@@ -143,7 +144,7 @@ impl ListDelegate for FilePicker {
                 item.child(
                     h_flex()
                         .gap_2()
-                        .text_sm()
+                        .text_ui()
                         .text_color(theme.muted_foreground)
                         .child(Icon::new(IconName::FolderOpen).small())
                         .child(label),
@@ -159,7 +160,7 @@ impl ListDelegate for FilePicker {
                 h_flex()
                     .gap_2()
                     .min_w_0()
-                    .text_sm()
+                    .text_ui()
                     .child(
                         Icon::new(IconName::File)
                             .small()
@@ -175,7 +176,7 @@ impl ListDelegate for FilePicker {
                         div()
                             .min_w_0()
                             .truncate()
-                            .text_xs()
+                            .text_detail()
                             .text_color(theme.muted_foreground)
                             .child(dir.to_owned()),
                     ),
@@ -196,7 +197,7 @@ impl ListDelegate for FilePicker {
         h_flex()
             .size_full()
             .justify_center()
-            .text_sm()
+            .text_ui()
             .text_color(cx.theme().muted_foreground)
             .child(text)
     }

@@ -1,6 +1,7 @@
 //! Rendering of transcript rows: user prompts, assistant blocks (thinking, text,
 //! tool calls), notices, and per-turn "Worked for" summaries.
 
+use gpui_kit::component::UiText as _;
 use i18n::tr;
 
 mod actions;
@@ -265,14 +266,14 @@ fn render_inherited(items: &[TranscriptItem], cx: &RowContext<'_>) -> AnyElement
         .child(
             h_flex()
                 .gap_1p5()
-                .text_xs()
+                .text_detail()
                 .text_color(muted)
                 .child(Icon::from(AppIcon::GitBranch).xsmall().text_color(accent))
                 .child(tr!("Continues the conversation")),
         )
         .child(
             div()
-                .text_sm()
+                .text_ui()
                 .text_color(foreground)
                 .truncate()
                 .child(first),
@@ -280,7 +281,7 @@ fn render_inherited(items: &[TranscriptItem], cx: &RowContext<'_>) -> AnyElement
         .child(
             h_flex()
                 .gap_1()
-                .text_xs()
+                .text_detail()
                 .text_color(muted)
                 .child(SharedString::from(summary))
                 .child(tr!("· Show"))
@@ -297,7 +298,7 @@ fn render_fold_bar(cx: &RowContext<'_>) -> AnyElement {
         .id("side-chat-history-fold")
         .role(Role::Button)
         .gap_1()
-        .text_xs()
+        .text_detail()
         .text_color(muted)
         .cursor_pointer()
         .hover(move |style| style.text_color(hover))
@@ -385,7 +386,7 @@ fn render_item(item: &TranscriptItem, cx: &RowContext<'_>, bubble: Hsla, app: &A
             h_flex()
                 .items_start()
                 .gap_2()
-                .text_sm()
+                .text_ui()
                 .text_color(color)
                 .child(div().mt(px(2.)).child(icon.small()))
                 .child(div().flex_1().min_w_0().child(notice.text.clone()))
@@ -404,7 +405,7 @@ fn render_item(item: &TranscriptItem, cx: &RowContext<'_>, bubble: Hsla, app: &A
                 .child(
                     h_flex()
                         .gap_1p5()
-                        .text_xs()
+                        .text_detail()
                         .text_color(cx.palette.subtle)
                         .child(widgets::spinner::resting_pi(px(11.), cx.palette.accent))
                         .child(label)
@@ -430,7 +431,7 @@ fn render_wake(wake: &WakeItem, cx: &RowContext<'_>) -> AnyElement {
             h_flex()
                 .w_full()
                 .gap_2()
-                .text_xs()
+                .text_detail()
                 .text_color(cx.palette.warning)
                 .child(rule())
                 .child(
@@ -453,7 +454,7 @@ fn render_wake(wake: &WakeItem, cx: &RowContext<'_>) -> AnyElement {
                     .border_1()
                     .border_color(cx.border)
                     .font_family(cx.mono.clone())
-                    .text_xs()
+                    .text_detail()
                     .text_color(cx.muted)
                     .children(
                         wake.lines
@@ -487,7 +488,7 @@ fn render_bash(id: ItemId, bash: &BashItem, cx: &RowContext<'_>) -> AnyElement {
             h_flex()
                 .gap_2()
                 .font_family(cx.mono.clone())
-                .text_sm()
+                .text_ui()
                 .child(div().text_color(cx.palette.accent).child("$"))
                 .child(div().text_color(cx.foreground).child(bash.command.clone()))
                 .when_some(ended, |this, (color, label)| {
@@ -506,7 +507,7 @@ fn render_bash(id: ItemId, bash: &BashItem, cx: &RowContext<'_>) -> AnyElement {
         .when_some(bash.full_output.clone(), |this, path| {
             this.child(
                 div()
-                    .text_xs()
+                    .text_detail()
                     .text_color(cx.muted)
                     .child(tr!("Only the end is shown. All of it: {path}")),
             )
@@ -534,7 +535,7 @@ fn render_bash_running(since: Instant, cx: &RowContext<'_>) -> impl IntoElement 
     h_flex()
         .items_center()
         .gap_1p5()
-        .text_xs()
+        .text_detail()
         .child(widgets::spinner::working_indicator(
             style,
             px(11.),

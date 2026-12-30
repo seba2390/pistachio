@@ -2,6 +2,7 @@
 //! get beside them, the members below) and the members list it shares with the project
 //! settings.
 
+use gpui_kit::component::UiText as _;
 use i18n::{mark, tr};
 use std::cell::RefCell;
 use std::rc::Rc;
@@ -189,7 +190,7 @@ pub(super) fn member_list(id: &str, window: &Window, cx: &App) -> AnyElement {
                             div()
                                 .id(SharedString::from(format!("cancel:{email}")))
                                 .cursor_pointer()
-                                .text_sm()
+                                .text_ui()
                                 .text_color(blue)
                                 .hover(|style| style.underline())
                                 .child(tr!("Cancel"))
@@ -226,7 +227,7 @@ pub(super) fn member_list(id: &str, window: &Window, cx: &App) -> AnyElement {
             };
             Some(
                 div()
-                    .text_sm()
+                    .text_ui()
                     .text_color(muted)
                     .child(text)
                     .into_any_element(),
@@ -250,13 +251,17 @@ pub(super) fn member_list(id: &str, window: &Window, cx: &App) -> AnyElement {
                         .min_w_0()
                         .child(
                             div()
-                                .text_sm()
+                                .text_ui()
                                 .text_color(foreground)
                                 .truncate()
                                 .child(name),
                         )
                         .children(subtitle.map(|subtitle| {
-                            div().text_xs().text_color(muted).truncate().child(subtitle)
+                            div()
+                                .text_detail()
+                                .text_color(muted)
+                                .truncate()
+                                .child(subtitle)
                         })),
                 )
                 .children(role),
@@ -306,7 +311,7 @@ fn initial(
         .flex()
         .items_center()
         .justify_center()
-        .text_sm()
+        .text_ui()
         .line_height(px(32.))
         .when(waiting, |this| {
             this.border_1().border_color(edge).text_color(muted)
@@ -462,7 +467,7 @@ impl MainWindow {
                         .pr_0p5()
                         .rounded_full()
                         .bg(chip_bg)
-                        .text_xs()
+                        .text_detail()
                         .text_color(foreground)
                         .child(email.clone())
                         .child(
@@ -521,12 +526,13 @@ impl MainWindow {
                                 .child(field)
                                 .child(div().flex_none().child(picker)),
                         )
-                        .child(div().text_xs().text_color(muted).child(tr!(
+                        .child(div().text_detail().text_color(muted).child(tr!(
                             "{hint}. Google emails them a link that opens Pistachio."
                         )))
                         .children(
-                            problem
-                                .map(|problem| div().text_xs().text_color(danger).child(problem)),
+                            problem.map(|problem| {
+                                div().text_detail().text_color(danger).child(problem)
+                            }),
                         )
                         .child(
                             div()
@@ -534,7 +540,7 @@ impl MainWindow {
                                 .mt_1()
                                 .border_t_1()
                                 .border_color(border)
-                                .text_xs()
+                                .text_detail()
                                 .text_color(muted)
                                 .child(tr!("People with access")),
                         )

@@ -1,6 +1,7 @@
 //! The search in Settings: the list of what was found, the best match first, then what is
 //! related to it. How things are found is the `settings-search` crate's.
 
+use gpui_kit::component::UiText as _;
 use i18n::tr;
 use std::cell::RefCell;
 use std::rc::Rc;
@@ -93,7 +94,7 @@ impl SettingsSearch for Search {
                 .debug_selector(|| "settings-no-results".into())
                 .size_full()
                 .pt(px(150.))
-                .text_sm()
+                .text_ui()
                 .text_center()
                 .text_color(muted)
                 .child(tr!("No matching settings"))
@@ -104,7 +105,7 @@ impl SettingsSearch for Search {
                 .px_4()
                 .pt_3()
                 .pb_1()
-                .text_xs()
+                .text_detail()
                 .text_color(muted)
                 .child(text)
         };
@@ -195,7 +196,7 @@ fn result(
         .gap(px(11.))
         .px_4()
         .py_2()
-        .text_sm()
+        .text_ui()
         .cursor_pointer()
         .hover(move |this| this.bg(hover))
         .child(
@@ -223,7 +224,7 @@ fn result(
                                 .debug_selector(|| format!("keyword: {keyword}"))
                                 .flex_none()
                                 .px(px(6.))
-                                .text_xs()
+                                .text_detail()
                                 .line_height(px(17.))
                                 .text_color(muted)
                                 .border_1()
@@ -246,7 +247,7 @@ fn result(
             div()
                 .flex_none()
                 .pt(px(1.))
-                .text_xs()
+                .text_detail()
                 .text_color(muted)
                 .child(place),
         )

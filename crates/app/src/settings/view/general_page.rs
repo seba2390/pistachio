@@ -1,6 +1,7 @@
 //! Settings → General: theme, text size, Code colors, notifications, updates and the log file.
 
 use super::*;
+use gpui_kit::component::UiText as _;
 use i18n::tr;
 
 impl SettingsView {
@@ -362,7 +363,7 @@ impl SettingsView {
                             .justify_between()
                             .child(
                                 div()
-                                    .text_sm()
+                                    .text_ui()
                                     .text_color(cx.theme().muted_foreground)
                                     .child(format!("Pistachio {}", updates::CURRENT_VERSION)),
                             )
@@ -437,7 +438,7 @@ impl SettingsView {
                             .child(
                                 div()
                                     .min_w_0()
-                                    .text_sm()
+                                    .text_ui()
                                     .text_color(cx.theme().muted_foreground)
                                     .child(shown),
                             )
