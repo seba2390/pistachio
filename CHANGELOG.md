@@ -6,6 +6,20 @@ All notable changes to Pistachio are listed here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- **Choose what each tool of an MCP server may do.** A server's window in **Settings → MCP servers**
+  lists the tools that can change things and those that only read, and sets each one, or a whole
+  group, to always allow, ask first or off. This replaces "Ask me before it changes something"; what
+  you had chosen stays.
+- **Programs on this computer in chats.** SolidCraft, OwnPlayer and other MCP servers that run here
+  have **Use in Chat** too. It asks first, because a chat that uses one can change things on your
+  computer.
+
+### Fixed
+
+- The names of an MCP server's tools were black on the dark theme.
+
 ## [0.8.10] - 2026-12-30
 
 ### Added

@@ -88,7 +88,7 @@ pub(super) fn page() -> SettingPage {
                     "disable Python",
                 ])
                 .description(tr!(
-                    "No file or shell tools: chats cannot touch your computer."
+                    "No file or shell tools: chats cannot touch your computer. The exception is MCP servers you let them use."
                 ))
                 .item(
                     SettingItem::render(|_, window, cx| section(Mode::Chat, window, cx)).keywords(

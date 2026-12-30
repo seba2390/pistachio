@@ -17,7 +17,7 @@ Chat
 : Plain conversation with **no file or shell tools**: the model can't read, write or run
   anything on your computer. Its only tools are [web search](#web-search) (while it is on),
   [Python](#python-in-chats) and, once you switch them on, [image generation](#image-generation)
-  and online [MCP servers](#mcp-servers).
+  and the [MCP servers](#mcp-servers) you let them use.
   Attached files go along as text, and `!` commands are off.
 
 Both modes list their conversations in the sidebar, where you can search, rename and move them
@@ -330,7 +330,8 @@ Turn it off under [Settings → General](#settings-general) → Chat mode or on
 
 The plug in the message box turns [MCP servers](settings/mcp-servers.md) on and off: services and
 programs the model can use as tools, such as Hugging Face or a CAD app. In a chat they are off
-until you turn them on there. Before one changes something, you are asked.
+until you turn them on there. Before one changes something, you are asked, unless you chose
+otherwise for that tool.
 
 ## Image generation
 

@@ -31,11 +31,11 @@ A program that isn't installed is greyed out, with a button to get it:
   (about 50 to 90 MB). The trash button deletes it again.
 - **Download** also looks up Zword's latest stable GitHub release for your platform, shows the
   version and download size, and checks its SHA-256 before putting it into Pistachio's
-  own folder. It works in Code sessions and opens files only within the session's folder; its
+  own folder. It opens files only within the session's folder; its
   debugger and binary patch output are off. Intel Macs can use an existing `zword-mcp` executable
   on their PATH. Zword keeps its analysis, with copies of the binaries it read, in Pistachio's own
   folder too, shared by all Code sessions; the trash button deletes that as well. Because its tools
-  save there, most of them ask first: choose **Always** for the ones you use.
+  save there, most of them ask first: choose **Always allow** for the ones you use.
 - **Download** also gets OwnPlayer's latest stable GitHub release (0.9.0 or later, the first
   with an MCP server) on Apple Silicon Macs and Linux (x86_64), and checks its SHA-256 before
   putting it into Pistachio's own folder. An OwnPlayer 0.9.0 or later installed in Applications (macOS) or
@@ -56,13 +56,18 @@ optional Node.js runtime remains pinned.
 
 Click a server to choose:
 
-- **Use in Chat**: you can turn it on in a chat. Only for servers online: chats can't start
-  programs on your computer.
+- **Use in Chat**: you can turn it on in a chat. Chats normally can't touch your computer, so for
+  a program on this computer you are asked first: a chat that uses it can change things there.
 - **Use in Code**: it is on in Code sessions on this computer.
-- **Ask me before it changes something**: tools that don't say they only read ask you first (on
-  unless you switch it off).
 
-Below are its tools, and which of them ask first. **Edit…** changes its name, address or command,
+Below are its tools, in two groups: those that **can change things** and those that **only read**.
+The symbols beside each one say what it may do, and those beside a group's title set all of it:
+
+- **Always allow** (check mark): it runs without asking you. Tools that only read start with this.
+- **Ask first** (hand): it asks you each time. The others start with this.
+- **Off** (crossed circle): the model can't use it.
+
+**Edit…** changes its name, address or command,
 and **Sign in** opens your browser for a server that needs an account.
 
 ## In chats and Code sessions
@@ -75,8 +80,8 @@ off:
   folder.
 
 Before a tool changes something, a question says what it is about to do: **Allow** once,
-**Always** for that tool, or **Don't allow**. The server's window lists the tools you always
-allow.
+**Always** for that tool, or **Don't allow**. The server's window shows the tools you always
+allow, and changes them back.
 
 Type `/mcp` to open this page.
 
