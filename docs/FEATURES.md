@@ -133,7 +133,8 @@ Everything Pistachio does, in detail. For installation see the [README](../READM
   cancelled. Members are listed by name with when they joined. New project → Shared → Have an
   invite link? takes a pasted link. Sync runs through the same rounds as Drive's, every 30
   seconds.
-- Left sidebar with a **Chat | Code | Projects** switch (⌘1 / ⌘2 / ⌘3):
+- Left sidebar, its text a touch larger than the rest of the interface (14 px at the Default text
+  size) and in thin strokes on macOS, with a **Chat | Code | Projects** switch (⌘1 / ⌘2 / ⌘3):
   - **Code**: the coding agent in a folder; sessions are grouped under their folder
     (collapsible, "+" for a new session there), including ones started from the terminal. A new
     session (⌘N) asks which folder (recent folders, another folder or an SSH host); it never picks
