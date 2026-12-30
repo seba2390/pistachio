@@ -254,7 +254,7 @@ impl Sidebar {
                     (false, Mode::Chat, false) => tr!("Every chat is in a project"),
                     (false, Mode::Code, false) => tr!("Every coding session is in a project"),
                 };
-                list = list.child(div().px_2().pt_4().text_sm().text_color(muted).child(text));
+                list = list.child(div().px_2().pt_4().row_text().text_color(muted).child(text));
             }
             return list;
         }
@@ -273,7 +273,7 @@ impl Sidebar {
                                 .px_2()
                                 .pt_3()
                                 .pb_1()
-                                .text_xs()
+                                .detail_text()
                                 .text_color(muted)
                                 .child(group),
                         );
@@ -351,7 +351,7 @@ impl Sidebar {
                     div()
                         .pl(px(30.))
                         .py_1()
-                        .text_xs()
+                        .detail_text()
                         .text_color(muted)
                         .truncate()
                         .child(text),

@@ -113,7 +113,7 @@ pub(in crate::sidebar) fn session_row(
             RowTitle::Plain(text) => div()
                 .flex_1()
                 .min_w_0()
-                .text_sm()
+                .row_text()
                 .truncate()
                 .text_color(theme.foreground)
                 .child(text)
@@ -125,7 +125,7 @@ pub(in crate::sidebar) fn session_row(
                 .child(
                     div()
                         .min_w_0()
-                        .text_sm()
+                        .row_text()
                         .truncate()
                         .text_color(theme.foreground)
                         .child(text),
@@ -182,7 +182,7 @@ pub(in crate::sidebar) fn session_row(
                 })
                 .child(
                     div()
-                        .text_xs()
+                        .detail_text()
                         .text_color(theme.muted_foreground)
                         .child(relative_time(session.modified, now)),
                 )
@@ -461,8 +461,7 @@ pub(in crate::sidebar) fn folder_row(
                 .flex_1()
                 .min_w_0()
                 .truncate()
-                .text_sm()
-                .font_weight(FontWeight::MEDIUM)
+                .row_text()
                 .text_color(foreground)
                 .child(label.name),
         )
@@ -472,7 +471,7 @@ pub(in crate::sidebar) fn folder_row(
                     .flex_none()
                     .max_w(px(120.))
                     .truncate()
-                    .text_xs()
+                    .detail_text()
                     .text_color(muted)
                     .child(hint),
             )
@@ -480,7 +479,7 @@ pub(in crate::sidebar) fn folder_row(
         .child(
             div()
                 .flex_none()
-                .text_xs()
+                .detail_text()
                 .text_color(muted)
                 .child(count.to_string()),
         )

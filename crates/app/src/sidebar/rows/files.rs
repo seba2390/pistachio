@@ -83,7 +83,7 @@ pub(in crate::sidebar) fn artifact_row(
                 .flex_1()
                 .min_w_0()
                 .truncate()
-                .text_sm()
+                .row_text()
                 // Deleted on this computer: the project keeps it, quieter.
                 .text_color(if missing { muted } else { foreground })
                 .child(artifact.name.clone()),
@@ -111,7 +111,7 @@ pub(in crate::sidebar) fn artifact_row(
         .child(
             div()
                 .flex_none()
-                .text_xs()
+                .detail_text()
                 .text_color(muted)
                 .child(if missing {
                     SharedString::from(tr!("deleted here"))
@@ -183,7 +183,7 @@ pub(in crate::sidebar) fn all_files_row(
         .pr_2()
         .rounded_md()
         .cursor_pointer()
-        .text_xs()
+        .detail_text()
         .text_color(muted)
         .hover(|style| style.bg(hover_bg))
         .on_click(cx.listener(move |_, _, _, cx| cx.emit(show.clone())))

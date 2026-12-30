@@ -10,8 +10,8 @@ The steps here are for macOS and Linux. On Windows the sandbox keeps commands fr
 anything but the project and from reading hidden paths, but they can read your other files and
 reach any site, and git doesn't ask you before pushing
 ([#47](https://github.com/seba2390/pistachio/issues/47)). Sessions on an [SSH host](ssh.md) run
-there, outside it. Chats need none: they can't touch your files at
-all.
+there, outside it. Chats have no file or shell tools; only an
+[MCP server](../settings/mcp-servers.md) you turn on in a chat can reach this computer.
 :::
 
 ## What the agent can reach
