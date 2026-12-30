@@ -6,6 +6,8 @@ All notable changes to Pistachio are listed here. The format follows
 
 ## [Unreleased]
 
+## [0.9.1] - 2026-12-30
+
 ### Changed
 
 - **The sidebar's easier to read text is now everywhere.** Settings, windows, menus, buttons and
@@ -1719,7 +1721,8 @@ chats, skills and model management. Changes since the last private build:
 - A corrupt `hosts.json` is kept as a backup.
 - A remembered terminal height can no longer squeeze out the chat.
 
-[Unreleased]: https://github.com/seba2390/pistachio/compare/v0.9.0...HEAD
+[Unreleased]: https://github.com/seba2390/pistachio/compare/v0.9.1...HEAD
+[0.9.1]: https://github.com/seba2390/pistachio/compare/v0.9.0...v0.9.1
 [0.9.0]: https://github.com/seba2390/pistachio/compare/v0.8.10...v0.9.0
 [0.8.10]: https://github.com/seba2390/pistachio/compare/v0.8.9...v0.8.10
 [0.8.9]: https://github.com/seba2390/pistachio/compare/v0.8.8...v0.8.9
