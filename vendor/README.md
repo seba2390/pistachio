@@ -40,7 +40,8 @@ ignored. Only the drawn text changes. Unset, nothing changes.
 Also in `src/text_system.rs`: **`without_font_smoothing`** (re-exported by `gpui-pre-macos`) paints
 text without the stroke thickening of macOS's font smoothing, for the sidebar's text. And **the
 system font in weights between its named ones** (`with_weight`, here and in `src/open_type.rs`):
-upstream picks the closest of 100, 200, …, the sidebar uses 380.
+upstream picks one of 100, 200, …, the sidebar uses 380. CoreText may name such a font like a named
+one, so shaped runs are matched to it by file and weight.
 
 ## gpui-base 0.11.0
 

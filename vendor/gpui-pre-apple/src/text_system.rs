@@ -77,6 +77,8 @@ struct AppleTextSystemState {
     font_ids_by_postscript_name: HashMap<String, FontId>,
     font_ids_by_font_key: HashMap<FontKey, SmallVec<[FontId; 4]>>,
     postscript_names_by_font_id: HashMap<FontId, String>,
+    /// Pistachio: the fonts `with_weight` made, and their weights.
+    in_between_weights: HashMap<FontId, f32>,
 }
 
 impl AppleTextSystem {
@@ -90,6 +92,7 @@ impl AppleTextSystem {
             font_ids_by_postscript_name: HashMap::default(),
             font_ids_by_font_key: HashMap::default(),
             postscript_names_by_font_id: HashMap::default(),
+            in_between_weights: HashMap::default(),
         }))
     }
 }
@@ -159,6 +162,17 @@ impl PlatformTextSystem for AppleTextSystem {
                 lock.font_ids_by_font_key[&font_key].as_ref()
             };
 
+            // Pistachio: a weight between the named ones (380) of the system font, a variable one.
+            // It is made from the closest named one: matching looks for a lighter one first.
+            let in_between = font.weight.0 % 100. != 0.
+                && gpui::font_name_with_fallbacks(&font.family, ".AppleSystemUIFont")
+                    == ".AppleSystemUIFont";
+            let weight = if in_between {
+                FontWeight((font.weight.0 / 100.).round() * 100.)
+            } else {
+                font.weight
+            };
+
             let candidate_properties = candidates
                 .iter()
                 .map(|font_id| lock.fonts[font_id.0].properties())
@@ -168,17 +182,13 @@ impl PlatformTextSystem for AppleTextSystem {
                 &candidate_properties,
                 &font_kit::properties::Properties {
                     style: fontkit_style(font.style),
-                    weight: fontkit_weight(font.weight),
+                    weight: fontkit_weight(weight),
                     stretch: Default::default(),
                 },
             )?;
 
             let mut font_id = candidates[ix];
-            // Pistachio: a weight between the named ones (380) of the system font, a variable one.
-            if font.weight.0 % 100. != 0.
-                && gpui::font_name_with_fallbacks(&font.family, ".AppleSystemUIFont")
-                    == ".AppleSystemUIFont"
-            {
+            if in_between {
                 font_id = lock.with_weight(font_id, font.weight.0);
             }
             lock.font_selections.insert(font.clone(), font_id);
@@ -419,23 +429,30 @@ impl AppleTextSystemState {
         Ok(font_ids)
     }
 
-    /// Pistachio: `font_id`'s font at `weight` on its `wght` axis. Shaped runs are matched to
-    /// fonts by PostScript name, so one that CoreText names like a font already loaded can't be
-    /// told apart from it: then `font_id` is used as it is.
+    /// Pistachio: `font_id`'s font at `weight` on its `wght` axis. CoreText often gives it the
+    /// PostScript name of `font_id`'s font, so `in_between_weight` finds it, not its name.
     fn with_weight(&mut self, font_id: FontId, weight: f32) -> FontId {
         let font = crate::open_type::with_weight(&self.fonts[font_id.0], weight);
-        let Some(name) = font.postscript_name() else {
-            return font_id;
-        };
-        if self.font_ids_by_postscript_name.contains_key(&name) {
-            log::warn!("no separate font for weight {weight}: CoreText names it {name:?}");
-            return font_id;
-        }
         let id = FontId(self.fonts.len());
-        self.font_ids_by_postscript_name.insert(name.clone(), id);
-        self.postscript_names_by_font_id.insert(id, name);
+        if let Some(name) = font.postscript_name() {
+            self.postscript_names_by_font_id.insert(id, name);
+        }
+        self.in_between_weights.insert(id, weight);
         self.fonts.push(font);
         id
+    }
+
+    /// Pistachio: the font of `font_runs` made by `with_weight` that `shaped` is, if any: the same
+    /// font file at the same weight. A fallback font is another file.
+    fn in_between_weight(&self, shaped: &CTFont, font_runs: &[FontRun]) -> Option<FontId> {
+        font_runs.iter().map(|run| run.font_id).find(|font_id| {
+            self.in_between_weights.get(font_id).is_some_and(|&weight| {
+                crate::open_type::weight_on_axis(shaped) == Some(f64::from(weight))
+                    && shaped
+                        .url()
+                        .is_some_and(|url| self.fonts[font_id.0].native_font().url() == Some(url))
+            })
+        })
     }
 
     fn advance(&self, font_id: FontId, glyph_id: GlyphId) -> Result<Size<f32>> {
@@ -651,7 +668,9 @@ impl AppleTextSystemState {
                     .downcast::<CTFont>()
                     .unwrap()
             };
-            let font_id = self.id_for_native_font(font);
+            let font_id = self
+                .in_between_weight(&font, font_runs)
+                .unwrap_or_else(|| self.id_for_native_font(font));
 
             let glyphs = match runs.last_mut() {
                 Some(run) if run.font_id == font_id => &mut run.glyphs,

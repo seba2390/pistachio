@@ -76,9 +76,22 @@ pub fn apply_features_and_fallbacks(
     }
 }
 
+const WGHT: i32 = i32::from_be_bytes(*b"wght");
+
+/// Pistachio: where `font` stands on its `wght` axis, if it was moved from the default there.
+pub fn weight_on_axis(font: &CTFont) -> Option<f64> {
+    let variation = unsafe {
+        let font = &*font
+            .as_concrete_TypeRef()
+            .cast::<objc2_core_text::CTFont>();
+        let variation = objc2_core_foundation::CFRetained::into_raw(font.variation()?);
+        CFDictionary::<CFNumber, CFNumber>::wrap_under_create_rule(variation.as_ptr().cast())
+    };
+    variation.find(CFNumber::from(WGHT))?.to_f64()
+}
+
 /// Pistachio: a copy of `font` at `weight` on its `wght` axis (the others stay as they are).
 pub fn with_weight(font: &FontKitFont, weight: f32) -> FontKitFont {
-    const WGHT: i32 = i32::from_be_bytes(*b"wght");
     let variation = CFDictionary::from_CFType_pairs(&[(
         CFNumber::from(WGHT),
         CFNumber::from(f64::from(weight)),
