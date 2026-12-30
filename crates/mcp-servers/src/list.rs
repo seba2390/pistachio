@@ -12,7 +12,7 @@ use crate::settings::Settings;
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Place {
     Online,
-    /// A program started on this computer. Only Code sessions may use it.
+    /// A program started on this computer.
     Computer,
 }
 
@@ -31,8 +31,6 @@ pub struct Server {
     pub chat: bool,
     /// Code sessions use it (and pi in a terminal).
     pub code: bool,
-    /// It asks before it changes something.
-    pub ask: bool,
     pub built_in: Option<&'static BuiltIn>,
     /// Its entry; `None` for a built-in one whose program isn't on this computer.
     pub config: Option<Value>,
@@ -117,9 +115,8 @@ pub fn servers(file: &McpFile, settings: &Settings, computer: &Computer) -> Vec<
                 },
                 place,
                 symbol: symbol(id, &address),
-                chat: place == Place::Online && settings.chat(id),
+                chat: settings.chat(id),
                 code: crate::file::is_enabled(config),
-                ask: settings.ask(id),
                 built_in: known,
                 config: Some(config.clone()),
                 saved: true,
@@ -148,7 +145,6 @@ pub fn servers(file: &McpFile, settings: &Settings, computer: &Computer) -> Vec<
             symbol: symbol(known.id, ""),
             chat: false,
             code: false,
-            ask: settings.ask(known.id),
             built_in: Some(known),
             config: known.config(computer),
             saved: false,
@@ -216,7 +212,6 @@ mod tests {
             ]
         );
         assert!(servers.iter().all(|server| server.off() && !server.saved));
-        assert!(servers.iter().all(|server| server.ask));
         assert!(servers[0].takes_account() && !servers[2].takes_account());
         assert!(!servers[0].is_sculta() && servers[2].is_sculta());
         assert!(servers[3].is_zword() && servers[3].place == Place::Computer);
@@ -258,8 +253,7 @@ mod tests {
         assert_eq!(
             shown,
             [
-                // A program never runs for a chat.
-                ("blender", "uvx blender-mcp", Some("Code only")),
+                ("blender", "uvx blender-mcp", Some("Chat and Code")),
                 ("hf", "huggingface.co", Some("Chat only")),
                 ("Context7", "mcp.context7.com", Some("Code only")),
                 ("Zword", "zword-mcp", None),

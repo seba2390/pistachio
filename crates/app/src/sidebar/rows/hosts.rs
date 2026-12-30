@@ -87,7 +87,7 @@ pub(in crate::sidebar) fn account_row(
         .child(
             div()
                 .min_w_0()
-                .text_sm()
+                .row_text()
                 .text_color(muted)
                 .truncate()
                 .child(name),
@@ -174,8 +174,7 @@ pub(in crate::sidebar) fn host_row(
             div()
                 .min_w_0()
                 .truncate()
-                .text_sm()
-                .font_weight(FontWeight::MEDIUM)
+                .row_text()
                 .text_color(foreground)
                 .child(label),
         )
@@ -184,7 +183,7 @@ pub(in crate::sidebar) fn host_row(
         .child(
             div()
                 .flex_none()
-                .text_xs()
+                .detail_text()
                 .text_color(muted)
                 .child(count.to_string()),
         )
@@ -193,8 +192,9 @@ pub(in crate::sidebar) fn host_row(
                 .absolute()
                 .top_0()
                 .bottom_0()
-                .right_1()
+                .right_1p5()
                 .items_center()
+                .gap_1()
                 .pl_2()
                 .bg(hover_bg)
                 .opacity(0.)
@@ -203,7 +203,7 @@ pub(in crate::sidebar) fn host_row(
                     this.child(
                         Button::new(ElementId::Name(format!("refresh-host:{key}").into()))
                             .quiet(cx)
-                            .xsmall()
+                            .with_size(ROW_BUTTON)
                             .icon(IconName::RefreshCw)
                             .accessibility_label(tr!("Refresh sessions"))
                             .tooltip(tr!("Refresh sessions"))
@@ -219,7 +219,7 @@ pub(in crate::sidebar) fn host_row(
                 .child(
                     Button::new(ElementId::Name(format!("new-on:{key}").into()))
                         .quiet(cx)
-                        .xsmall()
+                        .with_size(ROW_BUTTON)
                         .icon(if connected {
                             IconName::Plus
                         } else {

@@ -82,6 +82,7 @@ impl Mcp {
                 self.known.insert(name, known);
             }
         }
+        self.settle_permissions();
         cx.notify();
     }
 }

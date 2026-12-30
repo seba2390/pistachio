@@ -1,5 +1,5 @@
-//! What Pistachio keeps about each server beside `mcp.json`: whether chats may use it, whether
-//! it asks before it changes something, and the folders it is off in.
+//! What Pistachio keeps about each server beside `mcp.json`: whether chats may use it, what each
+//! of its tools may do, and the folders it is off in.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::io;
@@ -7,10 +7,14 @@ use std::path::Path;
 
 use serde_json::{Map, Value, json};
 
+use crate::known::Tool;
+
 /// The settings' file, in the folder the extension is told of ([`crate::DIR_ENV`]).
 pub const FILE: &str = "settings.json";
 /// The tools the user said "Always" to, by server. The extension adds to it.
 pub const ALWAYS_FILE: &str = "always.json";
+/// Before a tool in it that only read when the user said so: it asks once it changes things.
+pub const READS: &str = "reads:";
 
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Settings {
@@ -21,11 +25,42 @@ pub struct Settings {
     hidden: BTreeSet<String>,
 }
 
-/// What is chosen for one server.
+/// What a tool may do.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Permission {
+    /// It runs without asking.
+    Allow,
+    /// It asks each time.
+    Ask,
+    /// The model can't use it.
+    Off,
+}
+
+impl Permission {
+    pub const ALL: [Self; 3] = [Self::Allow, Self::Ask, Self::Off];
+
+    /// As the settings' file has it (keep in step with `extension.ts`).
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Allow => "allow",
+            Self::Ask => "ask",
+            Self::Off => "off",
+        }
+    }
+
+    fn parse(text: &str) -> Option<Self> {
+        Self::ALL.into_iter().find(|one| one.as_str() == text)
+    }
+}
+
+/// What is chosen for one server.
+#[derive(Debug, Clone, PartialEq, Eq)]
 struct Choice {
     chat: bool,
+    /// Its tools that may change something ask, where nothing is chosen for them.
     ask: bool,
+    /// What was chosen for single tools.
+    tools: BTreeMap<String, Permission>,
 }
 
 impl Default for Choice {
@@ -33,6 +68,7 @@ impl Default for Choice {
         Self {
             chat: false,
             ask: true,
+            tools: BTreeMap::new(),
         }
     }
 }
@@ -63,6 +99,14 @@ impl Settings {
                     let choice = Choice {
                         chat: choice["chat"].as_bool().unwrap_or(false),
                         ask: choice["ask"].as_bool().unwrap_or(true),
+                        tools: choice["tools"]
+                            .as_object()
+                            .into_iter()
+                            .flatten()
+                            .filter_map(|(tool, permission)| {
+                                Some((tool.clone(), Permission::parse(permission.as_str()?)?))
+                            })
+                            .collect(),
                     };
                     (name, choice)
                 })
@@ -81,36 +125,88 @@ impl Settings {
             .servers
             .iter()
             .map(|(name, choice)| {
-                (
-                    name.clone(),
-                    json!({ "chat": choice.chat, "ask": choice.ask }),
-                )
+                let mut entry = json!({ "chat": choice.chat, "ask": choice.ask });
+                if !choice.tools.is_empty() {
+                    let tools: Map<String, Value> = choice
+                        .tools
+                        .iter()
+                        .map(|(tool, permission)| (tool.clone(), permission.as_str().into()))
+                        .collect();
+                    entry["tools"] = tools.into();
+                }
+                (name.clone(), entry)
             })
             .collect();
         let file = json!({ "servers": servers, "off": self.off, "hidden": self.hidden });
         write(&dir.join(FILE), &file)
     }
 
-    fn choice(&self, server: &str) -> Choice {
-        self.servers.get(server).copied().unwrap_or_default()
-    }
-
     /// Whether chats may use `server` (each chat still turns it on for itself).
     pub fn chat(&self, server: &str) -> bool {
-        self.choice(server).chat
+        self.servers.get(server).is_some_and(|choice| choice.chat)
     }
 
     pub fn set_chat(&mut self, server: &str, on: bool) {
         self.servers.entry(server.to_owned()).or_default().chat = on;
     }
 
-    /// Whether `server` asks before a tool changes something.
-    pub fn ask(&self, server: &str) -> bool {
-        self.choice(server).ask
+    /// What `tool` of `server` may do. `always` are the tools the user said "Always" to
+    /// ([`always`]). (`extension.ts` works it out the same way.)
+    pub fn permission(&self, server: &str, tool: &Tool, always: &BTreeSet<String>) -> Permission {
+        let choice = self.servers.get(server);
+        let chosen = choice.and_then(|choice| choice.tools.get(&tool.name).copied());
+        match chosen {
+            Some(Permission::Off) => Permission::Off,
+            // Said after it was chosen: choosing takes it back.
+            _ if always.contains(&tool.name)
+                || tool.reads && always.contains(&format!("{READS}{}", tool.name)) =>
+            {
+                Permission::Allow
+            }
+            Some(chosen) => chosen,
+            None if tool.reads || choice.is_some_and(|choice| !choice.ask) => Permission::Allow,
+            None => Permission::Ask,
+        }
     }
 
-    pub fn set_ask(&mut self, server: &str, on: bool) {
-        self.servers.entry(server.to_owned()).or_default().ask = on;
+    /// Chooses what `names` of `server`'s `tools` may do.
+    pub fn set_permission(
+        &mut self,
+        server: &str,
+        tools: &[Tool],
+        names: &[String],
+        permission: Permission,
+    ) {
+        self.settle(server, tools);
+        let choice = self.servers.entry(server.to_owned()).or_default();
+        for name in names {
+            let reads = tools.iter().any(|tool| tool.name == *name && tool.reads);
+            if reads && permission == Permission::Allow {
+                // As it comes: should an update make it change things, it asks.
+                choice.tools.remove(name);
+            } else {
+                choice.tools.insert(name.clone(), permission);
+            }
+        }
+    }
+
+    /// A server that asks for nothing asks for the tools it gets from now on; the `tools` it has
+    /// stay allowed. Returns whether that changed something.
+    pub fn settle(&mut self, server: &str, tools: &[Tool]) -> bool {
+        let Some(choice) = self.servers.get_mut(server) else {
+            return false;
+        };
+        if choice.ask || tools.is_empty() {
+            return false;
+        }
+        choice.ask = true;
+        for tool in tools.iter().filter(|tool| !tool.reads) {
+            choice
+                .tools
+                .entry(tool.name.clone())
+                .or_insert(Permission::Allow);
+        }
+        true
     }
 
     /// Whether `server` was turned off for the Code sessions of `folder`.
@@ -178,10 +274,29 @@ pub fn always(dir: &Path, server: &str) -> BTreeSet<String> {
         .collect()
 }
 
-/// Asks again for every tool of `server`.
+/// Forgets every "Always" of `server`.
 pub fn forget_always(dir: &Path, server: &str) -> io::Result<()> {
     let mut file = read_always(dir);
     if file.shift_remove(server).is_none() {
+        return Ok(());
+    }
+    write(&dir.join(ALWAYS_FILE), &Value::Object(file))
+}
+
+/// Forgets the "Always" of `tools` of `server`.
+pub fn forget_always_of(dir: &Path, server: &str, tools: &[String]) -> io::Result<()> {
+    let mut file = read_always(dir);
+    let Some(always) = file.get_mut(server).and_then(Value::as_array_mut) else {
+        return Ok(());
+    };
+    let before = always.len();
+    always.retain(|tool| {
+        let tool = tool.as_str().unwrap_or_default();
+        !tools
+            .iter()
+            .any(|name| tool.strip_prefix(READS).unwrap_or(tool) == name)
+    });
+    if always.len() == before {
         return Ok(());
     }
     write(&dir.join(ALWAYS_FILE), &Value::Object(file))
@@ -209,12 +324,30 @@ pub(crate) fn write(path: &Path, value: &Value) -> io::Result<()> {
 mod tests {
     use pretty_assertions::assert_eq;
 
+    use super::Permission::{Allow, Ask, Off};
     use super::*;
+
+    fn tools() -> Vec<Tool> {
+        [("search", true), ("send", false), ("delete", false)]
+            .map(|(name, reads)| Tool {
+                name: name.into(),
+                reads,
+            })
+            .to_vec()
+    }
+
+    fn permissions(settings: &Settings, always: &[&str]) -> Vec<Permission> {
+        let always = always.iter().map(|&name| name.to_owned()).collect();
+        tools()
+            .iter()
+            .map(|tool| settings.permission("x", tool, &always))
+            .collect()
+    }
 
     #[test]
     fn a_new_server_asks_and_is_not_in_chats() {
         let settings = Settings::default();
-        assert!(settings.ask("x"));
+        assert_eq!(permissions(&settings, &[]), [Allow, Ask, Ask]);
         assert!(!settings.chat("x"));
         assert!(!settings.off_in("/w", "x"));
     }
@@ -224,14 +357,15 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let mut settings = Settings::default();
         settings.set_chat("notion", true);
-        settings.set_ask("blender", false);
+        settings.set_permission("x", &tools(), &["search".into()], Off);
+        settings.set_permission("x", &tools(), &["send".into()], Allow);
         settings.set_off_in("/w", "blender", true);
         settings.set_hidden("sculta", true);
         settings.save(dir.path()).unwrap();
         let read = Settings::load(dir.path());
         assert_eq!(read, settings);
-        assert!(read.chat("notion") && read.ask("notion"));
-        assert!(!read.ask("blender") && !read.chat("blender"));
+        assert!(read.chat("notion") && !read.chat("blender"));
+        assert_eq!(permissions(&read, &[]), [Off, Allow, Ask]);
         assert!(read.off_in("/w", "blender") && !read.off_in("/v", "blender"));
         assert!(read.hidden("sculta"));
     }
@@ -248,15 +382,64 @@ mod tests {
         assert_eq!(settings, Settings::default());
     }
 
+    /// "Always" in a chat counts until something else is chosen, but never for a tool that is off.
+    #[test]
+    fn always_allows_what_is_not_off() {
+        let mut settings = Settings::default();
+        assert_eq!(permissions(&settings, &["send"]), [Allow, Allow, Ask]);
+        settings.set_permission("x", &tools(), &["send".into()], Ask);
+        settings.set_permission("x", &tools(), &["delete".into()], Off);
+        let always = ["send", "delete"];
+        assert_eq!(permissions(&settings, &always), [Allow, Allow, Off]);
+        assert_eq!(permissions(&settings, &[]), [Allow, Ask, Off]);
+    }
+
+    /// Settings from before each tool had its own.
+    #[test]
+    fn a_server_that_never_asked_asks_for_the_tools_it_gets_later() {
+        let mut settings = Settings::read(&json!({"servers": {"x": {"ask": false}}}));
+        assert_eq!(permissions(&settings, &[]), [Allow, Allow, Allow]);
+        assert!(!settings.settle("x", &[]));
+        assert!(settings.settle("x", &tools()) && !settings.settle("x", &tools()));
+        assert_eq!(permissions(&settings, &[]), [Allow, Allow, Allow]);
+        let new = Tool {
+            name: "wipe".into(),
+            reads: false,
+        };
+        assert_eq!(settings.permission("x", &new, &BTreeSet::new()), Ask);
+    }
+
+    #[test]
+    fn a_tool_that_starts_to_change_things_asks() {
+        let mut settings = Settings::default();
+        let changed = Tool {
+            name: "search".into(),
+            reads: false,
+        };
+        let names = ["search".to_owned()];
+        settings.set_permission("x", &tools(), &names, Ask);
+        // "Always" in a chat, while it only read.
+        let always = [format!("{READS}search")].into();
+        assert_eq!(settings.permission("x", &tools()[0], &always), Allow);
+        assert_eq!(settings.permission("x", &changed, &always), Ask);
+        settings.set_permission("x", &tools(), &names, Allow);
+        let none = BTreeSet::new();
+        assert_eq!(settings.permission("x", &tools()[0], &none), Allow);
+        assert_eq!(settings.permission("x", &changed, &none), Ask);
+        settings.set_permission("x", &tools(), &names, Off);
+        assert_eq!(settings.permission("x", &changed, &none), Off);
+    }
+
     #[test]
     fn always_is_forgotten_per_server() {
         let dir = tempfile::tempdir().unwrap();
         std::fs::write(
             dir.path().join(ALWAYS_FILE),
-            r#"{"a": ["delete"], "b": ["send"]}"#,
+            r#"{"a": ["delete", "reads:send"], "b": ["send"]}"#,
         )
         .unwrap();
-        assert!(always(dir.path(), "a").contains("delete"));
+        forget_always_of(dir.path(), "a", &["send".into()]).unwrap();
+        assert_eq!(always(dir.path(), "a"), ["delete".to_owned()].into());
         forget_always(dir.path(), "a").unwrap();
         assert!(always(dir.path(), "a").is_empty());
         assert!(always(dir.path(), "b").contains("send"));

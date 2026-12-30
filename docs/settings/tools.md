@@ -18,7 +18,8 @@ are listed too. Those of [MCP servers](mcp-servers.md) are turned on and off the
 :alt: The tools of chats
 ```
 
-No file or shell tools: chats can't touch your computer.
+No file or shell tools: chats can't touch your computer. The exception is
+[MCP servers](mcp-servers.md) you let them use.
 
 | Tool | What it does | Offered |
 |---|---|---|

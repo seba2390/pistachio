@@ -1,10 +1,11 @@
 // Pistachio's MCP support: pi's own MCP client, with the servers of ~/.pi/agent/mcp.json connected
 // only where the user wants them. In chats a server is off until it is turned on in that chat; in
-// Code it is on unless it was turned off for the folder. Tools that may change something ask first.
+// Code it is on unless it was turned off for the folder. Tools that may change something ask first,
+// unless something else is chosen for them in Settings.
 // It takes the place of pi's built-in extension by offering `/mcp` itself. Pistachio writes this
 // file on start; edits here are overwritten.
-import { mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
-import { dirname, join } from "node:path";
+import { mkdirSync, readFileSync, renameSync, statSync, writeFileSync } from "node:fs";
+import { dirname, isAbsolute, join } from "node:path";
 import * as sdk from "@earendil-works/pi-coding-agent";
 
 type Config = Record<string, any>;
@@ -42,7 +43,11 @@ function readJson(path: string): any {
 const isRecord = (value: unknown): value is Config => typeof value === "object" && value !== null && !Array.isArray(value);
 const settings = (): Config => (DIR ? readJson(join(DIR, "settings.json")) : undefined) ?? {};
 const serverSettings = (name: string): Config => settings().servers?.[name] ?? {};
-const isOnline = (config: Config) => typeof config.url === "string";
+// What is chosen for a tool in Settings: "allow", "ask", "off" or nothing.
+const chosenFor = (server: string, tool: string): unknown => {
+  const tools = serverSettings(server).tools;
+  return isRecord(tools) && Object.hasOwn(tools, tool) ? tools[tool] : undefined;
+};
 
 // The servers of an mcp.json. A file that is there but can't be read is an error to tell about.
 function readServers(path: string, errors: string[]): { servers: Config; autoEnableCodemode?: boolean } {
@@ -66,7 +71,25 @@ function readServers(path: string, errors: string[]): { servers: Config; autoEna
 
 // Tools the user answered "Always" to, by server.
 const alwaysPath = () => join(DIR!, "always.json");
+// Before one that only read when they did: should an update make it change things, it asks.
+const READS = "reads:";
 const isAlways = (server: string, tool: string) => (DIR ? readJson(alwaysPath()) : undefined)?.[server]?.includes?.(tool) === true;
+// Which file a server's program (or the script it runs) is: another one after an update.
+function programOf(config: Config): string {
+  const script = Array.isArray(config.args) && /\.[cm]?js$/.test(String(config.args[0])) ? [config.args[0]] : [];
+  return [config.command, ...script]
+    .map((path) => {
+      try {
+        if (typeof path !== "string" || !isAbsolute(path)) return "";
+        const { ino, size, mtimeMs } = statSync(path);
+        return `${ino}:${size}:${mtimeMs}`;
+      } catch {
+        return "";
+      }
+    })
+    .filter(Boolean)
+    .join(" ");
+}
 function rememberAlways(server: string, tool: string) {
   if (!DIR) return;
   const always = readJson(alwaysPath()) ?? {};
@@ -113,9 +136,14 @@ export default function (pi: any) {
 
   const exposed = (name: string, config: Config): Config => {
     const { enabled: _enabled, ...rest } = config;
-    if (MODE === "chat" || MODE === "probe") return { ...rest, exposure: "direct" };
+    // Settings lists the tools that are off too.
+    if (MODE === "probe") return { ...rest, exposure: "direct" };
+    const tools = serverSettings(name).tools;
+    const off = Object.keys(isRecord(tools) ? tools : {}).filter((tool) => chosenFor(name, tool) === "off");
+    if (off.length) rest.toolExposure = { ...rest.toolExposure, ...Object.fromEntries(off.map((tool) => [tool, "hidden"])) };
+    if (MODE === "chat") return { ...rest, exposure: "direct" };
     if (rest.exposure !== undefined) return rest;
-    const count = readJson(join(DIR, "known.json"))?.[name]?.tools?.length ?? 0;
+    const count = (readJson(join(DIR, "known.json"))?.[name]?.tools?.length ?? 0) - off.length;
     return { ...rest, exposure: count > DIRECT_MAX ? "deferred" : "direct" };
   };
 
@@ -126,7 +154,7 @@ export default function (pi: any) {
     const result = new Map<string, Config>();
     for (const [name, config] of Object.entries(all)) {
       if (!isRecord(config)) continue;
-      const chat = isOnline(config) && serverSettings(name).chat === true;
+      const chat = serverSettings(name).chat === true;
       if (MODE === "chat") {
         if (chat && chosen.includes(name)) result.set(name, config);
       } else if (MODE === "probe") {
@@ -157,7 +185,10 @@ export default function (pi: any) {
       registered.delete(name);
     }
     for (const [name, config] of next) {
-      const text = JSON.stringify(exposed(name, config));
+      const program = programOf(config);
+      const shown = exposed(name, config);
+      // pi starts a server again only when its entry changed, so the entry says which program it is.
+      const text = JSON.stringify(program ? { ...shown, env: { ...shown.env, PISTACHIO_MCP_PROGRAM: program } } : shown);
       if (registered.get(name) === text) continue;
       try {
         pi.registerMcpServer(name, JSON.parse(text));
@@ -234,15 +265,21 @@ export default function (pi: any) {
     },
   });
 
-  // Asks before a tool that doesn't say it only reads. Also for calls from codemode scripts.
+  // Asks before a tool that doesn't say it only reads, or as chosen in Settings
+  // (`Settings::permission` works it out the same way). Also for calls from codemode scripts.
   pi.on("tool_call", async (event: any, ctx: any) => {
     const match = /^mcp__(.+?)__(.+)$/.exec(event.toolName ?? "");
     if (!match) return;
     const info = pi.getAllTools().find((tool: any) => tool.name === event.toolName);
-    if (info?.annotations?.readOnlyHint === true) return;
     const server = info?.namespace?.aliases?.[0] ?? match[1];
     const tool = event.toolName.slice(`mcp__${server}__`.length) || match[2];
-    if (serverSettings(server).ask === false || isAlways(server, tool)) return;
+    const chosen = chosenFor(server, tool);
+    if (chosen === "off") {
+      return { block: true, reason: `The user turned ${tool} of ${server} off. Don't try another way; ask them if it is needed.` };
+    }
+    const reads = info?.annotations?.readOnlyHint === true;
+    if (chosen === "allow" || isAlways(server, tool) || (reads && isAlways(server, READS + tool))) return;
+    if (chosen !== "ask" && (reads || serverSettings(server).ask === false)) return;
     if (!ctx?.ui?.select || ctx.hasUI === false) {
       return { block: true, reason: `${server} needs the user's OK for ${tool}, and no one can be asked here.` };
     }
@@ -254,7 +291,7 @@ export default function (pi: any) {
     } catch {
       answer = undefined;
     }
-    if (answer === ALWAYS) rememberAlways(server, tool);
+    if (answer === ALWAYS) rememberAlways(server, reads ? READS + tool : tool);
     if (answer === ALLOW || answer === ALWAYS) return;
     return { block: true, reason: `The user didn't allow ${tool} of ${server}. Don't try another way; ask them if it is needed.` };
   });

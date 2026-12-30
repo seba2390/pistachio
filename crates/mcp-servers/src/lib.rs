@@ -5,7 +5,7 @@
 //!
 //! - [`catalog`]: the servers it offers from the start, all off, and the symbols of known ones;
 //! - [`file`]: `mcp.json`, pi's own list of servers, edited without losing what else is in it;
-//! - [`settings`]: where each is used (chats, Code, not in this folder) and whether it asks first;
+//! - [`settings`]: where each is used (chats, Code, not in this folder) and what its tools may do;
 //! - [`add`]: what can be pasted to add one (an address, a command, JSON);
 //! - [`known`]: how each server was when it was last asked, and its tools;
 //! - [`sculta`], [`zword`] and [`ownplayer`]: downloading the built-in local programs;
@@ -32,8 +32,9 @@ use std::path::{Path, PathBuf};
 pub use catalog::Symbol;
 pub use file::McpFile;
 pub use known::{Known, State, Tool};
+pub use latest::installed;
 pub use list::{Place, Server, servers};
-pub use settings::Settings;
+pub use settings::{Permission, Settings};
 
 /// The pi extension that connects the servers.
 pub const EXTENSION_SOURCE: &str = include_str!("extension.ts");
@@ -87,6 +88,10 @@ mod tests {
         assert!(EXTENSION_SOURCE.contains(&format!("ENTRY = \"{ENTRY}\"")));
         assert!(EXTENSION_SOURCE.contains(&format!("PROBE_KEY = \"{}\"", known::STATUS_KEY)));
         assert!(EXTENSION_SOURCE.contains(&format!("pistachio-gate:{QUESTION_KIND}")));
+        assert!(EXTENSION_SOURCE.contains(&format!("READS = \"{}\"", settings::READS)));
+        for permission in [Permission::Allow, Permission::Off] {
+            assert!(EXTENSION_SOURCE.contains(&format!("=== \"{}\"", permission.as_str())));
+        }
         for file in [settings::FILE, settings::ALWAYS_FILE, known::FILE] {
             assert!(EXTENSION_SOURCE.contains(&format!("\"{file}\"")), "{file}");
         }

@@ -1,6 +1,6 @@
 //! The windows of MCP servers: one server, adding one, and `mcp.json` as text.
 
-use gpui_kit::component::button::Button;
+use gpui_kit::component::button::{Button, ButtonCustomVariant, ButtonVariants as _};
 use gpui_kit::component::input::{
     Editor, EditorState, Input, InputEvent, InputState, Textarea, TextareaState,
 };
@@ -10,8 +10,8 @@ use gpui_kit::component::{
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
 use i18n::tr;
-use mcp_servers::Server;
 use mcp_servers::file::Edited;
+use mcp_servers::{Permission, Place, Server, Tool};
 use widgets::dialog::open_form_dialog;
 use widgets::{AppIcon, FadingText, QuietButton as _, buttons, hover_switch, light};
 
@@ -71,8 +71,6 @@ fn action(
 struct ServerWindow {
     id: String,
     mcp: Entity<Mcp>,
-    /// The list of tools is unfolded.
-    tools: bool,
     editing: Option<Form>,
     error: Option<SharedString>,
     _subscriptions: Vec<Subscription>,
@@ -102,7 +100,6 @@ impl ServerWindow {
         Self {
             id,
             mcp,
-            tools: false,
             editing: None,
             error: None,
             _subscriptions: subscriptions,
@@ -121,12 +118,22 @@ impl ServerWindow {
         cx.notify();
     }
 
+    /// Asks before chats may use a program of this computer.
+    fn set_chat(&mut self, on: bool, window: &mut Window, cx: &mut Context<Self>) {
+        let server = self.mcp.read(cx).server(&self.id);
+        let Some(server) = server.filter(|server| on && server.place == Place::Computer) else {
+            self.change(cx, |mcp, id, cx| mcp.set_chat(id, on, cx));
+            return;
+        };
+        ask_for_chats(server.name.clone(), cx.weak_entity(), window, cx);
+    }
+
     fn start_editing(&mut self, server: &Server, window: &mut Window, cx: &mut Context<Self>) {
         let Some(config) = &server.config else {
             return;
         };
         let edited = Edited::of(&server.id, config);
-        let online = super::for_chats(server);
+        let online = server.place == Place::Online;
         let mut field = |value: String, masked: bool| {
             cx.new(|cx| {
                 InputState::new(window, cx)
@@ -217,13 +224,13 @@ impl ServerWindow {
         label: &'static str,
         on: bool,
         cx: &Context<Self>,
-        set: impl Fn(&mut Mcp, &str, bool, &mut Context<Mcp>) -> Result<(), String> + 'static,
+        set: impl Fn(&mut Self, bool, &mut Window, &mut Context<Self>) + 'static,
     ) -> Div {
         let weak = cx.weak_entity();
         h_flex()
             .w_full()
             .gap_3()
-            .py(px(6.))
+            .py(px(3.))
             .child(
                 Icon::from(symbol)
                     .size(px(17.))
@@ -238,10 +245,8 @@ impl ServerWindow {
                     .child(hover_switch(
                         id,
                         on,
-                        move |on, _, cx| {
-                            let _ = weak.update(cx, |this, cx| {
-                                this.change(cx, |mcp, id, cx| set(mcp, id, on, cx));
-                            });
+                        move |on, window, cx| {
+                            let _ = weak.update(cx, |this, cx| set(this, on, window, cx));
                         },
                         Some(label.into()),
                         cx,
@@ -249,87 +254,150 @@ impl ServerWindow {
             )
     }
 
-    fn tools(&self, server: &Server, cx: &Context<Self>) -> Option<Div> {
-        let theme = cx.theme();
-        let (muted, border) = (theme.muted_foreground, theme.border);
-        let asks = widgets::theme::palette(cx).warning;
-        let mcp = self.mcp.read(cx);
-        let tools = mcp.tools(&server.id);
+    /// The tools, those that can change things first, with what each may do.
+    fn tools(&self, server: &Server, window: &Window, cx: &Context<Self>) -> Option<AnyElement> {
+        let tools = self.mcp.read(cx).permissions(&server.id);
         if tools.is_empty() {
             return None;
         }
-        let always = mcp.always(&server.id);
-        let count = match tools.len() {
-            1 => tr!("1 tool").to_owned(),
-            n => tr!("{n} tools"),
-        };
-        let open = self.tools;
-        let row = h_flex()
-            .id("mcp-tools")
-            .debug_selector(|| "mcp-tools".into())
-            .w_full()
-            .gap_3()
-            .py(px(6.))
-            .cursor_pointer()
-            .child(
-                Icon::from(AppIcon::Wrench)
-                    .size(px(17.))
-                    .flex_none()
-                    .text_color(muted),
-            )
-            .child(div().flex_1().text_sm().child(count))
-            .child(
-                Icon::new(if open {
-                    IconName::ChevronDown
-                } else {
-                    IconName::ChevronRight
-                })
-                .flex_none()
-                .text_color(muted),
-            )
-            .on_click(cx.listener(|this, _, _, cx| {
-                this.tools = !this.tools;
-                cx.notify();
-            }));
-        let list = open.then(|| {
+        let (reading, changing): (Vec<_>, Vec<_>) =
+            tools.into_iter().partition(|(tool, _)| tool.reads);
+        // The rest of the window keeps its place.
+        let room = (window.viewport_size().height - px(330.)).max(px(160.));
+        Some(
             v_flex()
                 .id("mcp-tool-list")
                 .w_full()
-                .max_h(px(260.))
+                .gap_3()
+                .max_h(room)
                 .overflow_y_scroll()
-                .children(tools.iter().map(|tool| {
-                    let (color, says) = if tool.reads {
-                        (muted, tr!("Only reads"))
-                    } else if server.ask && !always.contains(&tool.name) {
-                        (asks, tr!("Asks first"))
-                    } else {
-                        (muted, tr!("Doesn't ask"))
-                    };
-                    h_flex()
-                        .w_full()
-                        .flex_none()
-                        .gap_3()
-                        .py(px(5.))
-                        .text_size(px(13.))
-                        .child(
-                            div()
-                                .flex_1()
-                                .min_w_0()
-                                .child(FadingText::new(tool.title())),
-                        )
-                        .child(div().flex_none().text_xs().text_color(color).child(says))
-                }))
-        });
+                .children(Self::group(
+                    "change",
+                    tr!("Can change things"),
+                    &changing,
+                    cx,
+                ))
+                .children(Self::group("read", tr!("Only read"), &reading, cx))
+                .into_any_element(),
+        )
+    }
+
+    fn group(
+        id: &'static str,
+        title: &'static str,
+        tools: &[(Tool, Permission)],
+        cx: &Context<Self>,
+    ) -> Option<Div> {
+        let (_, first) = tools.first()?;
+        let theme = cx.theme();
+        let (muted, foreground) = (theme.muted_foreground, theme.foreground);
+        let all = tools.iter().all(|(_, one)| one == first).then_some(*first);
+        let names = tools.iter().map(|(tool, _)| tool.name.clone()).collect();
+        let row = |label: Div, choices: Div| {
+            h_flex()
+                .w_full()
+                .flex_none()
+                .gap_3()
+                .py(px(4.))
+                .child(label.flex_1().min_w_0())
+                .child(choices)
+        };
         Some(
             v_flex()
                 .w_full()
-                .mt_1()
+                .flex_none()
                 .pt_2()
                 .border_t_1()
-                .border_color(border)
-                .child(row)
-                .children(list),
+                .border_color(theme.border)
+                .child(row(
+                    div().text_xs().text_color(muted).child(title),
+                    Self::choices(id, names, all, true, cx),
+                ))
+                .children(tools.iter().map(|(tool, permission)| {
+                    let color = if *permission == Permission::Off {
+                        muted
+                    } else {
+                        foreground
+                    };
+                    row(
+                        div()
+                            .text_size(px(13.))
+                            .text_color(color)
+                            .child(FadingText::new(tool.title())),
+                        Self::choices(
+                            &tool.name,
+                            vec![tool.name.clone()],
+                            Some(*permission),
+                            false,
+                            cx,
+                        ),
+                    )
+                })),
         )
+    }
+
+    /// Allow, ask or off for the tools `names`; `chosen` is what all of them have.
+    fn choices(
+        id: &str,
+        names: Vec<String>,
+        chosen: Option<Permission>,
+        group: bool,
+        cx: &Context<Self>,
+    ) -> Div {
+        let theme = cx.theme();
+        let palette = widgets::theme::palette(cx);
+        h_flex()
+            .flex_none()
+            .gap(px(2.))
+            .children(Permission::ALL.map(|permission| {
+                let (icon, color) = match permission {
+                    Permission::Allow => (Icon::new(IconName::Check), palette.success),
+                    Permission::Ask => (Icon::from(AppIcon::Hand), palette.warning),
+                    Permission::Off => (Icon::from(AppIcon::Ban), palette.error),
+                };
+                let says = match (permission, group) {
+                    (Permission::Allow, false) => tr!("Always allow: runs without asking you"),
+                    (Permission::Ask, false) => tr!("Ask first: asks you each time"),
+                    (Permission::Off, false) => tr!("Off: the model can't use it"),
+                    (Permission::Allow, true) => tr!("Always allow all of these"),
+                    (Permission::Ask, true) => tr!("Ask first for all of these"),
+                    (Permission::Off, true) => tr!("Turn all of these off"),
+                };
+                let on = chosen == Some(permission);
+                let kind = if group { "group" } else { "tool" };
+                let name = format!("mcp-{kind}:{id}:{}", permission.as_str());
+                let names = names.clone();
+                let button = Button::new(SharedString::from(name.clone()))
+                    .custom(
+                        ButtonCustomVariant::new(cx)
+                            .color(if on {
+                                theme.secondary_hover
+                            } else {
+                                transparent_black()
+                            })
+                            .hover(theme.secondary_hover)
+                            .active(theme.secondary_active),
+                    )
+                    .w(px(28.))
+                    .h(px(24.))
+                    .p_0()
+                    .rounded(px(6.))
+                    .toggled(on)
+                    .when(on, |button| button.bg(theme.secondary_hover))
+                    .icon(icon.size(px(15.)).text_color(if on {
+                        color
+                    } else {
+                        theme.muted_foreground
+                    }))
+                    .accessibility_label(says)
+                    .tooltip(says)
+                    .on_click(cx.listener(move |this, _, _, cx| {
+                        this.change(cx, |mcp, id, cx| {
+                            mcp.set_permission(id, &names, permission, cx)
+                        });
+                    }));
+                div().debug_selector(move || name).child(button)
+            }))
     }
 
     fn actions(&self, server: &Server, status: &Status, cx: &Context<Self>) -> Div {
@@ -412,6 +480,29 @@ impl ServerWindow {
                 },
             )),
         ));
+        let mcp = self.mcp.read(cx);
+        if mcp.can_update(server) {
+            let updating = mcp.is_updating(server);
+            let label = if updating {
+                tr!("Checking…")
+            } else {
+                tr!("Update")
+            };
+            let ask = if server.is_sculta() {
+                super::sculta::ask_to_download
+            } else if server.is_zword() {
+                super::zword::ask_to_download
+            } else {
+                super::ownplayer::ask_to_download
+            };
+            row = row.child(
+                div().debug_selector(|| "mcp-update".into()).child(
+                    offline_aware(action("mcp-update", AppIcon::Download, label, cx), cx)
+                        .disabled(updating)
+                        .on_click(move |_, window, cx| ask(window, cx)),
+                ),
+            );
+        }
         if matches!(status, Status::Failed(_)) {
             row = row.child(
                 action("mcp-again", AppIcon::RotateCcw, tr!("Try again"), cx).on_click(
@@ -453,7 +544,7 @@ impl ServerWindow {
                 .child(div().text_xs().text_color(muted).child(label))
                 .child(input.aria_label(label))
         };
-        let address = if super::for_chats(server) {
+        let address = if server.place == Place::Online {
             tr!("Address")
         } else {
             tr!("Command")
@@ -493,7 +584,7 @@ impl ServerWindow {
 }
 
 impl Render for ServerWindow {
-    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let mcp = self.mcp.read(cx);
         let Some(server) = mcp.server(&self.id).cloned() else {
             return v_flex().child(tr!("This server was removed."));
@@ -504,9 +595,13 @@ impl Render for ServerWindow {
             .clone()
             .or_else(|| mcp.login_error(&self.id).cloned())
             .or_else(|| match &status {
-                Status::NotInstalled if server.is_sculta() => mcp.sculta_error().cloned(),
-                Status::NotInstalled if server.is_zword() => mcp.zword_error().cloned(),
-                Status::NotInstalled if server.is_ownplayer() => mcp.ownplayer_error().cloned(),
+                _ if server.is_sculta() && mcp.sculta_error().is_some() => {
+                    mcp.sculta_error().cloned()
+                }
+                _ if server.is_zword() && mcp.zword_error().is_some() => mcp.zword_error().cloned(),
+                _ if server.is_ownplayer() && mcp.ownplayer_error().is_some() => {
+                    mcp.ownplayer_error().cloned()
+                }
                 Status::Failed(error) => Some(error.clone()),
                 _ => None,
             });
@@ -522,34 +617,26 @@ impl Render for ServerWindow {
             this.child(
                 v_flex()
                     .w_full()
-                    .when(super::for_chats(&server), |this| {
-                        this.child(Self::switch(
-                            "mcp-chat",
-                            AppIcon::MessageSquare,
-                            tr!("Use in Chat"),
-                            server.chat,
-                            cx,
-                            Mcp::set_chat,
-                        ))
-                    })
+                    .child(Self::switch(
+                        "mcp-chat",
+                        AppIcon::MessageSquare,
+                        tr!("Use in Chat"),
+                        server.chat,
+                        cx,
+                        Self::set_chat,
+                    ))
                     .child(Self::switch(
                         "mcp-code",
                         AppIcon::CodeXml,
                         tr!("Use in Code"),
                         server.code,
                         cx,
-                        Mcp::set_code,
-                    ))
-                    .child(Self::switch(
-                        "mcp-ask",
-                        AppIcon::ShieldCheck,
-                        tr!("Ask me before it changes something"),
-                        server.ask,
-                        cx,
-                        Mcp::set_ask,
-                    ))
-                    .children(self.tools(&server, cx)),
+                        |this, on, _, cx| {
+                            this.change(cx, |mcp, id, cx| mcp.set_code(id, on, cx));
+                        },
+                    )),
             )
+            .children(self.tools(&server, window, cx))
         })
         .when(server.is_sculta(), |this| {
             this.children(super::sculta::progress(&self.mcp, cx))
@@ -562,6 +649,73 @@ impl Render for ServerWindow {
         })
         .child(self.actions(&server, &status, cx))
     }
+}
+
+/// Asks whether chats may use the program `name`, and lets them.
+fn ask_for_chats(name: String, view: WeakEntity<ServerWindow>, window: &mut Window, cx: &mut App) {
+    open_form_dialog(None, window, cx, move |dialog, _, cx| {
+        let view = view.clone();
+        let theme = cx.theme();
+        dialog.w(px(380.)).close_button(false).child(
+            v_flex()
+                .w_full()
+                .gap_3()
+                .text_color(theme.foreground)
+                .child(
+                    h_flex()
+                        .gap(px(10.))
+                        .text_base()
+                        .font_weight(FontWeight::MEDIUM)
+                        .child(
+                            Icon::new(IconName::TriangleAlert)
+                                .size(px(18.))
+                                .flex_none()
+                                .text_color(widgets::theme::palette(cx).warning),
+                        )
+                        .child(
+                            div()
+                                .flex_1()
+                                .min_w_0()
+                                .child(tr!("Let chats use {name}?")),
+                        ),
+                )
+                .child(
+                    div()
+                        .text_sm()
+                        .text_color(theme.muted_foreground)
+                        .child(tr!(
+                            "Chats normally can't touch your computer. {name} runs on it, so a chat that uses it can change things there."
+                        )),
+                )
+                .child(
+                    buttons()
+                        .pt_1()
+                        .child(
+                            div().debug_selector(|| "mcp-chat-on".into()).child(
+                                Button::new("mcp-chat-on")
+                                    .form_action(cx)
+                                    .label(tr!("Turn on"))
+                                    .on_click(move |_, window, cx| {
+                                        window.close_dialog(cx);
+                                        let _ = view.update(cx, |this, cx| {
+                                            this.change(cx, |mcp, id, cx| {
+                                                mcp.set_chat(id, true, cx)
+                                            });
+                                        });
+                                    }),
+                            ),
+                        )
+                        .child(
+                            div().debug_selector(|| "mcp-chat-cancel".into()).child(
+                                Button::new("mcp-chat-cancel")
+                                    .form_other(cx)
+                                    .label(tr!("Cancel"))
+                                    .on_click(|_, window, cx| window.close_dialog(cx)),
+                            ),
+                        ),
+                ),
+        )
+    });
 }
 
 struct AddWindow {

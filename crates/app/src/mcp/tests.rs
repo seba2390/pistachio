@@ -4,7 +4,7 @@ use std::path::Path;
 
 use gpui_kit::{Entity, TestAppContext, VisualTestContext};
 use mcp_servers::file::Edited;
-use mcp_servers::{Known, State, Tool};
+use mcp_servers::{Known, Permission, State, Tool};
 use pretty_assertions::assert_eq;
 use shell_env::ChildEnv;
 use widgets::dialog::testing::{click, draw, is_open, press, window};
@@ -157,29 +157,69 @@ fn the_window_of_a_server(cx: &mut TestAppContext) {
     let cx = window(cx);
     open(cx, "context7");
     assert!(is_open(cx));
+    // A service online is used in chats right away.
     click("mcp-chat", cx);
-    click("mcp-ask", cx);
-    let tools = cx.debug_bounds("mcp-tools").unwrap().center();
-    let height = |cx: &mut VisualTestContext| cx.debug_bounds("mcp-edit").unwrap().origin.y;
-    let folded = height(cx);
-    cx.simulate_click(tools, gpui_kit::Modifiers::none());
-    draw(cx);
-    assert!(height(cx) > folded);
+    let permissions = |cx: &mut VisualTestContext| {
+        mcp.read_with(cx, |mcp, _| {
+            let tools = mcp.permissions("context7");
+            tools.into_iter().map(|(_, one)| one).collect::<Vec<_>>()
+        })
+    };
+    // Search pages only reads, Delete page doesn't.
+    assert_eq!(permissions(cx), [Permission::Allow, Permission::Ask]);
+    click("mcp-tool:search_pages:off", cx);
+    click("mcp-group:change:allow", cx);
+    assert_eq!(permissions(cx), [Permission::Off, Permission::Allow]);
+    click("mcp-group:read:ask", cx);
+    click("mcp-tool:delete_page:off", cx);
+    assert_eq!(permissions(cx), [Permission::Ask, Permission::Off]);
     mcp.read_with(cx, |mcp, _| {
         let server = mcp.server("context7").unwrap();
-        assert!(server.chat && server.code && !server.ask);
+        assert!(server.chat && server.code);
     });
     // Its fields, saved with Enter.
     click("mcp-edit", cx);
     click("mcp-save", cx);
     assert!(is_open(cx));
-    // A program has no switch for chats.
-    cx.update(|window, cx| {
-        use gpui_kit::component::WindowExt as _;
-        window.close_dialog(cx);
+}
+
+#[gpui_kit::test]
+fn a_program_is_let_into_chats_after_a_question(cx: &mut TestAppContext) {
+    let (_dir, mcp) = start(cx);
+    mcp.update(cx, |mcp, cx| {
+        mcp.add("uvx blender-mcp", cx).unwrap();
+        connected(mcp, "blender");
     });
-    open(cx, "sculta");
-    assert!(cx.debug_bounds("mcp-chat").is_none());
+    let cx = window(cx);
+    let chat = |cx: &mut VisualTestContext| {
+        mcp.read_with(cx, |mcp, _| mcp.server("blender").unwrap().chat)
+    };
+    open(cx, "blender");
+    click("mcp-chat", cx);
+    assert!(!chat(cx));
+    click("mcp-chat-cancel", cx);
+    assert!(!chat(cx) && is_open(cx));
+    click("mcp-chat", cx);
+    click("mcp-chat-on", cx);
+    assert!(chat(cx) && is_open(cx));
+    // Off needs no question.
+    click("mcp-chat", cx);
+    assert!(!chat(cx));
+}
+
+/// "Always" in a chat shows here, and choosing something else takes it back.
+#[gpui_kit::test]
+fn always_is_taken_back_in_settings(cx: &mut TestAppContext) {
+    let (dir, mcp) = start(cx);
+    mcp.update(cx, |mcp, cx| {
+        connected(mcp, "context7");
+        let always = dir.path().join(mcp_servers::settings::ALWAYS_FILE);
+        std::fs::write(&always, r#"{"context7": ["delete_page"]}"#).unwrap();
+        assert_eq!(mcp.permissions("context7")[1].1, Permission::Allow);
+        mcp.set_permission("context7", &["delete_page".into()], Permission::Ask, cx)
+            .unwrap();
+        assert_eq!(mcp.permissions("context7")[1].1, Permission::Ask);
+    });
 }
 
 #[gpui_kit::test]
@@ -289,5 +329,59 @@ fn ownplayer_stays_off_until_enabled_and_can_be_downloaded_again(cx: &mut TestAp
         assert!(file(&dir).get("ownplayer").is_none());
         let server = mcp.server("ownplayer").expect("it stays in the list");
         assert!(server.off() && !server.ready());
+    });
+}
+
+/// Only what Pistachio downloaded can be updated here, and its settings stay.
+#[gpui_kit::test]
+fn a_downloaded_server_can_be_updated(cx: &mut TestAppContext) {
+    let (dir, mcp) = start(cx);
+    let script = dir.path().join("sculta/app/bin/sculta-mcp.mjs");
+    std::fs::create_dir_all(script.parent().unwrap()).unwrap();
+    std::fs::write(&script, "").unwrap();
+    mcp.update(cx, |mcp, cx| {
+        mcp.reload(cx);
+        mcp.set_code("sculta", true, cx).unwrap();
+        connected(mcp, "sculta");
+        mcp.set_permission("sculta", &["delete_page".into()], Permission::Off, cx)
+            .unwrap();
+        mcp.updated("sculta", cx);
+        let server = mcp.server("sculta").unwrap().clone();
+        assert_eq!(mcp.status(&server), Status::Connecting);
+        assert_eq!(mcp.permissions("sculta")[1].1, Permission::Off);
+        mcp.add("uvx blender-mcp", cx).unwrap();
+    });
+    let cx = window(cx);
+    open(cx, "sculta");
+    assert!(cx.debug_bounds("mcp-update").is_some());
+    cx.update(|window, cx| {
+        use gpui_kit::component::WindowExt as _;
+        window.close_dialog(cx);
+    });
+    open(cx, "blender");
+    assert!(cx.debug_bounds("mcp-update").is_none());
+}
+
+/// Settings from when a server could be told never to ask: a tool that comes later does.
+#[gpui_kit::test]
+fn a_tool_an_update_adds_asks(cx: &mut TestAppContext) {
+    let (dir, mcp) = start(cx);
+    let settings = r#"{"servers": {"context7": {"chat": false, "ask": false}}}"#;
+    std::fs::write(dir.path().join("settings.json"), settings).unwrap();
+    mcp.update(cx, |mcp, _| {
+        mcp.settings = Settings::load(dir.path());
+        connected(mcp, "context7");
+        mcp.settle_permissions();
+        mcp.known.get_mut("context7").unwrap().tools.push(Tool {
+            name: "wipe".into(),
+            reads: false,
+        });
+        let permissions: Vec<_> = mcp
+            .permissions("context7")
+            .into_iter()
+            .map(|(_, one)| one)
+            .collect();
+        use Permission::{Allow, Ask};
+        assert_eq!(permissions, [Allow, Allow, Ask]);
     });
 }

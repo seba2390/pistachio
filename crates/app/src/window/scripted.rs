@@ -110,6 +110,10 @@ impl MainWindow {
                     let host = HostId(other["file-server:".len()..].to_owned());
                     self.open_file_server_view(host, window, cx);
                 }
+                // `mcp-server:<id>`: the window of an MCP server.
+                other if other.starts_with("mcp-server:") => {
+                    crate::mcp::dialogs::open_server(&other["mcp-server:".len()..], window, cx);
+                }
                 // `project-start:<project id>`: its start screen, on the Projects tab.
                 other if other.starts_with("project-start:") => {
                     let id = other["project-start:".len()..].to_owned();

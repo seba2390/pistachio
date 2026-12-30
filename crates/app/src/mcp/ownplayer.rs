@@ -51,7 +51,7 @@ impl Mcp {
     }
 
     fn download_ownplayer(&mut self, download: Download, release: Release, cx: &mut Context<Self>) {
-        if self.ownplayer.is_some() || self.has_downloaded_ownplayer() {
+        if self.ownplayer.is_some() {
             return;
         }
         self.ownplayer_error = None;
@@ -99,10 +99,14 @@ impl Mcp {
             }
             Step::Done(done) => {
                 self.ownplayer = None;
+                let installed = done.is_ok();
                 if let Err(InstallError::Failed(error)) = done {
                     self.ownplayer_error = Some(error.into());
                 }
                 self.reload(cx);
+                if installed {
+                    self.updated("ownplayer", cx);
+                }
             }
         }
     }
@@ -156,12 +160,12 @@ fn details(version: &str, size: u64) -> Details {
     }
 }
 
-/// Asks whether to download OwnPlayer, showing what that is.
+/// Asks whether to download OwnPlayer, or its latest version, showing what that is.
 pub fn ask_to_download(window: &mut Window, cx: &mut App) {
     let entity = mcp(cx);
     let Some(download) = entity.read(cx).ownplayer_download().filter(|_| {
         let state = entity.read(cx);
-        !state.ownplayer_checking && state.ownplayer.is_none() && !state.has_downloaded_ownplayer()
+        !state.ownplayer_checking && state.ownplayer.is_none()
     }) else {
         return;
     };
@@ -187,12 +191,15 @@ pub fn ask_to_download(window: &mut Window, cx: &mut App) {
                     }
                 };
                 cx.notify();
-                release.filter(|_| state.ownplayer.is_none() && !state.has_downloaded_ownplayer())
+                release.filter(|_| state.ownplayer.is_none())
             });
             if let Some(release) = release {
                 let _ = handle.update(cx, |_, window, cx| {
-                    download::ask_to_download(
+                    let root = ownplayer_dir(&entity.read(cx).dir);
+                    super::ask_to_download(
                         "OwnPlayer",
+                        &root,
+                        &release.version.clone(),
                         details(&release.version, release.size),
                         move |cx| {
                             mcp(cx).update(cx, |state, cx| {

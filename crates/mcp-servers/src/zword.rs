@@ -269,9 +269,7 @@ fn install_from(
             "The Zword archive has no MCP executable".into(),
         ));
     }
-    let installed = root.join("app");
-    python_env::remove(&installed).map_err(io("Deleting", &installed))?;
-    std::fs::rename(&app, &installed).map_err(io("Writing", &installed))
+    latest::put_app(&app, &release.version, root)
 }
 
 #[cfg(test)]

@@ -39,7 +39,8 @@ pub(super) fn page(site_input: Entity<InputState>) -> SettingPage {
         .description(
             tr!("What the agent can do on this computer in Code sessions. Sessions on SSH hosts run \
              there. Chats can't reach your files: their only tools are web search and Python in \
-             a sealed interpreter (no files, network or programs)."),
+             a sealed interpreter (no files, network or programs). The exception is \
+             MCP servers you let them use."),
         )
         .group(
             SettingGroup::new()

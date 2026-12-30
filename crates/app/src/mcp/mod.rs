@@ -25,7 +25,7 @@ use gpui_kit::component::Icon;
 use gpui_kit::*;
 use mcp_servers::catalog::Computer;
 use mcp_servers::file::{Edited, SIGN_INS};
-use mcp_servers::{Known, McpFile, Place, Server, Settings, State, Symbol};
+use mcp_servers::{Known, McpFile, Permission, Server, Settings, State, Symbol};
 use widgets::AppIcon;
 
 use crate::app::config::AppConfig;
@@ -200,6 +200,7 @@ impl Mcp {
             ownplayer_error: None,
             ownplayer_checking: false,
         };
+        this.settle_permissions();
         this.read(cx);
         this
     }
@@ -340,9 +341,13 @@ impl Mcp {
             .map_or(&[], |known| known.tools.as_slice())
     }
 
-    /// Whether `tool` of `id` runs without asking: the user said "Always".
-    pub fn always(&self, id: &str) -> BTreeSet<String> {
-        mcp_servers::settings::always(&self.dir, id)
+    /// The tools of `id` and what each may do.
+    pub fn permissions(&self, id: &str) -> Vec<(mcp_servers::Tool, Permission)> {
+        let always = mcp_servers::settings::always(&self.dir, id);
+        self.tools(id)
+            .iter()
+            .map(|tool| (tool.clone(), self.settings.permission(id, tool, &always)))
+            .collect()
     }
 
     /// pi has a sign-in for `id`.
@@ -448,14 +453,19 @@ impl Mcp {
         Ok(())
     }
 
-    /// Turns "Ask me before it changes something" of `id` on or off. On also forgets what the
-    /// user said "Always" to.
-    pub fn set_ask(&mut self, id: &str, on: bool, cx: &mut Context<Self>) -> Result<(), String> {
-        self.settings.set_ask(id, on);
+    /// Chooses what the tools `names` of `id` may do, also where the user said "Always" before.
+    pub fn set_permission(
+        &mut self,
+        id: &str,
+        names: &[String],
+        permission: Permission,
+        cx: &mut Context<Self>,
+    ) -> Result<(), String> {
+        let tools = self.tools(id).to_vec();
+        self.settings.set_permission(id, &tools, names, permission);
         self.save_settings()?;
-        if on {
-            self.forget_always(id);
-        }
+        mcp_servers::settings::forget_always_of(&self.dir, id, names)
+            .map_err(|error| tr!("Could not save the settings of MCP servers: {error}"))?;
         self.changed(cx);
         Ok(())
     }
@@ -628,6 +638,41 @@ impl Mcp {
         Ok(())
     }
 
+    /// The program of `id` was downloaded, maybe in place of an older one: asks for its tools
+    /// again, and open sessions start the new one.
+    fn updated(&mut self, id: &str, cx: &mut Context<Self>) {
+        if self.server(id).is_some_and(|server| !server.off()) {
+            self.ask(vec![id.to_owned()], cx);
+            cx.emit(Changed);
+        }
+    }
+
+    /// Whether Pistachio downloaded the program of `server`, and so can update it.
+    pub fn can_update(&self, server: &Server) -> bool {
+        server.is_sculta() && self.has_downloaded_sculta()
+            || server.is_zword() && self.has_downloaded_zword()
+            || server.is_ownplayer() && self.has_downloaded_ownplayer()
+    }
+
+    /// Looks for the latest version of the program of `server`, or downloads it.
+    fn is_updating(&self, server: &Server) -> bool {
+        server.is_sculta() && (self.sculta_checking || self.sculta.is_some())
+            || server.is_zword() && (self.zword_checking || self.zword.is_some())
+            || server.is_ownplayer() && (self.ownplayer_checking || self.ownplayer.is_some())
+    }
+
+    /// Servers that never asked, from before each tool had its own permission: the tools they
+    /// have now stay allowed, and those an update brings ask.
+    fn settle_permissions(&mut self) {
+        let mut settled = false;
+        for (id, known) in &self.known {
+            settled |= self.settings.settle(id, &known.tools);
+        }
+        if settled && let Err(error) = self.save_settings() {
+            log::warn!("{error}");
+        }
+    }
+
     fn save_known(&self, cx: &App) {
         let (dir, known) = (self.dir.clone(), self.known.clone());
         let path = dir.join(mcp_servers::known::FILE);
@@ -637,7 +682,28 @@ impl Mcp {
     }
 }
 
-/// Whether the server is one chats may use at all.
-pub fn for_chats(server: &Server) -> bool {
-    server.place == Place::Online
+/// Asks whether to download `version` of `name` into `root`, or to update the one there; says so
+/// when that is the latest already. `start` is called on a yes.
+fn ask_to_download(
+    name: &str,
+    root: &Path,
+    version: &str,
+    details: crate::ui::download::Details,
+    start: impl Fn(&mut App) + Clone + 'static,
+    window: &mut Window,
+    cx: &mut App,
+) {
+    use crate::ui::download;
+    use gpui_kit::component::WindowExt as _;
+    use gpui_kit::component::notification::Notification;
+    if mcp_servers::installed(root).is_some_and(|installed| installed == version) {
+        window.push_notification(
+            Notification::info(tr!("You have the latest version ({name} {version}).")),
+            cx,
+        );
+    } else if root.join("app").exists() {
+        download::ask_to_update(name, details, start, window, cx);
+    } else {
+        download::ask_to_download(name, details, start, window, cx);
+    }
 }

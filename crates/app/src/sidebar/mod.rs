@@ -16,6 +16,7 @@ mod projects_tab;
 mod render;
 mod rows;
 mod sessions;
+mod text;
 mod typing;
 
 use std::collections::{HashMap, HashSet};
@@ -24,7 +25,7 @@ use std::time::{Duration, Instant, SystemTime};
 
 use gpui_kit::component::button::Button;
 use gpui_kit::component::input::{Input, InputEvent, InputState};
-use gpui_kit::component::{ActiveTheme as _, Icon, IconName, Sizable as _, h_flex, v_flex};
+use gpui_kit::component::{ActiveTheme as _, Icon, IconName, h_flex, v_flex};
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
 use pi_sessions::{Mode, SessionSummary};
@@ -38,6 +39,7 @@ use widgets::theme::palette;
 use widgets::{AppIcon, TOP_BAR_HEIGHT, TRAFFIC_LIGHT_INSET, WindowDrag};
 
 use render::search_placeholder;
+use text::SidebarTextSize as _;
 
 /// How many of a project's newest files its Files row lists.
 const RECENT_ARTIFACTS: usize = 5;
