@@ -45,8 +45,8 @@ Everything Pistachio does, in detail. For installation see the [README](../READM
   modes, marked with an icon; those leave the Chat and Code lists. In a shared project that
   doesn't share every conversation, one is shared on its own (`shared_sessions` in
   `project.json`, synced like Everything's) from the share icon on its row or Share in the top
-  bar; shared ones get a people icon, and Shared's menu stops sharing. A project has buttons for a
-  new chat or Code session in it (which joins with its first message), rename
+  bar; shared ones get a people icon, and Shared's menu stops sharing. A project's three-dot menu has
+  a new chat or Code session in it (which joins with its first message), rename, settings
   and trash (the project and its artifacts; the conversations stay). A conversation's box button
   moves it into a project or out; side chats go with their conversation. The agent is told only
   the project's name, never of its files folder: Pistachio copies files in itself. A file joins
@@ -58,7 +58,7 @@ Everything Pistachio does, in detail. For installation see the [README](../READM
   wrote or edited in a run, and documents its commands made in the folder, when the run ends.
   A joined file is followed (`tracked.json`: copied again when it changes, renamed with it, kept
   when deleted here and shown "deleted here"); Remove from the project, on its sidebar row,
-  takes it out. The gear on a project opens its settings: name, sharing mode, members with their
+  takes it out. Project settings, in a project's three-dot menu: name, sharing mode, members with their
   access, Delete. PDFs and pictures always open in Pistachio's viewer. Kept in
   `~/.pi/agent/pistachio/projects/<id>/` (`project.json`, `artifacts/`, `tracked.json`).
 - **Shared projects**: New project → Shared, after signing in with Google (Google's own button

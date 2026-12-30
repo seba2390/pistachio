@@ -124,8 +124,9 @@ pub(in crate::sidebar) fn artifact_row(
                 .absolute()
                 .top_0()
                 .bottom_0()
-                .right_1()
+                .right_1p5()
                 .items_center()
+                .gap_1()
                 .pl_2()
                 .bg(hover_bg)
                 .opacity(0.)
@@ -133,7 +134,7 @@ pub(in crate::sidebar) fn artifact_row(
                 .child(
                     Button::new(ElementId::Name(format!("reveal:{id}").into()))
                         .quiet(cx)
-                        .xsmall()
+                        .with_size(ROW_BUTTON)
                         .icon(IconName::FolderOpen)
                         .accessibility_label(reveal_label)
                         .tooltip(reveal_label)
@@ -147,8 +148,8 @@ pub(in crate::sidebar) fn artifact_row(
                     this.child(
                         Button::new(ElementId::Name(format!("remove-file:{id}").into()))
                             .quiet(cx)
-                            .xsmall()
-                            .icon(IconName::Delete)
+                            .with_size(ROW_BUTTON)
+                            .icon(Icon::from(AppIcon::Trash))
                             .accessibility_label(tr!("Remove from the project"))
                             .tooltip(tr!("Remove from the project"))
                             .on_click(cx.listener(move |_, _, window, cx| {

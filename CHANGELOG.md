@@ -6,6 +6,12 @@ All notable changes to Pistachio are listed here. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- **Clearer buttons on sidebar rows.** Moving a folder or session to the trash has a trash can,
+  and the buttons' symbols are slightly larger. A project's five buttons are now one three-dot
+  menu.
+
 ## [0.8.10] - 2026-12-30
 
 ### Added

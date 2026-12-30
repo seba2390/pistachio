@@ -193,8 +193,9 @@ pub(in crate::sidebar) fn host_row(
                 .absolute()
                 .top_0()
                 .bottom_0()
-                .right_1()
+                .right_1p5()
                 .items_center()
+                .gap_1()
                 .pl_2()
                 .bg(hover_bg)
                 .opacity(0.)
@@ -203,7 +204,7 @@ pub(in crate::sidebar) fn host_row(
                     this.child(
                         Button::new(ElementId::Name(format!("refresh-host:{key}").into()))
                             .quiet(cx)
-                            .xsmall()
+                            .with_size(ROW_BUTTON)
                             .icon(IconName::RefreshCw)
                             .accessibility_label(tr!("Refresh sessions"))
                             .tooltip(tr!("Refresh sessions"))
@@ -219,7 +220,7 @@ pub(in crate::sidebar) fn host_row(
                 .child(
                     Button::new(ElementId::Name(format!("new-on:{key}").into()))
                         .quiet(cx)
-                        .xsmall()
+                        .with_size(ROW_BUTTON)
                         .icon(if connected {
                             IconName::Plus
                         } else {

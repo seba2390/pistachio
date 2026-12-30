@@ -24,6 +24,9 @@ use crate::app::config::AppConfig;
 use widgets::QuietButton as _;
 use widgets::{AppIcon, relative_time};
 
+/// The buttons a row shows while the pointer is on it: 20 px, with a 15 px symbol.
+const ROW_BUTTON: Pixels = px(20.);
+
 pub(super) use files::{FileStatus, all_files_row, artifact_row};
 pub(super) use hosts::{account_row, host_row};
 pub(super) use project::{

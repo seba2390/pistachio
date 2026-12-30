@@ -193,8 +193,9 @@ pub(in crate::sidebar) fn session_row(
                 .absolute()
                 .top_0()
                 .bottom_0()
-                .right_1()
+                .right_1p5()
                 .items_center()
+                .gap_1()
                 .pl_2()
                 // Only shown while the row is hovered, and a hovered row is `hover_bg` even
                 // when it is the open one. Transparent rather than hidden, so screen readers
@@ -211,7 +212,7 @@ pub(in crate::sidebar) fn session_row(
                 .child(
                     Button::new(ElementId::Name(format!("rename:{id}").into()))
                         .quiet(cx)
-                        .xsmall()
+                        .with_size(ROW_BUTTON)
                         .icon(Icon::from(AppIcon::SquarePen))
                         .accessibility_label(tr!("Rename"))
                         .tooltip(tr!("Rename"))
@@ -224,8 +225,8 @@ pub(in crate::sidebar) fn session_row(
                 .child(
                     Button::new(ElementId::Name(format!("delete:{id}").into()))
                         .quiet(cx)
-                        .xsmall()
-                        .icon(IconName::Delete)
+                        .with_size(ROW_BUTTON)
+                        .icon(Icon::from(AppIcon::Trash))
                         .accessibility_label(tr!("Move to trash"))
                         .tooltip(tr!("Move to trash"))
                         .on_click(cx.listener(move |_, _, window, cx| {
@@ -260,7 +261,7 @@ fn share_button(
     let session = session.to_path_buf();
     Button::new(ElementId::Name(format!("share:{id}").into()))
         .quiet(cx)
-        .xsmall()
+        .with_size(ROW_BUTTON)
         .icon(Icon::from(icon).text_color(accent))
         .accessibility_label(tip.clone())
         .tooltip(tip)
@@ -298,7 +299,7 @@ fn move_button(
     let session = session.to_path_buf();
     Button::new(ElementId::Name(menu_id.into()))
         .quiet(cx)
-        .xsmall()
+        .with_size(ROW_BUTTON)
         .icon(Icon::from(AppIcon::Package))
         .accessibility_label(tr!("Move to project"))
         .tooltip(tr!("Move to project"))
@@ -488,8 +489,9 @@ pub(in crate::sidebar) fn folder_row(
                 .absolute()
                 .top_0()
                 .bottom_0()
-                .right_1()
+                .right_1p5()
                 .items_center()
+                .gap_1()
                 .pl_2()
                 .bg(hover_bg)
                 .opacity(0.)
@@ -497,7 +499,7 @@ pub(in crate::sidebar) fn folder_row(
                 .child(
                     Button::new(ElementId::Name(format!("new-in:{id}").into()))
                         .quiet(cx)
-                        .xsmall()
+                        .with_size(ROW_BUTTON)
                         .icon(IconName::Plus)
                         .accessibility_label(tr!("New session in this folder"))
                         .tooltip(tr!("New session in this folder"))
@@ -510,8 +512,8 @@ pub(in crate::sidebar) fn folder_row(
                 .child(
                     Button::new(ElementId::Name(format!("delete-folder:{id}").into()))
                         .quiet(cx)
-                        .xsmall()
-                        .icon(IconName::Delete)
+                        .with_size(ROW_BUTTON)
+                        .icon(Icon::from(AppIcon::Trash))
                         .accessibility_label(tr!("Move this folder's sessions to the trash"))
                         .tooltip(tr!("Move this folder's sessions to the trash"))
                         .on_click(cx.listener(move |_, _, window, cx| {
