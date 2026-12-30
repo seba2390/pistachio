@@ -5,7 +5,7 @@
 // It takes the place of pi's built-in extension by offering `/mcp` itself. Pistachio writes this
 // file on start; edits here are overwritten.
 import { mkdirSync, readFileSync, renameSync, statSync, writeFileSync } from "node:fs";
-import { dirname, isAbsolute, join } from "node:path";
+import { basename, dirname, isAbsolute, join } from "node:path";
 import * as sdk from "@earendil-works/pi-coding-agent";
 
 type Config = Record<string, any>;
@@ -31,6 +31,21 @@ const DENY = "Don't allow";
 // message (Code only: chats have no tool to search with).
 const DIRECT_MAX = 20;
 const DETAIL_CHARS = 160;
+// OwnPlayer's tools that change nothing: it doesn't say so itself. The rest, and any it adds, count
+// as changing things.
+const OWNPLAYER_READS = new Set([
+  "list_songs",
+  "search_library",
+  "get_song",
+  "list_playlists",
+  "get_playlist",
+  "similar_songs",
+  "find_duplicates",
+  // Only a line in its window about what is being done.
+  "begin_task",
+  "update_task",
+  "end_task",
+]);
 
 function readJson(path: string): any {
   try {
@@ -68,6 +83,13 @@ function readServers(path: string, errors: string[]): { servers: Config; autoEna
     return { servers: {} };
   }
 }
+
+const isOwnPlayer = (config: Config | undefined): boolean =>
+  /^ownplayer(\.exe)?$/i.test(basename(String(config?.command ?? ""))) && Array.isArray(config?.args) && config.args.includes("--mcp");
+
+// Whether a tool only reads. What the server says counts, where it says something.
+const onlyReads = (tool: string, annotations: any, config: Config | undefined): boolean =>
+  typeof annotations?.readOnlyHint === "boolean" ? annotations.readOnlyHint : isOwnPlayer(config) && OWNPLAYER_READS.has(tool);
 
 // Tools the user answered "Always" to, by server.
 const alwaysPath = () => join(DIR!, "always.json");
@@ -170,6 +192,12 @@ export default function (pi: any) {
     return result;
   };
 
+  // The entry of a server registered here; a project's own servers are not.
+  const configOf = (name: string): Config | undefined => {
+    const text = registered.get(name);
+    return text === undefined ? undefined : JSON.parse(text);
+  };
+
   const report = (ctx: any) => {
     const on = MODE === "chat" ? chosen.filter((name) => registered.has(name)) : [...registered.keys()];
     ctx?.ui?.setStatus?.(STATUS_KEY, on.length ? on.join(",") : undefined);
@@ -265,7 +293,7 @@ export default function (pi: any) {
     },
   });
 
-  // Asks before a tool that doesn't say it only reads, or as chosen in Settings
+  // Asks before a tool that may change something, or as chosen in Settings
   // (`Settings::permission` works it out the same way). Also for calls from codemode scripts.
   pi.on("tool_call", async (event: any, ctx: any) => {
     const match = /^mcp__(.+?)__(.+)$/.exec(event.toolName ?? "");
@@ -277,7 +305,7 @@ export default function (pi: any) {
     if (chosen === "off") {
       return { block: true, reason: `The user turned ${tool} of ${server} off. Don't try another way; ask them if it is needed.` };
     }
-    const reads = info?.annotations?.readOnlyHint === true;
+    const reads = onlyReads(tool, info?.annotations, configOf(server));
     if (chosen === "allow" || isAlways(server, tool) || (reads && isAlways(server, READS + tool))) return;
     if (chosen !== "ask" && (reads || serverSettings(server).ask === false)) return;
     if (!ctx?.ui?.select || ctx.hasUI === false) {
@@ -296,16 +324,19 @@ export default function (pi: any) {
     return { block: true, reason: `The user didn't allow ${tool} of ${server}. Don't try another way; ask them if it is needed.` };
   });
 
-  if (MODE === "probe") probe(pi, () => [...registered.keys()], () => problems, (ctx, notify) => status?.("", { ...ctx, mode: "rpc", ui: { ...ctx.ui, notify } }));
+  if (MODE === "probe") probe(pi, () => [...registered.keys()], configOf, () => problems, (ctx, notify) => status?.("", { ...ctx, mode: "rpc", ui: { ...ctx.ui, notify } }));
 }
 
 // Tells Settings how each server is and what tools it has, as they connect.
-function probe(pi: any, names: () => string[], problems: () => string[], status: (ctx: any, notify: (text: string) => void) => Promise<void> | undefined) {
+function probe(pi: any, names: () => string[], configOf: (name: string) => Config | undefined, problems: () => string[], status: (ctx: any, notify: (text: string) => void) => Promise<void> | undefined) {
   const tools = (name: string) =>
     pi
       .getAllTools()
       .filter((tool: any) => tool.name.startsWith(`mcp__${name}__`))
-      .map((tool: any) => ({ name: tool.name.slice(`mcp__${name}__`.length), reads: tool.annotations?.readOnlyHint === true }));
+      .map((tool: any) => {
+        const short = tool.name.slice(`mcp__${name}__`.length);
+        return { name: short, reads: onlyReads(short, tool.annotations, configOf(name)) };
+      });
   pi.on("session_start", async (_event: unknown, ctx: any) => {
     let shown = "";
     const tell = (servers: Config, done: boolean) => {

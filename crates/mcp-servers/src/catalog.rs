@@ -212,8 +212,8 @@ impl BuiltIn {
                         ],
                     })
                 }),
-            // Pistachio asks before each of its tools, which don't say they only read, so the
-            // player may do all it can; it never changes the music files.
+            // Pistachio asks before each of its tools that changes something, so the player may
+            // do all it can; it never changes the music files.
             Kind::OwnPlayer => computer
                 .downloaded_ownplayer()
                 .or_else(|| {

@@ -710,7 +710,7 @@ live in `~/.pi/agent/pistachio/speech/`.
 - The plug in the message box shows the servers that are on, and its menu turns them on and off.
   In a chat each is off until it is turned on there, and the chat remembers it. In Code sessions
   those used in Code are on, and one turned off stays off in that folder. `/mcp` opens the page.
-- Tools that don't say they only read ask first: **Allow**, **Always** (for that tool) or
+- Tools that may change something ask first: **Allow**, **Always** (for that tool) or
   **Don't allow**. The server's window sets each tool, or a group of them, to always allow, ask
   first or off. Tools an update adds, or that it makes change things, ask first.
 - A call shows what was done in words with the server's symbol (**Searched** pricing), and how

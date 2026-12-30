@@ -6,6 +6,12 @@ All notable changes to Pistachio are listed here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- **OwnPlayer's tools are split into those that change things and those that only read.** They were all
+  listed under "Can change things". The ones that only read, such as searching the library, no longer ask
+  first unless you choose so.
+
 ## [0.9.0] - 2026-12-30
 
 ### Added

@@ -30,7 +30,7 @@ pub enum State {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Tool {
     pub name: String,
-    /// The server says it changes nothing.
+    /// It changes nothing: the server says so, or `extension.ts` knows it of OwnPlayer.
     pub reads: bool,
 }
 
