@@ -39,8 +39,9 @@ ignored. Only the drawn text changes. Unset, nothing changes.
 
 Also in `src/text_system.rs`: **`turn_off_font_smoothing`** (re-exported by `gpui-pre-macos`, as is
 `AppleTextSystem` for a test) draws text without the stroke thickening of macOS's font smoothing. And
-**the system font in weights between its named ones** (`with_weight`, here and in
-`src/open_type.rs`): upstream picks one of 100, 200, …, the interface uses 380, 420 and 580. CoreText may name such a font like a named
+**the system font in weights that upstream doesn't find** (`with_weight`, here and in
+`src/open_type.rs`): upstream picks one of the named ones, and the regular one for
+500; the interface uses 380, 420, 500 and 580. CoreText may name such a font like a named
 one, so shaped runs are matched to it by file and weight.
 
 ## gpui-base 0.11.0

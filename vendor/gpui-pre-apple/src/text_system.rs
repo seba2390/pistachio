@@ -170,11 +170,12 @@ impl PlatformTextSystem for AppleTextSystem {
                 lock.font_ids_by_font_key[&font_key].as_ref()
             };
 
-            // Pistachio: a weight between the named ones (380) of the system font, a variable one.
-            // It is made from the closest named one, which other fonts get as it is: matching looks
-            // for a lighter one first.
+            // Pistachio: a weight of the system font, a variable one, that matching doesn't find:
+            // those between the named ones (380), and medium (500), for which it gives the regular
+            // one. It is made from the closest one found. Other fonts get that one as it is; the
+            // weight is rounded because matching looks for a lighter one first.
             let weight = FontWeight((font.weight.0 / 100.).round() * 100.);
-            let in_between = font.weight != weight
+            let in_between = (font.weight != weight || weight == FontWeight::MEDIUM)
                 && gpui::font_name_with_fallbacks(&font.family, ".AppleSystemUIFont")
                     == ".AppleSystemUIFont";
 
