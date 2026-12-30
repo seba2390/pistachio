@@ -60,8 +60,41 @@ fn row_start(depth: usize, base: f32) -> f32 {
     }
 }
 
-/// A row with an icon and a label that sends `event` (New chat, Skills, Settings). The top
-/// rows center it with `.justify_center()`.
+/// The button beside the search that starts something new (a chat, session or project): a
+/// symbol as tall as the field, named by its tooltip.
+pub(in crate::sidebar) fn new_button(
+    id: &'static str,
+    label: SharedString,
+    event: SidebarEvent,
+    cx: &mut Context<Sidebar>,
+) -> Stateful<Div> {
+    let theme = cx.theme();
+    let hover_bg = theme.secondary_hover;
+    div()
+        .id(id)
+        .role(Role::Button)
+        .aria_label(label.clone())
+        .size_8()
+        .flex_none()
+        .flex()
+        .items_center()
+        .justify_center()
+        .rounded(theme.radius)
+        .border_1()
+        .border_color(theme.input)
+        .bg(theme.secondary)
+        .text_color(theme.foreground)
+        .cursor_pointer()
+        .hover(move |style| style.bg(hover_bg))
+        .tooltip(move |window, cx| {
+            component::tooltip::Tooltip::new(label.clone()).build(window, cx)
+        })
+        .on_click(cx.listener(move |_, _, _, cx| cx.emit(event.clone())))
+        .child(Icon::from(AppIcon::SquarePen).size(px(15.)))
+}
+
+/// A row with an icon and a label that sends `event` (Skills, Settings),
+/// centered with `.justify_center()`.
 pub(in crate::sidebar) fn action_row(
     id: &'static str,
     icon: Icon,

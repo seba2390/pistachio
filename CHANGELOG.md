@@ -11,6 +11,10 @@ All notable changes to Pistachio are listed here. The format follows
 - **Clearer buttons on sidebar rows.** Moving a folder or session to the trash has a trash can,
   and the buttons' symbols are slightly larger. A project's five buttons are now one three-dot
   menu.
+- **A calmer Chat, Code and Projects switch.** Only the selected tab shows its name; the other two are
+  symbols, with their name and shortcut on hover.
+- **More room for the list in the sidebar.** New chat, New session and New project are a button beside
+  the search, and Skills is at the bottom, above Settings.
 
 ## [0.8.10] - 2026-12-30
 
