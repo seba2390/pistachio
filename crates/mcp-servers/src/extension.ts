@@ -1,6 +1,7 @@
 // Pistachio's MCP support: pi's own MCP client, with the servers of ~/.pi/agent/mcp.json connected
 // only where the user wants them. In chats a server is off until it is turned on in that chat; in
-// Code it is on unless it was turned off for the folder. Tools that may change something ask first.
+// Code it is on unless it was turned off for the folder. Tools that may change something ask first,
+// unless something else is chosen for them in Settings.
 // It takes the place of pi's built-in extension by offering `/mcp` itself. Pistachio writes this
 // file on start; edits here are overwritten.
 import { mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
@@ -42,7 +43,11 @@ function readJson(path: string): any {
 const isRecord = (value: unknown): value is Config => typeof value === "object" && value !== null && !Array.isArray(value);
 const settings = (): Config => (DIR ? readJson(join(DIR, "settings.json")) : undefined) ?? {};
 const serverSettings = (name: string): Config => settings().servers?.[name] ?? {};
-const isOnline = (config: Config) => typeof config.url === "string";
+// What is chosen for a tool in Settings: "allow", "ask", "off" or nothing.
+const chosenFor = (server: string, tool: string): unknown => {
+  const tools = serverSettings(server).tools;
+  return isRecord(tools) && Object.hasOwn(tools, tool) ? tools[tool] : undefined;
+};
 
 // The servers of an mcp.json. A file that is there but can't be read is an error to tell about.
 function readServers(path: string, errors: string[]): { servers: Config; autoEnableCodemode?: boolean } {
@@ -113,9 +118,14 @@ export default function (pi: any) {
 
   const exposed = (name: string, config: Config): Config => {
     const { enabled: _enabled, ...rest } = config;
-    if (MODE === "chat" || MODE === "probe") return { ...rest, exposure: "direct" };
+    // Settings lists the tools that are off too.
+    if (MODE === "probe") return { ...rest, exposure: "direct" };
+    const tools = serverSettings(name).tools;
+    const off = Object.keys(isRecord(tools) ? tools : {}).filter((tool) => chosenFor(name, tool) === "off");
+    if (off.length) rest.toolExposure = { ...rest.toolExposure, ...Object.fromEntries(off.map((tool) => [tool, "hidden"])) };
+    if (MODE === "chat") return { ...rest, exposure: "direct" };
     if (rest.exposure !== undefined) return rest;
-    const count = readJson(join(DIR, "known.json"))?.[name]?.tools?.length ?? 0;
+    const count = (readJson(join(DIR, "known.json"))?.[name]?.tools?.length ?? 0) - off.length;
     return { ...rest, exposure: count > DIRECT_MAX ? "deferred" : "direct" };
   };
 
@@ -126,7 +136,7 @@ export default function (pi: any) {
     const result = new Map<string, Config>();
     for (const [name, config] of Object.entries(all)) {
       if (!isRecord(config)) continue;
-      const chat = isOnline(config) && serverSettings(name).chat === true;
+      const chat = serverSettings(name).chat === true;
       if (MODE === "chat") {
         if (chat && chosen.includes(name)) result.set(name, config);
       } else if (MODE === "probe") {
@@ -234,15 +244,20 @@ export default function (pi: any) {
     },
   });
 
-  // Asks before a tool that doesn't say it only reads. Also for calls from codemode scripts.
+  // Asks before a tool that doesn't say it only reads, or as chosen in Settings
+  // (`Settings::permission` works it out the same way). Also for calls from codemode scripts.
   pi.on("tool_call", async (event: any, ctx: any) => {
     const match = /^mcp__(.+?)__(.+)$/.exec(event.toolName ?? "");
     if (!match) return;
     const info = pi.getAllTools().find((tool: any) => tool.name === event.toolName);
-    if (info?.annotations?.readOnlyHint === true) return;
     const server = info?.namespace?.aliases?.[0] ?? match[1];
     const tool = event.toolName.slice(`mcp__${server}__`.length) || match[2];
-    if (serverSettings(server).ask === false || isAlways(server, tool)) return;
+    const chosen = chosenFor(server, tool);
+    if (chosen === "off") {
+      return { block: true, reason: `The user turned ${tool} of ${server} off. Don't try another way; ask them if it is needed.` };
+    }
+    if (chosen === "allow" || isAlways(server, tool)) return;
+    if (chosen !== "ask" && (info?.annotations?.readOnlyHint === true || serverSettings(server).ask === false)) return;
     if (!ctx?.ui?.select || ctx.hasUI === false) {
       return { block: true, reason: `${server} needs the user's OK for ${tool}, and no one can be asked here.` };
     }

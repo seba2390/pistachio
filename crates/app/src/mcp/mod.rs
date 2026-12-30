@@ -25,7 +25,7 @@ use gpui_kit::component::Icon;
 use gpui_kit::*;
 use mcp_servers::catalog::Computer;
 use mcp_servers::file::{Edited, SIGN_INS};
-use mcp_servers::{Known, McpFile, Place, Server, Settings, State, Symbol};
+use mcp_servers::{Known, McpFile, Permission, Server, Settings, State, Symbol};
 use widgets::AppIcon;
 
 use crate::app::config::AppConfig;
@@ -340,9 +340,13 @@ impl Mcp {
             .map_or(&[], |known| known.tools.as_slice())
     }
 
-    /// Whether `tool` of `id` runs without asking: the user said "Always".
-    pub fn always(&self, id: &str) -> BTreeSet<String> {
-        mcp_servers::settings::always(&self.dir, id)
+    /// The tools of `id` and what each may do.
+    pub fn permissions(&self, id: &str) -> Vec<(mcp_servers::Tool, Permission)> {
+        let always = mcp_servers::settings::always(&self.dir, id);
+        self.tools(id)
+            .iter()
+            .map(|tool| (tool.clone(), self.settings.permission(id, tool, &always)))
+            .collect()
     }
 
     /// pi has a sign-in for `id`.
@@ -448,14 +452,19 @@ impl Mcp {
         Ok(())
     }
 
-    /// Turns "Ask me before it changes something" of `id` on or off. On also forgets what the
-    /// user said "Always" to.
-    pub fn set_ask(&mut self, id: &str, on: bool, cx: &mut Context<Self>) -> Result<(), String> {
-        self.settings.set_ask(id, on);
+    /// Chooses what the tools `names` of `id` may do, also where the user said "Always" before.
+    pub fn set_permission(
+        &mut self,
+        id: &str,
+        names: &[String],
+        permission: Permission,
+        cx: &mut Context<Self>,
+    ) -> Result<(), String> {
+        let tools = self.tools(id).to_vec();
+        self.settings.set_permission(id, &tools, names, permission);
         self.save_settings()?;
-        if on {
-            self.forget_always(id);
-        }
+        mcp_servers::settings::forget_always_of(&self.dir, id, names)
+            .map_err(|error| tr!("Could not save the settings of MCP servers: {error}"))?;
         self.changed(cx);
         Ok(())
     }
@@ -635,9 +644,4 @@ impl Mcp {
             mcp_servers::known::save(&dir, &known)
         });
     }
-}
-
-/// Whether the server is one chats may use at all.
-pub fn for_chats(server: &Server) -> bool {
-    server.place == Place::Online
 }

@@ -59,7 +59,7 @@
 "settings/image-generation.html#the-tool" = ["turn on images", "picture size", "engine"]
 "settings/mcp-servers.html" = ["MCP", "Model Context Protocol", "connector", "integration", "plugin", "add-on", "Notion", "Linear", "GitHub", "Figma"]
 "settings/mcp-servers.html#included-servers" = ["Hugging Face", "Context7", "Sculta", "SolidCraft", "3D", "CAD", "default servers", "download Sculta", "remove Sculta", "Zword", "reverse engineering", "decompile", "binary analysis", "OwnPlayer", "music", "playlist", "songs"]
-"settings/mcp-servers.html#a-server-s-window" = ["sign in", "permission", "ask first", "read only"]
+"settings/mcp-servers.html#a-server-s-window" = ["sign in", "permission", "ask first", "read only", "always allow", "disable a tool", "block a tool", "use in chat"]
 "settings/mcp-servers.html#in-chats-and-code-sessions" = ["plug", "turn on server", "always allow"]
 "settings/mcp-servers.html#adding-a-server" = ["mcp.json", "custom server", "npx", "API key"]
 "settings/mcp-servers.html#what-to-know" = ["security", "privacy", "remote"]
