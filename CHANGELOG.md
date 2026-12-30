@@ -12,6 +12,9 @@ All notable changes to Pistachio are listed here. The format follows
   lists the tools that can change things and those that only read, and sets each one, or a whole
   group, to always allow, ask first or off. This replaces "Ask me before it changes something"; what
   you had chosen stays.
+- **Update an MCP server.** Sculta, Zword and OwnPlayer have **Update** in their window, which gets the
+  latest version and keeps your settings. Open sessions start a program's new version with their
+  next message. For every server, a tool that an update adds or makes change things asks first.
 - **Programs on this computer in chats.** SolidCraft, OwnPlayer and other MCP servers that run here
   have **Use in Chat** too. It asks first, because a chat that uses one can change things on your
   computer.

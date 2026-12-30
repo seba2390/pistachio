@@ -32,6 +32,7 @@ use std::path::{Path, PathBuf};
 pub use catalog::Symbol;
 pub use file::McpFile;
 pub use known::{Known, State, Tool};
+pub use latest::installed;
 pub use list::{Place, Server, servers};
 pub use settings::{Permission, Settings};
 
@@ -87,6 +88,7 @@ mod tests {
         assert!(EXTENSION_SOURCE.contains(&format!("ENTRY = \"{ENTRY}\"")));
         assert!(EXTENSION_SOURCE.contains(&format!("PROBE_KEY = \"{}\"", known::STATUS_KEY)));
         assert!(EXTENSION_SOURCE.contains(&format!("pistachio-gate:{QUESTION_KIND}")));
+        assert!(EXTENSION_SOURCE.contains(&format!("READS = \"{}\"", settings::READS)));
         for permission in [Permission::Allow, Permission::Off] {
             assert!(EXTENSION_SOURCE.contains(&format!("=== \"{}\"", permission.as_str())));
         }

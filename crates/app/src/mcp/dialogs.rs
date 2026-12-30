@@ -480,6 +480,29 @@ impl ServerWindow {
                 },
             )),
         ));
+        let mcp = self.mcp.read(cx);
+        if mcp.can_update(server) {
+            let updating = mcp.is_updating(server);
+            let label = if updating {
+                tr!("Checking…")
+            } else {
+                tr!("Update")
+            };
+            let ask = if server.is_sculta() {
+                super::sculta::ask_to_download
+            } else if server.is_zword() {
+                super::zword::ask_to_download
+            } else {
+                super::ownplayer::ask_to_download
+            };
+            row = row.child(
+                div().debug_selector(|| "mcp-update".into()).child(
+                    offline_aware(action("mcp-update", AppIcon::Download, label, cx), cx)
+                        .disabled(updating)
+                        .on_click(move |_, window, cx| ask(window, cx)),
+                ),
+            );
+        }
         if matches!(status, Status::Failed(_)) {
             row = row.child(
                 action("mcp-again", AppIcon::RotateCcw, tr!("Try again"), cx).on_click(
@@ -572,9 +595,13 @@ impl Render for ServerWindow {
             .clone()
             .or_else(|| mcp.login_error(&self.id).cloned())
             .or_else(|| match &status {
-                Status::NotInstalled if server.is_sculta() => mcp.sculta_error().cloned(),
-                Status::NotInstalled if server.is_zword() => mcp.zword_error().cloned(),
-                Status::NotInstalled if server.is_ownplayer() => mcp.ownplayer_error().cloned(),
+                _ if server.is_sculta() && mcp.sculta_error().is_some() => {
+                    mcp.sculta_error().cloned()
+                }
+                _ if server.is_zword() && mcp.zword_error().is_some() => mcp.zword_error().cloned(),
+                _ if server.is_ownplayer() && mcp.ownplayer_error().is_some() => {
+                    mcp.ownplayer_error().cloned()
+                }
                 Status::Failed(error) => Some(error.clone()),
                 _ => None,
             });

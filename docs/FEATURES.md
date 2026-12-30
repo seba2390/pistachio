@@ -711,7 +711,7 @@ live in `~/.pi/agent/pistachio/speech/`.
   those used in Code are on, and one turned off stays off in that folder. `/mcp` opens the page.
 - Tools that don't say they only read ask first: **Allow**, **Always** (for that tool) or
   **Don't allow**. The server's window sets each tool, or a group of them, to always allow, ask
-  first or off.
+  first or off. Tools an update adds, or that it makes change things, ask first.
 - A call shows what was done in words with the server's symbol (**Searched** pricing), and how
   much it found.
 - A folder's own `.pi/mcp.json` is used once the folder is trusted.
@@ -802,7 +802,7 @@ the Sandboxing & Security page light up under the pointer and scroll by themselv
   of its own where there is none) or Zword (a checksum-verified engine for binary analysis, which keeps what
   it stores in Pistachio's folder) or OwnPlayer (a checksum-verified music player, 0.9.0 or later, on Apple
   Silicon Macs and Linux; an installed 0.9.0 or later is used too), and **Get SolidCraft** opens its page. A server's window has
-  **Use in Chat** (which asks first for a program on this computer), **Use in Code**, what each of its tools may do, **Edit…** and
+  **Use in Chat** (which asks first for a program on this computer), **Use in Code**, what each of its tools may do, **Edit…**, **Update** (for a program Pistachio downloaded) and
   **Sign in** (`pi mcp login`). **Add server…** takes an address, a command or a piece of `mcp.json`. Servers are kept in pi's
   `~/.pi/agent/mcp.json`, the rest in `~/.pi/agent/pistachio/mcp/`. See
   [MCP servers](#mcp-servers).

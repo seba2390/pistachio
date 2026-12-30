@@ -4,8 +4,8 @@
 // unless something else is chosen for them in Settings.
 // It takes the place of pi's built-in extension by offering `/mcp` itself. Pistachio writes this
 // file on start; edits here are overwritten.
-import { mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
-import { dirname, join } from "node:path";
+import { mkdirSync, readFileSync, renameSync, statSync, writeFileSync } from "node:fs";
+import { dirname, isAbsolute, join } from "node:path";
 import * as sdk from "@earendil-works/pi-coding-agent";
 
 type Config = Record<string, any>;
@@ -71,7 +71,25 @@ function readServers(path: string, errors: string[]): { servers: Config; autoEna
 
 // Tools the user answered "Always" to, by server.
 const alwaysPath = () => join(DIR!, "always.json");
+// Before one that only read when they did: should an update make it change things, it asks.
+const READS = "reads:";
 const isAlways = (server: string, tool: string) => (DIR ? readJson(alwaysPath()) : undefined)?.[server]?.includes?.(tool) === true;
+// Which file a server's program (or the script it runs) is: another one after an update.
+function programOf(config: Config): string {
+  const script = Array.isArray(config.args) && /\.[cm]?js$/.test(String(config.args[0])) ? [config.args[0]] : [];
+  return [config.command, ...script]
+    .map((path) => {
+      try {
+        if (typeof path !== "string" || !isAbsolute(path)) return "";
+        const { ino, size, mtimeMs } = statSync(path);
+        return `${ino}:${size}:${mtimeMs}`;
+      } catch {
+        return "";
+      }
+    })
+    .filter(Boolean)
+    .join(" ");
+}
 function rememberAlways(server: string, tool: string) {
   if (!DIR) return;
   const always = readJson(alwaysPath()) ?? {};
@@ -167,7 +185,10 @@ export default function (pi: any) {
       registered.delete(name);
     }
     for (const [name, config] of next) {
-      const text = JSON.stringify(exposed(name, config));
+      const program = programOf(config);
+      const shown = exposed(name, config);
+      // pi starts a server again only when its entry changed, so the entry says which program it is.
+      const text = JSON.stringify(program ? { ...shown, env: { ...shown.env, PISTACHIO_MCP_PROGRAM: program } } : shown);
       if (registered.get(name) === text) continue;
       try {
         pi.registerMcpServer(name, JSON.parse(text));
@@ -256,8 +277,9 @@ export default function (pi: any) {
     if (chosen === "off") {
       return { block: true, reason: `The user turned ${tool} of ${server} off. Don't try another way; ask them if it is needed.` };
     }
-    if (chosen === "allow" || isAlways(server, tool)) return;
-    if (chosen !== "ask" && (info?.annotations?.readOnlyHint === true || serverSettings(server).ask === false)) return;
+    const reads = info?.annotations?.readOnlyHint === true;
+    if (chosen === "allow" || isAlways(server, tool) || (reads && isAlways(server, READS + tool))) return;
+    if (chosen !== "ask" && (reads || serverSettings(server).ask === false)) return;
     if (!ctx?.ui?.select || ctx.hasUI === false) {
       return { block: true, reason: `${server} needs the user's OK for ${tool}, and no one can be asked here.` };
     }
@@ -269,7 +291,7 @@ export default function (pi: any) {
     } catch {
       answer = undefined;
     }
-    if (answer === ALWAYS) rememberAlways(server, tool);
+    if (answer === ALWAYS) rememberAlways(server, reads ? READS + tool : tool);
     if (answer === ALLOW || answer === ALWAYS) return;
     return { block: true, reason: `The user didn't allow ${tool} of ${server}. Don't try another way; ask them if it is needed.` };
   });

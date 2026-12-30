@@ -274,7 +274,7 @@ fn install_from(
             })
             .map_err(io("Unpacking Node.js into", partial))?;
         }
-        put(partial, &root.join("node"))?;
+        latest::put(partial, &root.join("node"))?;
         before = node.size;
     }
     let tar = download_tar_exact(
@@ -298,13 +298,7 @@ fn install_from(
     if cancel.load(std::sync::atomic::Ordering::Relaxed) {
         return Err(InstallError::Cancelled);
     }
-    put(partial, &root.join("app"))
-}
-
-/// Moves the finished folder `from` to `to`, in the place of one that is there.
-fn put(from: &Path, to: &Path) -> Result<(), InstallError> {
-    python_env::remove(to).map_err(io("Deleting", to))?;
-    std::fs::rename(from, to).map_err(io("Writing", to))
+    latest::put_app(partial, &release.version, root)
 }
 
 /// Exercise the same metadata checks in the download dialog tests without contacting npm.

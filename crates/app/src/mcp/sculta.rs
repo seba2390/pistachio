@@ -56,7 +56,7 @@ impl Mcp {
     }
 
     fn download_sculta(&mut self, download: Download, release: Release, cx: &mut Context<Self>) {
-        if self.sculta.is_some() || self.has_downloaded_sculta() {
+        if self.sculta.is_some() {
             return;
         }
         self.sculta_error = None;
@@ -108,10 +108,14 @@ impl Mcp {
             }
             Step::Done(done) => {
                 self.sculta = None;
+                let installed = done.is_ok();
                 if let Err(InstallError::Failed(error)) = done {
                     self.sculta_error = Some(error.into());
                 }
                 self.reload(cx);
+                if installed {
+                    self.updated("sculta", cx);
+                }
             }
         }
     }
@@ -193,12 +197,12 @@ fn details(download: Download, release: &Release) -> Details {
     }
 }
 
-/// Asks whether to download Sculta, showing what that is.
+/// Asks whether to download Sculta, or its latest version, showing what that is.
 pub fn ask_to_download(window: &mut Window, cx: &mut App) {
     let entity = mcp(cx);
     let Some(download) = entity.read(cx).sculta_download().filter(|_| {
         let state = entity.read(cx);
-        !state.sculta_checking && state.sculta.is_none() && !state.has_downloaded_sculta()
+        !state.sculta_checking && state.sculta.is_none()
     }) else {
         return;
     };
@@ -224,12 +228,15 @@ pub fn ask_to_download(window: &mut Window, cx: &mut App) {
                     }
                 };
                 cx.notify();
-                release.filter(|_| state.sculta.is_none() && !state.has_downloaded_sculta())
+                release.filter(|_| state.sculta.is_none())
             });
             if let Some(release) = release {
                 let _ = handle.update(cx, |_, window, cx| {
-                    download::ask_to_download(
+                    let root = sculta_dir(&entity.read(cx).dir);
+                    super::ask_to_download(
                         "Sculta",
+                        &root,
+                        &release.version.clone(),
                         details(download, &release),
                         move |cx| {
                             mcp(cx).update(cx, |state, cx| {

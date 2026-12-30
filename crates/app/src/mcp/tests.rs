@@ -331,3 +331,57 @@ fn ownplayer_stays_off_until_enabled_and_can_be_downloaded_again(cx: &mut TestAp
         assert!(server.off() && !server.ready());
     });
 }
+
+/// Only what Pistachio downloaded can be updated here, and its settings stay.
+#[gpui_kit::test]
+fn a_downloaded_server_can_be_updated(cx: &mut TestAppContext) {
+    let (dir, mcp) = start(cx);
+    let script = dir.path().join("sculta/app/bin/sculta-mcp.mjs");
+    std::fs::create_dir_all(script.parent().unwrap()).unwrap();
+    std::fs::write(&script, "").unwrap();
+    mcp.update(cx, |mcp, cx| {
+        mcp.reload(cx);
+        mcp.set_code("sculta", true, cx).unwrap();
+        connected(mcp, "sculta");
+        mcp.set_permission("sculta", &["delete_page".into()], Permission::Off, cx)
+            .unwrap();
+        mcp.updated("sculta", cx);
+        let server = mcp.server("sculta").unwrap().clone();
+        assert_eq!(mcp.status(&server), Status::Connecting);
+        assert_eq!(mcp.permissions("sculta")[1].1, Permission::Off);
+        mcp.add("uvx blender-mcp", cx).unwrap();
+    });
+    let cx = window(cx);
+    open(cx, "sculta");
+    assert!(cx.debug_bounds("mcp-update").is_some());
+    cx.update(|window, cx| {
+        use gpui_kit::component::WindowExt as _;
+        window.close_dialog(cx);
+    });
+    open(cx, "blender");
+    assert!(cx.debug_bounds("mcp-update").is_none());
+}
+
+/// Settings from when a server could be told never to ask: a tool that comes later does.
+#[gpui_kit::test]
+fn a_tool_an_update_adds_asks(cx: &mut TestAppContext) {
+    let (dir, mcp) = start(cx);
+    let settings = r#"{"servers": {"context7": {"chat": false, "ask": false}}}"#;
+    std::fs::write(dir.path().join("settings.json"), settings).unwrap();
+    mcp.update(cx, |mcp, _| {
+        mcp.settings = Settings::load(dir.path());
+        connected(mcp, "context7");
+        mcp.settle_permissions();
+        mcp.known.get_mut("context7").unwrap().tools.push(Tool {
+            name: "wipe".into(),
+            reads: false,
+        });
+        let permissions: Vec<_> = mcp
+            .permissions("context7")
+            .into_iter()
+            .map(|(_, one)| one)
+            .collect();
+        use Permission::{Allow, Ask};
+        assert_eq!(permissions, [Allow, Allow, Ask]);
+    });
+}

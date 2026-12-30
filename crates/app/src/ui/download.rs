@@ -68,6 +68,11 @@ impl Details {
 
     /// For a dialog.
     pub fn render(&self, cx: &App) -> Div {
+        self.render_for(false, cx)
+    }
+
+    /// For a dialog; an `update` is of something that is not missing.
+    fn render_for(&self, update: bool, cx: &App) -> Div {
         let theme = cx.theme();
         let muted = theme.muted_foreground;
         let parts = self.parts.iter().enumerate().map(|(ix, part)| {
@@ -113,10 +118,12 @@ impl Details {
                     .rounded_lg()
                     .border_1()
                     .border_color(theme.border)
-                    .child(div().px_3().pt_2().text_xs().text_color(muted).child(tr!(
-                        "Missing on {}",
-                        self.on.as_deref().unwrap_or(tr!("this computer"))
-                    )))
+                    .when(!update, |this| {
+                        this.child(div().px_3().pt_2().text_xs().text_color(muted).child(tr!(
+                            "Missing on {}",
+                            self.on.as_deref().unwrap_or(tr!("this computer"))
+                        )))
+                    })
                     .children(parts)
                     .child(
                         h_flex()
@@ -403,7 +410,22 @@ pub fn ask_to_download(
     cx: &mut App,
 ) {
     let label = download_label(details.size);
-    ask(tr!("Download {name}?"), label, details, start, window, cx);
+    let title = tr!("Download {name}?");
+    ask(title, label, false, details, start, window, cx);
+}
+
+/// Asks whether to download the latest version of `name`, showing what that is; `start` is called
+/// on a yes.
+pub fn ask_to_update(
+    name: &str,
+    details: Details,
+    start: impl Fn(&mut App) + Clone + 'static,
+    window: &mut Window,
+    cx: &mut App,
+) {
+    let label = download_label(details.size);
+    let title = tr!("Update {name}?");
+    ask(title, label, true, details, start, window, cx);
 }
 
 /// Asks whether to download `name` and run it, showing what is downloaded; `start` is called on
@@ -419,6 +441,7 @@ pub fn ask_to_download_and_run(
     ask(
         tr!("Download and run {name}?"),
         label,
+        false,
         details,
         start,
         window,
@@ -429,6 +452,7 @@ pub fn ask_to_download_and_run(
 fn ask(
     title: String,
     label: String,
+    update: bool,
     details: Details,
     start: impl Fn(&mut App) + Clone + 'static,
     window: &mut Window,
@@ -437,13 +461,14 @@ fn ask(
     let title: SharedString = title.into();
     // Asked only while the internet can be reached.
     crate::app::online::when_online(window, cx, move |window, cx| {
-        open(title, label, details, start, window, cx);
+        open(title, label, update, details, start, window, cx);
     });
 }
 
 fn open(
     title: SharedString,
     label: String,
+    update: bool,
     details: Details,
     start: impl Fn(&mut App) + Clone + 'static,
     window: &mut Window,
@@ -454,7 +479,7 @@ fn open(
         dialog
             .title(title.clone())
             .w(px(540.))
-            .child(details.render(cx))
+            .child(details.render_for(update, cx))
             .footer(
                 buttons()
                     .child(

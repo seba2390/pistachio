@@ -51,7 +51,7 @@ impl Mcp {
     }
 
     fn download_zword(&mut self, download: Download, release: Release, cx: &mut Context<Self>) {
-        if self.zword.is_some() || self.has_downloaded_zword() {
+        if self.zword.is_some() {
             return;
         }
         self.zword_error = None;
@@ -99,10 +99,14 @@ impl Mcp {
             }
             Step::Done(done) => {
                 self.zword = None;
+                let installed = done.is_ok();
                 if let Err(InstallError::Failed(error)) = done {
                     self.zword_error = Some(error.into());
                 }
                 self.reload(cx);
+                if installed {
+                    self.updated("zword", cx);
+                }
             }
         }
     }
@@ -157,12 +161,12 @@ fn details(version: &str, size: u64) -> Details {
     }
 }
 
-/// Asks whether to download Zword, showing what that is.
+/// Asks whether to download Zword, or its latest version, showing what that is.
 pub fn ask_to_download(window: &mut Window, cx: &mut App) {
     let entity = mcp(cx);
     let Some(download) = entity.read(cx).zword_download().filter(|_| {
         let state = entity.read(cx);
-        !state.zword_checking && state.zword.is_none() && !state.has_downloaded_zword()
+        !state.zword_checking && state.zword.is_none()
     }) else {
         return;
     };
@@ -188,12 +192,15 @@ pub fn ask_to_download(window: &mut Window, cx: &mut App) {
                     }
                 };
                 cx.notify();
-                release.filter(|_| state.zword.is_none() && !state.has_downloaded_zword())
+                release.filter(|_| state.zword.is_none())
             });
             if let Some(release) = release {
                 let _ = handle.update(cx, |_, window, cx| {
-                    download::ask_to_download(
+                    let root = zword_dir(&entity.read(cx).dir);
+                    super::ask_to_download(
                         "Zword",
+                        &root,
+                        &release.version.clone(),
                         details(&release.version, release.size),
                         move |cx| {
                             mcp(cx).update(cx, |state, cx| {

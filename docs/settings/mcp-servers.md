@@ -48,9 +48,23 @@ A program that isn't installed is greyed out, with a button to get it:
 
 Sculta, Zword and OwnPlayer check for the latest stable version each time you choose Download. If the
 release metadata, checksum or compatible package is missing, the download fails with an error;
-it does not silently install an older version. Existing installations are not changed automatically.
-Remove and download again to update (removing Zword also deletes its stored analysis). The
-optional Node.js runtime remains pinned.
+it does not silently install an older version. The optional Node.js runtime remains pinned.
+
+## Updating a server
+
+- **Sculta, Zword and OwnPlayer**, when Pistachio downloaded them: **Update** in the server's window
+  looks for the latest version, and asks before downloading it. Your settings, sign-ins and what the
+  program stored stay. Nothing is updated by itself.
+- **SolidCraft**, and an OwnPlayer you installed yourself: update the app as usual.
+- **Hugging Face, Context7** and other online servers are always the version their company runs.
+
+Open sessions start the new version of a program with their next message. If a program has a window
+of its own, such as OwnPlayer, close and open that too. Settings lists the new tools the next time
+you open **MCP servers**.
+
+What you chose for a tool stays with its name. A tool that an update adds asks first if it can
+change things, and so does one that only read before and now changes things, unless you turned it
+off.
 
 ## A server's window
 

@@ -13,6 +13,8 @@ use crate::known::Tool;
 pub const FILE: &str = "settings.json";
 /// The tools the user said "Always" to, by server. The extension adds to it.
 pub const ALWAYS_FILE: &str = "always.json";
+/// Before a tool in it that only read when the user said so: it asks once it changes things.
+pub const READS: &str = "reads:";
 
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Settings {
@@ -156,7 +158,11 @@ impl Settings {
         match chosen {
             Some(Permission::Off) => Permission::Off,
             // Said after it was chosen: choosing takes it back.
-            _ if always.contains(&tool.name) => Permission::Allow,
+            _ if always.contains(&tool.name)
+                || tool.reads && always.contains(&format!("{READS}{}", tool.name)) =>
+            {
+                Permission::Allow
+            }
             Some(chosen) => chosen,
             None if tool.reads || choice.is_some_and(|choice| !choice.ask) => Permission::Allow,
             None => Permission::Ask,
@@ -171,20 +177,36 @@ impl Settings {
         names: &[String],
         permission: Permission,
     ) {
+        self.settle(server, tools);
         let choice = self.servers.entry(server.to_owned()).or_default();
-        if !choice.ask && permission != Permission::Allow {
-            // Nothing of it asked. The other tools stay as they are, but one it gets later asks.
-            choice.ask = true;
-            for tool in tools.iter().filter(|tool| !tool.reads) {
-                choice
-                    .tools
-                    .entry(tool.name.clone())
-                    .or_insert(Permission::Allow);
+        for name in names {
+            let reads = tools.iter().any(|tool| tool.name == *name && tool.reads);
+            if reads && permission == Permission::Allow {
+                // As it comes: should an update make it change things, it asks.
+                choice.tools.remove(name);
+            } else {
+                choice.tools.insert(name.clone(), permission);
             }
         }
-        for name in names {
-            choice.tools.insert(name.clone(), permission);
+    }
+
+    /// A server that asks for nothing asks for the tools it gets from now on; the `tools` it has
+    /// stay allowed. Returns whether that changed something.
+    pub fn settle(&mut self, server: &str, tools: &[Tool]) -> bool {
+        let Some(choice) = self.servers.get_mut(server) else {
+            return false;
+        };
+        if choice.ask || tools.is_empty() {
+            return false;
         }
+        choice.ask = true;
+        for tool in tools.iter().filter(|tool| !tool.reads) {
+            choice
+                .tools
+                .entry(tool.name.clone())
+                .or_insert(Permission::Allow);
+        }
+        true
     }
 
     /// Whether `server` was turned off for the Code sessions of `folder`.
@@ -268,7 +290,12 @@ pub fn forget_always_of(dir: &Path, server: &str, tools: &[String]) -> io::Resul
         return Ok(());
     };
     let before = always.len();
-    always.retain(|tool| !tools.iter().any(|name| tool.as_str() == Some(name)));
+    always.retain(|tool| {
+        let tool = tool.as_str().unwrap_or_default();
+        !tools
+            .iter()
+            .any(|name| tool.strip_prefix(READS).unwrap_or(tool) == name)
+    });
     if always.len() == before {
         return Ok(());
     }
@@ -369,12 +396,12 @@ mod tests {
 
     /// Settings from before each tool had its own.
     #[test]
-    fn a_server_that_never_asked_stays_so_until_a_tool_does() {
+    fn a_server_that_never_asked_asks_for_the_tools_it_gets_later() {
         let mut settings = Settings::read(&json!({"servers": {"x": {"ask": false}}}));
         assert_eq!(permissions(&settings, &[]), [Allow, Allow, Allow]);
-        settings.set_permission("x", &tools(), &["delete".into()], Ask);
-        assert_eq!(permissions(&settings, &[]), [Allow, Allow, Ask]);
-        // One it gets later.
+        assert!(!settings.settle("x", &[]));
+        assert!(settings.settle("x", &tools()) && !settings.settle("x", &tools()));
+        assert_eq!(permissions(&settings, &[]), [Allow, Allow, Allow]);
         let new = Tool {
             name: "wipe".into(),
             reads: false,
@@ -383,11 +410,32 @@ mod tests {
     }
 
     #[test]
+    fn a_tool_that_starts_to_change_things_asks() {
+        let mut settings = Settings::default();
+        let changed = Tool {
+            name: "search".into(),
+            reads: false,
+        };
+        let names = ["search".to_owned()];
+        settings.set_permission("x", &tools(), &names, Ask);
+        // "Always" in a chat, while it only read.
+        let always = [format!("{READS}search")].into();
+        assert_eq!(settings.permission("x", &tools()[0], &always), Allow);
+        assert_eq!(settings.permission("x", &changed, &always), Ask);
+        settings.set_permission("x", &tools(), &names, Allow);
+        let none = BTreeSet::new();
+        assert_eq!(settings.permission("x", &tools()[0], &none), Allow);
+        assert_eq!(settings.permission("x", &changed, &none), Ask);
+        settings.set_permission("x", &tools(), &names, Off);
+        assert_eq!(settings.permission("x", &changed, &none), Off);
+    }
+
+    #[test]
     fn always_is_forgotten_per_server() {
         let dir = tempfile::tempdir().unwrap();
         std::fs::write(
             dir.path().join(ALWAYS_FILE),
-            r#"{"a": ["delete", "send"], "b": ["send"]}"#,
+            r#"{"a": ["delete", "reads:send"], "b": ["send"]}"#,
         )
         .unwrap();
         forget_always_of(dir.path(), "a", &["send".into()]).unwrap();
