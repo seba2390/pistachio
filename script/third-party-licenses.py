@@ -95,7 +95,7 @@ def main() -> None:
     with open(os.path.join(root_dir, "crates/app/assets/silero-vad/LICENSE"), encoding="utf-8") as handle:
         silero = handle.read()
     out.write("=" * 78 + "\n")
-    out.write("Silero VAD v5 (MIT) https://github.com/snakers4/silero-vad\n")
+    out.write("Silero VAD v6.3 (MIT) https://github.com/snakers4/silero-vad\n")
     out.write("voice activity detector built into the app (speech to text)\n\n")
     out.write(silero.strip() + "\n\n")
     with open(os.path.join(root_dir, "crates/settings-search/assets/LICENSE"), encoding="utf-8") as handle:

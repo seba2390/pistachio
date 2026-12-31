@@ -55,7 +55,7 @@ base64 = "0.23"
 trash = "5"
 toml = { version = "1", default-features = false, features = ["std", "parse", "serde"] }
 # Local speech to text (src/stt): sherpa-onnx links its prebuilt static libraries.
-sherpa-onnx = "2.0.3"
+sherpa-onnx = "2.0.4"
 # Finds file names in answers (src/chat/file_links.rs); the version gpui-kit already links.
 markdown = "1.0.0"
 # Draws formulas in answers (src/chat/math.rs): KaTeX's layout and fonts, flattened to paths by

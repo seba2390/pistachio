@@ -3,11 +3,11 @@
 pub use python_env::catalog::{PYTHON_VERSION, UV_VERSION};
 
 /// SearXNG has no releases, so a commit.
-pub const SEARXNG_COMMIT: &str = "a7163d091037cae586c444b05f22ecca162bb492";
+pub const SEARXNG_COMMIT: &str = "66aa12c6f5fa1a76d4be1918c6c1cd296f18a749";
 /// Of the uncompressed archive: GitHub makes it on request and may compress it differently.
 pub const SEARXNG_TAR_SHA256: &str =
-    "da9a22f48a2479a85786b525fa991bc24d07c203883b5d39267982a3cec7d67e";
-pub const SEARXNG_SIZE: u64 = 6_743_148;
+    "db2df42c298b0725719596b96cc108c0cbf2511ffaf25da41a85467fbb78b712";
+pub const SEARXNG_SIZE: u64 = 7_090_149;
 
 /// The packages SearXNG needs, each with the checksums of its files.
 pub const REQUIREMENTS: &str = include_str!("requirements.txt");

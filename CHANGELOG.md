@@ -6,6 +6,14 @@ All notable changes to Pistachio are listed here. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- **Newer engines for local models.** llama.cpp b13852, Rapid-MLX 1.2.7, Splash 1.9.3, BigMoeOnEdge
+  0.60.0, TurboFieldfare 0.11.0 and ik_llama.cpp of 31 December. Intel Macs keep llama.cpp b13171, the
+  last one with a build for them. A newer engine is downloaded with the next model you install.
+- **Newer components.** Speech to text uses Sherpa-ONNX 2.0.4 and the voice detector Silero VAD 6.3, and
+  the SearXNG that Pistachio downloads is the version of 29 December, installed with uv 0.14.0.
+
 ## [0.9.1] - 2026-12-30
 
 ### Changed

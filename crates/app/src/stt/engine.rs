@@ -52,10 +52,10 @@ const LEAD_IN: usize = SAMPLE_RATE / 2;
 const NOTHING_SAID_STOP: usize = SAMPLE_RATE * 10;
 /// A loaded model is freed after this long without a session.
 const UNLOAD_AFTER: Duration = Duration::from_mins(10);
-/// Silero VAD v5 (MIT, see `assets/silero-vad`), from the pinned
-/// `csukuangfj/vad@fba88cd2e921609e7675c3aaf51e0b9b295da4bc`. Built in, unlike the
-/// recognizers, so dictation never runs without it.
-static SILERO_VAD: &[u8] = include_bytes!("../../assets/silero-vad/silero_vad_v5.onnx");
+/// Silero VAD v6.3 (MIT, see `assets/silero-vad`): `silero_vad.onnx` of
+/// `snakers4/silero-vad@63d4a2a7bfce8cd9bb39ed8fa0afcb5236d73e01`. It has v5's inputs, so
+/// sherpa-onnx runs it as v5. Built in, unlike the recognizers, so dictation never runs without it.
+static SILERO_VAD: &[u8] = include_bytes!("../../assets/silero-vad/silero_vad_v6.3.onnx");
 /// Held while the detector's file is checked or written.
 static SILERO_VAD_FILE: Mutex<()> = Mutex::new(());
 
@@ -143,7 +143,7 @@ fn recognizer_config(config: &SessionConfig) -> OfflineRecognizerConfig {
 /// A fresh voice detector. sherpa-onnx loads models from files, so the built-in one is written
 /// to `dir` first (again if the copy there differs).
 fn voice_detector(dir: &Path) -> Result<VoiceActivityDetector, String> {
-    let path = dir.join("silero_vad_v5.onnx");
+    let path = dir.join("silero_vad_v6.3.onnx");
     {
         let _guard = SILERO_VAD_FILE
             .lock()
@@ -659,7 +659,7 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let vad = voice_detector(dir.path()).unwrap();
         // A stale copy is replaced.
-        std::fs::write(dir.path().join("silero_vad_v5.onnx"), b"old").unwrap();
+        std::fs::write(dir.path().join("silero_vad_v6.3.onnx"), b"old").unwrap();
         voice_detector(dir.path()).unwrap();
         let mut seed = 1_u32;
         let noise: Vec<f32> = (0..SAMPLE_RATE * 3)
