@@ -23,10 +23,10 @@ permissions:
   contents: read
 
 env:
-  RELEASE: master-1154-3d0df00
-  COMMIT: 3d0df004429e5fe2f3bd0005873721ece7c0a3ea
+  RELEASE: master-1352-400a530
+  COMMIT: 400a53052b71177602590abfb33f8a39829d7d0a
   # Not ZIP: Info-ZIP reads that variable as its own arguments.
-  ARCHIVE: sd-master-3d0df00-bin-Darwin-macOS-11.0-x86_64.zip
+  ARCHIVE: sd-master-400a530-bin-Darwin-macOS-11.0-x86_64.zip
 
 jobs:
   build:
