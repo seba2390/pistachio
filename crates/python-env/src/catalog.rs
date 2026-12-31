@@ -1,6 +1,6 @@
 //! What is downloaded: pinned versions and checksums. `script/update-searxng.sh` moves uv's.
 
-pub const UV_VERSION: &str = "0.13.9";
+pub const UV_VERSION: &str = "0.14.0";
 /// uv knows the checksums of the Pythons it downloads.
 pub const PYTHON_VERSION: &str = "3.13.18";
 
@@ -18,26 +18,26 @@ pub struct Platform {
 pub static PLATFORMS: &[Platform] = &[
     Platform {
         target: "aarch64-apple-darwin",
-        uv_sha256: "5aeca67f2283f75235de40d0bd9c0a5bbc5fce23b6d48b3bf9fa1b2db08382ca",
-        uv_size: 14_554_974,
+        uv_sha256: "9f29a3f22aff771cb5695eb5e3f77e359177e6d09ea0278b0aa3928ec6b63fb1",
+        uv_size: 14_761_448,
         python_size: 25_479_437,
     },
     Platform {
         target: "x86_64-apple-darwin",
-        uv_sha256: "617a3211261b0fc739562f0071aa34e9739797c510208ede8e2977c30903d041",
-        uv_size: 17_362_924,
+        uv_sha256: "07fdb9ee2c47f75a690aa112499a47795d16f4d4c6003e1fb039d129a7f75f45",
+        uv_size: 17_705_571,
         python_size: 25_250_783,
     },
     Platform {
         target: "x86_64-unknown-linux-gnu",
-        uv_sha256: "a7fbaff2b9a271d85c1bdb540941090fd1ce011797b4abeb48e4dcd39c2471d5",
-        uv_size: 17_068_176,
+        uv_sha256: "5ef099434875a9c9178db4c6d058b829f9b0619aaf9258ee38dec848acc216b9",
+        uv_size: 17_300_110,
         python_size: 35_596_130,
     },
     Platform {
         target: "aarch64-unknown-linux-gnu",
-        uv_sha256: "0797542018e541a9288855df555c8077eed06f7a47d206362030480e8ecc9f3d",
-        uv_size: 16_120_245,
+        uv_sha256: "8c02faed8eca1fba99194a9ee56c4795ff78d894bb28559cc2898257d7a88fef",
+        uv_size: 16_372_297,
         python_size: 29_683_231,
     },
 ];
