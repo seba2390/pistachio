@@ -3,7 +3,7 @@
 //! revision and checked against its size and SHA-256 (the LFS object id).
 //!
 //! The settings are stable-diffusion.cpp's own for each model (`docs/models/*.md` at release
-//! `master-1154-3d0df00`). Tier 1's were also measured on an M3 Pro: about 9 s with Metal and
+//! `master-1352-400a530`). Tier 1's were also measured on an M3 Pro: about 9 s with Metal and
 //! 17 s on four CPU threads for a 512 × 512 picture, model loading included.
 
 use i18n::mark;

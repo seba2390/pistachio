@@ -6,6 +6,8 @@ All notable changes to Pistachio are listed here. The format follows
 
 ## [Unreleased]
 
+## [0.9.2] - 2026-12-31
+
 ### Changed
 
 - **Newer engines for local models.** llama.cpp b13852, Rapid-MLX 1.2.7, Splash 1.9.3, BigMoeOnEdge
@@ -13,6 +15,8 @@ All notable changes to Pistachio are listed here. The format follows
   last one with a build for them. A newer engine is downloaded with the next model you install.
 - **Newer components.** Speech to text uses Sherpa-ONNX 2.0.4 and the voice detector Silero VAD 6.3, and
   the SearXNG that Pistachio downloads is the version of 29 December, installed with uv 0.14.0.
+- **A newer image generation engine.** stable-diffusion.cpp build 1352 replaces 1154. On Linux it now runs on
+  Ubuntu 24.04 or anything else with glibc 2.39 (it needed Ubuntu 26.04).
 
 ## [0.9.1] - 2026-12-30
 
@@ -1729,7 +1733,8 @@ chats, skills and model management. Changes since the last private build:
 - A corrupt `hosts.json` is kept as a backup.
 - A remembered terminal height can no longer squeeze out the chat.
 
-[Unreleased]: https://github.com/seba2390/pistachio/compare/v0.9.1...HEAD
+[Unreleased]: https://github.com/seba2390/pistachio/compare/v0.9.2...HEAD
+[0.9.2]: https://github.com/seba2390/pistachio/compare/v0.9.1...v0.9.2
 [0.9.1]: https://github.com/seba2390/pistachio/compare/v0.9.0...v0.9.1
 [0.9.0]: https://github.com/seba2390/pistachio/compare/v0.8.10...v0.9.0
 [0.8.10]: https://github.com/seba2390/pistachio/compare/v0.8.9...v0.8.10

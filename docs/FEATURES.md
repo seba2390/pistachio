@@ -690,7 +690,7 @@ live in `~/.pi/agent/pistachio/speech/`.
   with the app; each file is pinned and checked, and the first download also fetches the engine
   (stable-diffusion.cpp's release build for this computer: Metal on Apple silicon with macOS 26
   or newer, CUDA 12, Vulkan or the CPU on Windows x64, Vulkan or the CPU on Linux x64 with glibc
-  2.43 or newer; on Intel Macs Pistachio's own build of the same version, on the CPU). Turning
+  2.39 or newer; on Intel Macs Pistachio's own build of the same version, on the CPU). Turning
   the tool on without a model offers one, the suggested one chosen.
 - The app keeps the engine's `sd-server` running while the tool is on and a model is there, on a
   free port of 127.0.0.1 with a random key; `server.json` in `~/.pi/agent/pistachio/images/`

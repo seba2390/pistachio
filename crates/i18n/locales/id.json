@@ -1634,7 +1634,7 @@
   "The host key has changed: check it to connect": "Kunci host berubah: periksa untuk terhubung",
   "The image engine needs macOS {} or newer; this Mac has macOS {}.{}.": "Mesin gambar memerlukan macOS {} atau lebih baru; Mac ini memakai macOS {}.{}.",
   "The image engine's Linux builds need glibc (not found).": "Versi Linux mesin gambar memerlukan glibc (tidak ditemukan).",
-  "The image engine's Linux builds need glibc {}.{} or newer (Ubuntu 26.04); this system has {}.{}.": "Versi Linux mesin gambar memerlukan glibc {}.{} atau lebih baru (Ubuntu 26.04); sistem ini punya {}.{}.",
+  "The image engine's Linux builds need glibc {}.{} or newer (Ubuntu 24.04); this system has {}.{}.": "Versi Linux mesin gambar memerlukan glibc {}.{} atau lebih baru (Ubuntu 24.04); sistem ini punya {}.{}.",
   "The image models that run on this computer: download, choose or remove one.": "Model gambar yang berjalan di komputer ini: unduh, pilih, atau hapus.",
   "The installer stopped without saying why.": "Penginstal berhenti tanpa menyebutkan alasannya.",
   "The instructions are still the template: write what pi should do.": "Instruksinya masih berupa templat: tulis apa yang harus dilakukan pi.",

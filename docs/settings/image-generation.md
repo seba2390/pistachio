@@ -29,12 +29,12 @@ The builds need a recent system:
 | Windows x64 with an NVIDIA card (driver 525 or newer) | CUDA 12 (about 1 GB with its runtime) |
 | Windows x64 with another graphics card | Vulkan |
 | Windows x64 without one | The processor (any x64 processor) |
-| Linux x64 with glibc 2.43 or newer (Ubuntu 26.04) | Vulkan, or the processor |
+| Linux x64 with glibc 2.39 or newer (Ubuntu 24.04) | Vulkan, or the processor |
 
 Macs with Apple silicon on macOS 15 and older, older Linux systems and ARM Windows or Linux have
 no build yet; the page says so. stable-diffusion.cpp publishes no build for Intel Macs, so
 Pistachio builds the same version itself and downloads it from
-[its own pre-release](https://github.com/seba2390/pistachio/releases/tag/image-engine-master-1154-3d0df00).
+[its own pre-release](https://github.com/seba2390/pistachio/releases/tag/image-engine-master-1352-400a530).
 
 ## Models
 
