@@ -32,7 +32,7 @@ jobs:
   build:
     name: Build stable-diffusion.cpp (Intel Mac)
     runs-on: macos-15-intel
-    timeout-minutes: 60
+    timeout-minutes: 80
     steps:
       - name: Get the source at the pinned commit
         run: |
@@ -43,11 +43,13 @@ jobs:
           git submodule update -q --init --recursive --depth 1
       - name: Build
         working-directory: sd
-        # Fails instead of using up the job's hour when something hangs.
-        timeout-minutes: 45
+        # Fails instead of using up the job's time when something hangs.
+        timeout-minutes: 65
         run: |
           # The server's web page (built with pnpm when the runner has it) is not used.
-          cmake -B build -DCMAKE_BUILD_TYPE=Release -DSD_SERVER_BUILD_FRONTEND=OFF \
+          # Neither is downloading over TLS: it would link the runner's Homebrew OpenSSL, which
+          # Macs do not have, and Pistachio gives the server files it downloaded itself.
+          cmake -B build -DCMAKE_BUILD_TYPE=Release -DSD_SERVER_BUILD_FRONTEND=OFF -DSD_OPENSSL=OFF \
             -DCMAKE_OSX_ARCHITECTURES=x86_64 -DCMAKE_OSX_DEPLOYMENT_TARGET=11.0 \
             -DSD_METAL=OFF -DGGML_METAL=OFF -DGGML_NATIVE=OFF \
             -DSD_BUILD_SHARED_LIBS=ON -DSD_BUILD_SHARED_GGML_LIB=ON \
