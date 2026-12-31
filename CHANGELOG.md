@@ -13,6 +13,8 @@ All notable changes to Pistachio are listed here. The format follows
   last one with a build for them. A newer engine is downloaded with the next model you install.
 - **Newer components.** Speech to text uses Sherpa-ONNX 2.0.4 and the voice detector Silero VAD 6.3, and
   the SearXNG that Pistachio downloads is the version of 29 December, installed with uv 0.14.0.
+- **A newer image generation engine.** stable-diffusion.cpp build 1352 replaces 1154. On Linux it now runs on
+  Ubuntu 24.04 or anything else with glibc 2.39 (it needed Ubuntu 26.04).
 
 ## [0.9.1] - 2026-12-30
 

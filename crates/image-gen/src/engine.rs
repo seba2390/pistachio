@@ -8,7 +8,7 @@
 //! variant ggml has) and downloaded from Pistachio's own pre-release ([`Host::Pistachio`]).
 //!
 //! The upstream builds need a recent system: macOS 26 (the Apple silicon build's minimum), and on
-//! Linux glibc 2.43 (built on Ubuntu 26.04). Windows builds have no such limit; the CPU one picks its kernels at
+//! Linux glibc 2.39 (built on Ubuntu 24.04). Windows builds have no such limit; the CPU one picks its kernels at
 //! run time, from SSE4.2 to AVX-512.
 
 use i18n::{mark, tr};
@@ -19,9 +19,9 @@ use std::path::{Path, PathBuf};
 use local_models::hardware::{Hardware, Os};
 
 /// The release every build comes from.
-pub const RELEASE: &str = "master-1154-3d0df00";
+pub const RELEASE: &str = "master-1352-400a530";
 /// Its commit.
-pub const COMMIT: &str = "3d0df004429e5fe2f3bd0005873721ece7c0a3ea";
+pub const COMMIT: &str = "400a53052b71177602590abfb33f8a39829d7d0a";
 
 /// Where an archive is downloaded from.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -82,36 +82,36 @@ impl EngineBuild {
 
 pub static BUILDS: &[EngineBuild] = &[
     EngineBuild {
-        id: "sd-1154-macos-arm64-metal",
+        id: "sd-1352-macos-arm64-metal",
         platform: "macos-arm64-metal",
         runs_on: mark!("Apple silicon's graphics (Metal)"),
         archives: &[Archive {
-            name: "sd-master-3d0df00-bin-Darwin-macOS-26.7.2-arm64.zip",
-            size: 39_944_847,
-            sha256: "243e03001eafb206a47a9e121117a252d530aba9c0f31f5f48e55fdfdcedfd77",
+            name: "sd-master-400a530-bin-Darwin-macOS-26.7.3-arm64.zip",
+            size: 49_982_121,
+            sha256: "102e391f5a3cebfba1c31aa78d00bf3f26a6f5fcb013e5100797234af396a904",
             host: Host::Upstream,
         }],
     },
     EngineBuild {
-        id: "sd-1154-macos-x64-cpu",
+        id: "sd-1352-macos-x64-cpu",
         platform: "macos-x64-cpu",
         runs_on: mark!("the processor"),
         archives: &[Archive {
-            name: "sd-master-3d0df00-bin-Darwin-macOS-11.0-x86_64.zip",
-            size: 25_776_041,
-            sha256: "0318fa1ddd3291b66468ac6619a43243dc527c9b50766e1de77d5b9b17f616a1",
+            name: "sd-master-400a530-bin-Darwin-macOS-11.0-x86_64.zip",
+            size: 28_999_613,
+            sha256: "d8a8d75636f460760700d2bc65215d6e8a4d900e908a8df8006860346bf08601",
             host: Host::Pistachio,
         }],
     },
     EngineBuild {
-        id: "sd-1154-windows-x64-cuda",
+        id: "sd-1352-windows-x64-cuda",
         platform: "windows-x64-cuda",
         runs_on: mark!("the NVIDIA graphics card (CUDA 12)"),
         archives: &[
             Archive {
-                name: "sd-master-3d0df00-bin-win-cuda12-x64.zip",
-                size: 428_095_090,
-                sha256: "2b9a7c1e5ae7592e80a2928c92f26be31507dad35c2665d9fb3f6f0a9d84bced",
+                name: "sd-master-400a530-bin-win-cuda12-x64.zip",
+                size: 469_140_199,
+                sha256: "5418d1f04722f90dcbe6355371769899b677ada42e02af088ad62c6f86093b54",
                 host: Host::Upstream,
             },
             Archive {
@@ -123,46 +123,46 @@ pub static BUILDS: &[EngineBuild] = &[
         ],
     },
     EngineBuild {
-        id: "sd-1154-windows-x64-vulkan",
+        id: "sd-1352-windows-x64-vulkan",
         platform: "windows-x64-vulkan",
         runs_on: mark!("the graphics card (Vulkan)"),
         archives: &[Archive {
-            name: "sd-master-3d0df00-bin-win-vulkan-x64.zip",
-            size: 31_161_251,
-            sha256: "13a4b64326c9019aab4292ade1304aef61175f9d9bcf95ff7ea7cda98e9af942",
+            name: "sd-master-400a530-bin-win-vulkan-x64.zip",
+            size: 23_999_917,
+            sha256: "8deed846e8ca3d3aff009f64bbde37b23719b9484e8fd091382640bfecce694a",
             host: Host::Upstream,
         }],
     },
     EngineBuild {
-        id: "sd-1154-windows-x64-cpu",
+        id: "sd-1352-windows-x64-cpu",
         platform: "windows-x64-cpu",
         runs_on: mark!("the processor"),
         archives: &[Archive {
-            name: "sd-master-3d0df00-bin-win-cpu-x64.zip",
-            size: 19_140_921,
-            sha256: "d0e72f55010c233624710cce14687c1ef1a4ed22fe35b4d0b086b2b015b34a78",
+            name: "sd-master-400a530-bin-win-cpu-x64.zip",
+            size: 21_088_491,
+            sha256: "3e33a8c40f7527dcf2a9e0942f44df200529badc1ba7e747c3bc023dcd7e4be0",
             host: Host::Upstream,
         }],
     },
     EngineBuild {
-        id: "sd-1154-linux-x64-vulkan",
+        id: "sd-1352-linux-x64-vulkan",
         platform: "linux-x64-vulkan",
         runs_on: mark!("the graphics card (Vulkan)"),
         archives: &[Archive {
-            name: "sd-master-3d0df00-bin-Linux-Ubuntu-26.04-x86_64-vulkan.zip",
-            size: 44_137_973,
-            sha256: "68216cd228df8035453d09f2b14c0fbe986b2051fe8ea55b23f1138c3feaf38d",
+            name: "sd-master-400a530-bin-Linux-Ubuntu-24.04-x86_64-vulkan.zip",
+            size: 40_653_433,
+            sha256: "62a5d3f3913ec80cda499c2d2bd52e6d2e49eff6aa021dfbb2a5aa2bb8193d61",
             host: Host::Upstream,
         }],
     },
     EngineBuild {
-        id: "sd-1154-linux-x64-cpu",
+        id: "sd-1352-linux-x64-cpu",
         platform: "linux-x64-cpu",
         runs_on: mark!("the processor"),
         archives: &[Archive {
-            name: "sd-master-3d0df00-bin-Linux-Ubuntu-26.04-x86_64.zip",
-            size: 30_975_929,
-            sha256: "a8b008b051b4046b24c787826b1d40952a359c58499b25309abde6b9521a4037",
+            name: "sd-master-400a530-bin-Linux-Ubuntu-24.04-x86_64.zip",
+            size: 35_499_266,
+            sha256: "d4ea6a1a1e3d98ae55efb136ea62c1e86406547896766fc14dd75cc75e9393dd",
             host: Host::Upstream,
         }],
     },
@@ -173,7 +173,7 @@ pub fn build(id: &str) -> Option<&'static EngineBuild> {
 }
 
 /// The oldest glibc the Linux builds run with.
-const GLIBC: (u32, u32) = (2, 43);
+const GLIBC: (u32, u32) = (2, 39);
 /// The oldest macOS the Apple silicon build runs on.
 const MACOS: (u32, u32) = (26, 0);
 
@@ -199,7 +199,7 @@ pub fn for_hardware(
         Os::Linux => match glibc {
             Some(version) if version < GLIBC => {
                 return Err(tr!(
-                    "The image engine's Linux builds need glibc {}.{} or newer (Ubuntu 26.04); \
+                    "The image engine's Linux builds need glibc {}.{} or newer (Ubuntu 24.04); \
                      this system has {}.{}.",
                     GLIBC.0,
                     GLIBC.1,

@@ -1634,7 +1634,7 @@
   "The host key has changed: check it to connect": "主机密钥已更改：检查后才能连接",
   "The image engine needs macOS {} or newer; this Mac has macOS {}.{}.": "图片引擎需要 macOS {} 或更高版本；这台 Mac 是 macOS {}.{}。",
   "The image engine's Linux builds need glibc (not found).": "图片引擎的 Linux 版本需要 glibc（未找到）。",
-  "The image engine's Linux builds need glibc {}.{} or newer (Ubuntu 26.04); this system has {}.{}.": "图片引擎的 Linux 版本需要 glibc {}.{} 或更高版本（Ubuntu 26.04）；此系统为 {}.{}。",
+  "The image engine's Linux builds need glibc {}.{} or newer (Ubuntu 24.04); this system has {}.{}.": "图片引擎的 Linux 版本需要 glibc {}.{} 或更高版本（Ubuntu 24.04）；此系统为 {}.{}。",
   "The image models that run on this computer: download, choose or remove one.": "在这台电脑上运行的图片模型：可下载、选择或移除。",
   "The installer stopped without saying why.": "安装程序停止了，没有说明原因。",
   "The instructions are still the template: write what pi should do.": "说明仍是模板：请写下 pi 应该做什么。",

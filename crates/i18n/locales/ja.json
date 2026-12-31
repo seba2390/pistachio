@@ -1634,7 +1634,7 @@
   "The host key has changed: check it to connect": "ホスト鍵が変わりました: 接続するには確認してください",
   "The image engine needs macOS {} or newer; this Mac has macOS {}.{}.": "画像エンジンには macOS {} 以降が必要です。この Mac は macOS {}.{} です。",
   "The image engine's Linux builds need glibc (not found).": "Linux 版の画像エンジンには glibc が必要です（見つかりません）。",
-  "The image engine's Linux builds need glibc {}.{} or newer (Ubuntu 26.04); this system has {}.{}.": "Linux 版の画像エンジンには glibc {}.{} 以降（Ubuntu 26.04）が必要です。このシステムは {}.{} です。",
+  "The image engine's Linux builds need glibc {}.{} or newer (Ubuntu 24.04); this system has {}.{}.": "Linux 版の画像エンジンには glibc {}.{} 以降（Ubuntu 24.04）が必要です。このシステムは {}.{} です。",
   "The image models that run on this computer: download, choose or remove one.": "このコンピュータで動く画像モデル。ダウンロード、選択、削除ができます。",
   "The installer stopped without saying why.": "インストーラが理由を示さずに停止しました。",
   "The instructions are still the template: write what pi should do.": "指示がテンプレートのままです。pi にしてほしいことを書いてください。",

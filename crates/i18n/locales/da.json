@@ -1634,7 +1634,7 @@
   "The host key has changed: check it to connect": "Værtsnøglen er ændret: tjek den for at oprette forbindelse",
   "The image engine needs macOS {} or newer; this Mac has macOS {}.{}.": "Billedmotoren kræver macOS {} eller nyere; denne Mac har macOS {}.{}.",
   "The image engine's Linux builds need glibc (not found).": "Billedmotorens Linux-udgaver kræver glibc (ikke fundet).",
-  "The image engine's Linux builds need glibc {}.{} or newer (Ubuntu 26.04); this system has {}.{}.": "Billedmotorens Linux-udgaver kræver glibc {}.{} eller nyere (Ubuntu 26.04); dette system har {}.{}.",
+  "The image engine's Linux builds need glibc {}.{} or newer (Ubuntu 24.04); this system has {}.{}.": "Billedmotorens Linux-udgaver kræver glibc {}.{} eller nyere (Ubuntu 24.04); dette system har {}.{}.",
   "The image models that run on this computer: download, choose or remove one.": "De billedmodeller, der kører på denne computer: hent, vælg eller fjern en.",
   "The installer stopped without saying why.": "Installationsprogrammet stoppede uden at sige hvorfor.",
   "The instructions are still the template: write what pi should do.": "Instruktionerne er stadig skabelonen: skriv, hvad pi skal gøre.",

@@ -1634,7 +1634,7 @@
   "The host key has changed: check it to connect": "La clé de l'hôte a changé : vérifiez-la pour vous connecter",
   "The image engine needs macOS {} or newer; this Mac has macOS {}.{}.": "Le moteur d'images nécessite macOS {} ou plus récent ; ce Mac a macOS {}.{}.",
   "The image engine's Linux builds need glibc (not found).": "Le moteur d'images pour Linux nécessite glibc (introuvable).",
-  "The image engine's Linux builds need glibc {}.{} or newer (Ubuntu 26.04); this system has {}.{}.": "Le moteur d'images pour Linux nécessite glibc {}.{} ou plus récent (Ubuntu 26.04) ; ce système a {}.{}.",
+  "The image engine's Linux builds need glibc {}.{} or newer (Ubuntu 24.04); this system has {}.{}.": "Le moteur d'images pour Linux nécessite glibc {}.{} ou plus récent (Ubuntu 24.04) ; ce système a {}.{}.",
   "The image models that run on this computer: download, choose or remove one.": "Les modèles d'images qui fonctionnent sur cet ordinateur : téléchargez, choisissez ou retirez-en un.",
   "The installer stopped without saying why.": "L'installateur s'est arrêté sans dire pourquoi.",
   "The instructions are still the template: write what pi should do.": "Les instructions sont encore le modèle : écrivez ce que pi doit faire.",

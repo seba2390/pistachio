@@ -1634,7 +1634,7 @@
   "The host key has changed: check it to connect": "होस्ट कुंजी बदल गई है: कनेक्ट करने के लिए जाँचें",
   "The image engine needs macOS {} or newer; this Mac has macOS {}.{}.": "तस्वीर इंजन को macOS {} या नया चाहिए; इस Mac पर macOS {}.{} है।",
   "The image engine's Linux builds need glibc (not found).": "तस्वीर इंजन के Linux बिल्ड को glibc चाहिए (नहीं मिला)।",
-  "The image engine's Linux builds need glibc {}.{} or newer (Ubuntu 26.04); this system has {}.{}.": "तस्वीर इंजन के Linux बिल्ड को glibc {}.{} या नया चाहिए (Ubuntu 26.04); इस सिस्टम पर {}.{} है।",
+  "The image engine's Linux builds need glibc {}.{} or newer (Ubuntu 24.04); this system has {}.{}.": "तस्वीर इंजन के Linux बिल्ड को glibc {}.{} या नया चाहिए (Ubuntu 24.04); इस सिस्टम पर {}.{} है।",
   "The image models that run on this computer: download, choose or remove one.": "इस कंप्यूटर पर चलने वाले तस्वीर मॉडल: डाउनलोड करें, चुनें या हटाएँ।",
   "The installer stopped without saying why.": "इंस्टॉलर बिना कारण बताए रुक गया।",
   "The instructions are still the template: write what pi should do.": "निर्देश अभी नमूना ही हैं: लिखें कि pi को क्या करना है।",
