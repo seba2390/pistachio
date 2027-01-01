@@ -332,6 +332,7 @@ mod tests {
             .map(|(name, reads)| Tool {
                 name: name.into(),
                 reads,
+                chars: 0,
             })
             .to_vec()
     }
@@ -405,6 +406,7 @@ mod tests {
         let new = Tool {
             name: "wipe".into(),
             reads: false,
+            chars: 0,
         };
         assert_eq!(settings.permission("x", &new, &BTreeSet::new()), Ask);
     }
@@ -415,6 +417,7 @@ mod tests {
         let changed = Tool {
             name: "search".into(),
             reads: false,
+            chars: 0,
         };
         let names = ["search".to_owned()];
         settings.set_permission("x", &tools(), &names, Ask);

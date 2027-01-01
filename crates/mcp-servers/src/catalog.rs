@@ -37,6 +37,8 @@ pub struct BuiltIn {
     /// Its name in `mcp.json`.
     pub id: &'static str,
     pub name: &'static str,
+    /// What it does, in a few words.
+    pub summary: &'static str,
     /// What it is, a paragraph each.
     pub about: &'static [&'static str],
     /// Its page, to read about it.
@@ -63,6 +65,7 @@ pub const BUILT_IN: [BuiltIn; 6] = [
     BuiltIn {
         id: "huggingface",
         name: "Hugging Face",
+        summary: mark!("Finds models, datasets and papers"),
         about: &[mark!(
             "Finds AI models, datasets, research papers and apps on Hugging Face."
         )],
@@ -77,6 +80,7 @@ pub const BUILT_IN: [BuiltIn; 6] = [
     BuiltIn {
         id: "context7",
         name: "Context7",
+        summary: mark!("Looks up library documentation"),
         about: &[mark!(
             "Looks up the current documentation of programming libraries, so the model doesn't \
              rely on old knowledge."
@@ -92,6 +96,7 @@ pub const BUILT_IN: [BuiltIn; 6] = [
     BuiltIn {
         id: "sculta",
         name: "Sculta",
+        summary: mark!("Makes 3D models"),
         about: &[
             mark!("A compact 3D modeling engine built for AI agents, written in pure Rust."),
             mark!(
@@ -110,6 +115,7 @@ pub const BUILT_IN: [BuiltIn; 6] = [
     BuiltIn {
         id: "zword",
         name: "Zword",
+        summary: mark!("Analyzes and decompiles binaries"),
         about: &[mark!(
             "Analyzes and decompiles binaries, libraries and firmware for AI agents."
         )],
@@ -121,6 +127,7 @@ pub const BUILT_IN: [BuiltIn; 6] = [
     BuiltIn {
         id: "ownplayer",
         name: "OwnPlayer",
+        summary: mark!("Finds songs and builds playlists"),
         about: &[mark!(
             "Finds songs, builds playlists and plays music in OwnPlayer, a native player for the \
              music you own."
@@ -133,6 +140,7 @@ pub const BUILT_IN: [BuiltIn; 6] = [
     BuiltIn {
         id: "solidcraft",
         name: "SolidCraft",
+        summary: mark!("Models and measures 3D parts"),
         about: &[
             mark!(
                 "Free, open-source parametric 3D CAD for Windows, macOS and Linux, written in Rust."

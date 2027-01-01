@@ -8,6 +8,10 @@ use crate::catalog::{BUILT_IN, BuiltIn, Computer, Symbol, built_in, symbol};
 use crate::file::{McpFile, address};
 use crate::settings::Settings;
 
+/// Above this many tools, Code sessions search for a server's tools (`extension.ts` has the same
+/// number).
+const DIRECT_MAX: usize = 20;
+
 /// Where a server is.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Place {
@@ -51,6 +55,16 @@ impl Server {
             (true, false) => Some(tr!("Chat only")),
             (false, true) => Some(tr!("Code only")),
             (false, false) => None,
+        }
+    }
+
+    /// Whether its `tools` tools are described to the model with every message in Code, as
+    /// `extension.ts` has it: not when there are many, which are searched for instead, nor when
+    /// its entry in `mcp.json` says another way.
+    pub fn described_in_code(&self, tools: usize) -> bool {
+        match self.config.as_ref().map(|config| &config["exposure"]) {
+            Some(Value::String(exposure)) => exposure == "direct",
+            _ => tools <= DIRECT_MAX,
         }
     }
 
@@ -224,6 +238,21 @@ mod tests {
             .then_some("https://github.com/seba2390/OwnPlayer/releases");
         assert_eq!(servers[4].get(), releases);
         assert_eq!(servers[5].get(), Some("https://solidcraft.io/download"));
+    }
+
+    #[test]
+    fn many_tools_are_searched_for_in_code() {
+        let servers = list(
+            r#"{"mcpServers": {
+                "plain": {"command": "a"},
+                "direct": {"command": "a", "exposure": "direct"},
+                "deferred": {"command": "a", "exposure": "deferred"}
+            }}"#,
+            &Settings::default(),
+        );
+        let described = |tools| [0, 1, 2].map(|ix: usize| servers[ix].described_in_code(tools));
+        assert_eq!(described(20), [true, true, false]);
+        assert_eq!(described(21), [false, true, false]);
     }
 
     #[test]

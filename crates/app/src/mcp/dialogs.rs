@@ -1,5 +1,7 @@
 //! The windows of MCP servers: one server, adding one, and `mcp.json` as text.
 
+use std::rc::Rc;
+
 use gpui_kit::component::UiText as _;
 use gpui_kit::component::button::{Button, ButtonCustomVariant, ButtonVariants as _};
 use gpui_kit::component::input::{
@@ -126,7 +128,13 @@ impl ServerWindow {
             self.change(cx, |mcp, id, cx| mcp.set_chat(id, on, cx));
             return;
         };
-        ask_for_chats(server.name.clone(), cx.weak_entity(), window, cx);
+        let view = cx.weak_entity();
+        let turn_on = move |_: &mut Window, cx: &mut App| {
+            let _ = view.update(cx, |this, cx| {
+                this.change(cx, |mcp, id, cx| mcp.set_chat(id, true, cx));
+            });
+        };
+        ask_for_chats(server.name.clone(), turn_on, window, cx);
     }
 
     fn start_editing(&mut self, server: &Server, window: &mut Window, cx: &mut Context<Self>) {
@@ -652,10 +660,16 @@ impl Render for ServerWindow {
     }
 }
 
-/// Asks whether chats may use the program `name`, and lets them.
-fn ask_for_chats(name: String, view: WeakEntity<ServerWindow>, window: &mut Window, cx: &mut App) {
+/// Asks whether chats may use the program `name`; `turn_on` is called on a yes.
+pub fn ask_for_chats(
+    name: String,
+    turn_on: impl Fn(&mut Window, &mut App) + 'static,
+    window: &mut Window,
+    cx: &mut App,
+) {
+    let turn_on = Rc::new(turn_on);
     open_form_dialog(None, window, cx, move |dialog, _, cx| {
-        let view = view.clone();
+        let turn_on = turn_on.clone();
         let theme = cx.theme();
         dialog.w(px(380.)).close_button(false).child(
             v_flex()
@@ -698,11 +712,7 @@ fn ask_for_chats(name: String, view: WeakEntity<ServerWindow>, window: &mut Wind
                                     .label(tr!("Turn on"))
                                     .on_click(move |_, window, cx| {
                                         window.close_dialog(cx);
-                                        let _ = view.update(cx, |this, cx| {
-                                            this.change(cx, |mcp, id, cx| {
-                                                mcp.set_chat(id, true, cx)
-                                            });
-                                        });
+                                        turn_on(window, cx);
                                     }),
                             ),
                         )

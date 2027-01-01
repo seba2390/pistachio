@@ -814,22 +814,25 @@ the Sandboxing & Security page light up under the pointer and scroll by themselv
   **Sign in** (`pi mcp login`). **Add server…** takes an address, a command or a piece of `mcp.json`. Servers are kept in pi's
   `~/.pi/agent/mcp.json`, the rest in `~/.pi/agent/pistachio/mcp/`. See
   [MCP servers](#mcp-servers).
-- **Tools:** the tools the model gets in chats and in Code sessions on this computer. Each mode
-  starts with how much of the model's context its tools take with every message: about how many
-  tokens (the characters of each tool's description, parameter schema and system-prompt
-  guidelines, at about 4 characters a token; in chats also the total with web search on), and a
-  bar with each tool's share. Each tool has a one-line summary, where it comes from (pi, Pistachio
-  or an extension) and its size; "What the model sees" opens, word for word, what pi tells the
-  model. In chats it also says when web search's tools are offered (while web search is on).
+- **Tools:** every tool the model gets in chats and in Code sessions on this computer, once, with a
+  Chat and a Code column beside it, in sections: files and commands; web, Python and images;
+  helpers; your own extensions' tools, if there are any; and MCP servers. A column has a switch, or
+  says that the mode always has the tool, only with web search, or not at all. Above the columns is
+  how much of the model's context each mode's tools take with every message: about how many tokens
+  (the characters of each tool's description, parameter schema and system-prompt guidelines, at
+  about 4 characters a token; without web search and MCP servers in chats, which are turned on per
+  chat, and without servers whose tools are searched for in Code). A click on a tool opens where it
+  comes from (pi, Pistachio or an extension), its size and, word for word, what pi tells the model.
   Switches turn Python on or off in chats (on by default; the same as under General),
   `generate_image` in chats, and pi's `grep`, `find`, `ls` and `codemode` and Pistachio's
   `monitor` and `generate_image` in Code sessions on this computer (off by default; passed to pi
-  as `--tools +grep,…`, so the terminal `pi` is not affected). `request_user_help` and `monitor`
-  are listed first, switched on or off. The sandbox checks `grep`,
+  as `--tools +grep,…`, so the terminal `pi` is not affected). An MCP server is one row; its
+  switches are **Use in Chat** and **Use in Code** of its window, a click shows its tools, and
+  **Permissions…** opens the window. The sandbox checks `grep`,
   `find` and `ls` like `read` (what they may see, and no searching into hidden folders), and
   `codemode`'s scripts reach files and commands only through the session's tools, which the
   same checks cover. The text Pistachio's own tools give the model (`python`, `web_search`,
-  `web_fetch`, the sandboxed `bash`, `request_user_help`, `monitor`, `generate_image`) can be edited there: **Edit** turns the description and
+  `web_fetch`, the sandboxed `bash`, `request_user_help`, `monitor`, `generate_image`) can be edited there: **Edit text** turns the description and
   guidelines into fields, saved as you type to `~/.pi/agent/pistachio/tools/texts.json`, which
   the tools read as pi starts (`PISTACHIO_TOOL_TEXTS`); **Use the original text** undoes it.
   Changes apply to conversations started afterwards. pi is asked for them when the page is shown: a pi that keeps

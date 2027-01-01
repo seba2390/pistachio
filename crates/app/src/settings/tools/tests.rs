@@ -1,12 +1,20 @@
 use std::path::Path;
 
+use gpui_kit::component::Root;
+use gpui_kit::{AppContext as _, TestAppContext, VisualTestContext};
 use pi_config::tools::Tool;
 use pi_sessions::Mode;
+use shell_env::ChildEnv;
+use widgets::dialog::testing::{click, draw, is_open};
 
 use super::catalog::{
-    Listing, Offer, Switches, guideline_lines, kept_listing, kept_path, list, offer, order, origin,
-    summary, thousands, tokens,
+    Listing, Offer, Section, Switches, entries, every_message, guideline_lines, kept_listing,
+    kept_path, offer, origin, summary, tokens,
 };
+
+use crate::app::config::AppConfig;
+use crate::app::settings::AppSettings;
+use crate::settings::view::SettingsView;
 
 fn tool(name: &str, extension: Option<&str>, active: bool) -> Tool {
     Tool {
@@ -132,39 +140,70 @@ fn the_help_tool_needs_its_switch_and_the_sandbox() {
         .expect("offered in Code sessions")
     };
     let on = offered(true, true);
-    assert!(on.counted() && on.switch() == Some(true));
+    assert!(on.counted());
     let no_sandbox = offered(true, false);
-    assert!(!no_sandbox.counted() && no_sandbox.sometimes() && !no_sandbox.off());
+    assert!(!no_sandbox.counted());
     let off = offered(false, true);
-    assert!(!off.counted() && off.off() && !off.sometimes());
+    assert!(!off.counted());
     assert_eq!(offer(Mode::Chat, &help, &switches(true, &[])), None);
 }
 
-/// `monitor` sits right below `request_user_help`, even switched off.
+/// Each tool has one row, in its section, with how both modes get it; MCP servers' tools have none.
 #[test]
-fn monitor_follows_the_help_tool() {
-    let mut read = tool("read", None, true);
-    read.description = "A long description, larger than the others.".into();
-    let help = tool(sandbox::help::TOOL, Some("/x/sandbox/extension.ts"), false);
-    let monitor = tool(
-        sandbox::monitor::TOOL,
-        Some("/x/sandbox/extension.ts"),
-        false,
-    );
-    let mut rows = [
-        (&read, Offer::Always),
-        (&monitor, Offer::Switch(false)),
-        (
-            &help,
-            Offer::WithSandbox {
-                on: true,
-                sandbox: true,
-            },
-        ),
+fn every_tool_is_listed_once() {
+    let app = Path::new("/app");
+    let ours = Some("/app/x/extension.ts");
+    let code = [
+        tool("todo", Some("/x/todo.ts"), true),
+        tool("generate_image", ours, false),
+        tool("mcp__context7__query-docs", ours, true),
+        tool(sandbox::monitor::TOOL, ours, false),
+        tool("grep", None, false),
+        tool(sandbox::help::TOOL, ours, true),
+        tool("read", None, true),
     ];
-    rows.sort_by_key(|(tool, offer)| order(tool, *offer));
-    let names: Vec<&str> = rows.iter().map(|(tool, _)| tool.name.as_str()).collect();
-    assert_eq!(names, [sandbox::help::TOOL, sandbox::monitor::TOOL, "read"]);
+    let chat = [
+        tool("python", ours, true),
+        tool("read", None, false),
+        tool("generate_image", ours, false),
+        tool("web_search", ours, false),
+    ];
+    let entries = entries(&chat, &code, &switches(true, &[]), Some(app));
+    let rows: Vec<_> = entries
+        .iter()
+        .map(|entry| {
+            (
+                entry.tool.name.as_str(),
+                entry.section,
+                entry.chat,
+                entry.code,
+            )
+        })
+        .collect();
+    let off = Some(Offer::Switch(false));
+    let help = Some(Offer::WithSandbox {
+        on: true,
+        sandbox: true,
+    });
+    assert_eq!(
+        rows,
+        [
+            ("read", Section::Files, None, Some(Offer::Always)),
+            ("grep", Section::Files, None, off),
+            ("web_search", Section::Web, Some(Offer::WithWebSearch), None),
+            ("python", Section::Web, Some(Offer::Switch(true)), None),
+            ("generate_image", Section::Web, off, off),
+            (sandbox::help::TOOL, Section::Helpers, None, help),
+            (sandbox::monitor::TOOL, Section::Helpers, None, off),
+            ("todo", Section::Extensions, None, Some(Offer::Always)),
+        ]
+    );
+    // Only what goes along with every message; the names are all these tools have.
+    assert_eq!(every_message(&entries, Mode::Chat), "python".len());
+    assert_eq!(
+        every_message(&entries, Mode::Code),
+        "read".len() + sandbox::help::TOOL.len() + "todo".len()
+    );
 }
 
 #[test]
@@ -178,10 +217,7 @@ fn edited_guidelines_are_one_per_line() {
 
 #[test]
 fn summaries_are_ours_or_the_first_sentence() {
-    assert_eq!(
-        summary(&tool("edit", None, true)),
-        "Changes part of a file by replacing exact text."
-    );
+    assert_eq!(summary(&tool("edit", None, true)), "Changes part of a file");
     let mut other = tool("todo", Some("/x/todo.ts"), true);
     other.description = "Keeps a list. Use it to plan.\nMore.".into();
     assert_eq!(summary(&other), "Keeps a list.");
@@ -191,15 +227,6 @@ fn summaries_are_ours_or_the_first_sentence() {
 fn sizes_read_easily() {
     assert_eq!(tokens(10), "3");
     assert_eq!(tokens(4_800), "1.2k");
-    assert_eq!(thousands(4_960), "4,960");
-    assert_eq!(thousands(1_234_567), "1,234,567");
-    assert_eq!(thousands(12), "12");
-}
-
-#[test]
-fn names_are_listed_in_words() {
-    assert_eq!(list(&["grep"]), "grep");
-    assert_eq!(list(&["grep", "find", "ls"]), "grep, find and ls");
 }
 
 /// pi's last report shows at once; one that is missing or can't be read means asking pi.
@@ -228,4 +255,80 @@ fn the_last_report_is_shown_until_pi_answers() {
         kept_listing(dir.path(), Mode::Code),
         Listing::Asking
     ));
+}
+
+/// The servers' switches are those of Settings → MCP servers: a change on either page is one on
+/// both, and a program of this computer is let into chats only after a yes.
+#[gpui_kit::test]
+fn servers_are_switched_here_and_in_their_own_page(cx: &mut TestAppContext) {
+    let dir = tempfile::tempdir().unwrap();
+    let mut config = AppConfig::for_tests("/nonexistent/pi".into());
+    config.mcp_dir = dir.path().join("mcp");
+    config.tools_dir = dir.path().join("tools");
+    let agent = config.mcp_dir.join("agent");
+    std::fs::create_dir_all(&agent).unwrap();
+    std::fs::write(
+        agent.join("mcp.json"),
+        r#"{"mcpServers": {"cad": {"command": "/opt/cad", "enabled": false}}}"#,
+    )
+    .unwrap();
+    // No program is on this computer.
+    let path = dir.path().to_owned();
+    config.child_env = ChildEnv::resolve(move || vec![("PATH".into(), path.into())]);
+    config.child_env.vars();
+    cx.executor().allow_parking();
+    cx.update(|cx| {
+        gpui_kit::component::init(cx);
+        cx.set_reduce_motion(true);
+        cx.set_global(config);
+        cx.set_global(AppSettings::default());
+        crate::pi::search_server::init(cx);
+        crate::stt::init(cx);
+        crate::naming::init(cx);
+        let hosts = cx.new(|_| crate::hosts::Hosts::for_tests(Vec::new()));
+        cx.set_global(crate::hosts::HostsHandle(hosts));
+    });
+    let (_, cx) = cx.add_window_view(|window, cx| {
+        let page = cx.new(|cx| {
+            let mut page = SettingsView::new(Vec::new(), window, cx);
+            page.start_on_tools();
+            page
+        });
+        Root::new(page, window, cx)
+    });
+    draw(cx);
+    let used = |id: &str, cx: &mut VisualTestContext| {
+        cx.update(|_, cx| {
+            let mcp = crate::mcp::mcp(cx);
+            let server = mcp.read(cx).server(id).unwrap();
+            (server.chat, server.code)
+        })
+    };
+
+    click("tool-switch-code-mcp:context7", cx);
+    assert_eq!(used("context7", cx), (false, true));
+    // Turned on in the server's window, it is on here: pressing it turns it off.
+    cx.update(|_, cx| {
+        let mcp = crate::mcp::mcp(cx);
+        mcp.update(cx, |mcp, cx| mcp.set_chat("context7", true, cx))
+            .unwrap();
+    });
+    draw(cx);
+    click("tool-switch-chat-mcp:context7", cx);
+    assert_eq!(used("context7", cx), (false, true));
+
+    click("tool-switch-chat-mcp:cad", cx);
+    assert!(is_open(cx));
+    assert_eq!(used("cad", cx), (false, false));
+    click("mcp-chat-on", cx);
+    assert_eq!(used("cad", cx), (true, false));
+
+    // Its row opens its window, for what each of its tools may do.
+    click("tool-line-mcp:cad", cx);
+    click("tool-permissions-cad", cx);
+    assert!(is_open(cx));
+    assert!(
+        cx.debug_bounds("tool-mcp:sculta").is_none(),
+        "its program isn't here"
+    );
 }

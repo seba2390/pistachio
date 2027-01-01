@@ -74,6 +74,8 @@ Click a server to choose:
   a program on this computer you are asked first: a chat that uses it can change things there.
 - **Use in Code**: it is on in Code sessions on this computer.
 
+The same two switches are in [Settings → Tools](tools.md#mcp-servers-in-the-list).
+
 Below are its tools, in two groups: those that **can change things** and those that **only read**.
 The symbols beside each one say what it may do, and those beside a group's title set all of it:
 

@@ -8,6 +8,12 @@ All notable changes to Pistachio are listed here. The format follows
 
 ### Changed
 
+- **A tidier Settings → Tools.** Every tool is listed once, on one line, with a Chat and a Code column beside
+  it. Click one for what the model is told about it.
+- **MCP servers in Settings → Tools, for Chat too.** Each server is one row instead of all its tools, which
+  were shown for Code only. Its Chat and Code switches are the ones in **Settings → MCP servers**:
+  change either and both follow.
+
 - **Web search uses SearXNG by default** on macOS and Linux: a search engine that runs on your
   computer, needs no account and asks several others at once. Pistachio downloads it by itself (about
   80 MB, 190 MB on disk) with the first chat that searches, and uses DuckDuckGo until it is ready. If your

@@ -341,6 +341,16 @@ impl Mcp {
             .map_or(&[], |known| known.tools.as_slice())
     }
 
+    /// The tools of `id` the model is offered: those that aren't off.
+    pub fn offered_tools(&self, id: &str) -> Vec<&mcp_servers::Tool> {
+        // What was answered with "Always" turns nothing off or on.
+        let always = BTreeSet::new();
+        self.tools(id)
+            .iter()
+            .filter(|tool| self.settings.permission(id, tool, &always) != Permission::Off)
+            .collect()
+    }
+
     /// The tools of `id` and what each may do.
     pub fn permissions(&self, id: &str) -> Vec<(mcp_servers::Tool, Permission)> {
         let always = mcp_servers::settings::always(&self.dir, id);

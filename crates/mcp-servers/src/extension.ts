@@ -28,7 +28,7 @@ const ALLOW = "Allow";
 const ALWAYS = "Always for this tool";
 const DENY = "Don't allow";
 // Above this many tools, a server's tools are searched for instead of going along with every
-// message (Code only: chats have no tool to search with).
+// message (Code only: chats have no tool to search with). `list.rs` has the same number.
 const DIRECT_MAX = 20;
 const DETAIL_CHARS = 160;
 // OwnPlayer's tools that change nothing: it doesn't say so itself. The rest, and any it adds, count
@@ -329,13 +329,16 @@ export default function (pi: any) {
 
 // Tells Settings how each server is and what tools it has, as they connect.
 function probe(pi: any, names: () => string[], configOf: (name: string) => Config | undefined, problems: () => string[], status: (ctx: any, notify: (text: string) => void) => Promise<void> | undefined) {
+  // As Settings → Tools counts pi's own: the name, description, parameters and guidelines.
+  const chars = (tool: any): number =>
+    [tool.name, tool.description ?? "", JSON.stringify(tool.parameters ?? {}), ...(tool.promptGuidelines ?? [])].reduce((sum, text) => sum + [...text].length, 0);
   const tools = (name: string) =>
     pi
       .getAllTools()
       .filter((tool: any) => tool.name.startsWith(`mcp__${name}__`))
       .map((tool: any) => {
         const short = tool.name.slice(`mcp__${name}__`.length);
-        return { name: short, reads: onlyReads(short, tool.annotations, configOf(name)) };
+        return { name: short, reads: onlyReads(short, tool.annotations, configOf(name)), chars: chars(tool) };
       });
   pi.on("session_start", async (_event: unknown, ctx: any) => {
     let shown = "";

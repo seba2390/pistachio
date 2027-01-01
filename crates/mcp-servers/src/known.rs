@@ -32,6 +32,8 @@ pub struct Tool {
     pub name: String,
     /// It changes nothing: the server says so, or `extension.ts` knows it of OwnPlayer.
     pub reads: bool,
+    /// The characters that describe it to the model; 0 where that isn't known yet.
+    pub chars: usize,
 }
 
 impl Tool {
@@ -122,6 +124,10 @@ fn read_servers(value: &Value) -> Option<BTreeMap<String, Known>> {
                             Some(Tool {
                                 name: tool["name"].as_str()?.to_owned(),
                                 reads: tool["reads"].as_bool().unwrap_or(false),
+                                chars: tool["chars"]
+                                    .as_u64()
+                                    .and_then(|chars| chars.try_into().ok())
+                                    .unwrap_or(0),
                             })
                         })
                         .collect(),
@@ -155,7 +161,7 @@ pub fn save(dir: &Path, servers: &BTreeMap<String, Known>) -> io::Result<()> {
             let tools: Vec<Value> = known
                 .tools
                 .iter()
-                .map(|tool| json!({ "name": tool.name, "reads": tool.reads }))
+                .map(|tool| json!({ "name": tool.name, "reads": tool.reads, "chars": tool.chars }))
                 .collect();
             let mut entry = json!({ "state": state, "tools": tools });
             if let Some(error) = &known.error {
@@ -190,7 +196,7 @@ mod tests {
     fn a_report_is_read_and_kept() {
         let report = parse(
             r#"{"servers": {
-                "demo": {"state": "connected", "tools": [{"name": "search", "reads": true}, {"name": "delete", "reads": false}]},
+                "demo": {"state": "connected", "tools": [{"name": "search", "reads": true, "chars": 480}, {"name": "delete", "reads": false}]},
                 "linear": {"state": "needs-auth", "tools": []},
                 "broken": {"state": "failed", "tools": [], "error": "spawn x ENOENT"}
             }, "problems": ["mcp.json: no"], "done": true}"#,

@@ -41,6 +41,7 @@ fn connected(mcp: &mut Mcp, id: &str) {
         .map(|(name, reads)| Tool {
             name: name.into(),
             reads,
+            chars: 0,
         })
         .to_vec();
     mcp.asking.clear();
@@ -375,6 +376,7 @@ fn a_tool_an_update_adds_asks(cx: &mut TestAppContext) {
         mcp.known.get_mut("context7").unwrap().tools.push(Tool {
             name: "wipe".into(),
             reads: false,
+            chars: 0,
         });
         let permissions: Vec<_> = mcp
             .permissions("context7")
