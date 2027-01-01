@@ -1,6 +1,6 @@
 # Privacy policy
 
-Last updated: 11 December 2026.
+Last updated: 1 January 2027.
 
 Pistachio is a desktop app that runs on your computer. Its makers run no server for it: nothing
 you do in Pistachio is sent to them, and they collect no data about you.
@@ -15,7 +15,8 @@ pi, the way pi itself does, under those providers' own terms. Pistachio also con
 - the search engines and web pages its web tools read, when you turn them on;
 - the MCP servers you turn on, which get what the model asks them;
 - the sites models and tools are downloaded from (such as Hugging Face), when you download
-  them.
+  them; SearXNG, the default search engine on macOS and Linux, is downloaded with the first chat
+  that searches the web.
 
 After a crash, Pistachio offers to report it as a GitHub issue that you read and post
 yourself; the app sends nothing.

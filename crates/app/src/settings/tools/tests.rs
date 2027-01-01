@@ -324,7 +324,9 @@ fn servers_are_switched_here_and_in_their_own_page(cx: &mut TestAppContext) {
     assert_eq!(used("cad", cx), (true, false));
 
     // Its row opens its window, for what each of its tools may do.
-    click("tool-line-mcp:cad", cx);
+    let line = cx.debug_bounds("tool-mcp:cad").unwrap();
+    cx.simulate_click(line.center(), gpui_kit::Modifiers::default());
+    draw(cx);
     click("tool-permissions-cad", cx);
     assert!(is_open(cx));
     assert!(
