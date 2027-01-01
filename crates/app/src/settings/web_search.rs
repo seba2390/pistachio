@@ -102,7 +102,11 @@ pub(super) fn go_back_to_previous_service(cx: &mut App) {
     if let Some(choosing) = state.choosing.take() {
         let missing = is_missing(cx);
         update_web(cx, |config| {
-            config.backend = choosing.before;
+            config.backend = match choosing.before {
+                // It was chosen already, and is not wanted after all.
+                BackendKind::Searxng if missing => BackendKind::Duckduckgo,
+                before => before,
+            };
             config.searxng.local &= !missing;
         });
     }

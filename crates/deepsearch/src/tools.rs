@@ -52,12 +52,12 @@ pub fn web_search(config: &Config, input: &SearchInput) -> Result<Output, String
         return Err("The search query is empty.".into());
     }
     let count = input.max_results.unwrap_or(config.search.max_results);
-    let results = search::search(config, query, count)?;
-    let backend = backend_name(config.backend);
+    let found = search::search(config, query, count)?;
+    let (backend, results) = (backend_name(found.backend), found.results);
     let text = render_results(query, backend, &results, &input.seen);
     Ok(Output {
         text,
-        details: json!({ "backend": backend, "query": query, "results": results }),
+        details: json!({ "backend": backend, "query": query, "results": results, "switched": found.switched }),
     })
 }
 
@@ -148,7 +148,7 @@ fn load(
     let status = response.status().as_u16();
     if !(200..300).contains(&status) {
         return Err(format!(
-            "{url} answered HTTP {status}{}. Try another source.",
+            "{url} answered HTTP {status}{}. Open another search result; do not guess an address.",
             match status {
                 401 | 403 => " (access denied, often a bot block or paywall)",
                 404 | 410 => " (page not found)",
@@ -210,7 +210,7 @@ fn stored_page(
     if passages.is_empty() {
         return Err(format!(
             "No readable text found at {final_url} (the page may need JavaScript, be a scan, or \
-             block automated readers). Try another source."
+             block automated readers). Open another search result; do not guess an address."
         ));
     }
     Ok(StoredPage {

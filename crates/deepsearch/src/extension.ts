@@ -422,7 +422,7 @@ export default function (pi: any) {
     ...(edited("web_fetch").guidelines ? { promptGuidelines: edited("web_fetch").guidelines } : {}),
     defaultActive: false,
     parameters: Type.Object({
-      url: Type.String({ description: "The http(s) URL to read, e.g. from web_search results" }),
+      url: Type.String({ description: "The http(s) URL to read: from web_search results, a page you read or the user, never a guessed one" }),
       focus: Type.Optional(Type.String({ description: "What you are looking for on this page, used to pick the relevant sections" })),
     }),
     async execute(_id: string, params: any, signal?: AbortSignal) {

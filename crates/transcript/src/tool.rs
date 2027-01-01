@@ -406,6 +406,32 @@ pub fn result_summary(tool: &ToolBlock) -> Option<String> {
     }
 }
 
+/// The search services that did not answer a `web_search`, and the one that did instead
+/// (`details.switched` and `details.backend`), a line each.
+pub fn search_switches(tool: &ToolBlock) -> Vec<String> {
+    let Some(details) = tool.details.as_ref().filter(|_| tool.name == "web_search") else {
+        return Vec::new();
+    };
+    let text = |value: &Value, key: &str| value.get(key)?.as_str().map(str::to_owned);
+    let Some(used) = text(details, "backend") else {
+        return Vec::new();
+    };
+    let switched = details.get("switched").and_then(Value::as_array);
+    let mut lines = Vec::new();
+    for (from, why) in switched
+        .into_iter()
+        .flatten()
+        .filter_map(|service| Some((text(service, "from")?, text(service, "why")?)))
+    {
+        lines.push(match why.as_str() {
+            "blocked" => tr!("{from} blocked the search. Switched to {used}."),
+            "missing" => tr!("{from} is not ready yet. Searched with {used}."),
+            _ => tr!("{from} did not work. Switched to {used}."),
+        });
+    }
+    lines
+}
+
 fn count_lines(n: usize) -> String {
     match n {
         1 => tr!("1 line").to_owned(),
@@ -743,6 +769,15 @@ mod tests {
         let mut search = tool("web_search", json!({"query":"q"}));
         search.details = Some(json!({"results": [{"url":"a"}, {"url":"b"}]}));
         assert_eq!(result_summary(&search).unwrap(), "2 results");
+        assert_eq!(search_switches(&search), [] as [String; 0]);
+        search.details = Some(json!({
+            "backend": "DuckDuckGo",
+            "switched": [{"from": "SearXNG", "why": "blocked"}],
+        }));
+        assert_eq!(
+            search_switches(&search),
+            ["SearXNG blocked the search. Switched to DuckDuckGo."]
+        );
         let mut fetch = tool("web_fetch", json!({"url":"https://e.com"}));
         fetch.details = Some(json!({"title":"Docs","sections_shown":3,"sections_total":9}));
         assert_eq!(result_summary(&fetch).unwrap(), "Docs (3 of 9 sections)");

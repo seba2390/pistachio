@@ -203,10 +203,12 @@ Everything Pistachio does, in detail. For installation see the [README](../READM
     (no localhost or private networks), and each message has a limit on searches and page
     reads. Settings live in `~/.pi/agent/pistachio/deepsearch/` and apply to the next message,
     no restart:
-    - `config.json`: `backend` (`duckduckgo` by default, no key; `searxng` with
+    - `config.json`: `backend` (`duckduckgo`, no key, the default on Windows; `searxng` with
       `searxng.url`, e.g. a self-hosted instance with `json` enabled in its `settings.yml`, or with
-      `searxng.local` the one Pistachio runs on this computer;
-      `brave` or `tavily` with an API key or `api_key_env`), `default_mode` for new chats,
+      `searxng.local` the one Pistachio runs on this computer, the default on macOS
+      and Linux;
+      `brave` or `tavily` with an API key or `api_key_env`), `fallback` (when that
+      service is blocked or fails, search with one that needs no key), `default_mode` for new chats,
       `default_effort`, `modes.search` limits (`max_searches`, `max_fetches` per message), `deep`
       (what each effort level may and has to do: searches, pages, results, checked claims, revisions,
       sub-questions, sites),
@@ -216,12 +218,16 @@ Everything Pistachio does, in detail. For installation see the [README](../READM
     - `prompt-search.md` and `prompt-deep.md`: each mode's instructions (`{{date}}`,
       `{{max_searches}}`, `{{max_fetches}}` and the effort's `{{depth}}` are filled in). Delete a file to get the
       default back.
-    - **SearXNG on this computer** (macOS and Linux, no Docker): choosing SearXNG in Settings
+    - **When a service is blocked**, another one without a key answers: the SearXNG on this computer,
+      if it runs, then DuckDuckGo. A line below the search says which one was blocked and which one was
+      used. An error shows only when none answers.
+    - **SearXNG on this computer** (macOS and Linux, no Docker) is the default: the first chat that
+      searches downloads it in the background, and DuckDuckGo searches until it is ready. Choosing it in Settings
       checks whether one answers at the address. If not, it shows what is missing and asks whether
       to download and run it; Cancel keeps the service from before. Its row has a light (green
       running, amber busy, red stopped or not usable) and a “⋮” menu: start or stop, update, change
       the address, remove; while it downloads, the row shows the progress, and the × beside the
-      bar cancels it. It does not come with the app: on request SearXNG, a Python of its own
+      bar cancels it. It does not come with the app: SearXNG, a Python of its own
       and the packages it needs (about 80 MB, 190 MB on disk), each pinned and checked against its
       checksum, go to the `searxng` folder here; your own Python is not touched, and Remove deletes
       all of it. Only this computer can reach it, on a free port. It starts with the first message

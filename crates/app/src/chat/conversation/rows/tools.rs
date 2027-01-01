@@ -362,6 +362,7 @@ pub(super) fn render_tool(key: BlockKey, tool: &ToolBlock, cx: &RowContext<'_>) 
                 .child(top)
                 .children(thumbs),
         )
+        .children(search_switches(tool, cx))
         .children(sandbox_footer(tool, cx))
         .when(expanded, |this| {
             let command = (tool.name == "bash")
@@ -488,6 +489,32 @@ pub(super) fn output_limit_note(model_id: &str, cx: &RowContext<'_>) -> AnyEleme
         )
         .children(button)
         .into_any_element()
+}
+
+/// Which search service was blocked and which one answered instead, also while the row is closed.
+fn search_switches(tool: &ToolBlock, cx: &RowContext<'_>) -> Option<AnyElement> {
+    let lines = tool::search_switches(tool);
+    (!lines.is_empty()).then(|| {
+        v_flex()
+            .debug_selector(|| "search-switched".into())
+            .pl(px(15.))
+            .gap_0p5()
+            .children(lines.into_iter().map(|line| {
+                h_flex()
+                    .items_start()
+                    .gap_2()
+                    .text_detail()
+                    .text_color(cx.palette.warning)
+                    .child(
+                        Icon::new(IconName::TriangleAlert)
+                            .size(px(12.))
+                            .mt(px(2.))
+                            .flex_none(),
+                    )
+                    .child(div().flex_1().min_w_0().child(line))
+            }))
+            .into_any_element()
+    })
 }
 
 /// Below a call the sandbox blocked: that it was, the folders it could be allowed to read or

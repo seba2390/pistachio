@@ -35,6 +35,9 @@ pub struct SearchServer {
     /// Why the last download or start failed.
     error: Option<String>,
     probe: Option<Check>,
+    /// It was downloaded without being asked for since the app started: not tried again and
+    /// again when that fails.
+    tried: bool,
     _quit: Subscription,
 }
 
@@ -77,8 +80,9 @@ pub fn search_server(cx: &App) -> Entity<SearchServer> {
     cx.global::<SearchServerHandle>().0.clone()
 }
 
-/// Starts SearXNG if chats are to search with the one on this computer and it does not run yet.
-/// Called when a chat is about to search.
+/// Starts SearXNG if chats are to search with the one on this computer and it does not run yet,
+/// downloading it first if it is missing (searches use another service meanwhile). Called when a
+/// chat is about to search.
 pub fn start_if_used(cx: &mut App) {
     let Some(server) = cx.try_global::<SearchServerHandle>() else {
         return;
@@ -94,7 +98,7 @@ pub fn start_if_used(cx: &mut App) {
             })
             .await;
         if used {
-            let _ = server.update(cx, |server, cx| server.start(cx));
+            let _ = server.update(cx, SearchServer::start_or_install);
         }
     })
     .detach();
@@ -126,6 +130,7 @@ impl SearchServer {
             running: Running::No,
             error: None,
             probe: None,
+            tried: false,
             _quit: quit,
         }
     }
@@ -249,6 +254,17 @@ impl SearchServer {
     pub fn cancel_download(&mut self) {
         if let Some(download) = &self.download {
             download.cancel.store(true, Ordering::Relaxed);
+        }
+    }
+
+    fn start_or_install(&mut self, cx: &mut Context<Self>) {
+        if self.installed != Installed::No {
+            return self.start(cx);
+        }
+        // Tests must not download anything.
+        if !self.tried && !cfg!(test) && searxng::catalog::platform().is_some() {
+            self.tried = true;
+            self.install(cx);
         }
     }
 
