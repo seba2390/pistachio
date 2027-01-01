@@ -424,7 +424,7 @@ pub fn search_switches(tool: &ToolBlock) -> Vec<String> {
         .filter_map(|service| Some((text(service, "from")?, text(service, "why")?)))
     {
         lines.push(match why.as_str() {
-            "blocked" => tr!("{from} blocked the search. Switched to {used}."),
+            "blocked" => tr!("{from} is blocked. Switched to {used}."),
             "missing" => tr!("{from} is not ready yet. Searched with {used}."),
             _ => tr!("{from} did not work. Switched to {used}."),
         });
@@ -776,7 +776,7 @@ mod tests {
         }));
         assert_eq!(
             search_switches(&search),
-            ["SearXNG blocked the search. Switched to DuckDuckGo."]
+            ["SearXNG is blocked. Switched to DuckDuckGo."]
         );
         let mut fetch = tool("web_fetch", json!({"url":"https://e.com"}));
         fetch.details = Some(json!({"title":"Docs","sections_shown":3,"sections_total":9}));

@@ -79,6 +79,13 @@ impl SettingsView {
         };
         SettingGroup::new()
             .title(tr!("Search service"))
+            .topics([
+                "self-hosted",
+                "private search",
+                "blocked",
+                "bot check",
+                "captcha",
+            ])
             .item(service)
             .items(needs)
     }
