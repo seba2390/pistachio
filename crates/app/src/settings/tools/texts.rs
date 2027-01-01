@@ -1,11 +1,12 @@
 //! The texts the model reads about a tool, and the editor for Pistachio's own.
 
-use super::catalog::{Listing, mode_id, tool_catalog};
+use super::catalog::tool_catalog;
 use super::*;
 use i18n::tr;
+use widgets::QuietButton as _;
 
-/// A button inside the quote of what the model is told: transparent, with a hover tint of the
-/// text color, which shows on the quote's fill (the theme's own hover nearly matches it).
+/// A button beside the fields of what the model is told: transparent, with a hover tint of the
+/// text color, which shows on the fill there (the theme's own hover nearly matches it).
 trait OnQuote {
     fn on_quote(self, cx: &App) -> Self;
 }
@@ -23,23 +24,9 @@ impl OnQuote for Button {
     }
 }
 
-/// The frame of what the model is told: a quote, set off by the accent at its left.
-fn quote(cx: &App) -> Div {
-    let theme = cx.theme();
-    v_flex()
-        .mt_1p5()
-        .w_full()
-        .px_3()
-        .py_2p5()
-        .rounded_md()
-        .border_l_2()
-        .border_color(palette(cx).accent.opacity(0.7))
-        .bg(theme.muted)
-}
-
-fn quote_label(text: &'static str, first: bool, cx: &App) -> Div {
+fn quote_label(text: &'static str, cx: &App) -> Div {
     div()
-        .when(!first, |this| this.pt_2())
+        .pt_2()
         .pb_0p5()
         .text_detail()
         .weight_medium()
@@ -77,79 +64,67 @@ fn parameter_line(parameter: &pi_config::tools::Parameter) -> String {
 }
 
 /// Exactly what the model is told about `tool`, word for word: its description, the guidelines
-/// added to the system prompt, and its parameters. With `edit_in` (one of Pistachio's tools,
-/// in that mode) an Edit button opens it in fields.
-pub(super) fn model_text(tool: &Tool, edit_in: Option<Mode>, cx: &App) -> AnyElement {
-    let edit = edit_in.map(|mode| {
+/// added to the system prompt, and its parameters. With `edit` (for Pistachio's tools) a button
+/// opens it in fields.
+pub(super) fn model_text(tool: &Tool, edit: bool, cx: &App) -> AnyElement {
+    let edit = edit.then(|| {
         let name = tool.name.clone();
-        Button::new(SharedString::from(format!(
-            "tool-edit-{}-{}",
-            mode_id(mode),
-            tool.name
-        )))
-        .icon(Icon::from(AppIcon::Pencil))
-        .label(tr!("Edit"))
-        .xsmall()
-        .on_quote(cx)
-        .accessibility_label(tr!("Edit what the model reads about {}", tool.name))
-        .on_click(move |_, window, cx| {
-            let name = name.clone();
-            tool_catalog(cx).update(cx, |catalog, cx| {
-                let tool = [&catalog.chat, &catalog.code]
-                    .into_iter()
-                    .find_map(|listing| match listing {
-                        Listing::Listed(tools) => tools.iter().find(|tool| tool.name == name),
-                        _ => None,
-                    })
-                    .cloned();
-                if let Some(tool) = tool {
-                    catalog.start_editing(&tool, window, cx);
-                }
-            });
-        })
+        Button::new(SharedString::from(format!("tool-edit-{name}")))
+            .form_other(cx)
+            .label(tr!("Edit text"))
+            .accessibility_label(tr!("Edit what the model reads about {}", tool.name))
+            .on_click(move |_, window, cx| {
+                tool_catalog(cx).update(cx, |catalog, cx| {
+                    let tool = [&catalog.code, &catalog.chat]
+                        .into_iter()
+                        .find_map(|listing| listing.tools().iter().find(|tool| tool.name == name))
+                        .cloned();
+                    if let Some(tool) = tool {
+                        catalog.start_editing(&tool, window, cx);
+                    }
+                });
+            })
     });
-    quote(cx)
+    v_flex()
+        .w_full()
+        .items_start()
         .child(
-            h_flex()
+            div()
                 .w_full()
-                .justify_between()
-                .items_start()
-                .child(quote_label(tr!("Description"), true, cx))
-                .children(edit),
+                .text_ui()
+                .whitespace_normal()
+                .child(tool.description.clone()),
         )
-        .child(quoted(tool.description.clone(), cx))
         .when(!tool.guidelines.is_empty(), |this| {
-            this.child(quote_label(
-                tr!("Guidelines in the system prompt"),
-                false,
-                cx,
-            ))
-            .children(
-                tool.guidelines
-                    .iter()
-                    .map(|line| quoted(format!("- {line}"), cx)),
-            )
-        })
-        .when(!tool.parameters.is_empty(), |this| {
-            this.child(quote_label(tr!("Parameters"), false, cx))
+            this.child(quote_label(tr!("Guidelines in the system prompt"), cx))
                 .children(
-                    tool.parameters
+                    tool.guidelines
                         .iter()
-                        .map(|parameter| quoted(parameter_line(parameter), cx)),
+                        .map(|line| quoted(format!("- {line}"), cx)),
                 )
         })
+        .children(parameters(tool, cx))
+        .children(edit.map(|edit| div().pt(px(10.)).child(edit)))
         .into_any_element()
+}
+
+/// What the model is told of the parameters, under a label; nothing where there are none.
+fn parameters(tool: &Tool, cx: &App) -> Option<Div> {
+    (!tool.parameters.is_empty()).then(|| {
+        v_flex()
+            .w_full()
+            .child(quote_label(tr!("Parameters"), cx))
+            .children(
+                tool.parameters
+                    .iter()
+                    .map(|parameter| quoted(parameter_line(parameter), cx)),
+            )
+    })
 }
 
 /// [`model_text`] for one of Pistachio's tools: the description and guidelines in fields to
 /// edit (saved as typed), the parameters as they are, and a way back to the tool's own text.
-pub(super) fn editable_text(
-    mode: Mode,
-    tool: &Tool,
-    edit: Edit,
-    changed: bool,
-    cx: &App,
-) -> AnyElement {
+pub(super) fn editable_text(tool: &Tool, edit: Edit, changed: bool, cx: &App) -> AnyElement {
     let theme = cx.theme();
     let field = |state: &Entity<TextareaState>| {
         div()
@@ -166,7 +141,7 @@ pub(super) fn editable_text(
         .disabled(!changed)
         .on_click(move |_, _, cx| {
             let name = name.clone();
-            tool_catalog(cx).update(cx, |catalog, cx| catalog.reset(mode, &name, cx));
+            tool_catalog(cx).update(cx, |catalog, cx| catalog.reset(&name, cx));
         });
     let done = {
         let name = tool.name.clone();
@@ -181,24 +156,17 @@ pub(super) fn editable_text(
                 tool_catalog(cx).update(cx, |catalog, cx| catalog.stop_editing(&name, cx));
             })
     };
-    quote(cx)
+    v_flex()
+        .w_full()
         .gap_0p5()
-        .child(quote_label(tr!("Description"), true, cx))
+        .child(quote_label(tr!("Description"), cx))
         .child(field(&edit.description))
         .child(quote_label(
             tr!("Guidelines in the system prompt, one per line"),
-            false,
             cx,
         ))
         .child(field(&edit.guidelines))
-        .when(!tool.parameters.is_empty(), |this| {
-            this.child(quote_label(tr!("Parameters"), false, cx))
-                .children(
-                    tool.parameters
-                        .iter()
-                        .map(|parameter| quoted(parameter_line(parameter), cx)),
-                )
-        })
+        .children(parameters(tool, cx))
         .child(
             h_flex()
                 .w_full()

@@ -66,7 +66,7 @@ won't, and it is told not to ask again or work around the sandbox. Nothing runs 
 pill never asks for passwords or keys. Stopping the agent removes it.
 
 The tool is offered only while the sandbox is on for the session's folder, and has a switch in
-[Settings → Tools → Code](tools.md#code).
+[Settings → Tools](tools.md#helpers).
 
 ## Files
 

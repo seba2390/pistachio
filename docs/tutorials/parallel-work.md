@@ -47,7 +47,7 @@ Some waits take minutes: a CI run, a long build, a deploy. With the `monitor` to
 starts the command in the background, ends its turn and is woken when something happens, instead
 of keeping you waiting.
 
-1. Turn on **monitor** under [Settings → Tools → Code](../settings/tools.md#code). It's off by
+1. Turn on **monitor** under **Code** in [Settings → Tools](../settings/tools.md#helpers). It's off by
    default, and works on macOS and Linux. New sessions get it.
 2. In a Code session, ask: "Push this branch, then watch the CI run and fix it if it fails."
 3. The conversation shows **Started watching**, with the command and what wakes the agent (a

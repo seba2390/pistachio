@@ -64,8 +64,8 @@ Deep search
 
 Press Esc to stop early: you get the latest complete draft, marked as not checked.
 
-Search works without any setup, through DuckDuckGo. To use another service (Brave, Tavily, or
-SearXNG, which Pistachio can run on this computer), see [Web search](../settings/web-search.md).
+Search works without any setup, through SearXNG, which Pistachio downloads and runs on this
+computer (DuckDuckGo on Windows). To use another service (Brave or Tavily), see [Web search](../settings/web-search.md).
 
 ## When to switch to Code
 

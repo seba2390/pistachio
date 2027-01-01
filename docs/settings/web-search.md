@@ -38,18 +38,22 @@ you allow local ones below.
 ```
 
 Service
-: **DuckDuckGo** (no key, the default), **SearXNG** (no key), **Brave Search** or **Tavily**
-  (API key). Keys are stored only on this computer, readable by you alone.
+: **SearXNG** (no key, the default on macOS and Linux), **DuckDuckGo** (no key, the default on
+  Windows), **Brave Search** or **Tavily** (API key). When the service is blocked or does not work,
+  a service without a key searches instead, and a line below the search in the chat says so. Keys
+  are stored only on this computer, readable by you alone.
 
 SearXNG
-: Choosing SearXNG checks whether one answers at the address. Use your own instance (its
-  `settings.yml` must allow the `json` format), or let Pistachio run one on this computer
-  (macOS and Linux, no Docker): it asks first, then downloads SearXNG with a private Python
-  (about 80 MB, 190 MB on disk), each part pinned and checked against its checksum. Only this
-  computer can reach it. It starts with the first chat that searches and stops when the app
-  quits. Its row has a status light and a **⋮** menu to start or stop it, update it, change the
-  address or remove it. While it downloads, the row shows the progress, the speed and the time
-  left; the × beside the bar cancels it.
+: As the default, it runs on this computer: the first chat that searches downloads it in the
+  background, and DuckDuckGo searches until it is ready. Choosing SearXNG yourself checks
+  whether one answers at the address. Use your own instance (its `settings.yml` must allow the
+  `json` format), or let Pistachio run one on this computer (macOS and Linux, no Docker): it
+  asks first, then downloads SearXNG with a private Python (about 80 MB, 190 MB on disk), each
+  part pinned and checked against its checksum. Only this computer can reach it. It starts with
+  the first chat that searches and stops when the app quits. Its row has a status light and a
+  **⋮** menu to start or stop it, update it, change the address or remove it. While it
+  downloads, the row shows the progress, the speed and the time left; the × beside the bar
+  cancels it.
 
 ## New chats
 

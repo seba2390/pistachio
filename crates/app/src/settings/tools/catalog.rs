@@ -16,6 +16,15 @@ pub(super) enum Listing {
     Failed(String),
 }
 
+impl Listing {
+    pub(super) fn tools(&self) -> &[Tool] {
+        match self {
+            Self::Listed(tools) => tools,
+            Self::Asking | Self::Failed(_) => &[],
+        }
+    }
+}
+
 /// The fields of a tool's text being edited.
 pub(super) struct Editor {
     pub(super) description: Entity<TextareaState>,
@@ -32,8 +41,8 @@ pub struct ToolCatalog {
     pub(super) code: Listing,
     /// pi was asked since Settings opened.
     asked: bool,
-    /// The tools whose text for the model is shown.
-    pub(super) open: HashSet<(Mode, String)>,
+    /// The rows that are open: tools by name, MCP servers as `mcp:` and their id.
+    pub(super) open: HashSet<String>,
     /// Pistachio's tools whose text is being edited.
     pub(super) editing: HashSet<String>,
     /// The text written for the model, by tool (see [`pi_config::tools::Texts`]).
@@ -132,10 +141,9 @@ impl ToolCatalog {
         cx.notify();
     }
 
-    pub(super) fn toggle_open(&mut self, mode: Mode, name: &str, cx: &mut Context<Self>) {
-        let key = (mode, name.to_owned());
-        if !self.open.remove(&key) {
-            self.open.insert(key);
+    pub(super) fn toggle_open(&mut self, key: &str, cx: &mut Context<Self>) {
+        if !self.open.remove(key) {
+            self.open.insert(key.to_owned());
         }
         cx.notify();
     }
@@ -233,13 +241,14 @@ impl ToolCatalog {
     }
 
     /// Back to the tool's own text: pi is asked again for it.
-    pub(super) fn reset(&mut self, mode: Mode, name: &str, cx: &mut Context<Self>) {
+    pub(super) fn reset(&mut self, name: &str, cx: &mut Context<Self>) {
         self.texts.remove(name);
         self.editors.remove(name);
         self.editing.remove(name);
         // Written before pi is asked, so it reads the text without the change.
         let _ = pi_config::tools::save_texts(&self.texts_path, &self.texts);
-        self.refresh(mode, cx);
+        self.refresh(Mode::Chat, cx);
+        self.refresh(Mode::Code, cx);
         cx.notify();
     }
 
@@ -375,31 +384,6 @@ impl Offer {
                 }
         )
     }
-
-    /// Its switch, if it has one: whether it is on.
-    pub(super) fn switch(self) -> Option<bool> {
-        match self {
-            Self::Switch(on) | Self::WithSandbox { on, .. } => Some(on),
-            Self::Always | Self::WithWebSearch => None,
-        }
-    }
-
-    /// Switched off.
-    pub(super) fn off(self) -> bool {
-        self.switch() == Some(false)
-    }
-
-    /// Offered only sometimes: while web search is on, or (switched on) while the sandbox is.
-    pub(super) fn sometimes(self) -> bool {
-        matches!(
-            self,
-            Self::WithWebSearch
-                | Self::WithSandbox {
-                    on: true,
-                    sandbox: false
-                }
-        )
-    }
 }
 
 /// The switches and the sandbox, as they stand, for [`offer`].
@@ -431,21 +415,126 @@ pub(super) fn offer(mode: Mode, tool: &Tool, switches: &Switches) -> Option<Offe
     }
 }
 
-/// Where a tool's row goes: Pistachio's `request_user_help` then `monitor` at the top, switched on
-/// or off; then the ones offered with every message, then the others; within each, the largest
-/// first.
-pub(super) fn order(tool: &Tool, offer: Offer) -> (u8, bool, bool, std::cmp::Reverse<usize>) {
-    let pinned = match tool.name.as_str() {
-        sandbox::help::TOOL => 0,
-        sandbox::monitor::TOOL => 1,
-        _ => 2,
-    };
-    (
-        pinned,
-        !offer.counted(),
-        offer.off(),
-        std::cmp::Reverse(tool.context_chars()),
-    )
+/// What the tools of a section are for.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) enum Section {
+    Files,
+    Web,
+    Helpers,
+    /// From pi extensions of the user's own.
+    Extensions,
+}
+
+impl Section {
+    pub(super) const ALL: [Self; 4] = [Self::Files, Self::Web, Self::Helpers, Self::Extensions];
+
+    pub(super) fn heading(self) -> (Icon, &'static str) {
+        match self {
+            Self::Files => (IconName::Folder.into(), tr!("Files and commands")),
+            Self::Web => (AppIcon::Globe.into(), tr!("Web, Python and images")),
+            Self::Helpers => (IconName::Plus.into(), tr!("Helpers")),
+            Self::Extensions => (AppIcon::Wrench.into(), tr!("Your extensions")),
+        }
+    }
+}
+
+/// The tools we know, in the order of their rows; others come after, by name.
+const ORDER: [(&str, Section); 15] = [
+    ("read", Section::Files),
+    ("bash", Section::Files),
+    ("powershell", Section::Files),
+    ("edit", Section::Files),
+    ("write", Section::Files),
+    ("grep", Section::Files),
+    ("find", Section::Files),
+    ("ls", Section::Files),
+    ("web_search", Section::Web),
+    ("web_fetch", Section::Web),
+    (python_tool::TOOL_NAME, Section::Web),
+    (image_gen::TOOL, Section::Web),
+    (sandbox::help::TOOL, Section::Helpers),
+    (sandbox::monitor::TOOL, Section::Helpers),
+    ("codemode", Section::Helpers),
+];
+
+/// A tool's row: how each mode gets it, `None` where it doesn't.
+#[derive(Debug, Clone, Copy)]
+pub(super) struct Entry<'a> {
+    pub(super) tool: &'a Tool,
+    pub(super) section: Section,
+    pub(super) chat: Option<Offer>,
+    pub(super) code: Option<Offer>,
+}
+
+/// The tools of both modes, each once. Those of MCP servers are left out: their servers have rows.
+pub(super) fn entries<'a>(
+    chat: &'a [Tool],
+    code: &'a [Tool],
+    switches: &Switches,
+    app_dir: Option<&Path>,
+) -> Vec<Entry<'a>> {
+    let mut entries: Vec<Entry> = Vec::new();
+    // Code's first: pi also lists for chats the tools only Code gets.
+    for (mode, tools) in [(Mode::Code, code), (Mode::Chat, chat)] {
+        for tool in tools.iter().filter(|tool| !tool.name.starts_with("mcp__")) {
+            let Some(offer) = offer(mode, tool, switches) else {
+                continue;
+            };
+            let at = entries
+                .iter()
+                .position(|entry| entry.tool.name == tool.name)
+                .unwrap_or_else(|| {
+                    entries.push(Entry {
+                        tool,
+                        section: section(tool, app_dir),
+                        chat: None,
+                        code: None,
+                    });
+                    entries.len() - 1
+                });
+            match mode {
+                Mode::Chat => entries[at].chat = Some(offer),
+                Mode::Code => entries[at].code = Some(offer),
+            }
+        }
+    }
+    entries.sort_by_key(|entry| {
+        let name = entry.tool.name.as_str();
+        let known = ORDER.iter().position(|(known, _)| *known == name);
+        (known.unwrap_or(ORDER.len()), name)
+    });
+    entries
+}
+
+fn section(tool: &Tool, app_dir: Option<&Path>) -> Section {
+    ORDER
+        .iter()
+        .find(|(name, _)| *name == tool.name)
+        .map_or_else(
+            || {
+                if tool.extension.is_some() && !ours(tool, app_dir) {
+                    Section::Extensions
+                } else {
+                    Section::Helpers
+                }
+            },
+            |(_, section)| *section,
+        )
+}
+
+/// The characters that go along with every message in `mode`, without MCP servers.
+pub(super) fn every_message(entries: &[Entry], mode: Mode) -> usize {
+    entries
+        .iter()
+        .filter(|entry| {
+            let offer = match mode {
+                Mode::Chat => entry.chat,
+                Mode::Code => entry.code,
+            };
+            offer.is_some_and(Offer::counted)
+        })
+        .map(|entry| entry.tool.context_chars())
+        .sum()
 }
 
 /// Whether the sandbox is on (Settings → Sandboxing & Security), for tools offered only then.
@@ -472,19 +561,6 @@ pub(super) fn tokens(chars: usize) -> String {
     }
 }
 
-/// `4960` as `4,960`.
-pub(super) fn thousands(number: usize) -> String {
-    let digits = number.to_string();
-    let mut out = String::new();
-    for (index, digit) in digits.chars().enumerate() {
-        if index > 0 && (digits.len() - index).is_multiple_of(3) {
-            out.push(',');
-        }
-        out.push(digit);
-    }
-    out
-}
-
 pub(super) fn mode_id(mode: Mode) -> &'static str {
     match mode {
         Mode::Chat => "chat",
@@ -496,36 +572,30 @@ pub(super) fn mode_id(mode: Mode) -> &'static str {
 /// model.
 pub(super) fn summary(tool: &Tool) -> String {
     let known = match tool.name.as_str() {
-        "read" => tr!("Reads a file, or looks at an image, in the folder."),
-        "bash" => tr!("Runs a shell command in the folder."),
-        "edit" => tr!("Changes part of a file by replacing exact text."),
-        "write" => tr!("Creates a file, or replaces all of its content."),
-        "grep" => tr!("Searches the contents of files, faster and tidier than grep in bash."),
-        "find" => tr!("Finds files by name pattern."),
-        "ls" => tr!("Lists a folder's contents."),
+        "read" => tr!("Reads a file or looks at an image"),
+        "bash" => tr!("Runs a shell command in the folder"),
+        "edit" => tr!("Changes part of a file"),
+        "write" => tr!("Creates or replaces a file"),
+        "grep" => tr!("Searches inside files"),
+        "find" => tr!("Finds files by name"),
+        "ls" => tr!("Lists a folder"),
         "codemode" => {
-            tr!(
-                "Writes a short script that calls several tools at once and keeps only what matters."
-            )
+            tr!("Calls several tools in one script")
         }
         sandbox::help::TOOL => {
-            tr!(
-                "Asks you to do a step the sandbox blocks (it runs nothing) and tells the model your answer."
-            )
+            tr!("Asks you to do a blocked step")
         }
         sandbox::monitor::TOOL => {
-            tr!(
-                "Watches a command in the background (CI, builds, servers) and wakes the model when its output needs it."
-            )
+            tr!("Watches a command in the background")
         }
         image_gen::TOOL => {
-            tr!("Makes a picture on this computer with the model from Settings → Image generation.")
+            tr!("Makes a picture on this computer")
         }
-        "powershell" => tr!("Runs a PowerShell command."),
-        "web_search" => tr!("Searches the web: titles, links and short snippets."),
-        "web_fetch" => tr!("Reads a web page or PDF as text."),
+        "powershell" => tr!("Runs a PowerShell command"),
+        "web_search" => tr!("Searches the web"),
+        "web_fetch" => tr!("Reads a web page or PDF"),
         "python" => {
-            tr!("Runs short Python programs in a sealed sandbox: maths, text, dates, checks.")
+            tr!("Calculates in a sealed sandbox")
         }
         _ => "",
     };
@@ -541,15 +611,6 @@ pub(super) fn summary(tool: &Tool) -> String {
         first.chars().take(139).collect::<String>() + "…"
     } else {
         first.to_owned()
-    }
-}
-
-/// "a, b and c".
-pub(super) fn list(names: &[&str]) -> String {
-    match names {
-        [] => String::new(),
-        [one] => (*one).to_owned(),
-        [rest @ .., last] => tr!("{} and {last}", rest.join(", ")),
     }
 }
 

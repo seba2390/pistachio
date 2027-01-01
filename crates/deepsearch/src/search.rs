@@ -1,5 +1,5 @@
 //! Search backends. Each turns a query into [`SearchResult`]s; [`search`] picks the one the
-//! config names. To add a backend: a variant in [`crate::config::BackendKind`], its settings
+//! config names, and another one when that is blocked. To add a backend: a variant in [`crate::config::BackendKind`], its settings
 //! section in [`crate::config::Config`], and a function here.
 
 use std::time::Duration;
@@ -22,11 +22,117 @@ pub struct SearchResult {
 const USER_AGENT: &str = "pistachio-deepsearch";
 /// How long a search waits for the SearXNG on this computer, which the app starts with the
 /// message that searches.
-const LOCAL_START: Duration = Duration::from_secs(30);
+const LOCAL_START: Duration = Duration::from_secs(15);
 /// Search responses larger than this are cut off.
 const MAX_RESPONSE: usize = 2_000_000;
 
-pub fn search(config: &Config, query: &str, count: usize) -> Result<Vec<SearchResult>, String> {
+/// What a search found, and with which service.
+#[derive(Debug)]
+pub struct Found {
+    pub results: Vec<SearchResult>,
+    pub backend: BackendKind,
+    /// The services that were tried before it.
+    pub switched: Vec<Switched>,
+}
+
+/// A service that did not answer, so that another one was asked.
+#[derive(Debug, PartialEq, Eq, Serialize)]
+pub struct Switched {
+    pub from: &'static str,
+    pub why: Why,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Why {
+    /// It refuses automated searches, or so many of them.
+    Blocked,
+    /// The SearXNG on this computer is not downloaded yet.
+    Missing,
+    Failed,
+}
+
+/// Why a service did not answer.
+#[derive(Debug, PartialEq, Eq)]
+struct Failure {
+    why: Why,
+    message: String,
+}
+
+impl From<String> for Failure {
+    fn from(message: String) -> Self {
+        Self {
+            why: Why::Failed,
+            message,
+        }
+    }
+}
+
+fn blocked(message: impl Into<String>) -> Failure {
+    Failure {
+        why: Why::Blocked,
+        message: message.into(),
+    }
+}
+
+pub fn search(config: &Config, query: &str, count: usize) -> Result<Found, String> {
+    first_that_answers(services(config), |config| search_with(config, query, count))
+}
+
+/// The settings for each service to try, in order. None that needs a key unless it was chosen:
+/// its searches may cost money.
+fn services(config: &Config) -> Vec<Config> {
+    let mut services = vec![config.clone()];
+    if config.fallback {
+        let uses_local = config.backend == BackendKind::Searxng && config.searxng.local;
+        let runs = || {
+            crate::config::default_dir()
+                .is_some_and(|dir| searxng::running_url(&searxng::root_in(&dir)).is_some())
+        };
+        if !uses_local && runs() {
+            let mut local = config.clone();
+            local.backend = BackendKind::Searxng;
+            local.searxng.local = true;
+            services.push(local);
+        }
+        if config.backend != BackendKind::Duckduckgo {
+            services.push(Config {
+                backend: BackendKind::Duckduckgo,
+                ..config.clone()
+            });
+        }
+    }
+    services
+}
+
+fn first_that_answers(
+    services: Vec<Config>,
+    mut search: impl FnMut(&Config) -> Result<Vec<SearchResult>, Failure>,
+) -> Result<Found, String> {
+    let mut switched = Vec::new();
+    let mut errors = Vec::new();
+    for config in services {
+        match search(&config) {
+            Ok(results) => {
+                return Ok(Found {
+                    results,
+                    backend: config.backend,
+                    switched,
+                });
+            }
+            Err(failure) => {
+                switched.push(Switched {
+                    from: backend_name(config.backend),
+                    why: failure.why,
+                });
+                errors.push(failure.message);
+            }
+        }
+    }
+    Err(errors.join("\n"))
+}
+
+fn search_with(config: &Config, query: &str, count: usize) -> Result<Vec<SearchResult>, Failure> {
     let count = count.clamp(1, 20);
     let mut results = match config.backend {
         BackendKind::Duckduckgo => duckduckgo(config, query)?,
@@ -63,28 +169,28 @@ fn get_text(
     Ok((status, String::from_utf8_lossy(&bytes).into_owned()))
 }
 
-fn parse_json(config: &Config, status: u16, body: &str) -> Result<Value, String> {
+fn parse_json(config: &Config, status: u16, body: &str) -> Result<Value, Failure> {
     let name = backend_name(config.backend);
     if status == 401 || status == 403 {
-        return Err(format!(
+        return Err(Failure::from(format!(
             "{name} refused the request (HTTP {status}). Check the API key{}.",
             if config.backend == BackendKind::Searxng {
                 " or enable the json format in the instance's settings.yml (search.formats)"
             } else {
                 ""
             }
-        ));
+        )));
     }
     if status == 429 {
-        return Err(format!(
+        return Err(blocked(format!(
             "{name} rate limit reached (HTTP 429). Wait a bit before searching again."
-        ));
+        )));
     }
     if !(200..300).contains(&status) {
-        return Err(format!("{name} answered HTTP {status}: {}", snippet(body)));
+        return Err(format!("{name} answered HTTP {status}: {}", snippet(body)).into());
     }
     serde_json::from_str(body)
-        .map_err(|error| format!("{name} sent a response that is not JSON ({error})"))
+        .map_err(|error| format!("{name} sent a response that is not JSON ({error})").into())
 }
 
 fn snippet(body: &str) -> String {
@@ -115,13 +221,23 @@ fn results_from(array: Option<&Value>, title: &str, url: &str, snippet: &str) ->
         .collect()
 }
 
-fn searxng(config: &Config, query: &str) -> Result<Vec<SearchResult>, String> {
+fn searxng(config: &Config, query: &str) -> Result<Vec<SearchResult>, Failure> {
     let settings = &config.searxng;
     let (agent, url) = if settings.local {
-        let dir = crate::config::default_dir().ok_or("The settings folder is unknown.")?;
+        let dir = crate::config::default_dir()
+            .ok_or_else(|| "The settings folder is unknown.".to_owned())?;
+        let root = searxng::root_in(&dir);
+        if searxng::installed(&root) == searxng::Installed::No {
+            return Err(Failure {
+                why: Why::Missing,
+                message: "SearXNG is not downloaded yet. Pistachio's Settings → Web search says \
+                          how far it is."
+                    .into(),
+            });
+        }
         (
             local_agent(config.search.timeout_secs, USER_AGENT),
-            searxng::wait_for_url(&searxng::root_in(&dir), LOCAL_START)?,
+            searxng::wait_for_url(&root, LOCAL_START)?,
         )
     } else {
         (
@@ -141,10 +257,38 @@ fn searxng(config: &Config, query: &str) -> Result<Vec<SearchResult>, String> {
     }
     let (status, body) = get_text(config, request.call())?;
     let json = parse_json(config, status, &body)?;
-    Ok(results_from(json.get("results"), "title", "url", "content"))
+    searxng_results(&json)
 }
 
-fn brave(config: &Config, query: &str, count: usize) -> Result<Vec<SearchResult>, String> {
+/// Nothing found because the search engines SearXNG asked did not answer is a failure.
+fn searxng_results(json: &Value) -> Result<Vec<SearchResult>, Failure> {
+    let results = results_from(json.get("results"), "title", "url", "content");
+    // `[["duckduckgo", "CAPTCHA"], ["brave", "Suspended: too many requests"]]`
+    let engines: Vec<String> = json
+        .get("unresponsive_engines")
+        .and_then(Value::as_array)
+        .into_iter()
+        .flatten()
+        .filter_map(|engine| {
+            let text = |index: usize| engine.get(index).and_then(Value::as_str);
+            Some(format!("{}: {}", text(0)?, text(1).unwrap_or_default()))
+        })
+        .collect();
+    if !results.is_empty() || engines.is_empty() {
+        return Ok(results);
+    }
+    let engines = engines.join(", ");
+    let message = format!("SearXNG got no answer from its search engines ({engines}).");
+    let refused = ["captcha", "too many requests", "denied", "suspended"];
+    let engines = engines.to_lowercase();
+    Err(if refused.iter().any(|reason| engines.contains(reason)) {
+        blocked(message)
+    } else {
+        message.into()
+    })
+}
+
+fn brave(config: &Config, query: &str, count: usize) -> Result<Vec<SearchResult>, Failure> {
     let key = config.brave.resolve().ok_or_else(|| {
         format!(
             "Brave Search needs an API key: set brave.api_key in config.json or the {} \
@@ -170,7 +314,7 @@ fn brave(config: &Config, query: &str, count: usize) -> Result<Vec<SearchResult>
     ))
 }
 
-fn tavily(config: &Config, query: &str, count: usize) -> Result<Vec<SearchResult>, String> {
+fn tavily(config: &Config, query: &str, count: usize) -> Result<Vec<SearchResult>, Failure> {
     let key = config.tavily.key().resolve().ok_or_else(|| {
         format!(
             "Tavily needs an API key: set tavily.api_key in config.json or the {} environment \
@@ -195,7 +339,7 @@ fn tavily(config: &Config, query: &str, count: usize) -> Result<Vec<SearchResult
 }
 
 /// `DuckDuckGo`'s no-JavaScript "lite" page (no key; rate limited when used heavily).
-fn duckduckgo(config: &Config, query: &str) -> Result<Vec<SearchResult>, String> {
+fn duckduckgo(config: &Config, query: &str) -> Result<Vec<SearchResult>, Failure> {
     let settings = &config.duckduckgo;
     let safe = match settings.safe_search.as_str() {
         "strict" => "1",
@@ -208,15 +352,17 @@ fn duckduckgo(config: &Config, query: &str) -> Result<Vec<SearchResult>, String>
         .header("Referer", "https://lite.duckduckgo.com/")
         .send_form([("q", query), ("kl", settings.region.as_str()), ("kp", safe)]);
     let (status, body) = get_text(config, request)?;
-    if status == 202 || body.contains("anomaly-modal") || body.contains("challenge-form") {
-        return Err(
-            "DuckDuckGo is rate limiting these searches (bot check). Wait a minute, or switch \
-             `backend` in the deep search config.json to searxng, brave or tavily."
-                .into(),
-        );
+    if matches!(status, 202 | 403 | 429)
+        || body.contains("anomaly-modal")
+        || body.contains("challenge-form")
+    {
+        return Err(blocked(
+            "DuckDuckGo is blocking these searches (bot check). Pistachio's Settings → Web \
+             search has other search services.",
+        ));
     }
     if !(200..300).contains(&status) {
-        return Err(format!("DuckDuckGo answered HTTP {status}"));
+        return Err(format!("DuckDuckGo answered HTTP {status}").into());
     }
     Ok(parse_duckduckgo_lite(&body))
 }
@@ -306,6 +452,84 @@ fn node_text(node: &Handle) -> String {
 mod tests {
     use super::*;
     use pretty_assertions::assert_eq;
+
+    #[test]
+    fn another_service_answers_when_one_is_blocked() {
+        let config = Config {
+            backend: BackendKind::Brave,
+            ..Config::default()
+        };
+        let services = || {
+            let duckduckgo = Config {
+                backend: BackendKind::Duckduckgo,
+                ..config.clone()
+            };
+            vec![config.clone(), duckduckgo]
+        };
+        let found = first_that_answers(services(), |config| match config.backend {
+            BackendKind::Brave => Err(blocked("Brave is full.")),
+            _ => Ok(Vec::new()),
+        })
+        .unwrap();
+        assert_eq!(found.backend, BackendKind::Duckduckgo);
+        assert_eq!(
+            serde_json::to_value(&found.switched).unwrap(),
+            serde_json::json!([{ "from": "Brave Search", "why": "blocked" }])
+        );
+        // None answers: what each said.
+        let error = first_that_answers(services(), |config| {
+            Err(blocked(format!(
+                "{} is full.",
+                backend_name(config.backend)
+            )))
+        })
+        .unwrap_err();
+        assert_eq!(error, "Brave Search is full.\nDuckDuckGo is full.");
+    }
+
+    #[test]
+    fn only_services_without_a_key_step_in() {
+        let kinds = |backend, fallback| -> Vec<BackendKind> {
+            let config = Config {
+                backend,
+                fallback,
+                ..Config::default()
+            };
+            let mut kinds: Vec<_> = services(&config).iter().map(|c| c.backend).collect();
+            // Only while one runs on this computer.
+            if backend != BackendKind::Searxng {
+                kinds.retain(|kind| *kind != BackendKind::Searxng);
+            }
+            kinds
+        };
+        let (duckduckgo, tavily) = (BackendKind::Duckduckgo, BackendKind::Tavily);
+        assert_eq!(kinds(tavily, true), [tavily, duckduckgo]);
+        assert_eq!(kinds(tavily, false), [tavily]);
+        assert_eq!(kinds(duckduckgo, true), [duckduckgo]);
+    }
+
+    #[test]
+    fn blocked_engines_of_searxng_are_not_no_results() {
+        let why = |json| searxng_results(&json).map_err(|failure| failure.why);
+        let captcha = serde_json::json!([["duckduckgo", "CAPTCHA"]]);
+        assert_eq!(
+            why(serde_json::json!({ "results": [], "unresponsive_engines": captcha })),
+            Err(Why::Blocked)
+        );
+        assert_eq!(
+            why(serde_json::json!({ "results": [], "unresponsive_engines": [["x", "timeout"]] })),
+            Err(Why::Failed)
+        );
+        assert_eq!(
+            why(serde_json::json!({ "results": [], "unresponsive_engines": [] })),
+            Ok(Vec::new())
+        );
+        let found = serde_json::json!({
+            "results": [{ "title": "A", "url": "https://a.com", "content": "" }],
+            "unresponsive_engines": captcha,
+        });
+        assert_eq!(why(found).unwrap().len(), 1);
+    }
 
     #[test]
     fn parses_duckduckgo_lite_results() {

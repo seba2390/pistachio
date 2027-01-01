@@ -6,6 +6,26 @@ All notable changes to Pistachio are listed here. The format follows
 
 ## [Unreleased]
 
+## [0.9.3] - 2027-01-01
+
+### Changed
+
+- **A tidier Settings → Tools.** Every tool is listed once, on one line, with a Chat and a Code column beside
+  it. Click one for what the model is told about it.
+- **MCP servers in Settings → Tools, for Chat too.** Each server is one row instead of all its tools, which
+  were shown for Code only. Its Chat and Code switches are the ones in **Settings → MCP servers**:
+  change either and both follow.
+- **Web search uses SearXNG by default** on macOS and Linux: a search engine that runs on your
+  computer, needs no account and asks several others at once. Pistachio downloads it by itself (about
+  80 MB, 190 MB on disk) with the first chat that searches, and uses DuckDuckGo until it is ready. If your
+  service was DuckDuckGo, the old default, it changes too; choose DuckDuckGo in **Settings → Web
+  search** to go back. Windows, where SearXNG does not run, keeps DuckDuckGo.
+- **When a search service is blocked, another one searches instead.** A line below the search in the
+  chat says which one was blocked and which one was used. Only services without a key step in (SearXNG on this
+  computer, when it runs, and DuckDuckGo); `"fallback": false` in web search's `config.json` turns it off.
+- **Chats open pages from the search results instead of guessing addresses**, and go on with the next
+  result when a page can't be read. Instructions you edited yourself stay as they are.
+
 ## [0.9.2] - 2026-12-31
 
 ### Changed
@@ -1733,7 +1753,8 @@ chats, skills and model management. Changes since the last private build:
 - A corrupt `hosts.json` is kept as a backup.
 - A remembered terminal height can no longer squeeze out the chat.
 
-[Unreleased]: https://github.com/seba2390/pistachio/compare/v0.9.2...HEAD
+[Unreleased]: https://github.com/seba2390/pistachio/compare/v0.9.3...HEAD
+[0.9.3]: https://github.com/seba2390/pistachio/compare/v0.9.2...v0.9.3
 [0.9.2]: https://github.com/seba2390/pistachio/compare/v0.9.1...v0.9.2
 [0.9.1]: https://github.com/seba2390/pistachio/compare/v0.9.0...v0.9.1
 [0.9.0]: https://github.com/seba2390/pistachio/compare/v0.8.10...v0.9.0

@@ -26,7 +26,9 @@ pub const DEFAULT_DEEP_PROMPT: &str = include_str!("prompt-deep.md");
 const OLD_DEEP_PROMPTS: &[&str] = &[
     include_str!("prompt-deep-1.md"),
     include_str!("prompt-deep-2.md"),
+    include_str!("prompt-deep-3.md"),
 ];
+const OLD_SEARCH_PROMPTS: &[&str] = &[include_str!("prompt-search-1.md")];
 
 /// How a chat uses the web.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
@@ -77,10 +79,9 @@ pub fn default_dir() -> Option<PathBuf> {
 }
 
 /// Which search service answers `web_search`.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum BackendKind {
-    #[default]
     Duckduckgo,
     Searxng,
     Brave,
@@ -92,6 +93,8 @@ pub enum BackendKind {
 pub struct Config {
     /// `duckduckgo`, `searxng`, `brave` or `tavily`; each has its own section below.
     pub backend: BackendKind,
+    /// When that service is blocked or does not work, search with one that needs no key instead.
+    pub fallback: bool,
     /// The mode new chats start in: `off`, `search` or `deep` (each chat remembers its own).
     pub default_mode: Mode,
     /// Deep search's effort in new chats: `light`, `standard`, `thorough` or `max`.
@@ -112,12 +115,22 @@ pub struct Config {
 
 impl Default for Config {
     fn default() -> Self {
+        // The SearXNG on this computer, which the app downloads for the first chat that searches.
+        let local = searxng::catalog::platform().is_some();
         Self {
-            backend: BackendKind::default(),
+            backend: if local {
+                BackendKind::Searxng
+            } else {
+                BackendKind::Duckduckgo
+            },
+            fallback: true,
             default_mode: Mode::Off,
             default_effort: Effort::default(),
             duckduckgo: DuckDuckGo::default(),
-            searxng: Searxng::default(),
+            searxng: Searxng {
+                local,
+                ..Searxng::default()
+            },
             brave: ApiKey {
                 api_key: None,
                 api_key_env: "BRAVE_API_KEY".into(),
@@ -347,7 +360,13 @@ pub fn load(dir: &Path) -> Result<(Config, Prompts), ConfigError> {
                 source,
             };
             let written: serde_json::Value = serde_json::from_str(&text).map_err(invalid)?;
-            let config: Config = serde_json::from_value(written.clone()).map_err(invalid)?;
+            let mut config: Config = serde_json::from_value(written.clone()).map_err(invalid)?;
+            // DuckDuckGo in a file from before `fallback` was the default, not a choice.
+            if written.get("fallback").is_none() && config.backend == BackendKind::Duckduckgo {
+                let default = Config::default();
+                config.backend = default.backend;
+                config.searxng.local = default.searxng.local;
+            }
             // Show settings added since the file was written (and drop retired ones).
             let complete = serde_json::to_value(&config).unwrap_or_default();
             if has_missing_keys(&written, &complete) {
@@ -364,7 +383,11 @@ pub fn load(dir: &Path) -> Result<(Config, Prompts), ConfigError> {
     };
 
     let prompts = Prompts {
-        search: read_or_write(&dir.join(SEARCH_PROMPT_FILE), DEFAULT_SEARCH_PROMPT, &[])?,
+        search: read_or_write(
+            &dir.join(SEARCH_PROMPT_FILE),
+            DEFAULT_SEARCH_PROMPT,
+            OLD_SEARCH_PROMPTS,
+        )?,
         deep: read_or_write(
             &dir.join(DEEP_PROMPT_FILE),
             DEFAULT_DEEP_PROMPT,
@@ -454,6 +477,7 @@ mod tests {
         let (config, _) = load(dir.path()).unwrap();
         assert_eq!(config.backend, BackendKind::Searxng);
         assert_eq!(config.searxng.url, "http://box:8888");
+        assert!(!config.searxng.local);
         assert_eq!(config.modes.search.max_fetches, 2);
         assert_eq!(config.deep.light.max_fetches, 3);
         assert_eq!(config.deep.max, Deep::default().max);
@@ -467,8 +491,35 @@ mod tests {
     }
 
     #[test]
+    fn the_old_default_service_becomes_the_new_one_once() {
+        let dir = tempfile::tempdir().unwrap();
+        let file = dir.path().join(CONFIG_FILE);
+        fs::write(
+            &file,
+            r#"{"backend":"duckduckgo","searxng":{"local":false}}"#,
+        )
+        .unwrap();
+        let (mut config, _) = load(dir.path()).unwrap();
+        let default = Config::default();
+        assert_eq!(config.backend, default.backend);
+        assert_eq!(config.searxng.local, default.searxng.local);
+        // Choosing DuckDuckGo from then on holds.
+        config.backend = BackendKind::Duckduckgo;
+        save(dir.path(), &config).unwrap();
+        assert_eq!(load(dir.path()).unwrap().0, config);
+
+        // Another service was a choice.
+        fs::write(&file, r#"{"backend":"brave"}"#).unwrap();
+        assert_eq!(load(dir.path()).unwrap().0.backend, BackendKind::Brave);
+    }
+
+    #[test]
     fn instructions_that_were_not_edited_are_brought_up_to_date() {
         let dir = tempfile::tempdir().unwrap();
+        for old in OLD_SEARCH_PROMPTS {
+            fs::write(dir.path().join(SEARCH_PROMPT_FILE), old).unwrap();
+            assert_eq!(load(dir.path()).unwrap().1.search, DEFAULT_SEARCH_PROMPT);
+        }
         let file = dir.path().join(DEEP_PROMPT_FILE);
         for old in OLD_DEEP_PROMPTS {
             fs::write(&file, old).unwrap();

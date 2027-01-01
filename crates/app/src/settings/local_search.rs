@@ -149,7 +149,9 @@ fn local_state(server: &SearchServer) -> State {
     if server.installed() == Installed::No {
         let text = server
             .error()
-            .unwrap_or(tr!("Not downloaded yet"))
+            .unwrap_or(tr!(
+                "Not downloaded yet · downloads when a chat searches the web"
+            ))
             .to_owned();
         return state(Light::Off, text, &[Action::RunHere, Action::ChangeAddress]);
     }

@@ -1,14 +1,17 @@
-//! Settings → Tools: the tools the model gets in chats and in Code sessions on this computer,
-//! as pi describes them to it, how much of the model's context they take, switches for the
-//! optional ones, and the text of Pistachio's own tools to edit. pi is asked when the page is
-//! first shown after Settings opens (see [`pi_config::tools`]): a pi that keeps no session,
-//! launched like a conversation of each mode, reports them and quits.
+//! Settings → Tools: the tools the model gets in chats and in Code sessions on this computer, each
+//! once, with a switch per mode for the optional ones, how much of the model's context they take,
+//! and the text of Pistachio's own tools to edit. pi is asked when the page is first shown after
+//! Settings opens (see [`pi_config::tools`]): a pi that keeps no session, launched like a
+//! conversation of each mode, reports them and quits.
+//!
+//! MCP servers are a row each. Their switches are the **Use in Chat** and **Use in Code** of
+//! Settings → MCP servers: both pages show and change the one [`crate::mcp::Mcp`].
 
 use gpui_kit::component::UiText as _;
 use i18n::tr;
 
 mod catalog;
-mod context_meter;
+mod rows;
 #[cfg(test)]
 mod tests;
 mod texts;
@@ -27,6 +30,7 @@ use gpui_kit::component::{
 };
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
+use mcp_servers::Server;
 use pi_config::tools::{CHARS_PER_TOKEN, OPTIONAL_CODE_TOOLS, Text, Texts, Tool, parse};
 use pi_rpc::ClientEvent;
 use pi_rpc::protocol::ExtensionUiMethod;
@@ -34,15 +38,16 @@ use pi_sessions::Mode;
 
 use crate::app::config::AppConfig;
 use crate::app::settings::AppSettings;
+use crate::mcp::Mcp;
 use widgets::AppIcon;
 use widgets::theme::palette;
 
 pub(super) use catalog::tool_catalog;
 use catalog::{
-    Listing, Offer, Switches, list, mode_id, offer, order, origin, ours, sandbox_on, summary,
-    tokens,
+    Entry, Listing, Offer, Section, Switches, entries, every_message, mode_id, origin, ours,
+    sandbox_on, summary, tokens,
 };
-use context_meter::{dot, meter, shades};
+use rows::{header, heading, server_row, small, tool_row};
 use texts::{editable_text, model_text};
 
 pub(super) fn page() -> SettingPage {
@@ -67,48 +72,19 @@ pub(super) fn page() -> SettingPage {
             "remove a tool",
             "descriptions",
         ])
-        .description(tr!(
-            "What the model can use in each mode, and how much of its context that takes: every \
-             tool's description goes along with each message. Changes apply to conversations \
-             started afterwards."
-        ))
         .group(
             SettingGroup::new()
-                .title(tr!("Chat"))
+                .search_title(tr!("Tools in Chat and Code"))
+                .about(tr!(
+                    "What the model can use in each mode, and how much of its context that takes."
+                ))
                 .topics([
                     "web search",
                     "calculator",
                     "image",
                     "function",
-                    "enable",
-                    "disable",
                     "browse",
                     "internet",
-                    "switch off",
-                    "remove",
-                    "disable Python",
-                ])
-                .description(tr!(
-                    "No file or shell tools: chats cannot touch your computer. The exception is MCP servers you let them use."
-                ))
-                .item(
-                    SettingItem::render(|_, window, cx| section(Mode::Chat, window, cx)).keywords(
-                        [
-                            "python",
-                            "generate_image",
-                            "web_search",
-                            "web_fetch",
-                            "chat",
-                            "tokens",
-                            "context",
-                        ],
-                    ),
-                ),
-        )
-        .group(
-            SettingGroup::new()
-                .title(tr!("Code"))
-                .topics([
                     "shell",
                     "terminal",
                     "console",
@@ -122,49 +98,57 @@ pub(super) fn page() -> SettingPage {
                     "enable",
                     "disable",
                     "commands",
-                    "files",
                     "search files",
                     "switch off",
                     "remove",
+                    "disable Python",
                     "create files",
                     "run commands",
                 ])
-                .description(tr!(
-                    "pi's tools and your extensions', in sessions on this computer. The optional \
-                     ones are off until you turn them on; the sandbox checks them like read. \
-                     request_user_help is offered only while the sandbox is on, and \
-                     generate_image needs a model from Settings → Image generation."
-                ))
                 .item(
-                    SettingItem::render(|_, window, cx| section(Mode::Code, window, cx)).keywords(
-                        [
-                            "read",
-                            "bash",
-                            "edit",
-                            "write",
-                            "grep",
-                            "find",
-                            "ls",
-                            "codemode",
-                            "request_user_help",
-                            "help",
-                            "generate_image",
-                            "image",
-                            "sandbox",
-                            "extension",
-                            "code",
-                            "tokens",
-                            "context",
-                        ],
-                    ),
+                    SettingItem::render(|_, window, cx| list(window, cx)).keywords([
+                        "python",
+                        "generate_image",
+                        "web_search",
+                        "web_fetch",
+                        "read",
+                        "bash",
+                        "edit",
+                        "write",
+                        "grep",
+                        "find",
+                        "ls",
+                        "codemode",
+                        "monitor",
+                        "request_user_help",
+                        "help",
+                        "sandbox",
+                        "chat",
+                        "code",
+                        "tokens",
+                        "context",
+                        "Hugging Face",
+                        "Context7",
+                        "Sculta",
+                        "Zword",
+                        "OwnPlayer",
+                        "SolidCraft",
+                    ]),
                 ),
         )
 }
 
-/// A mode's tools: the context meter, a row per tool, then the ones pi has but leaves out.
-fn section(mode: Mode, window: &mut Window, cx: &mut App) -> AnyElement {
+/// Every tool once, with how Chat and Code get it side by side: what they take with every
+/// message, the tools by what they are for, then the MCP servers.
+fn list(window: &mut Window, cx: &mut App) -> AnyElement {
     let catalog = tool_catalog(cx);
     catalog.update(cx, |catalog, cx| catalog.ask(cx));
+    let mcp = crate::mcp::mcp(cx);
+    // What the servers' tools take; asked once Settings is open and the page is seen.
+    cx.defer({
+        let mcp = mcp.clone();
+        move |cx| mcp.update(cx, Mcp::refresh)
+    });
     let code_tools = crate::pi::session::code_tools(cx);
     let switches = Switches {
         python: python_tool::enabled(&cx.global::<AppConfig>().python_dir),
@@ -174,262 +158,127 @@ fn section(mode: Mode, window: &mut Window, cx: &mut App) -> AnyElement {
         images: image_gen::chat_enabled(&cx.global::<AppConfig>().images_dir),
     };
     let app_dir = pi_sessions::app_dir();
-    let listing = match mode {
-        Mode::Chat => catalog.read(cx).chat.clone(),
-        Mode::Code => catalog.read(cx).code.clone(),
+    let (chat, code) = {
+        let catalog = catalog.read(cx);
+        (catalog.chat.clone(), catalog.code.clone())
     };
-    let note = |text: String, color: Hsla| {
-        div()
-            .py_2()
-            .text_detail()
-            .text_color(color)
-            .child(text)
-            .into_any_element()
-    };
-    let tools = match listing {
-        Listing::Asking => return note(tr!("Asking pi…").into(), cx.theme().muted_foreground),
-        Listing::Failed(error) => return note(error, palette(cx).warning),
-        Listing::Listed(tools) => tools,
-    };
-    let mut shown: Vec<(&Tool, Offer)> = Vec::new();
-    let mut left_out = Vec::new();
-    for tool in &tools {
-        match offer(mode, tool, &switches) {
-            Some(offer) => shown.push((tool, offer)),
-            None => left_out.push(tool.name.as_str()),
-        }
-    }
-    shown.sort_by_key(|(tool, offer)| order(tool, *offer));
-    let colors = shades(&shown, cx);
+    let entries = entries(chat.tools(), code.tools(), &switches, app_dir.as_deref());
     // The fields of the tools being edited.
     let editing = catalog.read(cx).editing.clone();
-    let editors: HashMap<String, (Entity<TextareaState>, Entity<TextareaState>)> = shown
+    let mut edits: HashMap<String, Edit> = entries
         .iter()
-        .filter(|(tool, _)| editing.contains(&tool.name))
-        .map(|(tool, _)| {
+        .filter(|entry| editing.contains(&entry.tool.name))
+        .map(|entry| {
             catalog.update(cx, |catalog, cx| {
-                let editor = catalog.editor(tool, window, cx);
-                (
-                    tool.name.clone(),
-                    (editor.description.clone(), editor.guidelines.clone()),
-                )
+                let editor = catalog.editor(entry.tool, window, cx);
+                let edit = Edit {
+                    description: editor.description.clone(),
+                    guidelines: editor.guidelines.clone(),
+                };
+                (entry.tool.name.clone(), edit)
             })
         })
         .collect();
-    let catalog = catalog.read(cx);
-    let theme = cx.theme();
+    // Ones whose program isn't here can't be used: Settings → MCP servers gets it.
+    let servers: Vec<Server> = mcp
+        .read(cx)
+        .servers()
+        .iter()
+        .filter(|server| server.ready())
+        .cloned()
+        .collect();
+    let servers_in_code: usize = servers
+        .iter()
+        .filter(|server| server.code)
+        .map(|server| {
+            let tools = mcp.read(cx).offered_tools(&server.id);
+            if server.described_in_code(tools.len()) {
+                tools.iter().map(|tool| tool.chars).sum()
+            } else {
+                0
+            }
+        })
+        .sum();
+    let total = |listing: &Listing, mode: Mode, more: usize| match listing {
+        Listing::Listed(_) => Some(every_message(&entries, mode) + more),
+        Listing::Asking | Listing::Failed(_) => None,
+    };
+    let heads = [
+        (tr!("Chat"), total(&chat, Mode::Chat, 0)),
+        (tr!("Code"), total(&code, Mode::Code, servers_in_code)),
+    ];
+    let mut problems: Vec<String> = Vec::new();
+    for listing in [&chat, &code] {
+        if let Listing::Failed(error) = listing
+            && !problems.contains(error)
+        {
+            problems.push(error.clone());
+        }
+    }
+    let asking = [&chat, &code]
+        .iter()
+        .any(|listing| matches!(listing, Listing::Asking));
+    let warning = palette(cx).warning;
+    let muted = cx.theme().muted_foreground;
+    let sections: Vec<AnyElement> = Section::ALL
+        .into_iter()
+        .filter_map(|section| {
+            let rows: Vec<AnyElement> = entries
+                .iter()
+                .filter(|entry| entry.section == section)
+                .map(|entry| {
+                    let edit = edits.remove(&entry.tool.name);
+                    tool_row(entry, edit, app_dir.as_deref(), cx)
+                })
+                .collect();
+            (!rows.is_empty()).then(|| {
+                let (icon, title) = section.heading();
+                heading(icon, title, None, cx)
+                    .children(rows)
+                    .into_any_element()
+            })
+        })
+        .collect();
+    let servers: Vec<AnyElement> = servers
+        .iter()
+        .map(|server| server_row(server, &mcp, cx))
+        .collect();
     v_flex()
         .w_full()
-        .gap_2()
-        .child(meter(mode, &shown, &colors, cx))
-        .child(
-            v_flex()
-                .w_full()
-                .when(shown.is_empty(), |this| {
-                    this.child(note(
-                        tr!("No tools: the model can only answer.").into(),
-                        theme.muted_foreground,
-                    ))
-                })
-                .children(shown.iter().zip(&colors).enumerate().map(
-                    |(index, ((tool, offer), color))| {
-                        let expanded = catalog.open.contains(&(mode, tool.name.clone()));
-                        let edit = editors
-                            .get(&tool.name)
-                            .map(|(description, guidelines)| Edit {
-                                description: description.clone(),
-                                guidelines: guidelines.clone(),
-                            });
-                        row(
-                            &RowInfo {
-                                mode,
-                                index,
-                                offer: *offer,
-                                color: *color,
-                                expanded,
-                                origin: origin(tool, app_dir.as_deref()),
-                                editable: ours(tool, app_dir.as_deref()),
-                                changed: catalog.texts.contains_key(&tool.name),
-                            },
-                            tool,
-                            edit,
-                            cx,
-                        )
-                    },
-                )),
+        .debug_selector(|| "tools-list".into())
+        .child(header(heads, cx))
+        .children(
+            problems
+                .into_iter()
+                .map(|problem| small(div()).pt_3().text_color(warning).child(problem)),
         )
-        .when(!left_out.is_empty() && mode == Mode::Code, |this| {
-            this.child(note(
-                tr!(
-                    "pi also has {}, which Code sessions don't offer.",
-                    list(&left_out)
-                ),
-                theme.muted_foreground,
-            ))
+        .when(asking, |this| {
+            this.child(
+                small(div())
+                    .pt_3()
+                    .text_color(muted)
+                    .child(tr!("Asking pi…")),
+            )
+        })
+        .children(sections)
+        .when(!servers.is_empty(), |this| {
+            this.child(
+                heading(
+                    AppIcon::Plug.into(),
+                    tr!("MCP servers"),
+                    Some(tr!("· in a chat, turn allowed ones on with the plug")),
+                    cx,
+                )
+                .children(servers),
+            )
         })
         .into_any_element()
-}
-
-/// What a row shows besides its tool.
-struct RowInfo {
-    mode: Mode,
-    index: usize,
-    offer: Offer,
-    color: Hsla,
-    expanded: bool,
-    origin: String,
-    /// One of Pistachio's tools: its text can be edited.
-    editable: bool,
-    /// Its text was edited: it differs from the tool's own.
-    changed: bool,
 }
 
 /// The fields of a Pistachio tool's text, while it is edited.
 struct Edit {
     description: Entity<TextareaState>,
     guidelines: Entity<TextareaState>,
-}
-
-/// A tool: its name, where it comes from, its share of the context and its switch; our
-/// summary; and, opened, exactly what the model is told (to edit, for Pistachio's tools).
-fn row(info: &RowInfo, tool: &Tool, edit: Option<Edit>, cx: &App) -> AnyElement {
-    let theme = cx.theme();
-    let (muted, mono) = (theme.muted_foreground, theme.mono_font_family.clone());
-    let off = info.offer.off();
-    let tag = |text: String, color: Hsla| {
-        div()
-            .flex_none()
-            .px_1p5()
-            .rounded_sm()
-            .border_1()
-            .border_color(theme.border)
-            .text_detail()
-            .text_color(color)
-            .child(text)
-    };
-    let mode = info.mode;
-    let name = tool.name.clone();
-    let disclosure = h_flex()
-        .id(SharedString::from(format!(
-            "tool-text-{}-{}",
-            mode_id(mode),
-            tool.name
-        )))
-        .gap_1()
-        .text_detail()
-        .text_color(muted)
-        .cursor_pointer()
-        .hover(|style| style.text_color(theme.foreground))
-        .child(
-            Icon::new(if info.expanded {
-                IconName::ChevronDown
-            } else {
-                IconName::ChevronRight
-            })
-            .xsmall(),
-        )
-        .child(tr!("What the model sees"))
-        .on_click({
-            let name = name.clone();
-            move |_, _, cx| {
-                tool_catalog(cx).update(cx, |catalog, cx| catalog.toggle_open(mode, &name, cx));
-            }
-        });
-    let switch = info.offer.switch().map(|on| {
-        widgets::hover_switch(
-            SharedString::from(format!("tool-switch-{}-{}", mode_id(mode), tool.name)),
-            on,
-            {
-                let name = name.clone();
-                move |on, window, cx| switch_tool(mode, &name, on, window, cx)
-            },
-            Some(tr!("Offer {} to the model", tool.name).into()),
-            cx,
-        )
-    });
-    let size = if off {
-        tr!("off").to_owned()
-    } else {
-        tr!("≈ {} tokens", tokens(tool.context_chars()))
-    };
-    let dimmed = |color: Hsla| if off { color.opacity(0.55) } else { color };
-    v_flex()
-        .w_full()
-        .gap_1()
-        .py_3()
-        .when(info.index > 0, |this| {
-            this.border_t_1().border_color(theme.border)
-        })
-        .debug_selector({
-            let name = tool.name.clone();
-            move || format!("tool-{name}")
-        })
-        .child(
-            h_flex()
-                .w_full()
-                .items_start()
-                .gap_3()
-                .child(
-                    v_flex()
-                        .flex_1()
-                        .min_w_0()
-                        .gap_1()
-                        .child(
-                            h_flex()
-                                .gap_2()
-                                .child(dot(info.color, info.offer, cx))
-                                .child(
-                                    div()
-                                        .text_ui()
-                                        .font_family(mono)
-                                        .weight_medium()
-                                        .text_color(dimmed(theme.foreground))
-                                        .child(tool.name.clone()),
-                                )
-                                .child(tag(info.origin.clone(), muted))
-                                .when(info.offer == Offer::WithWebSearch, |this| {
-                                    this.child(tag(
-                                        tr!("While web search is on").into(),
-                                        palette(cx).accent,
-                                    ))
-                                })
-                                .when(matches!(info.offer, Offer::WithSandbox { .. }), |this| {
-                                    this.child(tag(
-                                        tr!("While the sandbox is on").into(),
-                                        palette(cx).accent,
-                                    ))
-                                })
-                                .when(info.changed, |this| {
-                                    this.child(tag(tr!("Edited").into(), palette(cx).warning))
-                                }),
-                        )
-                        .child(
-                            div()
-                                .pl(px(16.))
-                                .text_ui()
-                                .text_color(dimmed(theme.foreground))
-                                .child(summary(tool)),
-                        )
-                        .child(div().pl(px(16.)).pt_0p5().child(disclosure)),
-                )
-                // The size, and under it the switch.
-                .child(
-                    v_flex()
-                        .flex_none()
-                        .items_end()
-                        .gap_1p5()
-                        .child(div().text_detail().text_color(muted).child(size))
-                        .children(switch),
-                ),
-        )
-        .when(info.expanded, |this| {
-            let text = match edit {
-                Some(edit) => editable_text(mode, tool, edit, info.changed, cx),
-                None => model_text(tool, info.editable.then_some(mode), cx),
-            };
-            this.child(div().pl(px(16.)).child(text))
-        })
-        .into_any_element()
 }
 
 /// Turns Python or `generate_image` (chats), an optional Code tool or `request_user_help` on or

@@ -66,7 +66,7 @@ that a better one took the place of is only listed if you have it; Pistachio off
 
 ## The tool
 
-Turn `generate_image` on in [Settings → Tools](tools.md), under Chat, Code or both; it is off by
+Turn `generate_image` on in [Settings → Tools](tools.md), for Chat, Code or both; it is off by
 default. Turned on without a model, it offers one, with the one suggested for this computer
 chosen.
 
