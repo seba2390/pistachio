@@ -16,7 +16,7 @@ log.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 sha2 = "0.11.1"
-ureq = { version = "=3.5.2", default-features = false, features = ["rustls"] }
+ureq = { version = "=3.6.1", default-features = false, features = ["rustls"] }
 tempfile.workspace = true
 
 [lints]
