@@ -8,10 +8,11 @@ use shell_env::ChildEnv;
 use widgets::dialog::testing::{click, draw, is_open};
 
 use super::catalog::{
-    Listing, Offer, Section, Switches, entries, every_message, guideline_lines, kept_listing,
-    kept_path, offer, origin, summary, tokens,
+    Listing, Offer, Section, Switches, entries, guideline_lines, kept_listing, kept_path, offer,
+    origin, summary, tokens, tools_take,
 };
 
+use super::servers_take;
 use crate::app::config::AppConfig;
 use crate::app::settings::AppSettings;
 use crate::settings::view::SettingsView;
@@ -199,9 +200,12 @@ fn every_tool_is_listed_once() {
         ]
     );
     // Only what goes along with every message; the names are all these tools have.
-    assert_eq!(every_message(&entries, Mode::Chat), "python".len());
+    let chat = tools_take(&entries, Mode::Chat);
+    assert_eq!(chat.tools, "python".len());
+    assert_eq!(chat.web, "web_search".len());
+    assert_eq!(chat.most, "pythonweb_searchgenerate_image".len());
     assert_eq!(
-        every_message(&entries, Mode::Code),
+        tools_take(&entries, Mode::Code).tools,
         "read".len() + sandbox::help::TOOL.len() + "todo".len()
     );
 }
@@ -276,32 +280,31 @@ fn servers_are_switched_here_and_in_their_own_page(cx: &mut TestAppContext) {
     let path = dir.path().to_owned();
     config.child_env = ChildEnv::resolve(move || vec![("PATH".into(), path.into())]);
     config.child_env.vars();
-    cx.executor().allow_parking();
-    cx.update(|cx| {
-        gpui_kit::component::init(cx);
-        cx.set_reduce_motion(true);
-        cx.set_global(config);
-        cx.set_global(AppSettings::default());
-        crate::pi::search_server::init(cx);
-        crate::stt::init(cx);
-        crate::naming::init(cx);
-        let hosts = cx.new(|_| crate::hosts::Hosts::for_tests(Vec::new()));
-        cx.set_global(crate::hosts::HostsHandle(hosts));
-    });
-    let (_, cx) = cx.add_window_view(|window, cx| {
-        let page = cx.new(|cx| {
-            let mut page = SettingsView::new(Vec::new(), window, cx);
-            page.start_on_tools();
-            page
-        });
-        Root::new(page, window, cx)
-    });
+    let cx = open(config, cx);
     draw(cx);
     let used = |id: &str, cx: &mut VisualTestContext| {
         cx.update(|_, cx| {
             let mcp = crate::mcp::mcp(cx);
             let server = mcp.read(cx).server(id).unwrap();
             (server.chat, server.code)
+        })
+    };
+
+    // Once pi answered: more tools than Code sessions are told about.
+    let tools: Vec<_> = (0..21)
+        .map(|ix| mcp_servers::Tool {
+            name: format!("tool_{ix}"),
+            reads: true,
+            chars: 100,
+        })
+        .collect();
+    let taken = |cx: &mut VisualTestContext| {
+        cx.update(|_, cx| {
+            let mcp = crate::mcp::mcp(cx);
+            mcp.update(cx, |mcp, _| mcp.answer_for_tests("cad", tools.clone()));
+            let mcp = mcp.read(cx);
+            let take = |mode| servers_take(mcp.servers(), mcp, mode).0;
+            (take(Mode::Chat), take(Mode::Code))
         })
     };
 
@@ -320,8 +323,14 @@ fn servers_are_switched_here_and_in_their_own_page(cx: &mut TestAppContext) {
     click("tool-switch-chat-mcp:cad", cx);
     assert!(is_open(cx));
     assert_eq!(used("cad", cx), (false, false));
+    assert_eq!(taken(cx), (0, 0));
     click("mcp-chat-on", cx);
     assert_eq!(used("cad", cx), (true, false));
+    // Its tools count for Chat at once. Code searches for that many, so they take nothing there.
+    assert_eq!(taken(cx), (2100, 0));
+    click("tool-switch-code-mcp:cad", cx);
+    assert_eq!(used("cad", cx), (true, true));
+    assert_eq!(taken(cx), (2100, 0));
 
     // Its row opens its window, for what each of its tools may do.
     let line = cx.debug_bounds("tool-mcp:cad").unwrap();
@@ -333,4 +342,97 @@ fn servers_are_switched_here_and_in_their_own_page(cx: &mut TestAppContext) {
         cx.debug_bounds("tool-mcp:sculta").is_none(),
         "its program isn't here"
     );
+}
+
+fn prepare(config: AppConfig, cx: &mut gpui_kit::App) {
+    gpui_kit::component::init(cx);
+    cx.set_reduce_motion(true);
+    cx.set_global(config);
+    cx.set_global(AppSettings::default());
+    crate::pi::search_server::init(cx);
+    crate::stt::init(cx);
+    crate::naming::init(cx);
+    let hosts = cx.new(|_| crate::hosts::Hosts::for_tests(Vec::new()));
+    cx.set_global(crate::hosts::HostsHandle(hosts));
+}
+
+fn page(window: &mut gpui_kit::Window, cx: &mut gpui_kit::App) -> gpui_kit::Entity<SettingsView> {
+    cx.new(|cx| {
+        let mut page = SettingsView::new(Vec::new(), window, cx);
+        page.start_on_tools();
+        page
+    })
+}
+
+/// The Tools page in a window.
+fn open(config: AppConfig, cx: &mut TestAppContext) -> &mut VisualTestContext {
+    cx.executor().allow_parking();
+    cx.update(|cx| prepare(config, cx));
+    let (_, cx) = cx.add_window_view(|window, cx| {
+        let page = page(window, cx);
+        Root::new(page, window, cx)
+    });
+    cx
+}
+
+/// The cards say what a switch changed, and a slim row takes their place once they are scrolled away.
+#[gpui_kit::test]
+fn the_cards_show_a_change_and_stay_as_a_slim_row(cx: &mut TestAppContext) {
+    let dir = tempfile::tempdir().unwrap();
+    let mut config = AppConfig::for_tests("/nonexistent/pi".into());
+    config.mcp_dir = dir.path().join("mcp");
+    config.tools_dir = dir.path().join("tools");
+    config.python_dir = dir.path().join("python");
+    let cx = open(config, cx);
+    cx.simulate_resize(gpui_kit::size(gpui_kit::px(1100.), gpui_kit::px(1400.)));
+    cx.run_until_parked();
+    // As if pi had answered.
+    let mut python = tool("python", None, true);
+    python.description = "x".repeat(394);
+    let code: Vec<Tool> = ["read", "bash", "edit", "write", "grep", "find", "ls"]
+        .map(|name| tool(name, None, true))
+        .into();
+    cx.update(|_, cx| {
+        super::tool_catalog(cx).update(cx, |catalog, cx| {
+            catalog.chat = Listing::Listed(vec![python]);
+            catalog.code = Listing::Listed(code);
+            cx.notify();
+        });
+    });
+    draw(cx);
+    let change = |mode, cx: &mut VisualTestContext| {
+        cx.update(|_, cx| super::tool_catalog(cx).read(cx).change(mode))
+    };
+    assert_eq!(change(Mode::Chat, cx), None, "no switch was pressed");
+    click("tool-switch-chat-python", cx);
+    draw(cx);
+    let first = change(Mode::Chat, cx).unwrap();
+    assert_eq!(first.abs(), 400);
+    click("tool-switch-chat-python", cx);
+    draw(cx);
+    assert_eq!(change(Mode::Chat, cx), Some(-first));
+    assert_eq!(change(Mode::Code, cx), None);
+
+    // Too small for all of the rows.
+    cx.simulate_resize(gpui_kit::size(gpui_kit::px(1100.), gpui_kit::px(500.)));
+    draw(cx);
+    assert!(cx.debug_bounds("tools-slim").is_none());
+    let card = cx.debug_bounds("tools-card-chat").unwrap();
+    let scroll = |by: f32, cx: &mut VisualTestContext| {
+        cx.simulate_event(gpui_kit::ScrollEvent {
+            position: card.center(),
+            delta: gpui_kit::ScrollDelta::Pixels(gpui_kit::point(
+                gpui_kit::px(0.),
+                gpui_kit::px(by),
+            )),
+            ..Default::default()
+        });
+        cx.run_until_parked();
+        draw(cx);
+    };
+    scroll(-200., cx);
+    let slim = cx.debug_bounds("tools-slim").expect("the slim row");
+    assert!(slim.top() <= card.top(), "at the top of the page");
+    scroll(200., cx);
+    assert!(cx.debug_bounds("tools-slim").is_none());
 }

@@ -52,7 +52,9 @@ pub(super) fn page(weak: &WeakEntity<SettingsView>) -> SettingPage {
             "Dropbox",
         ])
         .description(tr!(
-            "Shared projects keep their files on a device of yours, or in your Google Drive."
+            "A project keeps the conversations and files about one thing together, and you can \
+             share it with others. Shared files are kept on a device of yours or in your Google \
+             Drive."
         ))
         .group(
             SettingGroup::new()

@@ -10,6 +10,10 @@ impl SettingsView {
         SettingPage::new(tr!("General"))
             .icon(IconName::Settings)
             .topics(["preferences", "options"])
+            .description(tr!(
+                "How Pistachio looks and behaves: its language, colors and text size, what it \
+                 opens with, and its updates."
+            ))
             .default_open(true)
             .group(
                 SettingGroup::new()
@@ -201,51 +205,6 @@ impl SettingsView {
                         "last chat",
                         "recent",
                     ]),
-                ),
-            )
-            .group(
-                SettingGroup::new().title(tr!("Chat mode")).item(
-                    SettingItem::new(
-                        tr!("Compute with Python"),
-                        hover_switch(
-                            "settings-switch-python",
-                            tr!("Compute with Python"),
-                            |cx| python_tool::enabled(&cx.global::<AppConfig>().python_dir),
-                            |on, cx| {
-                                let dir = cx.global::<AppConfig>().python_dir.clone();
-                                if let Err(error) = python_tool::set_enabled(&dir, on) {
-                                    log::warn!(
-                                        "could not save the Python setting in {}: {error}",
-                                        dir.display()
-                                    );
-                                }
-                            },
-                        ),
-                    )
-                    .description(tr!(
-                        "The model works numbers out in Python instead of estimating them, and \
-                             uses it for other small jobs like counting or reformatting text. The \
-                             code runs in Monty, a sealed interpreter: no files, network or \
-                             programs. Applies from the next message, also in open chats."
-                    ))
-                    .topics([
-                        "calculator",
-                        "arithmetic",
-                        "statistics",
-                        "equations",
-                        "programming",
-                        "script",
-                        "maths",
-                        "sums",
-                        "algebra",
-                        "percentages",
-                        "counting",
-                        "formula",
-                        "numbers",
-                        "square root",
-                        "plot",
-                    ])
-                    .keywords(["python", "monty", "calculate", "math", "code"]),
                 ),
             )
             .group(

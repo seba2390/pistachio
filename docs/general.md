@@ -323,8 +323,7 @@ words, sorting or reformatting text, regular expressions, JSON, dates. The code 
 environment or programs, stopped after 5 seconds or 256 MB. The chat shows the call as
 "Computed" with its result; expand it for the code, which shows as the model writes it.
 
-Turn it off under [Settings → General](#settings-general) → Chat mode or on
-[Tools](settings/tools.md).
+Turn it off in [Settings → Tools](settings/tools.md).
 
 ## MCP servers
 
@@ -394,7 +393,7 @@ an SSH host, the check runs from that host.
 Type in the field at the top of Settings. The results are listed across all pages, the best match
 first: pages, sections and settings whose title, description or keywords have your words (a small
 typo is fine). Below them, **Related** lists what is about the same thing without saying so:
-"ssh" also finds **Connected models**, and "geometry" finds **Compute with Python**. A small label
+"ssh" also finds **Connected models**, and "geometry" finds **Tools**. A small label
 next to a title is the keyword it was found by, when the row doesn't show why otherwise. The
 numbers in the list on the left count the results on each page.
 
@@ -427,10 +426,6 @@ Appearance
 Start
 : Pistachio starts in Chat, on its start screen. **Reopen the last session** opens the last
   session instead, also for sessions on SSH hosts.
-
-Chat mode
-: **Compute with Python** turns [Python in chats](#python-in-chats) on or off. Applies from the
-  next message, also in open chats.
 
 Background chats
 : **Notifications** when a chat working in the background finishes or asks something.

@@ -442,7 +442,7 @@ fn the_search_finds_sections_by_their_titles_and_by_what_they_are_about(cx: &mut
     }
     // Words that are nowhere in Settings, nor in its topics.
     for (query, title) in [
-        ("geometry", "Compute with Python"),
+        ("geometry", "Tools in Chat and Code"),
         ("spyware", "Sandboxing & Security"),
         ("paintbrush", "Image generation"),
         ("fonts", "Text size"),
@@ -521,7 +521,7 @@ fn a_result_shows_the_keyword_it_was_found_by(cx: &mut TestAppContext) {
     );
     // By meaning: the nearest of its topics.
     assert_eq!(
-        keyword("geometry", "Compute with Python").as_deref(),
+        keyword("geometry", "Tools in Chat and Code").as_deref(),
         Some("math")
     );
     assert_eq!(keyword("ssh", "SSH connections"), None);

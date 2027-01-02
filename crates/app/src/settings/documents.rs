@@ -23,11 +23,14 @@ use widgets::{AppIcon, QuietButton as _};
 pub(super) fn page() -> SettingPage {
     SettingPage::new(tr!("Document parsing"))
         .icon(AppIcon::Files).topics(["attachment", "attach", "upload", "file", "book", "paper", "convert", "read", "essay", "article", "report", "documents", "books", "novel", "ebook", "scanned", "files", "letter", "pages", "statement", "thesis", "homework"])
-        .description(
+        .description(tr!(
+            "Turns PDF and Office files into text, so the model can read them. Choose here what \
+             does it, and how much of a long file the model gets."
+        ))
+        .group(SettingGroup::new().title(tr!("Parser")).description(
             tr!("How documents are read: the ones you attach to a chat, PDF files that chats find on \
              the web, and those that pi reads in Code sessions on this computer."),
-        )
-        .group(SettingGroup::new().title(tr!("Parser")).about(tr!("What reads PDF and Office files: the built-in reader, or one you download.")).topics(["spreadsheet", "CSV", "slides", "presentation", "docx", "OCR", "handwriting", "table", "textbook", "Markdown", "convert", "extract", "invoice", "receipt", "contract", "scan", "ODT", "RTF", "EPUB", "scanned", "photo of a page", "tables", "formulas", "form", "bank statement", "letter", "thesis", "HTML", "text recognition", "xlsx", "pptx", "keynote"]).item(
+        ).about(tr!("What reads PDF and Office files: the built-in reader, or one you download.")).topics(["spreadsheet", "CSV", "slides", "presentation", "docx", "OCR", "handwriting", "table", "textbook", "Markdown", "convert", "extract", "invoice", "receipt", "contract", "scan", "ODT", "RTF", "EPUB", "scanned", "photo of a page", "tables", "formulas", "form", "bank statement", "letter", "thesis", "HTML", "text recognition", "xlsx", "pptx", "keynote"]).item(
             SettingItem::render(|_, _, cx| {
                 crate::app::online::refresh(cx);
                 rows(cx)

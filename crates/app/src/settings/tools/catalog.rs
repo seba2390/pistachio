@@ -49,6 +49,8 @@ pub struct ToolCatalog {
     pub(super) texts: Texts,
     texts_path: PathBuf,
     editors: HashMap<String, Editor>,
+    /// What the cards and the slim row at the top show.
+    pub(super) meter: Meter,
     _chat_task: Option<Task<()>>,
     _code_task: Option<Task<()>>,
 }
@@ -522,19 +524,24 @@ fn section(tool: &Tool, app_dir: Option<&Path>) -> Section {
         )
 }
 
-/// The characters that go along with every message in `mode`, without MCP servers.
-pub(super) fn every_message(entries: &[Entry], mode: Mode) -> usize {
-    entries
-        .iter()
-        .filter(|entry| {
-            let offer = match mode {
-                Mode::Chat => entry.chat,
-                Mode::Code => entry.code,
-            };
-            offer.is_some_and(Offer::counted)
-        })
-        .map(|entry| entry.tool.context_chars())
-        .sum()
+/// The characters the tools take in `mode`, without MCP servers.
+pub(super) fn tools_take(entries: &[Entry], mode: Mode) -> Take {
+    let mut take = Take::default();
+    for entry in entries {
+        let offer = match mode {
+            Mode::Chat => entry.chat,
+            Mode::Code => entry.code,
+        };
+        let Some(offer) = offer else { continue };
+        let chars = entry.tool.context_chars();
+        take.most += chars;
+        if offer.counted() {
+            take.tools += chars;
+        } else if offer == Offer::WithWebSearch {
+            take.web += chars;
+        }
+    }
+    take
 }
 
 /// Whether the sandbox is on (Settings → Sandboxing & Security), for tools offered only then.

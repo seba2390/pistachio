@@ -35,6 +35,8 @@ pub struct SettingPage {
     pub(super) groups: Vec<SettingGroup>,
     // Pistachio: what the page is about, for the app's own search.
     pub(super) topics: Vec<SharedString>,
+    // Pistachio: see `Self::pinned`.
+    pinned: Option<Rc<dyn Fn(&mut Window, &mut App) -> Option<AnyElement>>>,
     pub(super) header_style: StyleRefinement,
 }
 
@@ -49,6 +51,7 @@ impl SettingPage {
             description: None,
             groups: Vec::new(),
             topics: Vec::new(),
+            pinned: None,
             header_style: StyleRefinement::default(),
         }
     }
@@ -93,6 +96,16 @@ impl SettingPage {
         S: Into<SharedString>,
     {
         self.topics = topics.into_iter().map(Into::into).collect();
+        self
+    }
+
+    /// Pistachio: what stays at the top of the page's groups, over them, while they scroll; nothing
+    /// while it returns `None`.
+    pub fn pinned(
+        mut self,
+        pinned: impl Fn(&mut Window, &mut App) -> Option<AnyElement> + 'static,
+    ) -> Self {
+        self.pinned = Some(Rc::new(pinned));
         self
     }
 
@@ -397,6 +410,12 @@ impl SettingPage {
                         })
                         .size_full(),
                     ))
+                    .children(
+                        self.pinned
+                            .as_ref()
+                            .and_then(|pinned| pinned(window, cx))
+                            .map(|pinned| div().absolute().top_0().left_0().w_full().child(pinned)),
+                    )
                     .vertical_scrollbar(&list_state),
             )
     }

@@ -351,6 +351,17 @@ impl Mcp {
             .collect()
     }
 
+    /// As if pi had answered that `id` has `tools`.
+    #[cfg(test)]
+    pub(crate) fn answer_for_tests(&mut self, id: &str, tools: Vec<mcp_servers::Tool>) {
+        let known = Known {
+            state: State::Connected,
+            tools,
+            error: None,
+        };
+        self.known.insert(id.to_owned(), known);
+    }
+
     /// The tools of `id` and what each may do.
     pub fn permissions(&self, id: &str) -> Vec<(mcp_servers::Tool, Permission)> {
         let always = mcp_servers::settings::always(&self.dir, id);

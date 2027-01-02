@@ -28,8 +28,8 @@ the trash. ⌘N starts a new one in the mode you're in.
 **Exact numbers.** Ask "What is 17% of 2,385, and how many weekdays are there in March 2027?"
 The model works it out in Python instead of guessing, and the chat shows the call as
 **Computed** with the result. Expand it to see the code. The interpreter has no files, network or
-programs, only the computation. Turn it off under
-[Settings → General](../general.md#settings-general) → Chat mode.
+programs, only the computation. Turn it off in
+[Settings → Tools](../settings/tools.md).
 
 **Documents.** Attach a PDF, Word or Excel file with the paperclip and ask about it. The text goes
 along with your message. See [Working with documents](documents.md).

@@ -51,8 +51,7 @@ The optional tools are off until you turn them on with their switch. They are pa
 | `python` | Runs short Python programs in a sealed sandbox: maths, text, dates, checks | In chats, when its switch is on (the default) |
 | `generate_image` | Makes a picture on this computer ([Image generation](image-generation.md)), in Code optionally saved into the folder | In chats and Code, each with its switch (off by default) |
 
-The Python switch is the same as **Compute with Python** under
-[Settings → General](../general.md#settings-general). Switching `generate_image` on without an image
+The Python switch applies from the next message, also in open chats. Switching `generate_image` on without an image
 model offers one, with the one suggested for this computer chosen.
 
 ## Helpers
@@ -121,11 +120,17 @@ choose what each tool may do. Tools that are off there are left out here.
 
 ## The context meter
 
-Under **Chat** and **Code** is about how many tokens the mode's tools take with every message. It is
-counted from the text pi sends for each tool (description, parameters and guidelines in the system
-prompt), at about 4 characters a token. Chat's number leaves out web search and MCP servers, which a
-chat has only while they are on in it. Code's leaves out servers with more than 20 tools, which are
-searched for when needed.
+At the top, a card for **Chat** and one for **Code** say about how many tokens the mode's tools take
+with every message. The bar shows what of it is tools and what is MCP servers, and, for Chat, what
+web search adds while it is on. Both bars have one scale: the longer one is full when everything that
+mode can have is on. Flip a switch, and the card shows the difference for a moment. When you scroll
+down, a slim row with both numbers and bars stays at the top.
+
+It is counted from the text pi sends for each tool (description, parameters and guidelines in the system
+prompt), at about 4 characters a token. Chat's number leaves out web search, and counts
+every MCP server you let chats use: a chat sends a server's tools only once its plug has the server
+on. Code's leaves out servers with more than 20 tools, which are searched for when needed; chats
+can't search, so there all of them count.
 
 ## What the model sees
 
