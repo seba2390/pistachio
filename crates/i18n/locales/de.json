@@ -2341,6 +2341,7 @@
   "{}'s conversation · read only": "Unterhaltung von {} · nur lesen",
   "{}, deleted on this computer": "{}, auf diesem Computer gelöscht",
   "{}, from GitHub": "{}, von GitHub",
+  "{}, from GitHub, and a private Python": "{}, von GitHub, und ein eigenes Python",
   "{}, from Hugging Face ({})": "{}, von Hugging Face ({})",
   "{}, {tip}, deleted on this computer": "{}, {tip}, auf diesem Computer gelöscht",
   "{}. Pistachio reads NVIDIA cards with nvidia-smi, which comes with NVIDIA's driver. Install the driver (on Ubuntu: sudo ubuntu-drivers install) and restart the device. {then}": "{}. Pistachio liest NVIDIA-Karten mit nvidia-smi aus, das zum NVIDIA-Treiber gehört. Installiere den Treiber (unter Ubuntu: sudo ubuntu-drivers install) und starte das Gerät neu. {then}",

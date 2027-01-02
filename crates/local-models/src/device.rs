@@ -28,9 +28,12 @@ pub const ROOT: &str = ".pistachio/local-models";
 /// Ports from here on are given to setups on a device, as on this computer.
 const FIRST_PORT: u16 = 39_280;
 
-/// Whether `engine` can be set up on a device by a script: a release archive.
+/// Whether `engine` can be set up on a device by a script: a release archive that needs no Python
+/// of its own, and that can be told to listen on the device's network.
 pub fn runs_on_device(engine: &Engine) -> bool {
     matches!(engine.install, Install::Archive { .. })
+        && !engine.needs_python()
+        && engine.launch.iter().any(|arg| arg == "--host")
 }
 
 /// Suggestions for a device's `hardware`, among the engines a script sets up there.
@@ -653,7 +656,7 @@ fn launch(catalog: &Catalog, setup: &Setup, cache: Option<MoeCache>) -> Result<S
                 "model" => path(file.as_deref().unwrap_or(&dir)),
                 "model_dir" => path(&dir),
                 "upstream" => quote(&build.repo),
-                "id" => quote(&model.id),
+                "id" => quote(model.served_id()),
                 "port" => setup.port.to_string(),
                 "ctx" => setup.context.to_string(),
                 "moe_cache_mib" | "fit_target_mib" if cache.is_some() => {
@@ -1181,6 +1184,18 @@ loading 39281
         assert!(script.trim_end().ends_with("echo done"));
         assert_eq!(safe_name("../x"), Err("odd file name ../x".into()));
         assert_eq!(safe_name("a/b.gguf"), Ok("a/b.gguf"));
+    }
+
+    /// Millie Runtime needs a Python and listens on its own computer only.
+    #[test]
+    fn engines_a_device_cannot_serve_with_stay_out() {
+        let on_device: Vec<&str> = catalog()
+            .engines
+            .iter()
+            .filter(|engine| runs_on_device(engine))
+            .map(|engine| engine.id.as_str())
+            .collect();
+        assert_eq!(on_device, ["llama-cpp", "splash", "bigmoe"]);
     }
 
     #[test]

@@ -360,7 +360,7 @@ Everything Pistachio does, in detail. For installation see the [README](../READM
   cache of the ones in use, and n-gram lookup tables stay on the disk): a default engine that
   installs unattended (llama.cpp with CUDA on NVIDIA, Vulkan on AMD, and for ARM Linux and
   Windows on ARM; MLX engines on Macs with Apple silicon, llama.cpp on the processor on Intel
-  Macs) and,
+  Macs; BigMoeOnEdge and Millie Runtime read a model larger than the memory from the SSD) and,
   where faster, a specialized engine built on the computer. Download asks first and lists exactly
   what is downloaded, then shows its progress (speed and time left), and the × beside the bar
   cancels it; everything is pinned and checked, runs for this computer only, starts when a

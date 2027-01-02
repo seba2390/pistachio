@@ -22,7 +22,7 @@
 use crate::catalog::{
     Asset, Build, Catalog, Effort, Engine, Format, Install, Model, MoeCache, Speed,
 };
-use crate::hardware::{Accel, AppleTier, Hardware};
+use crate::hardware::{Accel, AppleTier, Hardware, Os};
 use i18n::tr;
 
 const GB: f64 = 1e9;
@@ -158,14 +158,17 @@ pub struct Suggestion {
 
 /// Bytes an engine itself takes to download.
 pub fn engine_download(engine: &Engine, platform: &str) -> u64 {
-    match &engine.install {
-        Install::Archive { assets, .. } => assets.get(platform).map_or(0, Asset::download),
-        Install::Build { source, .. } => source.size,
-        Install::Python { packages_size, .. } => {
-            let python = python_env::catalog::platform();
-            packages_size + python.map_or(0, |p| p.uv_size + p.python_size)
+    let python = if engine.needs_python() {
+        python_env::catalog::platform().map_or(0, crate::install::python_download)
+    } else {
+        0
+    };
+    python
+        + match &engine.install {
+            Install::Archive { assets, .. } => assets.get(platform).map_or(0, Asset::download),
+            Install::Build { source, .. } => source.size,
+            Install::Python { packages_size, .. } => *packages_size,
         }
-    }
 }
 
 /// Every way to run a catalog model on `hardware` at [`MIN_TPS`] or more, fastest first.
@@ -403,7 +406,7 @@ fn allowed(hardware: &Hardware, engine: &Engine) -> bool {
     requires
         .min_macos
         .as_deref()
-        .is_none_or(|version| hardware.macos_at_least(version))
+        .is_none_or(|version| hardware.os != Os::Macos || hardware.macos_at_least(version))
         && requires
             .apple_chip_min
             .is_none_or(|min| hardware.apple.is_some_and(|chip| chip.generation >= min))
@@ -466,6 +469,8 @@ pub fn suggest_among(catalog: &'static Catalog, all: Vec<Choice>) -> Vec<Suggest
     let mut picks = Vec::new();
     // The most capable model first; each faster tier then takes the most capable model that is
     // clearly faster than the tier before. So speed rises and capability falls from tier to tier.
+    // A model read from the disk does not set that pace: its speed was measured on another
+    // computer, and models that fit the memory stay worth offering beside it.
     let mut slowest: Option<f64> = None;
     for tier in [Tier::Capable, Tier::Balanced, Tier::Fast] {
         let floor = slowest.map_or(0., |tps| tps * FASTER).max(tier.min_tps());
@@ -481,15 +486,17 @@ pub fn suggest_among(catalog: &'static Catalog, all: Vec<Choice>) -> Vec<Suggest
             .filter_map(|model| {
                 let ways = ways(model);
                 let shown = pick(&ways, Effort::Easy).or_else(|| pick(&ways, Effort::Involved))?;
-                Some((model, shown.tps))
+                Some((model, shown.tps, shown.streams))
             })
-            .max_by(|(a, a_tps), (b, b_tps)| {
+            .max_by(|(a, a_tps, _), (b, b_tps, _)| {
                 a.quality.cmp(&b.quality).then(a_tps.total_cmp(b_tps))
             });
-        let Some((model, tps)) = best else {
+        let Some((model, tps, streams)) = best else {
             continue;
         };
-        slowest = Some(tps);
+        if !streams {
+            slowest = Some(tps);
+        }
         taken.push(&model.id);
         picks.push(suggestion(tier, model, &all, floor));
     }
@@ -730,6 +737,12 @@ mod tests {
         assert_eq!(suggestions.len(), 4);
         let tiers: Vec<_> = suggestions.iter().map(|s| s.tier).collect();
         assert_eq!(tiers, Tier::ALL);
+        // The best one is read from the disk, and leaves the ones that fit the memory in place.
+        let best = suggestions.last().unwrap();
+        assert_eq!(best.model.id, "millie-qwen4-35b-a3b");
+        for s in &suggestions {
+            assert_eq!(s.default.as_ref().unwrap().streams, s.tier == Tier::Capable);
+        }
         // On a Mac, the default for a model with an equally precise MLX build is not llama.cpp.
         let all = choices(&mac(3, AppleTier::Pro, 18, (26, 0)), catalog());
         let qwen: Vec<_> = all
@@ -1089,6 +1102,34 @@ mod tests {
             .find(|c| c.model.id == "qwen4-35b-a3b" && c.build.id == "gguf-gsq-iq2_s")
             .expect("Qwen4 GSQ-RCO IQ2_S on a 24 GB Mac");
         assert!(gsq.memory < 17_000_000_000, "{}", gsq.memory);
+    }
+
+    /// Millie Runtime maps a model larger than the memory from the disk. It needs macOS 26 on a
+    /// Mac, which says nothing of Linux, and only a measured speed counts when it reads the disk.
+    #[test]
+    fn millie_runs_what_does_not_fit_in_memory() {
+        let millie = |hardware: &Hardware| {
+            choices(hardware, catalog())
+                .into_iter()
+                .find(|choice| choice.engine.id == "millie-runtime")
+        };
+        let choice = millie(&pc(None, 16)).unwrap();
+        assert_eq!(choice.platform, "linux-x64-cpu");
+        assert!(choice.streams && choice.measured.is_some());
+        assert!(choice.memory < 16_000_000_000);
+        // Its download counts the Python installed with it.
+        let Install::Archive { assets, .. } = &choice.engine.install else {
+            unreachable!()
+        };
+        let archive = assets[&choice.platform].size;
+        let python = python_env::catalog::platform().map_or(0, crate::install::python_download);
+        assert_eq!(
+            engine_download(choice.engine, &choice.platform),
+            archive + python
+        );
+        assert!(millie(&pc(None, 8)).is_none(), "measured with 16 GB");
+        assert!(millie(&mac(4, AppleTier::Pro, 64, (26, 0))).is_some());
+        assert!(millie(&mac(4, AppleTier::Pro, 64, (15, 0))).is_none());
     }
 
     #[test]

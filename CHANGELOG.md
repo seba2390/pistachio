@@ -6,6 +6,19 @@ All notable changes to Pistachio are listed here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- **Millie Runtime, an engine for models larger than the memory.** It runs Millie-Qwen4-35B-A3B, a 26 GB
+  model, by reading its weights from the SSD. Pistachio suggests it as the most capable model on Macs
+  with Apple silicon, about 16 GB of memory and macOS 26 or later, beside the smaller models it
+  suggested before. It is installed with a Python of its own, and deleting the model deletes its caches too.
+
+### Fixed
+
+- **Stopping a local model on Linux could close your other programs.** With the `kill` command of Ubuntu
+  24.04 and Debian 13, stopping an engine could stop everything you had running, or leave the engine
+  running. It now stops the engine only.
+
 ## [0.9.3] - 2027-01-01
 
 ### Changed

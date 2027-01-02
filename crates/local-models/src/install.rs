@@ -24,6 +24,8 @@ use crate::recommend::Choice;
 use crate::setups::Setup;
 
 const MARKER: &str = ".installed";
+/// The private Python in the folder of an engine that needs one.
+pub(crate) const PYTHON: &str = "python";
 /// An unpacked engine larger than this is refused.
 const MAX_UNPACKED: u64 = 4 << 30;
 
@@ -77,6 +79,12 @@ struct Marker {
 
 pub fn engine_dir(root: &Path, engine: &Engine) -> PathBuf {
     root.join("engines").join(engine_folder(engine))
+}
+
+/// Where `engine` keeps what it caches between runs, for an engine whose `env` names it. Of every
+/// version, and deleted with the engine.
+pub fn cache_dir(root: &Path, engine: &Engine) -> PathBuf {
+    root.join("cache").join(&engine.id)
 }
 
 pub fn model_dir(root: &Path, model: &Model, build: &Build) -> PathBuf {
@@ -165,9 +173,16 @@ pub fn missing(root: &Path, choice: &Choice) -> Vec<Part> {
     if engine_binary(root, engine).is_none() {
         let size = crate::recommend::engine_download(engine, &choice.platform);
         let note = match &engine.install {
-            Install::Archive { assets, .. } => assets
-                .get(&choice.platform)
-                .map_or_else(String::new, |asset| tr!("{}, from GitHub", asset.name)),
+            Install::Archive { assets, python, .. } => {
+                let asset = assets.get(&choice.platform);
+                asset.map_or_else(String::new, |asset| {
+                    if *python {
+                        tr!("{}, from GitHub, and a private Python", asset.name)
+                    } else {
+                        tr!("{}, from GitHub", asset.name)
+                    }
+                })
+            }
             Install::Build { steps, .. } => tr!(
                 "Source code from GitHub, built on this computer ({}); takes several minutes",
                 steps.join("; ")
@@ -254,7 +269,12 @@ fn install_engine(
     python_env::remove(&partial).map_err(io("Removing", &partial))?;
     fs::create_dir_all(&partial).map_err(io("Creating", &partial))?;
     let binary = match &engine.install {
-        Install::Archive { binary, assets, .. } => {
+        Install::Archive {
+            binary,
+            assets,
+            python,
+            ..
+        } => {
             let asset = assets.get(&choice.platform).ok_or_else(|| {
                 InstallError::Failed(format!("{} has no download for this computer", engine.name))
             })?;
@@ -295,30 +315,34 @@ fn install_engine(
                 let _ = fs::remove_dir_all(&unpacked);
                 before += extra.size;
             }
+            if *python {
+                let tools = install_python(&partial, cancel, &mut |bytes| {
+                    progress(Stage::Python, before + bytes);
+                })?;
+                drop(tools);
+                let tools_dir = partial.join(TOOLS);
+                python_env::remove(&tools_dir).map_err(io("Removing", &tools_dir))?;
+            }
             found
                 .strip_prefix(&partial)
                 .map_or_else(|_| found.clone(), Path::to_path_buf)
         }
         Install::Python { requirements, .. } => {
-            let platform = python_env::catalog::platform().ok_or_else(|| {
-                InstallError::Failed("Python engines do not run on this computer".into())
-            })?;
-            let tools_dir = partial.join("tools");
-            progress(Stage::Python, 0);
-            let tools = Tools::download(&tools_dir, platform, cancel, &mut |bytes| {
+            let tools = install_python(&partial, cancel, &mut |bytes| {
                 progress(Stage::Python, bytes);
             })?;
-            tools.python(&partial.join("python"))?;
-            progress(Stage::Packages, platform.uv_size + platform.python_size);
+            let python = python_env::catalog::platform().map_or(0, python_download);
+            progress(Stage::Packages, python);
             tools.packages(
-                &partial.join("python"),
+                &partial.join(PYTHON),
                 requirements,
                 &partial.join("site"),
                 &mut |_| {},
             )?;
             drop(tools);
+            let tools_dir = partial.join(TOOLS);
             python_env::remove(&tools_dir).map_err(io("Removing", &tools_dir))?;
-            PathBuf::from("python")
+            PathBuf::from(PYTHON)
         }
         Install::Build {
             binary,
@@ -367,6 +391,29 @@ fn install_engine(
     fs::write(partial.join(MARKER), text).map_err(io("Writing", &partial))?;
     python_env::remove(&target).map_err(io("Removing", &target))?;
     fs::rename(&partial, &target).map_err(io("Installing", &target))
+}
+
+/// uv's folder while an engine is installed.
+const TOOLS: &str = "tools";
+
+/// Bytes of uv and a private Python.
+pub(crate) fn python_download(platform: &python_env::catalog::Platform) -> u64 {
+    platform.uv_size + platform.python_size
+}
+
+/// Downloads a private Python into `dir`'s [`PYTHON`], with the uv returned (in [`TOOLS`], for
+/// the caller to delete). Reports the bytes received.
+fn install_python<'a>(
+    dir: &Path,
+    cancel: &'a AtomicBool,
+    progress: &mut dyn FnMut(u64),
+) -> Result<Tools<'a>, InstallError> {
+    let platform = python_env::catalog::platform()
+        .ok_or_else(|| InstallError::Failed("Python engines do not run on this computer".into()))?;
+    progress(0);
+    let tools = Tools::download(&dir.join(TOOLS), platform, cancel, progress)?;
+    tools.python(&dir.join(PYTHON))?;
+    Ok(tools)
 }
 
 fn install_model(
@@ -455,6 +502,7 @@ pub fn uninstall(
         for dir in other_versions(root, engine) {
             python_env::remove(&dir)?;
         }
+        python_env::remove(&cache_dir(root, engine))?;
     }
     Ok(())
 }
@@ -772,10 +820,15 @@ mod tests {
         };
         let (gone, stays) = (setup(engine), setup(other));
 
+        for engine in [engine, other] {
+            fs::create_dir_all(cache_dir(root, engine).join("prefixes")).unwrap();
+        }
         uninstall(root, catalog, &gone, std::slice::from_ref(&stays)).unwrap();
         assert!(model_dir(root, model, build).exists(), "still used");
         assert!(!engine_dir(root, engine).exists());
         assert!(engine_dir(root, other).exists());
+        assert!(!cache_dir(root, engine).exists());
+        assert!(cache_dir(root, other).exists());
 
         uninstall(root, catalog, &stays, &[]).unwrap();
         assert!(!root.join("models").join(&model.id).exists());

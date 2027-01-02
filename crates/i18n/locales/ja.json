@@ -2341,6 +2341,7 @@
   "{}'s conversation · read only": "{} の会話 · 読み取り専用",
   "{}, deleted on this computer": "{}、このコンピュータでは削除済み",
   "{}, from GitHub": "{}、GitHub から",
+  "{}, from GitHub, and a private Python": "{}、GitHub から、および専用の Python",
   "{}, from Hugging Face ({})": "{}、Hugging Face から（{}）",
   "{}, {tip}, deleted on this computer": "{}、{tip}、このコンピュータでは削除済み",
   "{}. Pistachio reads NVIDIA cards with nvidia-smi, which comes with NVIDIA's driver. Install the driver (on Ubuntu: sudo ubuntu-drivers install) and restart the device. {then}": "{}。Pistachio は NVIDIA のドライバに付属する nvidia-smi でカードを調べます。ドライバをインストールし（Ubuntu では sudo ubuntu-drivers install）、デバイスを再起動してください。{then}",

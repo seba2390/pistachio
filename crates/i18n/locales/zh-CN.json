@@ -2341,6 +2341,7 @@
   "{}'s conversation · read only": "{} 的对话 · 只读",
   "{}, deleted on this computer": "{}，已在这台电脑上删除",
   "{}, from GitHub": "{}，来自 GitHub",
+  "{}, from GitHub, and a private Python": "{}，来自 GitHub，以及一个专用的 Python",
   "{}, from Hugging Face ({})": "{}，来自 Hugging Face（{}）",
   "{}, {tip}, deleted on this computer": "{}，{tip}，已在这台电脑上删除",
   "{}. Pistachio reads NVIDIA cards with nvidia-smi, which comes with NVIDIA's driver. Install the driver (on Ubuntu: sudo ubuntu-drivers install) and restart the device. {then}": "{}。Pistachio 用 NVIDIA 驱动程序附带的 nvidia-smi 读取 NVIDIA 显卡。请安装驱动程序（在 Ubuntu 上：sudo ubuntu-drivers install）并重启设备。{then}",

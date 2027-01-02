@@ -481,6 +481,73 @@
     ],
     "model_step": ".build/release/TurboFieldfareRepack --output {model_dir} --overwrite --resume"
    }
+  },
+  {
+   "id": "millie-runtime",
+   "name": "Millie Runtime",
+   "license": "MIT",
+   "effort": "easy",
+   "formats": [
+    "gguf"
+   ],
+   "launch": [
+    "{python}",
+    "{bin}",
+    "{model_dir}",
+    "--port",
+    "{port}"
+   ],
+   "health": "/health",
+   "efficiency": {
+    "metal": 0.3,
+    "cpu": 0.25
+   },
+   "template_kwargs": false,
+   "thinking_budget": true,
+   "env": {
+    "HOME": "{cache_dir}",
+    "XDG_CACHE_HOME": "{cache_dir}",
+    "LD_LIBRARY_PATH": "{bin_dir}",
+    "MILLIE_FLASH_CACHE_GIB": "8"
+   },
+   "mtp_args": [],
+   "moe_cache_args": [],
+   "families": [
+    "millie-qwen4-35b-a3b"
+   ],
+   "streams_experts": true,
+   "requires": {
+    "min_macos": "26.0"
+   },
+   "sources": [
+    "https://github.com/llmsforall/millie-runtime/releases/tag/v0.4.0",
+    "https://github.com/llmsforall/millie-runtime/blob/v0.4.0/README.md",
+    "https://github.com/llmsforall/millie-runtime/blob/v0.4.0/tools/millie2/README.md"
+   ],
+   "platforms": [
+    "linux-x64-cpu",
+    "macos-arm64-metal"
+   ],
+   "install": {
+    "kind": "archive",
+    "binary": "millie-chat",
+    "version": "v0.4.0",
+    "assets": {
+     "macos-arm64-metal": {
+      "url": "https://github.com/llmsforall/millie-runtime/releases/download/v0.4.0/millie-runtime-0.4.0-macos-arm64.tar.gz",
+      "name": "millie-runtime-0.4.0-macos-arm64.tar.gz",
+      "size": 731313722,
+      "sha256": "aba4a6015753d43a6fd95b6c7d9ba4e7b891ed16b15ec38ed30985c1330e969f"
+     },
+     "linux-x64-cpu": {
+      "url": "https://github.com/llmsforall/millie-runtime/releases/download/v0.4.0/millie-runtime-0.4.0-linux-x86_64.tar.gz",
+      "name": "millie-runtime-0.4.0-linux-x86_64.tar.gz",
+      "size": 85911321,
+      "sha256": "dbb259ead5021cda72e8dc7b7d0736882019f8bcb74e3fb9c1f3e44da07a1129"
+     }
+    },
+    "python": true
+   }
   }
  ],
  "models": [
@@ -2600,6 +2667,128 @@
      "ram_gb": 128,
      "tps": 91,
      "source": "https://unsloth.ai/docs/models/qwen4"
+    }
+   ]
+  },
+  {
+   "id": "millie-qwen4-35b-a3b",
+   "served_id": "llmsforall/Millie-Qwen4-35B-A3B-Q4",
+   "name": "Millie-Qwen4-35B-A3B (Q4)",
+   "released": "11 Dec 2026",
+   "license": "Apache 2.0",
+   "why": "Qwen4-35B-A3B, trained further so that its router asks for experts already in memory: the 26.4 GB Q4 build runs on computers with 16 GB, its weights mapped from the SSD. Only in Millie Runtime. Text only here; thinking off, low, high or xhigh.",
+   "params": "35B (3B active) + 20B n-gram table",
+   "total_params_b": 56.4,
+   "active_params_b": 3.8,
+   "table_params_b": 20.5,
+   "mtp_speedup": 0.0,
+   "context": 262144,
+   "quality": 85,
+   "vision": false,
+   "reasoning": true,
+   "thinking_levels": {
+    "off": "off",
+    "low": "low",
+    "high": "high",
+    "xhigh": "xhigh"
+   },
+   "tool_calling": true,
+   "sources": [
+    "https://huggingface.co/llmsforall/Millie-Qwen4-35B-A3B-Q4",
+    "https://github.com/llmsforall/millie-runtime/releases/tag/v0.4.0",
+    "https://www.llmsforall.com/blog/millie-1-1",
+    "https://github.com/llmsforall/millie-runtime/releases/tag/v0.4.0",
+    "https://github.com/llmsforall/millie-runtime/blob/v0.4.0/README.md",
+    "https://github.com/llmsforall/millie-runtime/blob/v0.4.0/tools/millie2/README.md"
+   ],
+   "builds": [
+    {
+     "id": "gguf-q4_0",
+     "format": "gguf",
+     "quant": "Q4_0",
+     "repo": "llmsforall/Millie-Qwen4-35B-A3B-Q4",
+     "revision": "6790afdafdb50a4bc7e7c9903115ef7b995089f3",
+     "files": [
+      {
+       "name": "Millie-Qwen4-35B-A3B-Q4-00001-of-00008.gguf",
+       "size": 13209504,
+       "sha256": "a1755b8aadb44e9fae408b5b79308707ee9ee8a7d56d9370fe9471640d9395d5",
+       "url": "https://huggingface.co/llmsforall/Millie-Qwen4-35B-A3B-Q4/resolve/6790afdafdb50a4bc7e7c9903115ef7b995089f3/Millie-Qwen4-35B-A3B-Q4-00001-of-00008.gguf"
+      },
+      {
+       "name": "Millie-Qwen4-35B-A3B-Q4-00002-of-00008.gguf",
+       "size": 6400143552,
+       "sha256": "f956d00e7f6de134d293aa27f9d923114a6dcfdec66309c9e7da8698494c8e4b",
+       "url": "https://huggingface.co/llmsforall/Millie-Qwen4-35B-A3B-Q4/resolve/6790afdafdb50a4bc7e7c9903115ef7b995089f3/Millie-Qwen4-35B-A3B-Q4-00002-of-00008.gguf",
+       "table": true
+      },
+      {
+       "name": "Millie-Qwen4-35B-A3B-Q4-00003-of-00008.gguf",
+       "size": 3472885536,
+       "sha256": "49b585a85228b077c1aa3fe5a38acfca22b33d7cc6795a93aa6a5aee42a7ffa8",
+       "url": "https://huggingface.co/llmsforall/Millie-Qwen4-35B-A3B-Q4/resolve/6790afdafdb50a4bc7e7c9903115ef7b995089f3/Millie-Qwen4-35B-A3B-Q4-00003-of-00008.gguf"
+      },
+      {
+       "name": "Millie-Qwen4-35B-A3B-Q4-00004-of-00008.gguf",
+       "size": 3473016672,
+       "sha256": "21f03105f00cadb80c66bf9a8b380f84c5429ffec44eebc433d9856477036bff",
+       "url": "https://huggingface.co/llmsforall/Millie-Qwen4-35B-A3B-Q4/resolve/6790afdafdb50a4bc7e7c9903115ef7b995089f3/Millie-Qwen4-35B-A3B-Q4-00004-of-00008.gguf"
+      },
+      {
+       "name": "Millie-Qwen4-35B-A3B-Q4-00005-of-00008.gguf",
+       "size": 3480457248,
+       "sha256": "0d0552c53237afcb8fdd11048ca3b912bc9e8250ff8908f18cd90ad10f649451",
+       "url": "https://huggingface.co/llmsforall/Millie-Qwen4-35B-A3B-Q4/resolve/6790afdafdb50a4bc7e7c9903115ef7b995089f3/Millie-Qwen4-35B-A3B-Q4-00005-of-00008.gguf"
+      },
+      {
+       "name": "Millie-Qwen4-35B-A3B-Q4-00006-of-00008.gguf",
+       "size": 3475015584,
+       "sha256": "2321b20398d1b792fa9fcbd34d91e8cc30b073b0a0c7e2f925eaff53fdc5a982",
+       "url": "https://huggingface.co/llmsforall/Millie-Qwen4-35B-A3B-Q4/resolve/6790afdafdb50a4bc7e7c9903115ef7b995089f3/Millie-Qwen4-35B-A3B-Q4-00006-of-00008.gguf"
+      },
+      {
+       "name": "Millie-Qwen4-35B-A3B-Q4-00007-of-00008.gguf",
+       "size": 3494613088,
+       "sha256": "abe82e7f05d3a79e56e0f52cb02911d324d0ab1996cea8fda1da9def410da4f4",
+       "url": "https://huggingface.co/llmsforall/Millie-Qwen4-35B-A3B-Q4/resolve/6790afdafdb50a4bc7e7c9903115ef7b995089f3/Millie-Qwen4-35B-A3B-Q4-00007-of-00008.gguf"
+      },
+      {
+       "name": "Millie-Qwen4-35B-A3B-Q4-00008-of-00008.gguf",
+       "size": 2618498016,
+       "sha256": "713f0d3e08b93e6d929ba71be3dd09d72488829ec70750a476b74d13d2b291d9",
+       "url": "https://huggingface.co/llmsforall/Millie-Qwen4-35B-A3B-Q4/resolve/6790afdafdb50a4bc7e7c9903115ef7b995089f3/Millie-Qwen4-35B-A3B-Q4-00008-of-00008.gguf"
+      },
+      {
+       "name": "flash-router.bin",
+       "size": 2877952,
+       "sha256": "de62940aa972668f9b27f30477985e091908eaeb4eab469315c80bad2c86deb9",
+       "url": "https://huggingface.co/llmsforall/Millie-Qwen4-35B-A3B-Q4/resolve/6790afdafdb50a4bc7e7c9903115ef7b995089f3/flash-router.bin"
+      }
+     ],
+     "size": 26430717152,
+     "engines": [
+      "millie-runtime"
+     ],
+     "launch_args": [],
+     "note": null
+    }
+   ],
+   "speeds": [
+    {
+     "engine": "millie-runtime",
+     "hardware": "4 cloud processor cores, 16 GB, Linux",
+     "chip": "cpu",
+     "ram_gb": 16,
+     "tps": 6.5,
+     "source": "https://github.com/llmsforall/millie-runtime/releases/tag/v0.4.0"
+    },
+    {
+     "engine": "millie-runtime",
+     "hardware": "M5 Mac with 8 GB free, with the older Millie 1.1 35B",
+     "chip": "apple",
+     "ram_gb": 16,
+     "tps": 29.85,
+     "source": "https://www.llmsforall.com/blog/millie-1-1"
     }
    ]
   },
