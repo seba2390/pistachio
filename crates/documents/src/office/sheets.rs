@@ -70,7 +70,8 @@ fn gather<'a>(
     let height = (bottom - top) as usize + 1;
     let fit = (most / width as usize).min(height);
     cells.retain(|cell| ((cell.get_position().0 - top) as usize) < fit);
-    Some((Range::from_sparse(cells), height - fit))
+    // Far fewer than it takes at most.
+    Some((Range::from_sparse(cells).ok()?, height - fit))
 }
 
 fn damaged() -> String {

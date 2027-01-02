@@ -14,6 +14,14 @@ updates:
       # Must be the usvg katex-native's resvg uses (math is drawn with its options); it moves
       # when katex-native does.
       - dependency-name: usvg
+      # Kept at the versions GPUI uses, so each is compiled once; they move with gpui-kit.
+      - dependency-name: similar
+      - dependency-name: "tree-sitter-*"
+      - dependency-name: windows
+      - dependency-name: windows-sys
+      # From 3.6 on it brings a second crypto library, aws-lc; everything else here uses ring.
+      - dependency-name: ureq
+        versions: [">=3.6"]
     groups:
       cargo:
         patterns: ["*"]
