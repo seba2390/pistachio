@@ -2341,6 +2341,7 @@
   "{}'s conversation · read only": "{}-এর কথোপকথন · শুধু পড়া যায়",
   "{}, deleted on this computer": "{}, এই কম্পিউটারে মোছা",
   "{}, from GitHub": "{}, GitHub থেকে",
+  "{}, from GitHub, and a private Python": "{}, GitHub থেকে, এবং একটি নিজস্ব Python",
   "{}, from Hugging Face ({})": "{}, Hugging Face থেকে ({})",
   "{}, {tip}, deleted on this computer": "{}, {tip}, এই কম্পিউটারে মোছা",
   "{}. Pistachio reads NVIDIA cards with nvidia-smi, which comes with NVIDIA's driver. Install the driver (on Ubuntu: sudo ubuntu-drivers install) and restart the device. {then}": "{}। Pistachio nvidia-smi দিয়ে NVIDIA কার্ড পড়ে, যা NVIDIA ড্রাইভারের সঙ্গে আসে। ড্রাইভার ইনস্টল করুন (Ubuntu-তে: sudo ubuntu-drivers install) এবং ডিভাইস আবার চালু করুন। {then}",

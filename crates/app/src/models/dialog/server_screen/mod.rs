@@ -287,7 +287,7 @@ fn local_facts(base_url: &str, offer: &mut Offer, cx: &App) {
     for offered in offer
         .models
         .iter_mut()
-        .filter(|offered| offered.id == model.id)
+        .filter(|offered| offered.id == model.served_id())
     {
         // The catalog's id is not a name: "ternary-bonsai-2-27b" is Ternary Bonsai 2.5 27B.
         offered.name = Some(model.name.clone());
@@ -296,7 +296,7 @@ fn local_facts(base_url: &str, offer: &mut Offer, cx: &App) {
     }
 }
 
-/// The catalog id of the model a server Pistachio runs at `base_url` offers, and what pi's
+/// The id pi knows the model by that a server Pistachio runs at `base_url` offers, and what pi's
 /// models.json needs for its thinking (`None` when it does not think there).
 fn local_thinking(
     base_url: &str,
@@ -304,7 +304,7 @@ fn local_thinking(
 ) -> Option<(String, Option<local_models::thinking::PiThinking>)> {
     let (model, engine, _) = chosen_at(base_url, cx)?;
     Some((
-        model.id.clone(),
+        model.served_id().to_owned(),
         local_models::thinking::pi_thinking(model, engine),
     ))
 }

@@ -10,7 +10,7 @@ use std::sync::{Arc, Mutex, PoisonError};
 use std::time::{Duration, Instant};
 
 use crate::catalog::{Catalog, Engine, Format, Install, MoeCache};
-use crate::install::{model_dir, model_installed, runnable_engine};
+use crate::install::{PYTHON, cache_dir, model_dir, model_installed, runnable_engine};
 use crate::setups::Setup;
 
 /// The engine whose parsers are looked up for each model ([`rapid_mlx_parsers`]).
@@ -105,12 +105,14 @@ impl Server {
             Format::Gturbo => models.join("model.gturbo"),
             _ => models.clone(),
         };
+        // A Python engine's program is its Python; a script has one beside its files.
+        let python = python_env::python_in(&match engine.install {
+            Install::Python { .. } => binary.clone(),
+            _ => engine_dir.join(PYTHON),
+        });
         let fill = |arg: &str| -> String {
             arg.replace("{bin}", &binary.to_string_lossy())
-                .replace(
-                    "{python}",
-                    &python_env::python_in(&binary).to_string_lossy(),
-                )
+                .replace("{python}", &python.to_string_lossy())
                 .replace(
                     "{model}",
                     &model_file
@@ -120,12 +122,11 @@ impl Server {
                 )
                 .replace("{model_dir}", &model_path.to_string_lossy())
                 .replace("{upstream}", &build.repo)
-                .replace("{id}", &model.id)
+                .replace("{id}", model.served_id())
                 .replace("{port}", &setup.port.to_string())
                 .replace("{ctx}", &setup.context.to_string())
         };
         let parsers = if engine.id == RAPID_MLX {
-            let python = python_env::python_in(&binary);
             rapid_mlx_parsers(&python, &engine_dir.join("site"), &build.repo)
         } else {
             Vec::new()
@@ -141,11 +142,10 @@ impl Server {
         let cache = setup
             .moe_cache()
             .filter(|_| !engine.moe_cache_args.is_empty());
-        match Self::spawn(root, engine, &engine_dir, setup, &args(cache), path) {
+        let at = (engine_dir.as_path(), binary.as_path());
+        match Self::spawn(root, engine, at, setup, &args(cache), path) {
             // The cache of experts is new in llama.cpp: without it the model still runs.
-            Err(_) if cache.is_some() => {
-                Self::spawn(root, engine, &engine_dir, setup, &args(None), path)
-            }
+            Err(_) if cache.is_some() => Self::spawn(root, engine, at, setup, &args(None), path),
             started => started,
         }
     }
@@ -153,7 +153,7 @@ impl Server {
     fn spawn(
         root: &Path,
         engine: &Engine,
-        engine_dir: &Path,
+        (engine_dir, binary): (&Path, &Path),
         setup: &Setup,
         args: &[String],
         path: Option<&OsStr>,
@@ -169,6 +169,17 @@ impl Server {
             .stderr(Stdio::piped());
         if let Some(path) = path {
             command.env("PATH", path);
+        }
+        if !engine.env.is_empty() {
+            let cache = cache_dir(root, engine);
+            fs::create_dir_all(&cache).map_err(|e| e.to_string())?;
+            let bin_dir = binary.parent().unwrap_or(engine_dir);
+            command.envs(engine.env.iter().map(|(name, value)| {
+                let value = value
+                    .replace("{bin_dir}", &bin_dir.to_string_lossy())
+                    .replace("{cache_dir}", &cache.to_string_lossy());
+                (name, value)
+            }));
         }
         if let Install::Python { .. } = engine.install {
             command
@@ -320,11 +331,13 @@ fn process(pid: u32) -> Option<(u32, String)> {
     Some((parent.trim().parse().ok()?, command.trim().to_owned()))
 }
 
-/// Asks the process group an engine started (it may have started more processes) to end.
+/// Asks the process group an engine started (it may have started more processes) to end. Without
+/// the `--`, Linux's `kill` (procps 4.0.4) takes a group from 1000 up as the option `-1`: every
+/// process of the user.
 fn stop_group(pid: u32) {
     if cfg!(unix) {
         let _ = Command::new("kill")
-            .args(["-TERM", &format!("-{pid}")])
+            .args(["-TERM", "--", &format!("-{pid}")])
             .stdout(Stdio::null())
             .stderr(Stdio::null())
             .status();
@@ -347,7 +360,7 @@ fn stop_group_for_good(pid: u32) {
     }
     if signal(pid, "-0") {
         let _ = Command::new("kill")
-            .args(["-KILL", &format!("-{pid}")])
+            .args(["-KILL", "--", &format!("-{pid}")])
             .stdout(Stdio::null())
             .stderr(Stdio::null())
             .status();
@@ -458,6 +471,74 @@ mod tests {
             runs[1].contains("--ple ") && runs[1].contains("/ngram/Qwen4-35B-A3B-ngram-Q8_0.gguf")
         );
         assert!(runs[1].contains("IQ2_S-00001-of-00002.gguf"));
+    }
+
+    /// An engine whose program is a script runs with its private Python, its own cache folder and
+    /// its libraries beside the program; the folders are not the user's.
+    #[test]
+    fn a_script_runs_with_its_own_python_and_cache() {
+        let root = tempfile::tempdir().unwrap();
+        let root = root.path();
+        let catalog = crate::catalog::catalog();
+        let model = catalog.model("millie-qwen4-35b-a3b").unwrap();
+        let build = model.build("gguf-q4_0").unwrap();
+        let engine = catalog.engine("millie-runtime").unwrap();
+        let dir = engine_dir(root, engine);
+        let bin = dir.join("millie/bin");
+        fs::create_dir_all(&bin).unwrap();
+        fs::write(
+            dir.join(".installed"),
+            r#"{"version": "test", "binary": "millie/bin/millie-chat"}"#,
+        )
+        .unwrap();
+        fs::write(bin.join("millie-chat"), "").unwrap();
+        fs::write(dir.join("health"), "ok").unwrap();
+        // The private Python: notes how it is called, then answers /health.
+        let python = python_env::python_in(&dir.join(PYTHON));
+        fs::create_dir_all(python.parent().unwrap()).unwrap();
+        let args = root.join("args");
+        fs::write(
+            &python,
+            format!(
+                "#!/bin/sh\nprintf '%s\\n' \"$HOME\" \"$XDG_CACHE_HOME\" \"$LD_LIBRARY_PATH\" \"$1\" \"$2\" > '{}'\n\
+                 cd '{}'\nexec /usr/bin/env python3 -m http.server \"$4\" --bind 127.0.0.1\n",
+                args.display(),
+                dir.display()
+            ),
+        )
+        .unwrap();
+        crate::install::make_executable(&python).unwrap();
+        let models = model_dir(root, model, build);
+        fs::create_dir_all(&models).unwrap();
+        for file in &build.files {
+            let file_path = models.join(&file.name);
+            fs::File::create(&file_path)
+                .unwrap()
+                .set_len(file.size)
+                .unwrap();
+        }
+        fs::write(models.join(".installed"), "").unwrap();
+        // Not `free_port`, whose first port another test's engine may be about to take.
+        let listener = std::net::TcpListener::bind(("127.0.0.1", 0)).unwrap();
+        let port = listener.local_addr().unwrap().port();
+        drop(listener);
+        let setup = Setup {
+            model: model.id.clone(),
+            build: build.id.clone(),
+            engine: engine.id.clone(),
+            port,
+            context: 4096,
+            moe_cache_mib: None,
+        };
+        let server = Server::start(root, catalog, &setup, None).unwrap();
+        assert!(answers(server.port(), &engine.health));
+        let cache = cache_dir(root, engine);
+        assert!(cache.is_dir());
+        let noted = fs::read_to_string(&args).unwrap();
+        let noted: Vec<&Path> = noted.lines().map(Path::new).collect();
+        let script = bin.join("millie-chat");
+        let expected: [&Path; 5] = [&cache, &cache, &bin, &script, &models];
+        assert_eq!(noted, expected);
     }
 
     #[test]

@@ -137,8 +137,8 @@ impl ModelsDialog {
                 }
                 let local = local_thinking(row.base_url.as_deref().unwrap_or(&spec.base_url), cx);
                 // A model Pistachio runs here gets the thinking its template takes.
-                if let Some((catalog_id, thinking)) = &local
-                    && *catalog_id == model.id
+                if let Some((served_id, thinking)) = &local
+                    && *served_id == model.id
                 {
                     let thinking = thinking.as_ref().filter(|_| model.reasoning);
                     for (key, value) in [

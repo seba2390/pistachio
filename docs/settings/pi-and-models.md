@@ -93,7 +93,9 @@ Locally hosted model
   with an Intel processor, models run on the processor (llama.cpp), so it suggests small ones.
   **Suggest models** then offers up to four: **Tiny**, the most capable small model (3B
   parameters or fewer, in its lightest download) that nearly any computer runs, then **Fast**,
-  **Balanced** and **Most capable**, each faster and less capable than the next. A tier needs a
+  **Balanced** and **Most capable**, each faster and less capable than the next (a model larger
+  than the memory, read from the SSD, may be the fastest too: the others need less memory and a
+  smaller download). A tier needs a
   model clearly better than Tiny, fast enough at writing and at reading an agent's first message
   (thousands of tokens of instructions and tools): one that isn't there is left out rather than
   filled with a weaker model, and a note above the suggestions says which tiers are left out and
@@ -114,7 +116,7 @@ Locally hosted model
   default engine that installs without any steps (llama.cpp, with CUDA on NVIDIA graphics and
   Vulkan on AMD's, also for ARM Linux and Windows on ARM; Rapid-MLX on Macs, Splash on newer
   Macs (an M3 or later with macOS 26.4; its download includes the draft model that makes it fast),
-  BigMoeOnEdge for models larger than the memory) and, where one is clearly faster, a
+  BigMoeOnEdge and Millie Runtime for models larger than the memory) and, where one is clearly faster, a
   specialized engine that is built on this computer (ik_llama.cpp, TurboFieldfare). The **Download and
   run** button says how much it is; pressing it shows exactly what is downloaded (the engine and
   the model's files, linked to their pages, with their sizes and licenses) and asks first. While

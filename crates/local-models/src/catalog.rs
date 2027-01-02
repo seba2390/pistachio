@@ -71,10 +71,18 @@ pub struct Engine {
     /// Whether it applies a request's `chat_template_kwargs`, which is how pi sets thinking.
     #[serde(default)]
     pub template_kwargs: bool,
+    /// Whether it takes thinking as `thinking_budget` (tokens; none is no thinking) and
+    /// `reasoning_effort` beside the messages, instead of `chat_template_kwargs`.
+    #[serde(default)]
+    pub thinking_budget: bool,
     pub formats: Vec<Format>,
     /// Its command line; `{bin}`, `{python}`, `{model}`, `{model_dir}`, `{upstream}`, `{id}` (the
-    /// model's id, the name pi sees), `{port}` and `{ctx}` are filled in.
+    /// name pi sees, [`Model::served_id`]), `{port}` and `{ctx}` are filled in.
     pub launch: Vec<String>,
+    /// Environment variables it runs with; `{bin_dir}` (the folder of its program) and
+    /// `{cache_dir}` (a folder of its own for what it caches, deleted with it) are filled in.
+    #[serde(default)]
+    pub env: BTreeMap<String, String>,
     /// Added to `launch` for a model with an MTP layer ([`Model::mtp_speedup`]), to run
     /// speculative decoding with it. Never for other models: the engine may refuse them.
     #[serde(default)]
@@ -126,6 +134,14 @@ impl Engine {
             .or_else(|| self.sources.first().cloned())
     }
 
+    /// Whether a private Python is installed with it.
+    pub fn needs_python(&self) -> bool {
+        matches!(
+            self.install,
+            Install::Python { .. } | Install::Archive { python: true, .. }
+        )
+    }
+
     /// The version installed, for its folder name.
     pub fn version(&self) -> &str {
         match &self.install {
@@ -165,6 +181,9 @@ pub enum Install {
         binary: String,
         version: String,
         assets: BTreeMap<String, Asset>,
+        /// Its program is a Python script: a private Python is downloaded with it.
+        #[serde(default)]
+        python: bool,
     },
     /// Source at a commit, built with `steps` (shell commands run in the unpacked source).
     Build {
@@ -222,6 +241,10 @@ pub struct Source {
 #[derive(Debug, Deserialize)]
 pub struct Model {
     pub id: String,
+    /// The name its engine serves it under, for an engine that only answers to a fixed one.
+    /// Read it with [`Model::served_id`].
+    #[serde(default)]
+    served_id: Option<String>,
     pub name: String,
     pub released: String,
     pub license: String,
@@ -257,6 +280,11 @@ pub struct Model {
 impl Model {
     pub fn build(&self, id: &str) -> Option<&Build> {
         self.builds.iter().find(|build| build.id == id)
+    }
+
+    /// The model id its server lists and answers to, and so the one pi sends.
+    pub fn served_id(&self) -> &str {
+        self.served_id.as_deref().unwrap_or(&self.id)
     }
 
     /// The parameters a token reads through: all but the lookup tables.
@@ -587,6 +615,33 @@ mod tests {
         for family in &splash.families {
             assert!(families.contains(&family), "{family} has no Splash build");
         }
+    }
+
+    /// Millie Runtime's program is a Python script, its server answers to one name only, and it
+    /// loads only the models made for it.
+    #[test]
+    fn millie_runtime_brings_python_and_serves_one_name() {
+        let catalog = catalog();
+        let millie = catalog.engine("millie-runtime").unwrap();
+        assert!(millie.needs_python());
+        assert!(!catalog.engine("llama-cpp").unwrap().needs_python());
+        for name in ["HOME", "XDG_CACHE_HOME"] {
+            assert_eq!(millie.env[name], "{cache_dir}");
+        }
+        let mut served = 0;
+        for model in &catalog.models {
+            let runs = |build: &Build| build.engines.contains(&millie.id);
+            assert_eq!(
+                model.builds.iter().any(runs),
+                millie.families.contains(&model.id)
+            );
+            if model.served_id() != model.id {
+                served += 1;
+                assert!(model.builds.iter().all(|b| b.engines == ["millie-runtime"]));
+                assert!(model.builds.iter().all(|b| b.repo == model.served_id()));
+            }
+        }
+        assert_eq!(served, millie.families.len());
     }
 
     #[test]
