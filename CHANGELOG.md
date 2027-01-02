@@ -21,7 +21,7 @@ All notable changes to Pistachio are listed here. The format follows
 - **Python in chats is switched in Settings → Tools only.** **Compute with Python** is gone from
   Settings → General; what you chose stays.
 - **Every page in Settings says at the top what it is for**, in a sentence or two that need no technical
-  knowledge.
+  knowledge. pi & models, Sandboxing & Security and MCP servers also have a small drawing of how it works.
 
 ### Fixed
 

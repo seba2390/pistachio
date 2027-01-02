@@ -100,7 +100,8 @@ gpui-kit's `gpui-component` (Apache-2.0). Changed in `src/setting/` and
   group and setting (with `topics`, `about` and `keywords` to add words that aren't shown), draws
   the list of results and opens one; upstream filters the pages down to the settings that match.
   Without it the search is upstream's.
-- **A page can pin something over its groups** (`SettingPage::pinned`) while they scroll.
+- **A page can pin something over its groups** (`SettingPage::pinned`) while they scroll, and have
+  something before the first one (`SettingPage::intro`).
 
 To update: copy the release gpui-kit pins from `~/.cargo/registry/src/*/gpui-component-*` over
 `vendor/gpui-component` (without `Cargo.lock`, `Cargo.toml.orig` and `.cargo_vcs_info.json`) and

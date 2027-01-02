@@ -42,6 +42,7 @@ pub(super) fn page(site_input: Entity<InputState>) -> SettingPage {
              its commands run in a closed-off space, away from your other files and from \
              websites you haven't allowed."
         ))
+        .intro(|_, cx| super::diagrams::sandbox(cx))
         .group(
             SettingGroup::new()
                 .title(tr!("Sandbox")).topics(["isolate", "protection", "safe", "container", "Docker", "lock", "isolation", "isolated", "jail", "VM", "virtual machine", "contained", "shell", "commands"])

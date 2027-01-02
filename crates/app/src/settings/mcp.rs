@@ -34,6 +34,7 @@ pub(super) fn page() -> SettingPage {
              or a 3D program, so it can use them for you. Turn on the ones you want, for chats, \
              for Code or for both."
         ))
+        .intro(|_, cx| super::diagrams::mcp_servers(cx))
         .group(
             SettingGroup::new()
                 .title(tr!("MCP servers"))

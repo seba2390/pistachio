@@ -5,6 +5,7 @@
 //! app's own settings is [`crate::app::settings`].
 
 mod appearance;
+mod diagrams;
 mod documents;
 mod file_sharing;
 mod language;

@@ -759,7 +759,8 @@ All three are Apache 2.0 licensed. Downloading one asks first and shows its file
 ## Settings and updates
 
 Settings opens from the Pistachio menu (⌘,) or the button at the bottom of the sidebar. Every
-change is saved right away. Small π signs drift behind its pages and move out of the way of the
+change is saved right away. Every page says at the top what it is for, in plain words; pi & models,
+Sandboxing & Security and MCP servers also have a small drawing of it. Small π signs drift behind its pages and move out of the way of the
 mouse. Picking a section in the sidebar scrolls to it, and its heading glows for a moment. Lists on
 the Sandboxing & Security page light up under the pointer and scroll by themselves.
 

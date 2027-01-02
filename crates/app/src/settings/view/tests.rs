@@ -77,7 +77,7 @@ fn a_long_list_scrolls_by_itself(cx: &mut TestAppContext) {
         Root::new(view, window, cx)
     });
     // Short enough that the page scrolls too, tall enough to show the whole list.
-    cx.simulate_resize(gpui_kit::size(gpui_kit::px(1100.), gpui_kit::px(950.)));
+    cx.simulate_resize(gpui_kit::size(gpui_kit::px(1100.), gpui_kit::px(1105.)));
     cx.run_until_parked();
     let bounds = cx
         .debug_bounds("sandbox-allowed")
@@ -109,6 +109,29 @@ fn a_long_list_scrolls_by_itself(cx: &mut TestAppContext) {
         .debug_bounds("sandbox-allowed")
         .expect("the list is drawn");
     assert_eq!(after.origin, bounds.origin, "the page stayed where it was");
+}
+
+/// Three pages have a drawing of what they are about, under their description.
+#[gpui_kit::test]
+fn three_pages_have_a_drawing(cx: &mut TestAppContext) {
+    let dir = tempfile::tempdir().unwrap();
+    let cx = open(dir.path(), cx);
+    for (page, drawing) in [
+        (1, "models-diagram"),
+        (9, "sandbox-diagram"),
+        (11, "mcp-diagram"),
+    ] {
+        let (_, cx) = cx.add_window_view(|window, cx| {
+            let view = cx.new(|cx| {
+                let mut view = SettingsView::new(Vec::new(), window, cx);
+                view.start_on(page, None);
+                view
+            });
+            Root::new(view, window, cx)
+        });
+        cx.run_until_parked();
+        assert!(cx.debug_bounds(drawing).is_some(), "{drawing}");
+    }
 }
 
 /// Every model pi has can be the startup model, also when there is no session.

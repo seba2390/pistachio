@@ -37,6 +37,8 @@ pub struct SettingPage {
     pub(super) topics: Vec<SharedString>,
     // Pistachio: see `Self::pinned`.
     pinned: Option<Rc<dyn Fn(&mut Window, &mut App) -> Option<AnyElement>>>,
+    // Pistachio: see `Self::intro`.
+    intro: Option<Rc<dyn Fn(&mut Window, &mut App) -> AnyElement>>,
     pub(super) header_style: StyleRefinement,
 }
 
@@ -52,6 +54,7 @@ impl SettingPage {
             groups: Vec::new(),
             topics: Vec::new(),
             pinned: None,
+            intro: None,
             header_style: StyleRefinement::default(),
         }
     }
@@ -106,6 +109,13 @@ impl SettingPage {
         pinned: impl Fn(&mut Window, &mut App) -> Option<AnyElement> + 'static,
     ) -> Self {
         self.pinned = Some(Rc::new(pinned));
+        self
+    }
+
+    /// Pistachio: what comes before the first group and scrolls with it, such as a drawing. It is no
+    /// group of its own, so the sidebar doesn't list it.
+    pub fn intro(mut self, intro: impl Fn(&mut Window, &mut App) -> AnyElement + 'static) -> Self {
+        self.intro = Some(Rc::new(intro));
         self
     }
 
@@ -349,6 +359,7 @@ impl SettingPage {
                             let highlight = highlight.clone();
                             let options = *options;
                             let flash = state.read(cx).flash;
+                            let intro = self.intro.clone();
                             move |visible_ix, window, cx| {
                                 let (group_ix, group) = groups[visible_ix].clone();
                                 // Pistachio: the group just picked in the sidebar glows: its title
@@ -395,6 +406,12 @@ impl SettingPage {
                                     .w_full()
                                     .px_4()
                                     .when(visible_ix > 0, |this| this.child(line))
+                                    .children(
+                                        intro
+                                            .as_ref()
+                                            .filter(|_| visible_ix == 0)
+                                            .map(|intro| intro(window, cx)),
+                                    )
                                     .child(group.py_4().render(
                                         &query,
                                         &highlight,

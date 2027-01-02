@@ -104,6 +104,7 @@ impl SettingsView {
                  that connects Pistachio to it. Add models here, from online services or run on \
                  this computer, and choose the one to start with."
             ))
+            .intro(|_, cx| crate::settings::diagrams::models(cx))
             .group(
                 SettingGroup::new().title("pi").item(
                     SettingItem::new(
