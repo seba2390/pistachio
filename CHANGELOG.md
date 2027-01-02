@@ -13,11 +13,23 @@ All notable changes to Pistachio are listed here. The format follows
   with Apple silicon, about 16 GB of memory and macOS 26 or later, beside the smaller models it
   suggested before. It is installed with a Python of its own, and deleting the model deletes its caches too.
 
+### Changed
+
+- **Settings → Tools shows what tools cost at a glance.** A card for Chat and one for Code have the tokens
+  sent with every message as a number and a bar, and show the difference when you flip a switch. Scrolled
+  down, a slim row keeps both in view.
+- **Python in chats is switched in Settings → Tools only.** **Compute with Python** is gone from
+  Settings → General; what you chose stays.
+- **Every page in Settings says at the top what it is for**, in a sentence or two that need no technical
+  knowledge. pi & models, Sandboxing & Security and MCP servers also have a small drawing of how it works.
+
 ### Fixed
 
 - **Stopping a local model on Linux could close your other programs.** With the `kill` command of Ubuntu
   24.04 and Debian 13, stopping an engine could stop everything you had running, or leave the engine
   running. It now stops the engine only.
+- **Settings → Tools counts MCP servers for Chat too.** Letting chats use one, such as OwnPlayer, left
+  Chat's number of tokens as it was; only Code's changed.
 
 ## [0.9.3] - 2027-01-01
 

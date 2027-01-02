@@ -157,7 +157,7 @@ Everything Pistachio does, in detail. For installation see the [README](../READM
     (in milliseconds): it has no files, network, environment or programs, only the computation,
     with `math`, `decimal`, `statistics` and more of the standard library, and stops after 5
     seconds, at one allocation over 256 MB or at deep recursion. The chat shows the call as
-    "Computed" with the result; expanded, the code. Settings → General → Chat mode turns it off
+    "Computed" with the result; expanded, the code. Settings → Tools turns it off
     (also in open chats, from their next message). By hand: `pistachio --python-tool 'code'`.
   - **Web search** (Chat): the globe button next to the paperclip chooses how the model uses
     the web, per chat (remembered in the session; `/websearch off|search|deep` works too):
@@ -759,7 +759,8 @@ All three are Apache 2.0 licensed. Downloading one asks first and shows its file
 ## Settings and updates
 
 Settings opens from the Pistachio menu (⌘,) or the button at the bottom of the sidebar. Every
-change is saved right away. Small π signs drift behind its pages and move out of the way of the
+change is saved right away. Every page says at the top what it is for, in plain words; pi & models,
+Sandboxing & Security and MCP servers also have a small drawing of it. Small π signs drift behind its pages and move out of the way of the
 mouse. Picking a section in the sidebar scrolls to it, and its heading glows for a moment. Lists on
 the Sandboxing & Security page light up under the pointer and scroll by themselves.
 
@@ -773,8 +774,7 @@ the Sandboxing & Security page light up under the pointer and scroll by themselv
 - **General:** the interface's language (follow the system, or one of eleven; every text is in `crates/i18n`), theme (follow the system, light or dark), code colors (the syntax palette for
   code in chat, diffs, skills and `models.json`, with a live preview), the working indicator's
   style (with a live preview), text size (scales the interface),
-  reopening the last session at start (otherwise it starts in Chat), whether chats
-  compute with Python, and notifications for chats working in the background.
+  reopening the last session at start (otherwise it starts in Chat), and notifications for chats working in the background.
 - **pi & models:** which `pi` to run (`PISTACHIO_PI_BIN` still wins), the model and thinking
   level pi starts with (saved in pi's own `settings.json`, like `/settings` in the terminal),
   and what is connected (with whether its server answers) to add to, change or remove.
@@ -817,13 +817,15 @@ the Sandboxing & Security page light up under the pointer and scroll by themselv
 - **Tools:** every tool the model gets in chats and in Code sessions on this computer, once, with a
   Chat and a Code column beside it, in sections: files and commands; web, Python and images;
   helpers; your own extensions' tools, if there are any; and MCP servers. A column has a switch, or
-  says that the mode always has the tool, only with web search, or not at all. Above the columns is
-  how much of the model's context each mode's tools take with every message: about how many tokens
+  says that the mode always has the tool, only with web search, or not at all. At the top, a
+  card per mode has how much its tools take with every message, as a number and a bar (tools, MCP
+  servers, and web search while it is on), and the difference a switch just made; scrolled down, a slim
+  row with both stays in view: about how many tokens
   (the characters of each tool's description, parameter schema and system-prompt guidelines, at
-  about 4 characters a token; without web search and MCP servers in chats, which are turned on per
-  chat, and without servers whose tools are searched for in Code). A click on a tool opens where it
+  about 4 characters a token; without web search in chats, with the MCP servers chats may use, and
+  without servers whose tools are searched for in Code). A click on a tool opens where it
   comes from (pi, Pistachio or an extension), its size and, word for word, what pi tells the model.
-  Switches turn Python on or off in chats (on by default; the same as under General),
+  Switches turn Python on or off in chats (on by default),
   `generate_image` in chats, and pi's `grep`, `find`, `ls` and `codemode` and Pistachio's
   `monitor` and `generate_image` in Code sessions on this computer (off by default; passed to pi
   as `--tools +grep,…`, so the terminal `pi` is not affected). An MCP server is one row; its

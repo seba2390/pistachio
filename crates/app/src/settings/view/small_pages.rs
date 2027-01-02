@@ -46,7 +46,10 @@ impl SettingsView {
                 "data center",
                 "sign in",
             ])
-            .description(tr!("Run pi on other machines."))
+            .description(tr!(
+                "SSH is a safe way to use another computer over the network, such as a server. \
+                 Save one here, and Pistachio can work on it from this computer."
+            ))
             .group(
                 SettingGroup::new().item(
                     SettingItem::new(
@@ -124,10 +127,10 @@ impl SettingsView {
         use crate::stt::{AutoStop, catalog};
         SettingPage::new(tr!("Speech to text"))
             .icon(IconName::Mic).topics(["voice", "speak", "speech", "talk", "audio", "microphone", "record", "transcribe", "transcription", "dictation", "headset", "headphones", "mic", "narrate", "hands free", "speaking", "spoken", "subtitles", "captions", "voice typing", "voice memo"])
-            .description(
-                tr!("Dictate messages with the microphone button. Speech is transcribed by a model \
-                 that runs on this computer; nothing is sent anywhere."),
-            )
+            .description(tr!(
+                "Talk instead of typing: press the microphone button, and what you say becomes \
+                 text. This happens on this computer, and nothing is sent anywhere."
+            ))
             .group(
                 SettingGroup::new()
                     .title(tr!("Models")).about(tr!("The speech models that run on this computer: download, choose or remove one.")).keywords(["Whisper", "Parakeet", "Moonshine"]).topics(["voice", "transcription", "offline", "accuracy", "recognition", "speech model", "voice model", "Nvidia", "download", "speed"])
@@ -205,15 +208,17 @@ pub(super) fn naming_page(cx: &App) -> SettingPage {
             "sidebar",
             "summary",
         ])
-        .description(
-            tr!("Give each new conversation a short name made from its first message, instead of \
-             the message's first line. The name is saved in the session, so the terminal pi \
-             shows it too. Names you give a conversation yourself (Rename, or /name) are never \
-             changed."),
-        )
+        .description(tr!(
+            "When this is on, each new conversation gets a short name that says what it is \
+             about, so you can find it again in the sidebar."
+        ))
         .group(
             SettingGroup::new()
                 .title(tr!("Automatic names"))
+                .description(tr!(
+                    "The name is saved in the session, so the terminal pi shows it too. Names \
+                     you give a conversation yourself (Rename, or /name) are never changed."
+                ))
                 .item(
                     SettingItem::new(
                         tr!("Name new conversations"),

@@ -54,9 +54,8 @@ pub fn page() -> SettingPage {
             "render",
         ])
         .description(tr!(
-            "Pictures made on this computer by the generate_image tool. Nothing comes with the \
-             app: download a model below, then turn the tool on in Settings → Tools, for chats, \
-             Code sessions or both. Pictures never leave this computer."
+            "Lets the model make pictures on this computer; they never leave it. Download an \
+             image model below, then turn on generate_image in Settings → Tools."
         ))
         .group(
             SettingGroup::new()

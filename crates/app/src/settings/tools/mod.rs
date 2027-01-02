@@ -11,6 +11,7 @@ use gpui_kit::component::UiText as _;
 use i18n::tr;
 
 mod catalog;
+mod meter;
 mod rows;
 #[cfg(test)]
 mod tests;
@@ -42,12 +43,14 @@ use crate::mcp::Mcp;
 use widgets::AppIcon;
 use widgets::theme::palette;
 
+use catalog::ToolCatalog;
 pub(super) use catalog::tool_catalog;
 use catalog::{
-    Entry, Listing, Offer, Section, Switches, entries, every_message, mode_id, origin, ours,
-    sandbox_on, summary, tokens,
+    Entry, Listing, Offer, Section, Switches, entries, mode_id, origin, ours, sandbox_on, summary,
+    tokens, tools_take,
 };
-use rows::{header, heading, server_row, small, tool_row};
+use meter::{Meter, Take, cards, slim};
+use rows::{columns, heading, server_row, small, tool_row};
 use texts::{editable_text, model_text};
 
 pub(super) fn page() -> SettingPage {
@@ -72,6 +75,12 @@ pub(super) fn page() -> SettingPage {
             "remove a tool",
             "descriptions",
         ])
+        .description(tr!(
+            "A tool lets the model do something besides writing, such as reading a file or \
+             searching the web. Every tool that is on is described to the model with each \
+             message, used or not, so the more are on, the more text (tokens) it has to read."
+        ))
+        .pinned(slim)
         .group(
             SettingGroup::new()
                 .search_title(tr!("Tools in Chat and Code"))
@@ -81,6 +90,19 @@ pub(super) fn page() -> SettingPage {
                 .topics([
                     "web search",
                     "calculator",
+                    "arithmetic",
+                    "statistics",
+                    "equations",
+                    "script",
+                    "maths",
+                    "sums",
+                    "algebra",
+                    "percentages",
+                    "counting",
+                    "formula",
+                    "numbers",
+                    "square root",
+                    "plot",
                     "image",
                     "function",
                     "browse",
@@ -108,6 +130,9 @@ pub(super) fn page() -> SettingPage {
                 .item(
                     SettingItem::render(|_, window, cx| list(window, cx)).keywords([
                         "python",
+                        "monty",
+                        "calculate",
+                        "math",
                         "generate_image",
                         "web_search",
                         "web_fetch",
@@ -187,26 +212,17 @@ fn list(window: &mut Window, cx: &mut App) -> AnyElement {
         .filter(|server| server.ready())
         .cloned()
         .collect();
-    let servers_in_code: usize = servers
-        .iter()
-        .filter(|server| server.code)
-        .map(|server| {
-            let tools = mcp.read(cx).offered_tools(&server.id);
-            if server.described_in_code(tools.len()) {
-                tools.iter().map(|tool| tool.chars).sum()
-            } else {
-                0
-            }
+    let take = |listing: &Listing, mode: Mode| {
+        matches!(listing, Listing::Listed(_)).then(|| {
+            let mut take = tools_take(&entries, mode);
+            let (used, most) = servers_take(&servers, mcp.read(cx), mode);
+            take.servers = used;
+            take.most += most;
+            take
         })
-        .sum();
-    let total = |listing: &Listing, mode: Mode, more: usize| match listing {
-        Listing::Listed(_) => Some(every_message(&entries, mode) + more),
-        Listing::Asking | Listing::Failed(_) => None,
     };
-    let heads = [
-        (tr!("Chat"), total(&chat, Mode::Chat, 0)),
-        (tr!("Code"), total(&code, Mode::Code, servers_in_code)),
-    ];
+    let takes = [take(&chat, Mode::Chat), take(&code, Mode::Code)];
+    catalog.update(cx, |catalog, cx| catalog.measured(takes, cx));
     let mut problems: Vec<String> = Vec::new();
     for listing in [&chat, &code] {
         if let Listing::Failed(error) = listing
@@ -246,7 +262,8 @@ fn list(window: &mut Window, cx: &mut App) -> AnyElement {
     v_flex()
         .w_full()
         .debug_selector(|| "tools-list".into())
-        .child(header(heads, cx))
+        .child(cards(window, cx))
+        .child(columns(cx))
         .children(
             problems
                 .into_iter()
@@ -275,6 +292,26 @@ fn list(window: &mut Window, cx: &mut App) -> AnyElement {
         .into_any_element()
 }
 
+/// The characters the tools of `servers` add to every message in `mode`: of the ones used there (in a
+/// chat that is once its plug has them on), and of all of them, were they used.
+fn servers_take(servers: &[Server], mcp: &Mcp, mode: Mode) -> (usize, usize) {
+    let (mut used, mut most) = (0, 0);
+    for server in servers {
+        let tools = mcp.offered_tools(&server.id);
+        let (on, described) = match mode {
+            // However many: chats have no tool to search for them with.
+            Mode::Chat => (server.chat, true),
+            Mode::Code => (server.code, server.described_in_code(tools.len())),
+        };
+        if described {
+            let chars: usize = tools.iter().map(|tool| tool.chars).sum();
+            most += chars;
+            used += if on { chars } else { 0 };
+        }
+    }
+    (used, most)
+}
+
 /// The fields of a Pistachio tool's text, while it is edited.
 struct Edit {
     description: Entity<TextareaState>,
@@ -284,6 +321,7 @@ struct Edit {
 /// Turns Python or `generate_image` (chats), an optional Code tool or `request_user_help` on or
 /// off. `generate_image` turned on without a model offers one.
 fn switch_tool(mode: Mode, name: &str, on: bool, window: &mut Window, cx: &mut App) {
+    tool_catalog(cx).update(cx, |catalog, _| catalog.switching(mode));
     match mode {
         Mode::Chat if name == image_gen::TOOL => {
             let dir = cx.global::<AppConfig>().images_dir.clone();

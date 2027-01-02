@@ -11,47 +11,34 @@ use widgets::QuietButton as _;
 use crate::mcp::{Status, dialogs};
 
 /// The width of the Chat and the Code column.
-const COLUMN: Pixels = px(112.);
+pub(super) const COLUMN: Pixels = px(112.);
 
 /// The window's text size the interface's sizes are parts of (see `UiText`), so these grow with it.
-const REM: f32 = 14. * 1.1;
+pub(super) const REM: f32 = 14. * 1.1;
 
 /// What stands beside a name: 13 px, between the interface's two sizes, so a line holds both.
 pub(super) fn small<T: Styled>(element: T) -> T {
     element.text_size(rems(13. / REM))
 }
 
-/// The columns' names, and what each mode's tools take with every message (`None`: not known).
-pub(super) fn header(heads: [(&'static str, Option<usize>); 2], cx: &App) -> Div {
+/// The columns' names, above the rows.
+pub(super) fn columns(cx: &App) -> Div {
     let theme = cx.theme();
-    let muted = theme.muted_foreground;
     h_flex()
         .w_full()
-        .pb(px(10.))
+        .justify_end()
+        .py_2()
         .border_b_1()
         .border_color(theme.border)
-        .child(
-            small(div())
-                .flex_1()
-                .min_w_0()
-                .text_color(muted)
-                .child(tr!("Tokens with every message")),
-        )
-        .children(heads.map(|(name, chars)| {
-            v_flex()
+        .children([tr!("Chat"), tr!("Code")].map(|name| {
+            h_flex()
                 .flex_none()
                 .w(COLUMN)
-                .items_center()
-                .child(
-                    div()
-                        .text_size(rems(15. / REM))
-                        .weight_semibold()
-                        .text_color(theme.foreground)
-                        .child(name),
-                )
-                .child(small(div()).text_color(muted).child(
-                    chars.map_or_else(|| "–".to_owned(), |chars| format!("≈ {}", tokens(chars))),
-                ))
+                .justify_center()
+                .text_size(rems(15. / REM))
+                .weight_semibold()
+                .text_color(theme.foreground)
+                .child(name)
         }))
 }
 
@@ -314,14 +301,19 @@ pub(super) fn server_row(server: &Server, mcp: &Entity<Mcp>, cx: &mut App) -> An
                 Status::Failed(error) => error.to_string(),
                 status => status.label().to_owned(),
             }
-        } else if server.code && !server.described_in_code(tools.len()) {
-            // With so many, only the ones it looks for take room.
-            format!("{count} · {}", tr!("searched for when needed in Code"))
-        } else if chars == 0 {
-            count
         } else {
-            let size = tokens(chars);
-            tr!("{count} · ≈ {size} tokens")
+            let searched = server.code && !server.described_in_code(tools.len());
+            // With so many, only the ones Code looks for take room; in chats they all do.
+            let mut about = if chars == 0 || (searched && !server.chat) {
+                count
+            } else {
+                let size = tokens(chars);
+                tr!("{count} · ≈ {size} tokens")
+            };
+            if searched {
+                about = format!("{about} · {}", tr!("searched for when needed in Code"));
+            }
+            about
         };
         let id = server.id.clone();
         v_flex()
@@ -394,6 +386,7 @@ pub(super) fn server_row(server: &Server, mcp: &Entity<Mcp>, cx: &mut App) -> An
 fn switch_server(mode: Mode, server: &Server, on: bool, window: &mut Window, cx: &mut App) {
     let id = server.id.clone();
     let change = move |window: &mut Window, cx: &mut App| {
+        tool_catalog(cx).update(cx, |catalog, _| catalog.switching(mode));
         let changed = crate::mcp::mcp(cx).update(cx, |mcp, cx| match mode {
             Mode::Chat => mcp.set_chat(&id, on, cx),
             Mode::Code => mcp.set_code(&id, on, cx),

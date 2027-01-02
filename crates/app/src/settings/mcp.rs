@@ -29,6 +29,12 @@ pub(super) fn page() -> SettingPage {
             "integration",
             "add-on",
         ])
+        .description(tr!(
+            "MCP servers connect the model to other apps and services, such as a music library \
+             or a 3D program, so it can use them for you. Turn on the ones you want, for chats, \
+             for Code or for both."
+        ))
+        .intro(|_, cx| super::diagrams::mcp_servers(cx))
         .group(
             SettingGroup::new()
                 .title(tr!("MCP servers"))

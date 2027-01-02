@@ -94,7 +94,11 @@ impl SettingsView {
         let page = weak.clone();
         SettingPage::new(tr!("Web search"))
             .icon(AppIcon::Globe).topics(["internet", "browse", "browser", "online", "website", "Google", "news", "look up", "Wikipedia", "search", "Bing", "surf", "articles", "facts", "current events", "offline"])
-            .description(tr!("For chats with web search on (the globe next to the paperclip)."))
+            .description(tr!(
+                "Lets the model look things up on the internet, so its answers can be up to \
+                 date. It works in chats where you turn it on with the globe next to the \
+                 paperclip."
+            ))
             .group(self.search_service_group(cx))
             .group(
                 SettingGroup::new().title(tr!("New chats")).item(SettingItem::new(

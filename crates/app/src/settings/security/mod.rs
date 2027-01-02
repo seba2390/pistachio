@@ -37,15 +37,21 @@ use project_trust::trusted;
 pub(super) fn page(site_input: Entity<InputState>) -> SettingPage {
     SettingPage::new(tr!("Sandboxing & Security"))
         .icon(AppIcon::ShieldCheck).topics(["permission", "privacy", "private", "safe", "safety", "protect", "protection", "access", "restrict", "block", "danger", "hacker", "malware", "virus", "secure", "confidential", "secrets", "sensitive", "GDPR", "antivirus", "hack", "attack", "ransomware", "damage", "harm", "dangerous", "trust", "untrusted", "protect my computer", "steal", "jail"])
-        .description(
+        .description(tr!(
+            "Decides what the AI may do on this computer in Code sessions. With the sandbox on, \
+             its commands run in a closed-off space, away from your other files and from \
+             websites you haven't allowed."
+        ))
+        .intro(|_, cx| super::diagrams::sandbox(cx))
+        .group(
+            SettingGroup::new()
+                .title(tr!("Sandbox")).topics(["isolate", "protection", "safe", "container", "Docker", "lock", "isolation", "isolated", "jail", "VM", "virtual machine", "contained", "shell", "commands"])
+                .description(
             tr!("What the agent can do on this computer in Code sessions. Sessions on SSH hosts run \
              there. Chats can't reach your files: their only tools are web search and Python in \
              a sealed interpreter (no files, network or programs). The exception is \
              MCP servers you let them use."),
         )
-        .group(
-            SettingGroup::new()
-                .title(tr!("Sandbox")).topics(["isolate", "protection", "safe", "container", "Docker", "lock", "isolation", "isolated", "jail", "VM", "virtual machine", "contained", "shell", "commands"])
                 .item(
                     SettingItem::render(|_, _, cx| status(cx))
                         .keywords(["sandbox", "Seatbelt", "bubblewrap", "Landlock"]),
